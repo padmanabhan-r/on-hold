@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Design check on UI save",
+      "trigger": "PostFileSave",
+      "description": "Runs the Impeccable design detector on a saved UI file under apps/web (.tsx, .css, .html).",
+      "matcher": "(^|/)apps/web/.+\\.(tsx|css|html)$",
+      "action": {
+        "type": "command",
+        "command": "sh .kiro/hooks/design-check.sh | tee /tmp/on-hold-design-check.log",
+        "timeout": 60
+      }
+    }
+  ]
+}

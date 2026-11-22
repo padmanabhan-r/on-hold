@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+.vite/
+cdk.out/
+
+# Test output
+coverage/
+
+# Environment: ignore every .env file except the example
+.env*
+!.env.example
+
+# Local call audio (never committed; fixtures live under apps/server/test/fixtures)
+/recordings/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Note: .kiro/ is part of the submission and must never be ignored.

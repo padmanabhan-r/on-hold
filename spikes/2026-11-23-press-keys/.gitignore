@@ -1,0 +1,3 @@
+# Call timelines, the generated voice clip and the saved number config stay local.
+data/
+node_modules/

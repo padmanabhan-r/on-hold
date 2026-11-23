@@ -1,0 +1,11 @@
+{
+  "name": "spike-press-keys",
+  "private": true,
+  "description": "THROWAWAY spike, not a workspace package",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

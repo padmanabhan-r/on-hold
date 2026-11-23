@@ -27,6 +27,11 @@ packages/
       regressions/        shrunk counterexamples, one test each
   protocol/               message types shared by server and web
 infra/                    AWS CDK app: Fargate, load balancer, DynamoDB, secrets
+scripts/                  repo tooling, not a package: phone-number check, lint plugin, CI helpers
+  ci/                     run-offline.sh and the network self-check for the test step
+  test/                   tests of the scripts themselves
+.github/
+  workflows/ci.yml        every push: install, lint, typecheck, test with no network, phone check
 spikes/<yyyy-mm-dd>-<topic>/   throwaway experiments
 docs/
   runs.md                 real calls: date, target, attempts, result, measured numbers

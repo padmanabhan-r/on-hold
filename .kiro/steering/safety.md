@@ -39,3 +39,8 @@ These rules outrank features, demos and deadlines. If a design can't meet one, s
 - Automated tests never call a real company. They use the demo helpline and recorded fixtures.
 - Calls to real helplines are made by hand, are few, and carry a real question from the caller.
 - Each one is logged in `docs/runs.md`: date, company, reason, result. No phone numbers.
+
+## Our Twilio account
+- The account also holds a phone number that belongs to another live project.
+- Code looks up only the numbers named in `.env`, by exact match, and re-checks a number before every write.
+- It never lists the account's numbers in order to update them, and never changes, releases or calls through any number not named in `.env`. If a task seems to need that, stop and ask.

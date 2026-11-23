@@ -21,7 +21,7 @@ inclusion: always
 2. Twilio sends the call audio (8 kHz μ-law) over a Media Stream. [streams]
 3. A free, local audio check on the server labels audio as silence, music or speech. Only speech goes to ElevenLabs realtime speech-to-text (`scribe_v3_live`, which accepts `ulaw_8000`, so no transcoding). [stt]
 4. Claude Haiku 5.5 (`claude-haiku-5-5`) makes the fast choices during a call: which key, is this a person. Claude Sonnet 5.5 (`claude-sonnet-5-5`) plans the route before dialling and writes the end-of-call summary. [models]
-5. ElevenLabs text-to-speech (`ulaw_8000` output) speaks only when a menu demands speech, plus the notice and apology required by `safety.md`. [tts]
+5. ElevenLabs text-to-speech (`ulaw_8000` output, a premade voice chosen by its ID in config, never "the first voice in the account") speaks only when a menu demands speech, plus the notice and apology required by `safety.md`. [tts]
 6. When a person answers: web push plus on-page alert, then the user joins (open decision 2).
 - The menu map is `packages/menu-map`: a pure library with no I/O. The server merges each call's path into the stored tree and reads the tree to plan the next call.
 
@@ -32,9 +32,12 @@ inclusion: always
 - India: calls to Indian numbers only from non-Indian numbers; Indian toll-free numbers unreachable; voice one-time codes may be blocked. So helplines called are outside India, an Indian user's mobile is rung from our US number, and no code is ever spoken. [india]
 - Load balancer idle timeout defaults to 60 s (max 4000 s). Set it above the call cap and keep sockets busy. [alb]
 - One task means a deploy drops calls in flight. Drain active calls before deploying.
+- Twilio refuses calls to +1 numbers from this account (error 21216) until it approves a **business** profile. Accounts created outside the US and Canada need one, and Support can't lift the block. Inbound calls, and calls to numbers outside +1, are not affected. Until approval, no session places an outbound call to a +1 number, and that includes our own demo helpline. [e21216] [us-calling]
+- A Twilio SIP domain can't stand in for a phone number: dialling a `.sip.twilio.com` address is refused unless a SIP phone is registered on it (error 13255). [e13255]
 
 ## Open decisions (a later session settles each with a measured test; do not pick one now)
-1. **How the assistant presses a key during a streamed call.** Candidates to measure: ConversationRelay `sendDigits`; a call update with `<Play digits>` followed by a new `<Connect><Stream>` (measure the gap in audio); a one-way `<Start><Stream>` for listening plus TwiML updates for keys and speech; key tones sent as audio on the stream.
+1. **How the assistant presses a key during a streamed call.** Candidates to measure: ConversationRelay `sendDigits`; a call update with `<Play digits>` followed by a new `<Connect><Stream>` (measure the gap in audio); a one-way `<Start><Stream>` for listening plus TwiML updates for keys and speech; key tones sent as audio on the stream; `SendDigits` when the call is created, which fires only on connect, so it can't react to a menu but may play a **saved route** the menu map already knows. [call]
+   - ConversationRelay needs onboarding and acceptance of Twilio's AI/ML features addendum in the console first, and it adds $0.07 a minute to every minute of the call, hold included. Test it only if the other candidates fail. [relay-twiml] [pricing]
 2. **How the user joins:** we ring their verified phone and bridge them in, they join from the browser, or both.
 
 ## Cost and caps
@@ -47,6 +50,11 @@ inclusion: always
 [streams]: https://www.twilio.com/docs/voice/media-streams
 [twiml]: https://www.twilio.com/docs/voice/twiml/stream
 [relay]: https://www.twilio.com/docs/voice/conversationrelay/websocket-messages
+[relay-twiml]: https://www.twilio.com/docs/voice/twiml/connect/conversationrelay
+[pricing]: https://www.twilio.com/en-us/voice/pricing/us
+[e21216]: https://www.twilio.com/docs/api/errors/21216
+[us-calling]: https://help.twilio.com/articles/42720101060379
+[e13255]: https://www.twilio.com/docs/api/errors/13255
 [india]: https://www.twilio.com/en-us/guidelines/in/voice
 [stt]: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime
 [tts]: https://elevenlabs.io/docs/api-reference/text-to-speech/stream

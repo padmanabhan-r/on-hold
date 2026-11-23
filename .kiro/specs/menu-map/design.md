@@ -13,10 +13,12 @@ There is no UI in this spec, so Impeccable is not used here. The `pwa` spec draw
 | Decision | Choice | Why |
 |---|---|---|
 | Tree shape in memory | Plain frozen object: `companyId`, `nodes[]`, `edges[]`, always in one canonical order | Tree_Equality becomes deep equality; the Serializer writes the canonical order as it is |
-| Text matching | Equality of a Normal_Form (defined step by step below) | Transitive, so content-based Node_Ids and order-free merging work (Req 3.14, 3.15) |
+| Text matching | Equality of a Normal_Form (defined step by step below), with Greek final sigma folded after lower-casing | Transitive, so content-based Node_Ids and order-free merging work (Req 3.14, 3.15); the sigma step keeps Req 3.2 true for Greek |
 | Node_Id | First 128 bits of SHA-256 over a length-prefixed record, as 32 lowercase hex characters, SHA-256 written in plain TypeScript | Req 4.6 needs ids from content; Req 12.3 bans `crypto` and Node built-ins |
 | Matching an existing child | Compute the child's Node_Id and look it up, then confirm the stored content matches | One rule for reuse, id and the "no matching siblings" invariant |
-| Stored phrase on a speech Edge | The phrase from the latest hearing, ties broken by code-unit order | Needed for Req 4.10; see "Conflicts found" |
+| Stored phrase on a speech Edge | The phrase from the latest hearing, ties broken by code-unit order | Req 3.8; keeps merging order-free (Req 4.10) |
+| Company_Id errors | `invalid_company_id` naming the first broken rule (a)–(f), then a separate `company_mismatch` | Req 1.12, 2.13, 2.15; neither error holds the value |
+| Node_Id collision | Reported in a separate `collision` field holding a Collision_Report, never as a Limit_Report | Req 4.6, 11.9 |
 | Current_Branch tie rule | Smaller child Node_Id | Uses only stored values; never First_Heard, which a late old call can change (Req 5.10) |
 | Trust_Score | `c × H / (H + age)`, H = 30 days | Built from IEEE 754 operations that are monotone, so Req 7.3 and 7.4 hold exactly, not just nearly |
 | Loader | Own iterative JSON reader, then a version reader, then structure and limit checks in the order of Req 10.15 | No stack overflow on deep nesting; field order as written in the text |
@@ -25,18 +27,18 @@ There is no UI in this spec, so Impeccable is not used here. The `pwa` spec draw
 | Lint | ESLint 10 flat config: core `no-restricted-*` rules, plus a small local plugin for import boundaries and JSON checks | The core rules cover globals and properties; the local rule covers `import()`, `require()` and path resolution exactly as Req 15 states |
 | TypeScript version | 6.0.3, not 7.0.2 | typescript-eslint 8.73.0 accepts `typescript >=4.8.4 <6.1.0` |
 
-### Conflicts found in the requirements
+### Conflicts found in the requirements (settled)
 
-These need a decision from the User. The design below takes the resolution in the last column so it can be built and tested; requirements.md is not changed.
+Writing the design turned up six conflicts in the earlier wording of requirements.md. The User approved the resolution of each, and requirements.md now states it in the criteria named in the last column. The design follows those criteria.
 
-| Requirements | Conflict | Resolution taken |
-|---|---|---|
-| 3.2 against 3.11, 3.16, 3.17 | 3.2 says texts that differ only in punctuation or in an apostrophe that is not part of a contraction are the same. But punctuation and apostrophes decide whether a number word is a whole word. "one-two" holds the digit sequence `12` and "onetwo" holds none; "'one" holds none and "one" holds `1`. 3.11 says they differ, 3.2 says they are the same. The same happens with key names ("star-t" and "start"). | 3.11 wins, because it stops a saved route pressing the wrong key. 3.2's punctuation and apostrophe clauses hold except where the change touches a whole-word number word or key name. The 3.2 property generators insert punctuation and apostrophes only at places that don't border such a word, and the design states that limit. |
-| 3.8 against 4.10 (and 4.8) | 3.8 keeps the phrase already stored on a speech Edge. Two Diverging_Paths can share a speech step whose phrases match but are spelled differently. Then the stored phrase depends on which path was merged first, and 4.10 fails under Tree_Equality. | The Edge stores the phrase from the hearing with the latest Path_Step Time_Value; when times are equal, the phrase that comes first in UTF-16 code-unit order. This is order-free. 4.8 holds if "same Action" means the same Action as judged by 3.9, which is how this design reads it. |
-| 1.12 against 2.13 | A Call_Path with an invalid Company_Id is also a Company_Id mismatch. | The Merge returns `invalid_company_id` with the broken rule, at the place 2.15 gives the mismatch. Neither error holds the value. |
-| 11.9 and Node_Id collisions | A Node_Id collision is not a Limit, so it can't be a Limit_Report, but it must be reported. | `MergeOk` has a separate `collision` field (null almost always). The Limit_Report list stays as 11.9 says. |
-| 11.4 and trimming | A text of 160 white-space characters followed by a word would be cut to white space only, which the Loader must reject (2.9). | The Merge trims leading and trailing white space from texts, phrases and labels before cutting, and counts length after trimming. |
-| 11.8 against 17.11 | 11.8 needs a Key_Action longer than Max_Text_Length; 17.11 limits generators to 1–6 presses. | 11.8 is covered by example tests that build the long key string at test time with `repeat`. No generator produces it. |
+| Earlier wording | Conflict | Resolution | Now stated in |
+|---|---|---|---|
+| 3.2 against 3.11, 3.16, 3.17 | Punctuation and apostrophes decide whether a number word or key name is a whole word. "one-two" holds the digit sequence `12` and "onetwo" holds none; "'one" holds none and "one" holds `1`. The old 3.2 called each pair the same; 3.11 called them different. | Digits win. 3.2's punctuation and apostrophe clauses don't apply to a mark directly before or after a whole-word number word or key name, nor to a mark whose adding or removing would make or unmake one. Criteria 3.11 and 3.14 to 3.18 decide those pairs. | Req 3.2 |
+| 3.8 against 4.10 (and 4.8) | Keeping the phrase already stored on a speech Edge made the stored phrase depend on which of two Diverging_Paths was merged first. | The Edge keeps the phrase from the latest Path_Step Time_Value, ties broken by UTF-16 code-unit order. Two Speech_Actions are the same Action when the Text_Matcher judges their phrases the same. | Req 3.8, 3.9 (and 4.8) |
+| 1.12 against 2.13 | A Call_Path with an invalid Company_Id was also a Company_Id mismatch. | The Merge returns `invalid_company_id` naming the first broken rule, checked before a separate `company_mismatch` code. Neither error holds the value. | Req 1.12, 2.13, 2.15 |
+| 11.9 and Node_Id collisions | A Node_Id collision is not a Limit, so it couldn't be a Limit_Report, but it had to be reported. | The Merge_Result has a separate `collision` field holding a Collision_Report, null otherwise. The Limit_Report list is unchanged. | Req 11.9, 4.6 |
+| 11.4 and trimming | A text of 160 white-space characters followed by a word would have been cut to white space only, which 2.9 rejects. | The Merge trims leading and trailing white space before cutting, and counts length after trimming. | Req 11.4 |
+| 11.8 against 17.11 | 11.8 needs a Key_Action longer than Max_Text_Length; 17.11 limits generators to 1–6 presses. | Example tests build the long key string at test time with `repeat`. No generator produces it. | Req 11.8 |
 
 ### Facts checked against outside documentation
 
@@ -53,12 +55,19 @@ Checked on 23 Nov 2026. Each link is cited again where it is used.
 - Node.js 24 runs `.ts` files by stripping types, without a flag ([Node 24 TypeScript](https://nodejs.org/docs/latest-v24.x/api/typescript.html)). The press-keys spike already runs this way on Node 24.9.
 - SHA-256 is defined in [FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final). Known-answer values come from [NIST example values](https://csrc.nist.gov/projects/cryptographic-standards-and-guidelines/example-values) and the [CAVP SHA test vectors](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/secure-hashing).
 - JSON follows [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259); `JSON.stringify` escapes lone surrogates as `\uXXXX` ([ECMAScript](https://tc39.es/ecma262/#sec-json.stringify)). Unicode normalisation forms are in [UAX #15](https://www.unicode.org/reports/tr15/); character properties in [UAX #44](https://www.unicode.org/reports/tr44/).
+- `String.prototype.toLowerCase` applies Unicode's toLowercase with the locale-insensitive mappings of `UnicodeData.txt` and `SpecialCasing.txt`. Its Note 1 says the method is context-sensitive ([ECMAScript](https://tc39.es/ecma262/#sec-string.prototype.tolowercase)).
+- `SpecialCasing.txt` has one language-insensitive conditional mapping: U+03A3 Σ with the condition Final_Sigma. Every other conditional entry carries a language tag: `lt` (After_Soft_Dotted, More_Above, and the Ì, Í, Ĩ entries) or `tr`/`az` (U+0130, After_I, Not_Before_Dot). This holds in version 18.0.0, the latest ([latest](https://www.unicode.org/Public/UCD/latest/ucd/SpecialCasing.txt)), and in 16.0.0, the version Node 24.9 uses ([16.0.0](https://www.unicode.org/Public/16.0.0/ucd/SpecialCasing.txt)). The Final_Sigma context and the case-ignorable characters are defined in the core specification, section 3.13, D136 and Table 3-17 ([chapter 3](https://www.unicode.org/versions/Unicode18.0.0/core-spec/chapter-3/)).
 
 Measured in a scratch folder outside the repository, on this machine (Node 24.9.0, pnpm 10.33.2):
 - `pnpm install` of the exact versions below finished with no peer or build-script warnings.
 - Vitest 5.1.1 ran a failing fast-check 4.11.0 property and printed the test title, `seed`, `path`, the counterexample and the shrink count.
 - ESLint 10.15.0 with the core rules below flagged `Date.now`, `const { now } = Date`, `Math.random`, `new Date()`, `Date()`, `globalThis.fetch`, `globalThis['console']`, `console`, `setTimeout` and `crypto` once each, and did not flag `new Date(5)`. A local JSON rule on a `package.json` reported the line of a `dependencies` entry.
 - Over every code point, in Node 24.9's Unicode data: NFC, NFD, `toLowerCase` and `toUpperCase` never turn a character that isn't `0`–`9` into one of `0`–`9`. A digit followed by any of the 2,501 combining marks keeps its digit under NFC. `toLowerCase` is idempotent and never turns a letter or mark into anything else.
+- Node 24.9 reports Unicode 16.0 (ICU 77.1). `"ΟΔΟΣ,ΑΒ".toLowerCase()` gives `οδος,αβ` (final `ς`, U+03C2), and `"ΟΔΟΣΑΒ".toLowerCase()` gives `οδοσαβ` (`σ`, U+03C3). After deleting punctuation they are `οδοςαβ` and `οδοσαβ`. With `ς` turned into `σ` after lower-casing, both are `οδοσαβ`. `"ΟΔΟΣ.ΑΒ"` lower-cases to `οδοσ.αβ`, because `.` is case-ignorable and `,` is not.
+- Only Σ, σ and ς lower-case to a string holding σ or ς. All 855 code points of category P lower-case to themselves.
+- With `ς` turned into `σ` after `toLowerCase`, lower-casing is per code point. For every code point c and each pair x, y from a list of 12 contexts (A, Σ, α, `'`, `.`, U+0301, space, `1`, İ, I, i, Ì), lower-casing x c y equals lower-casing x, c and y one at a time and joining them: 160,432,128 checks, no difference, 41 s. Without the sigma step, a 6-template check over every code point finds 2,238,035 differences. With it, the same check finds none, in 2.3 s.
+- Lower-casing commutes with NFD per code point: for every code point c, NFC(lower(c)) equals NFC(lower(NFD(c))).
+- A throwaway prototype of the Normal_Form and of the punctuation rule in `variantArb` (outside the repository) inserted 257,840 marks at allowed places in random `menuTextArb`-style texts. With step 3, every pair kept its Normal_Form. Without step 3, 6,458 pairs differed. 56% of the marks landed inside a word.
 - The phone-number patterns below, run over the 90 tracked files, match exactly one line: the example number in `.env.example`.
 
 ## Architecture
@@ -101,7 +110,7 @@ limits.ts               Limits, CURRENT_SCHEMA_VERSION, trust constant
 types.ts                public types
 result.ts               Result<T, E>
 company-id.ts           Company_Id validation
-text/normal-form.ts     normalForm(), sameText()
+text/normal-form.ts     normalForm(), sameText(), lowerFold()
 text/word-lists.ts      number words, key names, contractions, filler words
 text/code-points.ts     code-point length, cut to n code points
 hash/sha256.ts          SHA-256 over a Uint8Array, plain TypeScript
@@ -429,8 +438,8 @@ export interface MenuEdge {
   readonly parent: NodeId;
   readonly child: NodeId;
   readonly action: Action;
-  readonly firstHeard: TimeValue;
-  readonly lastConfirmed: TimeValue;
+  readonly firstHeard: TimeValue;      // earliest Path_Step `at` merged through this Branch (not heardAt)
+  readonly lastConfirmed: TimeValue;   // latest Path_Step `at` merged through this Branch (not heardAt)
 }
 
 export interface MenuTree {
@@ -443,9 +452,14 @@ export interface MenuTree {
 ### Errors and reports
 
 ```ts
+// Req 1.12 rules (a) to (f), in the order they are checked
 export type CompanyIdRule =
-  | 'empty' | 'too_long' | 'must_start_with_letter'
-  | 'bad_character' | 'double_hyphen' | 'ends_with_hyphen';
+  | 'empty'                    // (a)
+  | 'too_long'                 // (b)
+  | 'bad_character'            // (c)
+  | 'must_start_with_letter'   // (d)
+  | 'ends_with_hyphen'         // (e)
+  | 'double_hyphen';           // (f)
 export interface CompanyIdError { readonly code: 'invalid_company_id'; readonly rule: CompanyIdRule }
 
 export type PathError =
@@ -453,7 +467,7 @@ export type PathError =
   | (CompanyIdError & { readonly stepIndex: null })
   | {
       readonly code:
-        | 'malformed_step'        // a value outside the declared types (JS callers)
+        | 'malformed_step'        // a value outside the declared types (JS callers); see below
         | 'misplaced_connect'     // Req 2.6
         | 'outcome_not_last'      // Req 2.7
         | 'invalid_keys'          // Req 2.8
@@ -467,14 +481,38 @@ export type PathError =
 
 export type LimitName = 'max_depth' | 'max_children' | 'max_text_length' | 'max_labels' | 'max_nodes';
 export interface LimitReport { readonly limit: LimitName; readonly value: number; readonly stepIndex: number }
-export interface IdCollision { readonly nodeId: NodeId; readonly stepIndex: number }
+export interface CollisionReport { readonly nodeId: NodeId; readonly stepIndex: number }   // not a Limit_Report
 
 export interface MergeOk {
   readonly tree: MenuTree;
-  readonly limitReports: readonly LimitReport[];   // rising stepIndex
-  readonly collision: IdCollision | null;
+  readonly limitReports: readonly LimitReport[];   // rising stepIndex, then LIMIT_REPORT_ORDER
+  readonly collision: CollisionReport | null;
 }
+
+// Req 11.9: fixed order of reports for the same Path_Step
+export const LIMIT_REPORT_ORDER: readonly LimitName[] =
+  ['max_text_length', 'max_labels', 'max_depth', 'max_children', 'max_nodes'];
+
+export type ShapeReason =
+  | 'missing_field' | 'unknown_field' | 'duplicate_field' | 'wrong_type'
+  | 'out_of_range'            // Confidence, time
+  | 'invalid_company_id'      // Req 1.12; names the field, not the rule
+  | 'invalid_keys' | 'empty_text' | 'label_not_clean' | 'duplicate_label'
+  | 'unknown_outcome' | 'text_not_allowed';
+export type TreeRule =
+  | 'duplicate_node_id' | 'unknown_node' | 'start_count' | 'start_has_parent' | 'no_parent'
+  | 'two_parents' | 'cycle' | 'outcome_has_children' | 'misplaced_connect'
+  | 'first_heard_after_last_confirmed' | 'matching_siblings' | 'node_id_mismatch';
+export type LoadError =
+  | { readonly code: 'invalid_json'; readonly offset: number }
+  | { readonly code: 'missing_version' }
+  | { readonly code: 'unsupported_version'; readonly version: number }
+  | { readonly code: 'invalid_shape'; readonly path: readonly (string | number)[]; readonly reason: ShapeReason }
+  | { readonly code: 'invalid_tree'; readonly rule: TreeRule; readonly nodeId: NodeId }
+  | { readonly code: 'limit_exceeded'; readonly limit: LimitName; readonly value: number };
 ```
+
+`malformed_step` is for values a JavaScript caller can pass that are not a Call_Path at all: a missing field, an unknown `kind`, a non-string `keys`, `text`, `phrase` or label, or text on an outcome that isn't `message`. Such a value is outside Req 2.15 and 2.16, which speak of Call_Paths. A Confidence or Time_Value of the wrong JavaScript type is not `malformed_step`: it is `invalid_confidence` (Req 2.10, "not a number") or `invalid_time` (Req 2.11, "not a whole number").
 
 ### Functions (`index.ts`)
 
@@ -516,6 +554,8 @@ export function treesEqual(a: MenuTree, b: MenuTree): boolean;
 Internal, imported by tests directly:
 
 ```ts
+// text/normal-form.ts: steps 2 and 3 of the Normal_Form
+export function lowerFold(text: string): string;
 // trust.ts
 export function trustScore(lastConfirmed: TimeValue, lowestConfidence: number, now: TimeValue): number;
 // hash/sha256.ts
@@ -535,7 +575,25 @@ export function readJson(text: string): Result<JsonValue, { readonly offset: num
 
 ### Company_Id validation (`company-id.ts`, Req 1.12)
 
-Rules are checked in this order, and the first one broken is reported: `empty`; `too_long` (more than 160 code points); `must_start_with_letter`; `bad_character` (anything but `a`–`z`, `0`–`9`, `-`); `double_hyphen`; `ends_with_hyphen`. The error never holds the value. `emptyTree`, `merge` (the Call_Path's Company_Id), `buildMapView` (the Active_Path's) and `loadTree` (as `invalid_shape` at `["companyId"]`, with the rule in `reason`) all use it.
+Rules are checked in the order of Req 1.12, and the first one broken is reported:
+
+| Rule | Code | Broken when |
+|---|---|---|
+| (a) | `empty` | 0 characters |
+| (b) | `too_long` | more than 160 code points |
+| (c) | `bad_character` | any character other than `a`–`z`, `0`–`9`, `-` |
+| (d) | `must_start_with_letter` | the first character is not `a`–`z` |
+| (e) | `ends_with_hyphen` | the last character is `-` |
+| (f) | `double_hyphen` | `--` anywhere |
+
+So `-abc` reports (d), `a--` reports (e), and `A-1` reports (c). The error is `{ code: 'invalid_company_id', rule }` and nothing else, so two Company_Ids that break the same first rule give the same error, and the error holds no part of the value.
+
+Users:
+- `emptyTree` returns the error itself.
+- `merge` (the Call_Path's Company_Id) and `buildMapView` (the Active_Path's) return it as a Path_Error with `stepIndex: null` (Req 2.13).
+- `loadTree` returns `invalid_shape` at path `["companyId"]` with reason `invalid_company_id` and no rule, because Req 1.12 has the Loader name the field rather than the rule.
+
+None of them checks the Company_Id of a Menu_Tree passed in; a tree from `emptyTree` or `loadTree` already has a valid one.
 
 ### The Normal_Form (`text/normal-form.ts`, Req 3)
 
@@ -562,15 +620,24 @@ Steps, in order:
 
    This step runs first so the text's `0`–`9` after it are exactly the digit sequence Req 3.11 defines, which is taken "before any other change".
 2. **Lower case.** `String.prototype.toLowerCase()`, which uses Unicode's default case mapping and no locale. Texts that differ only in the case of `A`–`Z` lower-case to the same string.
-3. **One apostrophe.** Every `’` becomes `'`.
-4. **Punctuation removed.** Every code point in category P is deleted, except `*`, `#` and `'`. It is deleted, not turned into a space, so "sales,refunds" matches "salesrefunds" (Req 3.2).
-5. **Contractions written in full.** For each maximal run of letters and `'`, the run with its leading and trailing `'` removed is looked up in the contraction list below. If found, the whole run is replaced by the full form. A run with no apostrophe never matches, so "were" stays "were".
-6. **Remaining apostrophes removed.** "company's" becomes "companys".
-7. **White space.** Each run of code points with the Unicode White_Space property becomes one U+0020 space, then leading and trailing spaces are removed. This runs after steps 4 and 6, so a removed mark never leaves a double space.
-8. **Filler words removed (extra rule).** The text is split on spaces; tokens equal to `um`, `umm`, `uh`, `uhh`, `uhm` or `hmm` are dropped, and the rest are joined with single spaces.
-9. **NFC.** `String.prototype.normalize('NFC')`. This runs last so a mark left next to a letter by step 4 composes the same way in every input ("a.\u0300" and "à" both end as "à").
+3. **Final sigma folded (extra rule).** Every `ς` (U+03C2) becomes `σ` (U+03C3). Step 2 lower-cases `Σ` to `ς` or `σ` depending on the characters around it, and step 5 later deletes some of those characters. Without this step, "ΟΔΟΣ,ΑΒ" and "ΟΔΟΣΑΒ", which differ only in a comma, would end as `οδοςαβ` and `οδοσαβ`. See "Context in lower-casing" below.
+4. **One apostrophe.** Every `’` becomes `'`.
+5. **Punctuation removed.** Every code point in category P is deleted, except `*`, `#` and `'`. It is deleted, not turned into a space, so "sales,refunds" matches "salesrefunds" (Req 3.2).
+6. **Contractions written in full.** For each maximal run of letters and `'`, the run with its leading and trailing `'` removed is looked up in the contraction list below. If found, the whole run is replaced by the full form. A run with no apostrophe never matches, so "were" stays "were".
+7. **Remaining apostrophes removed.** "company's" becomes "companys".
+8. **White space.** Each run of code points with the Unicode White_Space property becomes one U+0020 space, then leading and trailing spaces are removed. This runs after steps 5 and 7, so a removed mark never leaves a double space.
+9. **Filler words removed (extra rule).** The text is split on spaces; tokens equal to `um`, `umm`, `uh`, `uhh`, `uhm` or `hmm` are dropped, and the rest are joined with single spaces.
+10. **NFC (extra rule).** `String.prototype.normalize('NFC')`. This runs last so a mark left next to a letter by step 5 composes the same way in every input ("a.\u0300" and "à" both end as "à").
 
-**Contraction list** (step 5). Every entry holds an apostrophe; the full forms hold no number word, key name, digit or apostrophe.
+**Context in lower-casing.** Steps 1 and 2 are the only steps before punctuation removal (step 5) whose result for one character depends on the characters around it. Step 4 maps one code point to one code point.
+- Step 1 depends on whether a number word or key name is a whole word. That is the case Req 3.2 leaves to Req 3.11 and 3.14 to 3.18.
+- Step 2 depends on context only through Final_Sigma. ECMAScript's `toLowerCase` uses the locale-insensitive mappings of `UnicodeData.txt` and `SpecialCasing.txt` ([ECMAScript](https://tc39.es/ecma262/#sec-string.prototype.tolowercase)). In `SpecialCasing.txt` the only language-insensitive conditional mapping is Σ under Final_Sigma ([SpecialCasing.txt](https://www.unicode.org/Public/UCD/latest/ucd/SpecialCasing.txt)). The other conditions (After_Soft_Dotted, More_Above, Before_Dot, After_I) appear only on entries tagged `lt`, `tr` or `az`. Those belong to locale-sensitive lower-casing (`toLocaleLowerCase`), which this package never calls.
+- Final_Sigma gives `ς` when Σ follows a cased letter, with only case-ignorable characters between, and no cased letter follows after any case-ignorable characters ([Unicode 3.13, Table 3-17](https://www.unicode.org/versions/Unicode18.0.0/core-spec/chapter-3/)). Case-ignorable characters include `.`, `:`, `'`, `’`, combining marks and format characters, but not `,` or white space. So "ΟΔΟΣ.ΑΒ" keeps `σ` and "ΟΔΟΣ,ΑΒ" gets `ς`.
+- Step 3 turns every `ς` into `σ`. Only Σ, σ and ς lower-case to a string that holds σ or ς (checked over every code point). So after step 3 every one of them is `σ`, whatever surrounds it, and steps 2 and 3 together (`lowerFold`) work one code point at a time: `lowerFold(x + y) === lowerFold(x) + lowerFold(y)` for any texts x and y, unless x ends in a lone high surrogate and y starts with a lone low surrogate (joining them makes a new code point).
+
+Every code point of category P lower-cases to itself. So deleting a mark before or after steps 2 and 3 gives the same string. Steps 6 to 10 run after the mark is gone, so their own context can't see it.
+
+**Contraction list** (step 6). Every entry holds an apostrophe; the full forms hold no number word, key name, digit or apostrophe.
 
 | Short | Full | Short | Full | Short | Full |
 |---|---|---|---|---|---|
@@ -592,25 +659,33 @@ Steps, in order:
 
 "can't" becomes "cannot" because speech-to-text writes "cannot" far more often than "can not". Forms with two readings ("he's", "we'd") take the reading most common in phone menus. This is a choice, not a measurement.
 
-**Extra rule (Req 3.19, 3.20, 3.22).** Only one rule is added beyond Req 3.2 and 3.16 to 3.18:
-- *Filler words* (step 8). Reason: realtime speech-to-text sometimes writes a hesitation or a noise as "um" or "uh", and a prompt recorded once should still match. The rule deletes whole tokens made only of the letters `h`, `m` and `u`, so it adds, removes, reorders or changes no digit. It reads only the text.
+**Extra rules (Req 3.19, 3.20, 3.22).** Three rules go beyond Req 3.2 and 3.16 to 3.18. Each reads only the text and adds, removes, reorders or changes no digit.
+- *Final sigma folded* (step 3). Reason: without it, Req 3.2 fails for Greek, because `toLowerCase` picks `ς` or `σ` from the neighbouring characters and step 5 deletes some of them ("ΟΔΟΣ,ΑΒ" against "ΟΔΟΣΑΒ"). It also judges two lower-case texts the same when they differ only in `ς` against `σ` ("οδος, αβ" and "οδοσ αβ"). That loses nothing: `ς` and `σ` are one Greek letter in two written forms. Digits: it replaces U+03C2 with U+03C3, one code point for one, and neither is `0`–`9`.
+- *Filler words* (step 9). Reason: realtime speech-to-text sometimes writes a hesitation or a noise as "um" or "uh", and a prompt recorded once should still match. Digits: it deletes whole tokens made only of the letters `h`, `m` and `u`.
+- *NFC* (step 10). Reason: the same accented letter can arrive precomposed ("é") or as a letter and a combining mark ("e" + U+0301), depending on the source, and a removed mark can leave a letter beside a combining mark. Digits: NFC maps no code point to or from `0`–`9`, and no digit composes with a following mark (checked over every code point).
 
 Rules considered and left out:
 - *Plurals* ("account"/"accounts"): two menu prompts that differ only in a plural can mean different things, and a stemmer is a large list to get right.
 - *Homophones* ("there"/"their"): no gain worth the risk. "for"/"four", "to"/"two" and "won"/"one" are forbidden by Req 3.22.
 - *Full case folding* ("ß"/"ss"), *accent removal* ("español"/"espanol") and *compatibility normalisation* (NFKC). NFKC turns "１" (fullwidth) and "²" into `1` and `2`, which Req 3.22 forbids. NFC changes no `0`–`9` (checked over every code point, and kept as a unit test).
 
-**Why digits are safe (Req 3.11, 3.22).** After step 1 the text's `0`–`9` are its digit sequence. Steps 2 to 9 never add, remove, reorder or change a `0`–`9`:
+**Why digits are safe (Req 3.11, 3.22).** After step 1 the text's `0`–`9` are its digit sequence. Steps 2 to 10 never add, remove, reorder or change a `0`–`9`:
 - step 2: lower-casing maps no code point to or from `0`–`9`;
-- steps 3, 4 and 6 delete or change only punctuation and apostrophes, and `0`–`9` are category Nd, not P;
-- step 5: runs of letters and apostrophes hold no digits, and no full form holds one;
-- step 7 changes only White_Space code points;
-- step 8 deletes only tokens of the letters `h`, `m` and `u`;
-- step 9: NFC maps no code point to or from `0`–`9`, and no digit composes with a following mark.
+- step 3 changes only U+03C2 into U+03C3;
+- steps 4, 5 and 7 delete or change only punctuation and apostrophes, and `0`–`9` are category Nd, not P;
+- step 6: runs of letters and apostrophes hold no digits, and no full form holds one;
+- step 8 changes only White_Space code points;
+- step 9 deletes only tokens of the letters `h`, `m` and `u`;
+- step 10: NFC maps no code point to or from `0`–`9`, and no digit composes with a following mark.
 
 So texts with different digit sequences have different Normal_Forms. A unit test checks each step's claim over every code point, using the runtime's own Unicode data, so a Node upgrade that changed it would fail the test.
 
-**Limit of Req 3.2 (see Conflicts).** A punctuation mark or apostrophe placed directly against a number word or key name changes whether it is a whole word. In that case the two texts can differ, as Req 3.11 requires.
+**Why punctuation is safe (Req 3.2).** Take a text and the same text with one mark m inserted, where m is in category P and is not `*`, `#`, `'` or `’`, and m touches no run of letters that is, or becomes, a number word or key name (the exception in Req 3.2). Then:
+- step 1 replaces the same words in both, because only the letter runs next to m could change whether they are whole words;
+- steps 2 and 3 work one code point at a time and leave m as it is (see "Context in lower-casing");
+- step 4 leaves m as it is, and step 5 deletes it.
+
+After step 5 the two strings are equal, so their Normal_Forms are equal. A mark that does touch a number word or key name can change whether it is a whole word, and then the texts can differ, as Req 3.11 requires.
 
 **Examples.**
 
@@ -634,11 +709,14 @@ So texts with different digit sequences have different Normal_Forms. A unit test
 | sales, refunds | sales,refunds | `sales refunds` | `salesrefunds` | different (see note) |
 | Für Kundenservice drücken Sie 1 | für kundenservice drücken sie 1 | `für kundenservice drücken sie 1` | same as a | same |
 | Café (NFC) | Café (e + U+0301) | `café` | `café` | same |
-| ΟΔΟΣ | οδος | `οδος` | `οδος` | same |
+| ΟΔΟΣ | οδος | `οδοσ` | `οδοσ` | same |
+| ΟΔΟΣ,ΑΒ | ΟΔΟΣΑΒ | `οδοσαβ` | `οδοσαβ` | same (step 3; without it `οδοςαβ` and `οδοσαβ`) |
+| ΠΡΟΣ,ΟΧΗ | ΠΡΟΣΟΧΗ | `προσοχη` | `προσοχη` | same (step 3) |
+| οδος, αβ | οδοσ αβ | `οδοσ αβ` | `οδοσ αβ` | same (step 3, extra rule) |
 | Straße | STRASSE | `straße` | `strasse` | different (no full case folding) |
 | oprima nueve | oprima 9 | `oprima nueve` | `oprima 9` | different (English number words only) |
 | １番 | 1番 | `１番` | `1番` | different (fullwidth digit kept, Req 3.22) |
-| one-two | onetwo | `12` | `onetwo` | different (Req 3.11 wins, see Conflicts) |
+| one-two | onetwo | `12` | `onetwo` | different (the exception in Req 3.2; Req 3.11 decides) |
 
 Note on "sales, refunds" and "sales,refunds": deleting punctuation keeps "sales,refunds" equal to "salesrefunds", which Req 3.2 requires. Turning the comma into a space instead would make it differ from "salesrefunds". The design reads "white space between words" as space that is already there.
 
@@ -647,9 +725,10 @@ Note on "sales, refunds" and "sales,refunds": deleting punctuation keeps "sales,
 ### Preparing a Path_Step (`path/prepare.ts`)
 
 Before matching, each step's texts are prepared:
-- `text` (prompt or `message`) and `phrase`: `trim()`, then cut to the first 160 code points. If the trimmed text was longer, the step gets one `max_text_length` report (Req 11.4).
-- Goal_Labels: `trim()`, `toLowerCase()`, cut to 160 code points, `trim()` again, then duplicates removed. A label that needed cutting also gives the step its one `max_text_length` report.
-- `keys`: not changed. More than 160 keys stops the merge at that step with a `max_text_length` report (Req 11.8).
+- `keys`: checked first and not changed. More than 160 keys stops the merge at that step with exactly one `max_text_length` report, and the step's texts are not prepared, so a long text in the same step adds no second report (Req 11.8).
+- `text` (prompt or `message`) and `phrase`: `trim()`, then cut to the first 160 code points.
+- Goal_Labels: `trim()`, `toLowerCase()`, cut to 160 code points, `trim()` again, then duplicates removed.
+- If any text, phrase or label of the step was cut, the step gets one `max_text_length` report, however many were cut (Req 11.4).
 - A Confidence or Time_Value of `-0` becomes `0`, so the saved JSON (which writes `0`) loads back as exactly the same number.
 
 "Trim" means `String.prototype.trim`, which removes White_Space and line terminators. Req 2.9's "empty after trimming" uses the same function.
@@ -671,7 +750,7 @@ The text and phrase are the prepared ones (trimmed and cut). Two Heard_Items und
 
 **If a collision happens.** When the Merge computes a child's Node_Id, it looks it up. If a Node with that id exists, it checks that the Node's parent, the Edge's action key and the Node's heard key (kind, Outcome_Kind, Normal_Form) equal the new ones. If they do, it is a match and the Node is reused. If they don't, two different Nodes would share an id. The Merge then:
 - stops at that Path_Step, keeping the earlier steps merged and the stored tree's Nodes and Edges untouched;
-- returns the tree with `collision: { nodeId, stepIndex }` set;
+- returns the tree with `collision` set to a Collision_Report `{ nodeId, stepIndex }` (Req 4.6, 11.9);
 - lists no Limit_Report for that step or later ones.
 
 The result is deterministic and loses no stored data. The Loader rejects any JSON with two Nodes of one id (`invalid_tree`, rule `duplicate_node_id`), and it recomputes every Node_Id (rule `node_id_mismatch`), so a hand-edited file can't plant a false match.
@@ -689,29 +768,35 @@ It also runs the CAVP byte-oriented short and long message files, copied into `t
 
 ### The Merge (`merge.ts`, Req 2, 4, 5, 11)
 
-1. Validate the Call_Path (`path/validate.ts`) in the order of Req 2.15: empty path; Company_Id (invalid, then mismatch); then each step from index 0, checking within the step `malformed_step`, then Req 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12. Any error returns `{ ok: false }` and nothing else.
+1. Validate the Call_Path (`path/validate.ts`) in the order of Req 2.15, returning only the first fault found:
+   1. no steps: `empty_path` (Req 2.5);
+   2. the Call_Path's Company_Id breaks a rule of Req 1.12: `invalid_company_id` with the first rule broken (Req 2.13);
+   3. the Company_Id is valid but not character-for-character equal to the tree's: `company_mismatch` (Req 2.13);
+   4. each step from index 0; within a step, `malformed_step` first (a value that is not a Path_Step at all), then Req 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12 in that order.
+
+   Any error returns `{ ok: false }` and nothing else: no tree, no reports, and the arguments untouched (Req 2.14). For a tree T from `emptyTree`, `loadTree` or a Merge of such a tree, and a Call_Path with T's Company_Id, items 2 and 3 never fire, so the Merge returns a Path_Error exactly when the path breaks one of Req 2.5 to 2.12 (Req 2.16).
 2. Build a `TreeIndex` from the tree: Node by id, parent Edge by child id, child count and depth by id.
 3. Walk the steps with `current = startId`. For step i:
-   1. If `keys` has more than 160 characters, report `max_text_length` and stop.
-   2. Prepare texts and labels (above).
+   1. If `keys` has more than 160 characters, report `max_text_length` once and stop, without preparing the step's texts (Req 11.8).
+   2. Prepare texts and labels (above), noting at most one `max_text_length` report for the step (Req 11.4).
    3. Compute `id = childNodeId(current, action, heard)`.
    4. If `id` is in the index:
       - If the stored content differs, set `collision` and stop.
-      - Otherwise update the Edge: `lastConfirmed = max(old, at)`, `firstHeard = min(old, at)`. Update the speech phrase by the phrase rule. Update the Node's hearing by the hearing rule. Add labels by the label rule.
+      - Otherwise update the speech phrase by the phrase rule, using the Edge's `lastConfirmed` from before this step. Then update the Edge's times: `lastConfirmed = max(old, at)`, `firstHeard = min(old, at)`. Update the Node's hearing by the hearing rule. Add labels by the label rule.
    5. If `id` is not in the index (a new Node is needed):
       - Check `depth(current) + 1 > 12`, `children(current) + 1 > 16` (Superseded_Branches count) and `nodeCount + 1 > 50`. Report each one that fails, then stop.
       - Otherwise add the Node (text, Confidence, `heardAt`, labels by the label rule) and the Edge (`firstHeard = lastConfirmed = at`).
    6. `current = id`.
 4. Put Nodes and Edges in canonical order, deep-freeze, return `{ ok: true, value: { tree, limitReports, collision } }`.
 
-Reports within one step are listed in this order: `max_text_length`, `max_labels`, `max_depth`, `max_children`, `max_nodes`. A step that stops the merge reports only the limits that stopped it (with `max_text_length` for an over-long key string), because nothing of that step is stored. The list is therefore in rising step index with nothing after the stopping step (Req 11.9).
+**Order of Limit_Reports (Req 11.9).** Reports are listed by rising step index. Reports for the same step follow the fixed order `LIMIT_REPORT_ORDER`: `max_text_length`, `max_labels`, `max_depth`, `max_children`, `max_nodes`. In practice a step that is merged can carry `max_text_length` and `max_labels` together. A step that stops the merge carries only the Limits that stopped it: one or more of `max_depth`, `max_children` and `max_nodes` (`max_depth` and `max_children` never together, since a Node at depth 12 has no children), or `max_text_length` alone for an over-long key string, because nothing of that step is stored. A step that hits a collision carries no report. Nothing is listed after the stopping step. An empty list means no step broke a Limit, even if the tree is now exactly at one.
 
 The Merge never removes a Node, an Edge or a label, and never moves a time the wrong way. That is what Req 4.8, 4.9, 4.13 and 5.1 need.
 
 ### Tie rules (Req 4.4, 5.2, 6.3, 11.5)
 
 1. **Stored hearing on a reused Node (Req 4.4).** Of the stored hearing and the new one, keep the one with the later `heardAt`. If equal, keep the higher Confidence. If equal, keep the text that comes first in UTF-16 code-unit order (JavaScript `<`). Outcome_Nodes without text use time and Confidence only. Hearings equal on all three hold the same values, so the result never depends on merge order.
-2. **Stored phrase on a speech Edge (see Conflicts).** Keep the new phrase if the step's `at` is later than the Edge's `lastConfirmed` before this step. If equal, keep whichever phrase is first in code-unit order. Otherwise keep the stored phrase.
+2. **Stored phrase on a speech Edge (Req 3.8).** Take two phrases: the Edge's stored phrase, dated at the Branch's Last_Confirmed before this step, and the step's prepared phrase, dated at the step's Time_Value (`at`). Sort them from latest date to earliest, and by UTF-16 code-unit order (JavaScript `<`) when the dates are equal. Store the first. Last_Confirmed is the latest `at` of every step merged through the Branch, so the stored phrase is always the one from the latest hearing, with ties broken by code-unit order, whatever the merge order.
 3. **Current_Branch (Req 5.2, 5.3).** Among the Branches under one parent with the same Action (same action key), the Current_Branch is the first under this order:
    1. a Branch to a Prompt_Node or Known_Outcome before a Branch to `cut_off` or `unknown`;
    2. later `lastConfirmed` first;
@@ -984,7 +1069,7 @@ Every field is a string, a finite number, a boolean, null, an array or a plain o
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
-The library is pure, so property-based testing fits it well. Properties 1 to 39 are one each for the "FOR ALL" criteria of requirements.md, in order. Properties 40 to 48 support other criteria that the prework found testable as properties. Each property is one fast-check test, run through `checkProperty` with the shared `NUM_RUNS = 200`, and titled `Feature: menu-map, Property <n>: <title>`.
+The library is pure, so property-based testing fits it well. Properties 1 to 39 are one each for the "FOR ALL" criteria of requirements.md, in order. Properties 40 to 49 support other criteria that the prework found testable as properties. Each property is one fast-check test, run through `checkProperty` with the shared `NUM_RUNS = 200`, and titled `Feature: menu-map, Property <n>: <title>`.
 
 ### Generators
 
@@ -999,16 +1084,17 @@ Rules every generator keeps (Req 17):
 |---|---|---|
 | `companyIdArb` | 1 to 4 segments of `[a-z0-9]{1,8}` joined by `-`, first character a letter | single-letter ids, digits after the first character |
 | `maxCompanyIdArb` | kebab-case ids of exactly 160 characters | Max_Text_Length on the id |
-| `invalidCompanyIdArb` | one id per rule of Req 1.12: `''`, 161 characters, leading digit or hyphen, upper case, space, `_`, `--`, trailing `-` | every rule |
+| `invalidCompanyIdArb` | ids that break one or more rules of Req 1.12: `''` (a); 161 characters (b); upper case, space, `_` (c); leading digit or hyphen (d); trailing `-` (e); `--` (f); and ids that break two or three rules at once, such as `-A`, `a--` and `9--` | every rule, and the "first rule broken" order |
 | `timeArb` | whole numbers: small (0 to 2,000,000), 0, 2⁵³ − 1, and the full range | equal times, extremes |
 | `timelineArb(n)` | n nondecreasing step times, each `heardAt` ≥ its `at`, gaps of 0 included | equal Time_Values (Req 2.12) |
 | `confidenceArb` | doubles in [0, 1], plus 0, 1, 0.5 and `-0` | `-0` normalisation, ties |
-| `menuTextArb` | prompts built from a small vocabulary ("press", "one", "1", "for", "sales", "star", "#", "pound", "hash", "you've", "you’ve", "we're", "were", "company's", "um", "Für", "drücken", "café", "οδος", "日本語") joined by varied white space and punctuation, with random A–Z case | frequent matches and near-misses, number words, key names, contractions, non-English letters |
-| `anyTextArb` | 1 to 200 code points, each either any code point or one of `"`, `\`, LF, CR, tab, U+2028, U+0000, U+0001, `'`, `’`, `é`, `e` + U+0301, `ß`, `Σ`, `ς`, `İ`, `日`, `😀`, lone `\uD800`, lone `\uDFFF`, `١`, `１` | quotes, backslashes, line breaks, control characters, non-English letters, astral characters, lone surrogates, non-ASCII digits |
+| `menuTextArb` | prompts built from a small vocabulary ("press", "one", "1", "for", "sales", "star", "#", "pound", "hash", "you've", "you’ve", "we're", "were", "company's", "um", "Für", "drücken", "café", "ÉCRIVEZ", "ΠΡΟΣΟΧΗ", "ΠΑΤΗΣΤΕ", "Πατήστε", "ΟΔΟΣ", "οδος", "ΣΑΣ", "НАЖМИТЕ", "ՍԵՂՄԵՔ", "İPTAL", "ǅ", "𐐔𐐯𐑅𐐯𐑉𐐯𐐻", "日本語") joined by varied white space and punctuation, with random A–Z case | frequent matches and near-misses, number words, key names, contractions, upper- and lower-case non-English letters (Greek with Σ inside and at the end of words, Cyrillic, Armenian, Turkish İ, a titlecase digraph, an astral cased script) |
+| `anyTextArb` | 1 to 200 code points, each either any code point or one of `"`, `\`, LF, CR, tab, U+2028, U+0000, U+0001, `'`, `’`, `é`, `e` + U+0301, `ß`, `Σ`, `σ`, `ς`, `Α`, `İ`, `Д`, `𐐀`, `日`, `😀`, lone `\uD800`, lone `\uDFFF`, `١`, `１` | quotes, backslashes, line breaks, control characters, non-English letters, astral characters, lone surrogates, non-ASCII digits |
+| `casedTextArb` | 0 to 12 code points, mostly from: Σ, σ, ς and other Greek letters in both cases; case-ignorable characters (`.`, `:`, `'`, `’`, `·`, U+0301, U+0345, U+00AD, U+200D, U+02C6, `^`); uncased characters (`,`, space, `1`); cased letters of other scripts (A, a, I, i, İ, Ì, Д, Ա, ǅ, 𐐀); sometimes any code point | every Final_Sigma context: Σ before and after cased letters with case-ignorable characters between (Property 49) |
 | `maxTextArb` | texts of exactly 160 code points drawn from the same special characters | Max_Text_Length in the most expensive characters |
 | `longTextArb` | 161 to 400 code points, sometimes with more than 160 leading spaces | cutting (Req 11.4), the trim-before-cut rule |
 | `textArb` | `menuTextArb`, `anyTextArb`, `longTextArb`, weighted 6 : 3 : 1 | |
-| `variantArb(text)` | a text the Normal_Form must judge the same: A–Z case changes; white space added, removed or changed (any White_Space kind); punctuation inserted only next to white space or at the ends; `’` ↔ `'`; whole-word number word ↔ digit; `star` ↔ `*`, `pound`/`hash` ↔ `#`; contraction ↔ full form; filler tokens added; NFC ↔ NFD; apostrophes inserted only inside words that are not number words or key names and don't then form a listed contraction | every clause of Req 3.2, 3.16 to 3.18, within the limit in Conflicts |
+| `variantArb(text)` | a text the Normal_Form must judge the same. Transforms, applied in this order: whole-word number word ↔ digit, `star` ↔ `*`, `pound`/`hash` ↔ `#`, contraction ↔ full form; A–Z case changes; white space added, removed or changed (any White_Space kind) where there is already white space or at the ends; NFC ↔ NFD; filler tokens added; `’` ↔ `'`; apostrophes inserted only inside words that are not number words or key names and don't then form a listed contraction; last, 1 to 3 punctuation marks inserted anywhere, inside words too, except at excluded places (see below) | every clause of Req 3.2, 3.16 to 3.18, within the exception in Req 3.2; marks inside words, which reach the Final_Sigma case ("ΠΡΟΣΟΧΗ" → "ΠΡΟΣ,ΟΧΗ") |
 | `labelArb` | `refunds`, `billing`, `sales`, `agent`, `accounts`, with variants such as ` Refunds ` and `REFUNDS`; sometimes `anyTextArb` or `longTextArb` | trimming, case, cutting |
 | `keyActionArb` | 1 to 6 keys from `0`–`9`, `*`, `#`, weighted towards single keys | `1` against `12`, shared keys across calls |
 | `phraseArb` | short spoken answers ("I need a refund", "agent", "billing") and their `variantArb` forms | speech matching and the phrase rule |
@@ -1032,7 +1118,26 @@ Rules every generator keeps (Req 17):
 | `shuffledJsonArb(tree)` | `serializeTree(tree)` with `nodes`, `edges` and each `labels` array shuffled | equal trees written in different orders |
 | `loaderInputArb` | any string; `fc.json()` text; saved trees; saved trees with one change (field dropped, added, retyped; `schemaVersion` `"1"`, 0, 2, 1.5; duplicate id; second parent; cycle; misplaced connect; First_Heard after Last_Confirmed; matching siblings; wrong id; over a Limit); nesting up to 100,000 levels; trailing text; a leading BOM | every Load_Error code and stage |
 
-A generator self-test samples 1,000 values from `companyIdArb`, `keyActionArb` and the text generators and checks the rules above (Req 17.10, 17.11).
+**How `variantArb` places punctuation.** A text is handled as a list of code points, and a mark goes between two code points or at either end, never inside a surrogate pair. A *letter* is a code point of category L or M, as in the Normal_Form. The *table words* are the 13 words of step 1: `zero` to `nine`, `star`, `pound`, `hash`.
+
+1. Pick the mark m from category P, leaving out `*`, `#`, `'` and `’`. The list is built at test time with `/\p{P}/u` over every code point (855 marks in Node 24.9), weighted towards `,` `.` `-` `!` `?` `:` `;` `(` `)` `"` `…` `–` `¿` `、` `。`.
+2. Pick a place i from 0 to n, where n is the number of code points in the text t. Let t′ be t with m inserted at i.
+3. Find three runs of letters:
+   - **before**: the longest run of letters in t′ that ends directly before m (none if the code point before m is not a letter);
+   - **after**: the longest run of letters in t′ that starts directly after m (none if the code point after m is not a letter);
+   - **split**: if the code points on both sides of i in t are letters, the longest run of letters in t that holds both, which m cuts in two (none otherwise).
+4. The place is excluded if any of these runs is made only of ASCII letters and, lower-cased, is a table word. Then pick another place; if every place is excluded, insert no mark.
+
+Examples: "someone" → "some-one" is excluded (after = `one`); "phone" → "ph.one" is excluded (after = `one`); "seven" → "sev-en" is excluded (split = `seven`); "1one" → "1-one" is excluded (after = `one`); "stars" → "star.s" is excluded (before = `star`); "press one" → "press ,one" is excluded; "ΠΡΟΣΟΧΗ" → "ΠΡΟΣ,ΟΧΗ" and "sales" → "sa-les" are allowed.
+
+Why the variant is still judged the same (Req 3.2):
+- Whether a run of letters is a whole word depends only on the code points directly beside it. Inserting m changes the neighbours only of the before and after runs, and cuts only the split run. All three are checked.
+- Step 1 replaces only runs made of ASCII letters that are table words. So outside the excluded places, step 1 replaces the same words in t and t′.
+- Steps 2 and 3 then work code point by code point, and step 5 deletes m. So t and t′ are equal after step 5, as "Why punctuation is safe" shows.
+
+The rule is stricter than Req 3.2's exception: it also skips a mark next to a table word that is not a whole word (such as the `one` in "1one."). That only removes cases; every pair it produces lies inside Req 3.2. Each insertion is checked against the text as it stands after the transforms before it, and punctuation goes last so no later transform can turn a neighbour into a table word. `variantArb` makes no deletions of marks: Properties 4 and 41 make the judgement symmetric, so a deletion is the same pair read the other way.
+
+A generator self-test samples 1,000 values from `companyIdArb`, `keyActionArb` and the text generators and checks the rules above (Req 17.10, 17.11). It also checks, for 1,000 `variantArb` results with an inserted mark, that each inserted mark obeys the exclusion rule, and that the share of marks placed inside a word (letters on both sides) is above 20%, so the wider placement is really exercised.
 
 Shared helpers: `checkTreeInvariants(tree)` checks every invariant listed in Data Models. `referenceBreaks(path)` is a plain, separate implementation of Req 2.5 to 2.12 used as an oracle.
 
@@ -1054,9 +1159,9 @@ Generators: `anyTreeArb`, with extra `longTextArb`, `atMaxLabelsArb` and "over" 
 
 ### Property 3: A Path_Error exactly when the path breaks a rule
 
-*For any* Menu_Tree T and Call_Path P with T's Company_Id, `merge(T, P)` returns a Path_Error exactly when `referenceBreaks(P)` reports at least one of Req 2.5 to 2.12.
+*For any* Menu_Tree T returned by `emptyTree`, by `loadTree`, or by `merge` from such a tree, and any Call_Path P whose Company_Id is character-for-character equal to T's, `merge(T, P)` returns a Path_Error exactly when `referenceBreaks(P)` reports at least one of Req 2.5 to 2.12.
 
-Generators: `anyTreeArb`, `validPathArb` and `brokenPathArb` (half each).
+Generators: T from `emptyTree(companyIdArb)`, from `anyTreeArb` (built by `merge`), and from `loadTree(serializeTree(…))` of those; P from `validPathArb` and `brokenPathArb` (half each), given T's Company_Id.
 
 **Validates: Requirements 2.16**
 
@@ -1158,7 +1263,7 @@ Generators: `anyTreeArb`, `validPathArb`, `prefixArb`.
 
 ### Property 16: The Merge is deterministic
 
-*For any* Menu_Tree T and Call_Path P, two calls of `merge(T, P)` give deep-equal results.
+*For any* Menu_Tree T and Call_Path P, two calls of `merge(T, P)` give deep-equal results: equal trees with identical Limit_Report lists in the same order and identical `collision` fields, or identical Path_Errors.
 
 Generators: `anyTreeArb`, `validPathArb`, `brokenPathArb`.
 
@@ -1318,7 +1423,7 @@ Generators: `loaderInputArb`, weighted towards saved trees with one change so th
 
 ### Property 36: Limits hold after any run of merges
 
-*For any* Menu_Tree T that satisfies every Limit (the empty tree included) and any list of Call_Paths merged one after another, keeping the tree when a merge returns a Path_Error, the final tree satisfies every Limit, every merge's Limit_Reports are in rising step index with none after the stopping step, and `loadTree(serializeTree(final))` succeeds.
+*For any* Menu_Tree T that satisfies every Limit (the empty tree included) and any list of Call_Paths merged one after another, keeping the tree when a merge returns a Path_Error, the final tree satisfies every Limit, every merge's Limit_Reports are in rising step index with same-step reports in `LIMIT_REPORT_ORDER`, at most one `max_text_length` report per step, and none after the stopping step, and `loadTree(serializeTree(final))` succeeds.
 
 Generators: T from `emptyTree` and the limit builders; 1 to 10 paths from `validPathArb`, `brokenPathArb`, "over" paths and `longTextArb` texts.
 
@@ -1350,9 +1455,9 @@ Generators: as Property 38, with the second argument list from `structuredClone`
 
 ### Property 40: Allowed differences are judged the same
 
-*For any* text a and any variant b of a that changes only what Req 3.2, 3.16, 3.17 and 3.18 allow, within the limit stated in Conflicts, `sameText(a, b)` is true.
+*For any* text a and any variant b of a that changes only what Req 3.2, 3.16, 3.17 and 3.18 allow, outside the exception in Req 3.2, `sameText(a, b)` is true.
 
-Generators: `menuTextArb`, `anyTextArb`, `variantArb`.
+Generators: `menuTextArb`, `anyTextArb`, `variantArb`, with punctuation placed inside words as "How `variantArb` places punctuation" defines.
 
 **Validates: Requirements 3.2, 3.16, 3.17, 3.18**
 
@@ -1398,11 +1503,11 @@ Generators: `fc.json()`, `fc.jsonValue()`, `anyTextArb`, valid JSON with one cha
 
 ### Property 46: The Path_Error chosen follows the fixed order
 
-*For any* Menu_Tree T and Call_Path P with one or more faults, `merge(T, P)` returns the single Path_Error that a reference function picks by the order of Req 2.15.
+*For any* Menu_Tree T and Call_Path P with one or more faults, `merge(T, P)` returns the single Path_Error that a reference function picks by the order of Req 2.15: `empty_path`, then `invalid_company_id` with the first rule of Req 1.12 broken, then `company_mismatch`, then the lowest-index step at fault and its lowest-numbered criterion. A Company_Id error has `stepIndex: null` and holds no part of either Company_Id, and two inputs with the same code and rule give deep-equal errors.
 
-Generators: `brokenPathArb` with 1 to 3 faults at random indices, plus Company_Id mismatches.
+Generators: `brokenPathArb` with 1 to 3 faults at random indices, combined with a Company_Id that is equal to T's, a different valid id from `companyIdArb`, or one from `invalidCompanyIdArb`.
 
-**Validates: Requirements 2.15, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 2.13**
+**Validates: Requirements 2.15, 1.12, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 2.13**
 
 ### Property 47: Exactly one Current_Branch per group, chosen by the rule
 
@@ -1420,6 +1525,14 @@ Generators: `anyTreeArb`.
 
 **Validates: Requirements 8.1, 8.2**
 
+### Property 49: Lower-casing is context-free after the sigma step
+
+*For any* texts a and b and any code point m, where joining does not pair a lone high surrogate with a lone low surrogate, `lowerFold(a + m + b) === lowerFold(a) + lowerFold(m) + lowerFold(b)`; and for any m of category P, `lowerFold(m) === m`. So deleting a mark before or after steps 2 and 3 gives the same string.
+
+Generators: a and b from `casedTextArb` and `menuTextArb`; m from the code points of category P, from Σ, σ, ς and the case-ignorable characters of `casedTextArb`, and from any code point.
+
+**Validates: Requirements 3.2, 3.14**
+
 ## Error Handling
 
 Principles:
@@ -1430,16 +1543,16 @@ Principles:
 
 | Function | Error | When |
 |---|---|---|
-| `emptyTree` | `invalid_company_id` with rule | Req 1.12 |
-| `merge` | `empty_path` | no steps |
-| | `invalid_company_id` with rule | the path's Company_Id breaks Req 1.12 |
-| | `company_mismatch` | valid but different Company_Id |
+| `emptyTree` | `invalid_company_id` with the first rule broken, (a) to (f) | Req 1.12 |
+| `merge` | `empty_path` | no steps (checked first, Req 2.15) |
+| | `invalid_company_id` with the first rule broken, `stepIndex: null` | the path's Company_Id breaks Req 1.12 (checked second) |
+| | `company_mismatch`, `stepIndex: null` | valid but different Company_Id (checked third) |
 | | `malformed_step`, `misplaced_connect`, `outcome_not_last`, `invalid_keys`, `empty_text`, `invalid_confidence`, `invalid_time`, `time_order` | Req 2.6 to 2.12, lowest step index first, then this order |
-| `merge` (not an error) | Limit_Reports; `collision` | Req 11; a Node_Id collision |
+| `merge` (not an error) | Limit_Reports in `LIMIT_REPORT_ORDER` within a step; `collision` holding a Collision_Report | Req 11; a Node_Id collision (Req 4.6, 11.9) |
 | `branchStatus` | `unknown_node`, `start_node` | Req 5.8 |
 | `findRoute` | `invalid_goal_label`, then `invalid_time` | Req 6.9, 7.7 |
 | `buildMapView` | any `merge` Path_Error; `not_in_tree` | Req 8.5, 8.6 |
-| `loadTree` | `invalid_json` (offset), `missing_version`, `unsupported_version` (version found), `invalid_shape` (field path, reason), `invalid_tree` (rule, Node_Id), `limit_exceeded` (Limit, value) | Req 10, in the order of 10.15 |
+| `loadTree` | `invalid_json` (offset), `missing_version`, `unsupported_version` (version found), `invalid_shape` (field path, reason; for a bad Company_Id the path `["companyId"]` and reason `invalid_company_id`, with no rule), `invalid_tree` (rule, Node_Id), `limit_exceeded` (Limit, value) | Req 10, in the order of 10.15; Req 1.12 |
 
 What the server is expected to do with them belongs to the `call-engine` spec. The library only makes each case distinct.
 
@@ -1467,11 +1580,11 @@ The library is pure, so property tests carry most of the weight (`testing.md`). 
 
 | File | Covers |
 |---|---|
-| `normal-form.test.ts` | every row of the examples table; each contraction; each number word and key name in mixed case; "someone", "one's", "were"; the Conflicts cases; exhaustive checks over every code point that steps 2, 4 and 9 never add or remove `0`–`9`, that no digit composes with any combining mark, and that `toLowerCase` is idempotent |
-| `company-id.test.ts` | each rule of Req 1.12 in order; the error never contains the input |
+| `normal-form.test.ts` | every row of the examples table, the Greek rows included; each contraction; each number word and key name in mixed case; "someone", "one's", "were"; the cases of the exception in Req 3.2 ("one-two", "'one", "star-t"); exhaustive checks over every code point that steps 2, 3, 5 and 10 never add or remove `0`–`9`, that no digit composes with any combining mark, and that `toLowerCase` is idempotent; that only Σ, σ and ς lower-case to a string holding σ or ς; that every code point of category P lower-cases to itself; and a context check: for every code point c, `lowerFold` of `A c Σ`, `AΣ c`, `AΣ c A`, `c Σ`, `Σ c Σ` and `A c Σ c` equals `lowerFold` of each code point joined (6.7 million checks, 2.3 s measured on this machine). The context check finds 2,238,035 differences if step 3 is left out, so it catches this class of bug. |
+| `company-id.test.ts` | each rule of Req 1.12 in order (a) to (f), with ids that break several rules reporting the first; two ids breaking the same first rule give deep-equal errors; the error never contains the input |
 | `sha256.test.ts` | the NIST values above and the CAVP short and long message files |
 | `node-id.test.ts` | the four ids of the worked example; the field encoding of lone surrogates |
-| `merge.test.ts` | Req 2.4 to 2.13 one case each, equal times accepted; Req 4.2, 4.3, 4.5; tie rules 1, 2 and 5 in both merge orders; the worked example; Req 5.1, 5.9; Req 11.3, 11.4, 11.5; Req 11.8 with `'1'.repeat(161)` built at test time; report order; a forced collision: the Merge's internal core takes the id function as a parameter, and this test passes one that returns the same id for two different Nodes |
+| `merge.test.ts` | Req 2.4 to 2.13 one case each, equal times accepted; Req 4.2, 4.3, 4.5; tie rules 1, 2 and 5 in both merge orders; the worked example; Req 5.1, 5.9; Req 11.3, 11.4 (a step with a long prompt, a long label and a long phrase gets one `max_text_length` report), 11.5; Req 11.8 with `'1'.repeat(161)` built at test time, also with a 200-code-point prompt in the same step (still exactly one report); report order within a step per `LIMIT_REPORT_ORDER` (`max_text_length` before `max_labels`; `max_depth` with `max_nodes`, and `max_children` with `max_nodes`, on one stopping step); tie rule 2 with equal dates in both merge orders; a forced collision: the Merge's internal core takes the id function as a parameter, and this test passes one that returns the same id for two different Nodes |
 | `branch-status.test.ts` | Req 5.2, 5.3 (all branches `cut_off`/`unknown`), 5.6, 5.8 |
 | `route.test.ts` | the worked example's route and Trust_Score; Req 6.1, 6.4, 6.6 to 6.9; Req 7.6, 7.7 |
 | `trust.test.ts` | the two worked examples (0.9487 and 0.1000, to 4 places) |

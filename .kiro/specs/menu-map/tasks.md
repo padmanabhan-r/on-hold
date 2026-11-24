@@ -308,59 +308,59 @@ Paths below are relative to the repository root unless they start with `src/` or
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones`, read the staged diff, commit "Add core merge properties" and push to `origin main`.
     - _Requirements: 13.7, 13.8, 14.1, 16.1_
 
-- [ ] 10. Add branch status, the Route_Finder and the Trust_Score
+- [x] 10. Add branch status, the Route_Finder and the Trust_Score
   - _Requirements: 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.10, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 7.1, 7.3, 7.6, 7.7, 16.1_
 
-  - [ ] 10.1 Write `src/branch-status.ts`
+  - [x] 10.1 Write `src/branch-status.ts`
     - `currentBranches(index)` groups Edges by parent and action key and picks one per group by tie rule 3. `branchStatus(tree, childId)` returns status and times, `unknown_node` or `start_node`. Nothing is stored. Export `branchStatus`.
     - _Requirements: 5.2, 5.3, 5.4, 5.5, 5.6, 5.8_
 
-  - [ ] 10.2 Write `test/branch-status.test.ts`
+  - [x] 10.2 Write `test/branch-status.test.ts`
     - Req 5.2 (a `cut_off` with a later time doesn't replace a prompt), 5.3 (all branches `cut_off` or `unknown`), 5.6, and 5.8 for an unknown id and the Start_Node.
     - _Requirements: 5.2, 5.3, 5.6, 5.8_
 
-  - [ ] 10.3 Write property test: Property 18, A newer call's branches become current
+  - [x] 10.3 Write property test: Property 18, A newer call's branches become current
     - **Property 18: A newer call's branches become current**
     - **Validates: Requirements 5.7**
     - In `test/branch-status.property.test.ts`. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 5.7_
 
-  - [ ] 10.4 Write property test: Property 19, An older call never changes the current branch
+  - [x] 10.4 Write property test: Property 19, An older call never changes the current branch
     - **Property 19: An older call never changes the current branch**
     - **Validates: Requirements 5.10**
     - In `test/branch-status.property.test.ts`. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 5.10_
 
-  - [ ] 10.5 Write `src/trust.ts`
+  - [x] 10.5 Write `src/trust.ts`
     - `trustScore(lastConfirmed, lowestConfidence, now)` = `c × H / (H + max(0, now − lastConfirmed))` with `H = TRUST_HALF_AGE_MS`.
     - _Requirements: 7.1, 7.6_
 
-  - [ ] 10.6 Write `test/trust.test.ts`
+  - [x] 10.6 Write `test/trust.test.ts`
     - The two worked examples: 0.9487 and 0.1000, to 4 places.
     - _Requirements: 7.1_
 
-  - [ ] 10.7 Write `src/route.ts`
+  - [x] 10.7 Write `src/route.ts`
     - Goal_Label check, then `now` check; walk Current_Branches only from the Start_Node; choose by tie rule 4; return a Saved_Route with `trustScore` and `keysAndWaitsOnly`, or `only_superseded` / `no_matching_goal`. Export `findRoute`.
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 7.1, 7.7_
 
-  - [ ] 10.8 Write `test/route.test.ts`
+  - [x] 10.8 Write `test/route.test.ts`
     - Design.md's worked example: route `[key "1"]` to `queue`, Last_Confirmed 1000, Trust_Score about 0.7989.
     - Req 6.1, 6.4, 6.6, 6.7, 6.8, 6.9, 7.6 and 7.7, one case each.
     - _Requirements: 6.1, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 7.6, 7.7_
 
-  - [ ] 10.9 Write property test: Property 20, A saved route exists in the tree
+  - [x] 10.9 Write property test: Property 20, A saved route exists in the tree
     - **Property 20: A saved route exists in the tree**
     - **Validates: Requirements 6.10**
     - In `test/route.property.test.ts`. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 6.10_
 
-  - [ ] 10.10 Write property test: Property 25, Trust never rises as time passes
+  - [x] 10.10 Write property test: Property 25, Trust never rises as time passes
     - **Property 25: Trust never rises as time passes**
     - **Validates: Requirements 7.3**
     - In `test/trust.property.test.ts`, with ordered pairs from `timeArb` on both sides of the route's Last_Confirmed. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 7.3_
 
-  - [ ] 10.11 Commit and push
+  - [x] 10.11 Commit and push
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones`, read the staged diff, commit "Add branch status and saved routes" and push to `origin main`.
     - _Requirements: 13.7, 13.8, 14.1, 16.1_
 

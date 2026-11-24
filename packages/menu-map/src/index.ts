@@ -12,6 +12,8 @@ export type { Result } from './result.ts';
 export { LIMIT_REPORT_ORDER } from './types.ts';
 export type {
   Action,
+  BranchStatus,
+  BranchStatusError,
   CallPath,
   CollisionReport,
   CompanyIdError,
@@ -25,10 +27,14 @@ export type {
   MenuTree,
   MergeOk,
   NodeId,
+  NoRoute,
   OutcomeKind,
   PathError,
   PathStep,
   RouteAction,
+  RouteError,
+  RouteResult,
+  SavedRoute,
   ShapeReason,
   TimeValue,
   TreeRule,
@@ -36,3 +42,5 @@ export type {
 export { normalForm, sameText } from './text/normal-form.ts';
 export { emptyTree, merge } from './merge.ts';
 export { treesEqual } from './tree/equal.ts';
+export { branchStatus } from './branch-status.ts';
+export { findRoute } from './route.ts';

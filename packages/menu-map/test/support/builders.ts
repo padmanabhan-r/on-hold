@@ -5,7 +5,7 @@
 // them into paths and trees in `map`, with no `chain`. fast-check then shrinks
 // the plain values, and a smaller plan always gives a smaller tree.
 import fc from 'fast-check';
-import { emptyTree, MAX_TEXT_LENGTH, merge, normalForm } from '../../src/index.ts';
+import { emptyTree, findRoute, MAX_TEXT_LENGTH, merge, normalForm } from '../../src/index.ts';
 import type { Action, CallPath, HeardItem, MenuEdge, MenuNode, MenuTree, OutcomeKind } from '../../src/index.ts';
 import {
   actionArb,
@@ -14,11 +14,13 @@ import {
   companyIdArb,
   confidenceArb,
   CONNECT,
+  goalLabelArb,
   heardPlanArb,
   keyActionArb,
   labelCaseArb,
   labelPadArb,
   labelWordArb,
+  MAX_TIME,
   maxCompanyIdArb,
   maxTextArb,
   menuTextArb,
@@ -801,3 +803,94 @@ export const treeAndPathArb: fc.Arbitrary<{ readonly tree: MenuTree; readonly pa
   fc.tuple(anyTreeArb, validPathArb).map(([tree, path]) => ({ tree, path: onCompany(path, tree.companyId) })),
   menuTreeAndCallArb,
 );
+
+// ---------------------------------------------------------------------------
+// Calls newer or older than a tree (Properties 18 and 19). A path is re-timed
+// with a non-decreasing map of its times, which keeps every order Req 2.11
+// and 2.12 ask for, so the result is still a Valid_Call_Path.
+
+// Every Time_Value stored in the tree: each heardAt, firstHeard and lastConfirmed.
+function treeTimes(tree: MenuTree): number[] {
+  const times: number[] = [];
+  for (const node of tree.nodes) if (node.kind !== 'start') times.push(node.heardAt);
+  for (const edge of tree.edges) times.push(edge.firstHeard, edge.lastConfirmed);
+  return times;
+}
+
+function pathTimes(path: CallPath): number[] {
+  return path.steps.flatMap((step) => [step.at, step.heard.heardAt]);
+}
+
+function retimed(path: CallPath, map: (t: number) => number): CallPath {
+  return {
+    ...path,
+    steps: path.steps.map((step) => ({ ...step, at: map(step.at), heard: { ...step.heard, heardAt: map(step.heard.heardAt) } })),
+  };
+}
+
+// `path` moved to start just after the tree's latest time, keeping its own
+// gaps (held at 2^53 − 1). Null when the tree already holds 2^53 − 1, so no
+// time is later.
+export function laterThanTree(tree: MenuTree, path: CallPath): CallPath | null {
+  const latest = Math.max(-1, ...treeTimes(tree));
+  if (latest >= MAX_TIME) return null;
+  const first = Math.min(...pathTimes(path));
+  return retimed(path, (t) => Math.min(latest + 1 + (t - first), MAX_TIME));
+}
+
+// `path` moved to start at 0, keeping its own gaps, and held below the tree's
+// earliest time. Null when the tree holds time 0, so no time is earlier.
+export function earlierThanTree(tree: MenuTree, path: CallPath): CallPath | null {
+  const earliest = Math.min(MAX_TIME + 1, ...treeTimes(tree));
+  if (earliest <= 0) return null;
+  const first = Math.min(...pathTimes(path));
+  return retimed(path, (t) => Math.min(t - first, earliest - 1));
+}
+
+// A tree and a Valid_Call_Path for it (treeAndPathArb, so often a call on the
+// tree's own menu), re-timed after the tree (Property 18) or before it
+// (Property 19). `path` is null when the tree leaves no room.
+export const newerCallArb: fc.Arbitrary<{ readonly tree: MenuTree; readonly path: CallPath | null }> = treeAndPathArb.map(
+  ({ tree, path }) => ({ tree, path: laterThanTree(tree, path) }),
+);
+export const olderCallArb: fc.Arbitrary<{ readonly tree: MenuTree; readonly path: CallPath | null }> = treeAndPathArb.map(
+  ({ tree, path }) => ({ tree, path: earlierThanTree(tree, path) }),
+);
+
+// ---------------------------------------------------------------------------
+// Route_Finder cases (Properties 20 and 25)
+
+// A tree, a valid Goal_Label and a valid "now".
+export const treeGoalNowArb: fc.Arbitrary<{ readonly tree: MenuTree; readonly goal: string; readonly now: number }> = fc
+  .tuple(anyTreeArb, goalLabelArb, timeArb)
+  .map(([tree, goal, now]) => ({ tree, goal, now }));
+
+export type TimeSide = 'any' | 'before' | 'around' | 'after';
+
+// Two ordered times from two timeArb values. With a pivot (the route's
+// Last_Confirmed): both before it, one on each side, or both after it, held
+// within 0 to 2^53 − 1. Without one, or for 'any', the two values in order.
+export function orderedTimes(pivot: number | null, a: number, b: number, side: TimeSide): readonly [number, number] {
+  if (pivot === null || side === 'any') return a <= b ? [a, b] : [b, a];
+  const clamp = (t: number): number => Math.min(MAX_TIME, Math.max(0, t));
+  if (side === 'before') return [clamp(pivot - a - b), clamp(pivot - a)];
+  if (side === 'around') return [clamp(pivot - a), clamp(pivot + b)];
+  return [clamp(pivot + a), clamp(pivot + a + b)];
+}
+
+// A tree, a valid Goal_Label and ordered valid times n1 <= n2, placed around
+// the route's Last_Confirmed when there is a route. The route doesn't depend
+// on "now" (Req 6.13), so it is read once at time 0.
+export const trustTimesArb: fc.Arbitrary<{
+  readonly tree: MenuTree;
+  readonly goal: string;
+  readonly n1: number;
+  readonly n2: number;
+}> = fc
+  .tuple(anyTreeArb, goalLabelArb, timeArb, timeArb, fc.constantFrom<TimeSide>('any', 'before', 'around', 'after'))
+  .map(([tree, goal, a, b, side]) => {
+    const probe = findRoute(tree, goal, 0);
+    const pivot = probe.ok && probe.value.kind === 'saved' ? probe.value.lastConfirmed : null;
+    const [n1, n2] = orderedTimes(pivot, a, b, side);
+    return { tree, goal, n1, n2 };
+  });

@@ -114,6 +114,33 @@ export const LIMIT_REPORT_ORDER: readonly LimitName[] = Object.freeze([
   'max_nodes',
 ] as const);
 
+// Branch_Status_Function (Req 5.6, 5.8). Status is computed, never stored (Req 5.5).
+export interface BranchStatus {
+  readonly status: 'current' | 'superseded';
+  readonly firstHeard: TimeValue;
+  readonly lastConfirmed: TimeValue;
+}
+export interface BranchStatusError {
+  readonly code: 'unknown_node' | 'start_node';
+  readonly nodeId: string;
+}
+
+// Route_Finder (Req 6, 7).
+export interface SavedRoute {
+  readonly kind: 'saved';
+  readonly targetNodeId: NodeId;
+  readonly actions: readonly RouteAction[];
+  readonly lastConfirmed: TimeValue;
+  readonly trustScore: number;
+  readonly keysAndWaitsOnly: boolean; // Req 6.6
+}
+export interface NoRoute {
+  readonly kind: 'none';
+  readonly reason: 'no_matching_goal' | 'only_superseded';
+}
+export type RouteResult = SavedRoute | NoRoute;
+export type RouteError = { readonly code: 'invalid_goal_label' } | { readonly code: 'invalid_time' };
+
 export type ShapeReason =
   | 'missing_field'
   | 'unknown_field'

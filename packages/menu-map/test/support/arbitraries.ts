@@ -4,6 +4,7 @@
 // 6 ASCII digits, so a shrunk counterexample written into a regression test
 // can never look like a phone number to the Phone_Number_Check.
 import fc from 'fast-check';
+import { MAX_TEXT_LENGTH } from '../../src/index.ts';
 import type { Action, CallPath, HeardItem, OutcomeKind, PathStep } from '../../src/index.ts';
 import {
   asciiDigitCount,
@@ -811,6 +812,13 @@ export const labelArb: fc.Arbitrary<string> = fc
     { weight: 1, arbitrary: longTextArb },
   )
   .map((label) => nonBlank(label, 'agent'));
+
+// A valid Goal_Label for the Route_Finder (Req 6.9): labelArb, kept when it
+// is 1 to Max_Text_Length code points after trim().
+export const goalLabelArb: fc.Arbitrary<string> = labelArb.filter((label) => {
+  const length = Array.from(label.trim()).length;
+  return length >= 1 && length <= MAX_TEXT_LENGTH;
+});
 
 export type KeyAction = Extract<Action, { readonly kind: 'key' }>;
 const KEY_CHARS = '0123456789*#';

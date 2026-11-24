@@ -4,6 +4,7 @@
 // 6 ASCII digits, so a shrunk counterexample written into a regression test
 // can never look like a phone number to the Phone_Number_Check.
 import fc from 'fast-check';
+import type { Action, CallPath, HeardItem, OutcomeKind, PathStep } from '../../src/index.ts';
 import {
   asciiDigitCount,
   blocksWholeWord,
@@ -700,4 +701,400 @@ function editDigits(text: string, g: Gen): string {
 // (a, a with one digit edit).
 export function withDigitEditArb(base: fc.Arbitrary<string>): fc.Arbitrary<readonly [string, string]> {
   return fc.tuple(base, fc.nat()).map(([a, seed]) => [a, editDigits(a, new Gen(seed))] as const);
+}
+
+// ---------------------------------------------------------------------------
+// Value generators (design.md generator table). Company_Ids are kebab-case and
+// start with a letter (Req 17.10). Key_Actions hold 1 to 6 keys (Req 17.11).
+// No text or id holds more than 6 ASCII digits.
+
+const LOWER_LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+const ID_CHARS = `${LOWER_LETTERS}0123456789`;
+const lowerLetterArb = fc.constantFrom(...LOWER_LETTERS);
+const idCharArb = fc.constantFrom(...ID_CHARS);
+
+// 1 to 4 segments of [a-z0-9]{1,8} joined by `-`, first character a letter.
+// Digits after the sixth become `x`.
+export const companyIdArb: fc.Arbitrary<string> = fc
+  .tuple(
+    lowerLetterArb,
+    fc.string({ unit: idCharArb, maxLength: 7 }),
+    fc.array(fc.string({ unit: idCharArb, minLength: 1, maxLength: 8 }), { maxLength: 3 }),
+  )
+  .map(([first, rest, segments]) => capAsciiDigits([first + rest, ...segments].join('-')));
+
+// Kebab-case ids of exactly 160 characters (Max_Text_Length): no `--`, no
+// trailing `-`.
+export const maxCompanyIdArb: fc.Arbitrary<string> = fc
+  .tuple(lowerLetterArb, fc.array(fc.constantFrom(...ID_CHARS, '-'), { minLength: 159, maxLength: 159 }))
+  .map(([first, rest]) => {
+    const chars = [first];
+    for (const c of rest) chars.push(c === '-' && chars.at(-1) === '-' ? 'a' : c);
+    if (chars.at(-1) === '-') chars[chars.length - 1] = 'z';
+    return capAsciiDigits(chars.join(''));
+  });
+
+export const MAX_TIME = Number.MAX_SAFE_INTEGER;
+
+// Whole numbers: small, 0, 2^53 − 1 and the full range.
+export const timeArb: fc.Arbitrary<number> = fc.oneof(
+  fc.integer({ min: 0, max: 2_000_000 }),
+  fc.constant(0),
+  fc.constant(MAX_TIME),
+  fc.maxSafeNat(),
+);
+
+// Gaps before a step's Action and before its Heard_Item; 0 often, so equal
+// Time_Values come up (Req 2.12).
+export type TimeGaps = readonly [toAction: number, toHeard: number];
+const gapArb = fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 5_000 }));
+export const timeGapsArb: fc.Arbitrary<TimeGaps> = fc.tuple(gapArb, gapArb);
+
+export interface StepTimes {
+  readonly at: number;
+  readonly heardAt: number;
+}
+
+// `count` step times from a start and the gaps (cycled): each `at` no earlier
+// than the previous `heardAt`, each `heardAt` no earlier than its `at`. A time
+// past 2^53 − 1 is held there, which keeps the order.
+export function timesFrom(start: number, gaps: readonly TimeGaps[], count: number): StepTimes[] {
+  const times: StepTimes[] = [];
+  let t = Math.min(start, MAX_TIME);
+  for (let i = 0; i < count; i += 1) {
+    const [toAction, toHeard] = gaps[i % Math.max(1, gaps.length)] ?? [0, 0];
+    const at = Math.min(t + toAction, MAX_TIME);
+    const heardAt = Math.min(at + toHeard, MAX_TIME);
+    times.push({ at, heardAt });
+    t = heardAt;
+  }
+  return times;
+}
+
+// n step times in order, gaps of 0 included.
+export function timelineArb(n: number): fc.Arbitrary<StepTimes[]> {
+  return fc
+    .tuple(timeArb, fc.array(timeGapsArb, { minLength: n, maxLength: n }))
+    .map(([start, gaps]) => timesFrom(start, gaps, n));
+}
+
+// Doubles in [0, 1], plus 0, 1, 0.5 and -0.
+export const confidenceArb: fc.Arbitrary<number> = fc.oneof(
+  fc.double({ min: 0, max: 1, noNaN: true }),
+  fc.constantFrom(0, 1, 0.5, -0),
+);
+
+// A text that is empty after trim() would be a Path_Error (Req 2.9); the
+// generators that promise valid paths put `fallback` in its place.
+export function nonBlank(text: string, fallback: string): string {
+  return text.trim() === '' ? fallback : text;
+}
+
+export const LABEL_WORDS: readonly string[] = ['refunds', 'billing', 'sales', 'agent', 'accounts'];
+
+// A label as the call engine might send it: `refunds`, ` Refunds `, `REFUNDS`.
+export function styledLabel(word: string, mode: AsciiCase['mode'], pad: string): string {
+  return pad + withAsciiCase(word, { mode, flips: [] }) + pad;
+}
+export const labelCaseArb = fc.constantFrom('as-is', 'upper', 'title');
+export const labelPadArb = fc.constantFrom('', '', ' ', '  ', '\t');
+
+export const labelWordArb: fc.Arbitrary<string> = fc
+  .tuple(fc.constantFrom(...LABEL_WORDS), labelCaseArb, labelPadArb)
+  .map(([word, mode, pad]) => styledLabel(word, mode, pad));
+
+// Label words with case and spaces; sometimes anyTextArb or longTextArb.
+export const labelArb: fc.Arbitrary<string> = fc
+  .oneof(
+    { weight: 6, arbitrary: labelWordArb },
+    { weight: 1, arbitrary: anyTextArb },
+    { weight: 1, arbitrary: longTextArb },
+  )
+  .map((label) => nonBlank(label, 'agent'));
+
+export type KeyAction = Extract<Action, { readonly kind: 'key' }>;
+const KEY_CHARS = '0123456789*#';
+const keyCharArb = fc.constantFrom(...KEY_CHARS);
+
+// 1 to 6 keys from 0–9, * and #, weighted towards single keys.
+export const keyActionArb: fc.Arbitrary<KeyAction> = fc
+  .oneof(
+    { weight: 3, arbitrary: keyCharArb },
+    { weight: 1, arbitrary: fc.string({ unit: keyCharArb, minLength: 2, maxLength: 6 }) },
+  )
+  .map((keys): KeyAction => ({ kind: 'key', keys }));
+
+const PHRASES: readonly string[] = ['I need a refund', 'agent', 'billing', 'speak to someone', 'yes please'];
+
+// Short spoken answers and their variantArb forms.
+export const phraseArb: fc.Arbitrary<string> = fc.oneof(
+  fc.constantFrom(...PHRASES),
+  withVariantArb(fc.constantFrom(...PHRASES)).map(([, variant]) => variant),
+);
+
+// A key, speech or wait Action: every Action kind allowed after step 0.
+export const actionArb: fc.Arbitrary<Action> = fc.oneof(
+  { weight: 3, arbitrary: keyActionArb },
+  { weight: 1, arbitrary: phraseArb.map((phrase): Action => ({ kind: 'speech', phrase })) },
+  { weight: 1, arbitrary: fc.constant<Action>({ kind: 'wait' }) },
+);
+
+// What was heard, without its time.
+export type HeardContent =
+  | { readonly kind: 'prompt'; readonly text: string }
+  | { readonly kind: 'outcome'; readonly outcome: 'message'; readonly text: string }
+  | { readonly kind: 'outcome'; readonly outcome: Exclude<OutcomeKind, 'message'> };
+
+export interface HeardPlan {
+  readonly content: HeardContent;
+  readonly confidence: number;
+  readonly labels: readonly string[];
+}
+
+export const OUTCOME_KINDS: readonly OutcomeKind[] = ['queue', 'person', 'message', 'cut_off', 'unknown'];
+
+export function promptContent(text: string): HeardContent {
+  return { kind: 'prompt', text: nonBlank(text, 'press one') };
+}
+
+export function outcomeContent(outcome: OutcomeKind, text: string): HeardContent {
+  return outcome === 'message'
+    ? { kind: 'outcome', outcome, text: nonBlank(text, 'please call back') }
+    : { kind: 'outcome', outcome };
+}
+
+export const promptContentArb: fc.Arbitrary<HeardContent> = textArb.map(promptContent);
+
+// Each of the five Outcome_Kinds equally often; `message` with textArb text.
+export const outcomeContentArb: fc.Arbitrary<HeardContent> = fc
+  .tuple(fc.constantFrom(...OUTCOME_KINDS), textArb)
+  .map(([outcome, text]) => outcomeContent(outcome, text));
+
+function heardPlanFrom(content: fc.Arbitrary<HeardContent>): fc.Arbitrary<HeardPlan> {
+  return fc.record({ content, confidence: confidenceArb, labels: fc.array(labelArb, { maxLength: 3 }) });
+}
+export const promptPlanArb: fc.Arbitrary<HeardPlan> = heardPlanFrom(promptContentArb);
+export const outcomePlanArb: fc.Arbitrary<HeardPlan> = heardPlanFrom(outcomeContentArb);
+export const heardPlanArb: fc.Arbitrary<HeardPlan> = fc.oneof(promptPlanArb, outcomePlanArb);
+
+export function toHeard(plan: HeardPlan, heardAt: number): HeardItem {
+  const { content, confidence, labels } = plan;
+  const base = { heardAt, confidence, goalLabels: labels };
+  if (content.kind === 'prompt') return { ...base, kind: 'prompt', text: content.text };
+  if (content.outcome === 'message') return { ...base, kind: 'outcome', outcome: 'message', text: content.text };
+  return { ...base, kind: 'outcome', outcome: content.outcome };
+}
+
+// A prompt (textArb), or an outcome of each of the five kinds, with
+// confidenceArb, 0 to 3 labelArb labels and a timeArb time.
+export const heardArb: fc.Arbitrary<HeardItem> = fc
+  .tuple(heardPlanArb, timeArb)
+  .map(([plan, heardAt]) => toHeard(plan, heardAt));
+
+// ---------------------------------------------------------------------------
+// Path generators
+
+export interface StepSpec {
+  readonly action: Action;
+  readonly heard: HeardPlan;
+}
+
+export const CONNECT: Action = Object.freeze({ kind: 'connect' });
+
+// A Call_Path from step specs, timed from `start` with the gaps (cycled).
+export function buildPath(
+  companyId: string,
+  start: number,
+  specs: readonly StepSpec[],
+  gaps: readonly TimeGaps[],
+): CallPath {
+  const times = timesFrom(start, gaps, specs.length);
+  const steps = specs.map((spec, i): PathStep => {
+    const { at, heardAt } = times[i] ?? { at: 0, heardAt: 0 };
+    return { action: spec.action, at, heard: toHeard(spec.heard, heardAt) };
+  });
+  return { companyId, steps };
+}
+
+// The same path for another Company_Id, such as the tree's it is merged into.
+export function onCompany(path: CallPath, companyId: string): CallPath {
+  return { ...path, companyId };
+}
+
+// A Valid_Call_Path: step 0 connect, then 0 to 13 steps of actionArb (so some
+// are deeper than Max_Depth). Every Heard_Item is a prompt except perhaps the
+// last, which may be an outcome.
+export const validPathArb: fc.Arbitrary<CallPath> = fc
+  .record({
+    companyId: companyIdArb,
+    start: timeArb,
+    first: promptPlanArb,
+    rest: fc.array(fc.tuple(actionArb, promptPlanArb), { maxLength: 13, size: 'max' }),
+    end: fc.option(outcomeContentArb),
+    gaps: fc.array(timeGapsArb, { minLength: 1, maxLength: 4 }),
+  })
+  .map(({ companyId, start, first, rest, end, gaps }) => {
+    const specs: StepSpec[] = [{ action: CONNECT, heard: first }, ...rest.map(([action, heard]) => ({ action, heard }))];
+    const last = specs.at(-1);
+    if (end !== null && last !== undefined) {
+      specs[specs.length - 1] = { ...last, heard: { ...last.heard, content: end } };
+    }
+    return buildPath(companyId, start, specs, gaps);
+  });
+
+// brokenPathArb: a valid path with 1 to 3 faults (Req 2.5 to 2.12). A fault
+// that needs more steps than the path has adds plain steps first.
+const FAULTS = [
+  'no_steps',
+  'connect_missing',
+  'connect_repeated',
+  'outcome_before_end',
+  'bad_keys',
+  'blank_text',
+  'bad_confidence',
+  'bad_time',
+  'heard_before_action',
+  'step_before_previous_heard',
+] as const;
+
+interface FaultPlan {
+  readonly fault: (typeof FAULTS)[number];
+  readonly where: number;
+  readonly pick: number;
+}
+
+const faultPlanArb: fc.Arbitrary<FaultPlan> = fc.record({
+  fault: fc.constantFrom(...FAULTS),
+  where: fc.nat(),
+  pick: fc.nat(),
+});
+
+const BAD_KEYS: readonly string[] = ['', 'a', ' ', '1 2'];
+// String.prototype.trim keeps U+0085, so a text of it alone is not empty
+// under Req 2.9: a near miss, which the oracles of Properties 3 and 36 judge.
+const BLANK_TEXTS: readonly string[] = [' ', '\u3000', '\u0085', '\u2028'];
+const BAD_CONFIDENCES: readonly number[] = [Number.NaN, -0.01, 1.01, Number.POSITIVE_INFINITY];
+const BAD_TIMES: readonly number[] = [-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53];
+const NOT_CONNECT: readonly Action[] = [{ kind: 'wait' }, { kind: 'key', keys: '1' }, { kind: 'speech', phrase: 'agent' }];
+
+export function pickOf<T>(items: readonly T[], n: number): T {
+  const item = items[n % items.length];
+  if (item === undefined) throw new Error('pickOf needs at least one item');
+  return item;
+}
+
+function withStepCount(steps: PathStep[], count: number): void {
+  while (steps.length < count) {
+    const t = steps.at(-1)?.heard.heardAt ?? 0;
+    steps.push({
+      action: { kind: 'wait' },
+      at: t,
+      heard: { kind: 'prompt', text: 'press one', heardAt: t, confidence: 0.5, goalLabels: [] },
+    });
+  }
+}
+
+function update(steps: PathStep[], i: number, change: (step: PathStep) => PathStep): void {
+  const step = steps[i];
+  if (step !== undefined) steps[i] = change(step);
+}
+
+function asOutcome(heard: HeardItem, outcome: OutcomeKind): HeardItem {
+  const { heardAt, confidence, goalLabels } = heard;
+  const text = heard.kind === 'prompt' || heard.outcome === 'message' ? heard.text : 'please call back';
+  return toHeard({ content: outcomeContent(outcome, text), confidence, labels: goalLabels }, heardAt);
+}
+
+function withBlankText(step: PathStep, blank: string, pick: number): PathStep {
+  const { action, heard } = step;
+  const targets: ('text' | 'phrase' | 'label')[] = ['label'];
+  if (heard.kind === 'prompt' || heard.outcome === 'message') targets.push('text');
+  if (action.kind === 'speech') targets.push('phrase');
+  const target = pickOf(targets, pick);
+  if (target === 'phrase') return { ...step, action: { kind: 'speech', phrase: blank } };
+  if (target === 'text') {
+    if (heard.kind === 'prompt') return { ...step, heard: { ...heard, text: blank } };
+    if (heard.outcome === 'message') return { ...step, heard: { ...heard, text: blank } };
+  }
+  return { ...step, heard: { ...heard, goalLabels: [...heard.goalLabels, blank] } };
+}
+
+function applyFault(steps: PathStep[], { fault, where, pick }: FaultPlan): void {
+  const later = (): number => 1 + (where % (steps.length - 1)); // an index from 1, with 2 or more steps
+  switch (fault) {
+    case 'no_steps':
+      steps.length = 0;
+      return;
+    case 'connect_missing':
+      withStepCount(steps, 1);
+      update(steps, 0, (s) => ({ ...s, action: pickOf(NOT_CONNECT, pick) }));
+      return;
+    case 'connect_repeated':
+      withStepCount(steps, 2);
+      update(steps, later(), (s) => ({ ...s, action: CONNECT }));
+      return;
+    case 'outcome_before_end':
+      withStepCount(steps, 2);
+      update(steps, where % (steps.length - 1), (s) => ({ ...s, heard: asOutcome(s.heard, pickOf(OUTCOME_KINDS, pick)) }));
+      return;
+    case 'bad_keys':
+      withStepCount(steps, 2);
+      update(steps, later(), (s) => ({ ...s, action: { kind: 'key', keys: pickOf(BAD_KEYS, pick) } }));
+      return;
+    case 'blank_text':
+      withStepCount(steps, 1);
+      update(steps, where % steps.length, (s) => withBlankText(s, pickOf(BLANK_TEXTS, pick), pick >>> 2));
+      return;
+    case 'bad_confidence':
+      withStepCount(steps, 1);
+      update(steps, where % steps.length, (s) => ({ ...s, heard: { ...s.heard, confidence: pickOf(BAD_CONFIDENCES, pick) } }));
+      return;
+    case 'bad_time': {
+      withStepCount(steps, 1);
+      const bad = pickOf(BAD_TIMES, pick >>> 1);
+      update(steps, where % steps.length, (s) =>
+        pick % 2 === 0 ? { ...s, at: bad } : { ...s, heard: { ...s.heard, heardAt: bad } },
+      );
+      return;
+    }
+    case 'heard_before_action':
+      withStepCount(steps, 1);
+      update(steps, where % steps.length, (s) =>
+        s.at >= 1 ? { ...s, heard: { ...s.heard, heardAt: s.at - 1 } } : { ...s, at: s.heard.heardAt + 1 },
+      );
+      return;
+    case 'step_before_previous_heard': {
+      withStepCount(steps, 2);
+      const i = later();
+      const previous = steps[i - 1];
+      if (previous === undefined) return;
+      if (previous.heard.heardAt >= 1) {
+        update(steps, i, (s) => ({ ...s, at: previous.heard.heardAt - 1 }));
+      } else {
+        update(steps, i - 1, (s) => ({ ...s, heard: { ...s.heard, heardAt: (steps[i]?.at ?? 0) + 1 } }));
+      }
+      return;
+    }
+  }
+}
+
+// A valid path with 1 to 3 faults: no steps, connect missing or repeated,
+// outcome before the end, bad keys, white-space-only text, bad Confidence,
+// bad time, heard before action, step before the previous heard time.
+export const brokenPathArb: fc.Arbitrary<CallPath> = fc
+  .tuple(validPathArb, fc.array(faultPlanArb, { minLength: 1, maxLength: 3 }))
+  .map(([path, faults]) => {
+    const steps = [...path.steps];
+    for (const fault of faults) applyFault(steps, fault);
+    return { companyId: path.companyId, steps };
+  });
+
+// The first n steps of a path (a Path_Prefix for n of at least 1).
+export function prefixOf(path: CallPath, n: number): CallPath {
+  return { ...path, steps: path.steps.slice(0, n) };
+}
+
+// A Path_Prefix of `path`: the first n steps, n from 1 to its length.
+export function prefixArb(path: CallPath): fc.Arbitrary<CallPath> {
+  return fc.integer({ min: 1, max: Math.max(1, path.steps.length) }).map((n) => prefixOf(path, n));
 }

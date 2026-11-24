@@ -260,51 +260,51 @@ Paths below are relative to the repository root unless they start with `src/` or
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones`, read the staged diff, commit "Add menu tree merge" and push to `origin main`.
     - _Requirements: 13.7, 13.8, 14.1_
 
-- [ ] 9. Add the tree generators and the core merge properties
+- [x] 9. Add the tree generators and the core merge properties
   - _Requirements: 4.7, 4.8, 4.10, 4.11, 11.3, 11.5, 16.1, 17.1, 17.10, 17.11_
 
-  - [ ] 9.1 Write the value generators in `test/support/arbitraries.ts`
+  - [x] 9.1 Write the value generators in `test/support/arbitraries.ts`
     - `companyIdArb`, `maxCompanyIdArb`, `timeArb`, `timelineArb`, `confidenceArb`, `labelArb`, `keyActionArb` (1 to 6 keys), `phraseArb`, `actionArb` and `heardArb`, as in design.md's generator table.
     - Company_Ids are kebab-case and start with a letter. No text or id holds more than 6 ASCII digits.
     - _Requirements: 17.1, 17.10, 17.11_
 
-  - [ ] 9.2 Write the path generators in `test/support/arbitraries.ts`
+  - [x] 9.2 Write the path generators in `test/support/arbitraries.ts`
     - `validPathArb`, `brokenPathArb` (used by Property 36 in task 11) and `prefixArb(path)`.
     - _Requirements: 4.11, 17.11_
 
-  - [ ] 9.3 Write the menu and tree builders in `test/support/builders.ts`
+  - [x] 9.3 Write the menu and tree builders in `test/support/builders.ts`
     - `menuModelArb`, `callsOnMenuArb` (with the "changed menu" variant), `treeArb` and `supersededTreeArb`. Every tree is built with `emptyTree` and `merge`.
     - _Requirements: 4.8, 17.1_
 
-  - [ ] 9.4 Write the limit builders and the remaining tree helpers in `test/support/builders.ts`
+  - [x] 9.4 Write the limit builders and the remaining tree helpers in `test/support/builders.ts`
     - `atMaxDepthArb`, `atMaxChildrenArb`, `atMaxLabelsArb`, `atMaxNodesArb` and `atAllLimitsArb`, each with its "over" path; `anyTreeArb`; `divergingPathsArb(tree)`.
     - _Requirements: 4.10, 11.3, 11.5, 17.11_
 
-  - [ ] 9.5 Write property test: Property 11, Merging the same path twice changes nothing
+  - [x] 9.5 Write property test: Property 11, Merging the same path twice changes nothing
     - **Property 11: Merging the same path twice changes nothing**
     - **Validates: Requirements 4.7**
     - In `test/merge.property.test.ts`. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 4.7_
 
-  - [ ] 9.6 Write property test: Property 12, No known branch is lost
+  - [x] 9.6 Write property test: Property 12, No known branch is lost
     - **Property 12: No known branch is lost**
     - **Validates: Requirements 4.8**
     - In `test/merge.property.test.ts`. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 4.8_
 
-  - [ ] 9.7 Write property test: Property 15, A prefix first, then the whole path, ends where the whole path ends
+  - [x] 9.7 Write property test: Property 15, A prefix first, then the whole path, ends where the whole path ends
     - **Property 15: A prefix first, then the whole path, ends where the whole path ends**
     - **Validates: Requirements 4.11**
     - In `test/merge.property.test.ts`. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 4.11_
 
-  - [ ] 9.8 Write property test: Property 14, Diverging paths merge in either order
+  - [x] 9.8 Write property test: Property 14, Diverging paths merge in either order
     - **Property 14: Diverging paths merge in either order**
     - **Validates: Requirements 4.10**
     - In `test/merge.property.test.ts`; cases with a Limit_Report are discarded with `fc.pre`. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 4.10_
 
-  - [ ] 9.9 Commit and push
+  - [x] 9.9 Commit and push
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones`, read the staged diff, commit "Add core merge properties" and push to `origin main`.
     - _Requirements: 13.7, 13.8, 14.1, 16.1_
 

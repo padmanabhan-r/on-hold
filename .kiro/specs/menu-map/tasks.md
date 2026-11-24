@@ -168,44 +168,44 @@ Paths below are relative to the repository root unless they start with `src/` or
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones`, read the staged diff, commit "Add Normal_Form and Node_Ids" and push to `origin main`.
     - _Requirements: 13.7, 13.8, 14.1_
 
-- [ ] 6. Add the text generators and the first Text_Matcher properties
+- [x] 6. Add the text generators and the first Text_Matcher properties
   - _Requirements: 3.2, 3.3, 3.11, 3.15, 3.16, 3.17, 3.18, 16.1, 17.1_
 
-  - [ ] 6.1 Write the text generators in `test/support/arbitraries.ts`
+  - [x] 6.1 Write the text generators in `test/support/arbitraries.ts`
     - `menuTextArb`, `anyTextArb`, `maxTextArb`, `longTextArb` and `textArb` as in design.md's generator table. No generated text holds more than 6 ASCII digits.
     - A separate reference `digitSequence(text)` in `test/support/` for Property 8.
     - _Requirements: 3.11, 17.1_
 
-  - [ ] 6.2 Write `variantArb` and `test/support/predicates.ts`
+  - [x] 6.2 Write `variantArb` and `test/support/predicates.ts`
     - `variantArb(text)` with the transforms in design.md's order, and punctuation placed by the before/after/split exclusion rule.
     - Create `test/support/predicates.ts`; each property below adds its named predicate there.
     - _Requirements: 3.2, 3.16, 3.17, 3.18_
 
-  - [ ] 6.3 Write property test: Property 4, The Text_Matcher is symmetric
+  - [x] 6.3 Write property test: Property 4, The Text_Matcher is symmetric
     - **Property 4: The Text_Matcher is symmetric**
     - **Validates: Requirements 3.3**
     - In `test/normal-form.property.test.ts`, through `checkProperty` and a named predicate. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 3.3_
 
-  - [ ] 6.4 Write property test: Property 8, Different digit sequences never match
+  - [x] 6.4 Write property test: Property 8, Different digit sequences never match
     - **Property 8: Different digit sequences never match**
     - **Validates: Requirements 3.11**
     - In `test/normal-form.property.test.ts`, using the reference `digitSequence`. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 3.11_
 
-  - [ ] 6.5 Write property test: Property 10, The Text_Matcher is transitive
+  - [x] 6.5 Write property test: Property 10, The Text_Matcher is transitive
     - **Property 10: The Text_Matcher is transitive**
     - **Validates: Requirements 3.15**
     - In `test/normal-form.property.test.ts`. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 3.15_
 
-  - [ ] 6.6 Write property test: Property 40, Allowed differences are judged the same
+  - [x] 6.6 Write property test: Property 40, Allowed differences are judged the same
     - **Property 40: Allowed differences are judged the same**
     - **Validates: Requirements 3.2, 3.16, 3.17, 3.18**
     - In `test/normal-form.property.test.ts`. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 3.2, 3.16, 3.17, 3.18_
 
-  - [ ] 6.7 Commit and push
+  - [x] 6.7 Commit and push
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones`, read the staged diff, commit "Add Text_Matcher properties" and push to `origin main`.
     - _Requirements: 13.7, 13.8, 14.1, 16.1_
 

@@ -14,54 +14,54 @@ Paths below are relative to the repository root unless they start with `src/` or
 
 ### Batch 1 (required): workspace, lint, phone check, CI, text matching and Node_Ids
 
-- [ ] 1. Set up the pnpm workspace, TypeScript, Vitest and the shared fast-check settings
+- [x] 1. Set up the pnpm workspace, TypeScript, Vitest and the shared fast-check settings
   - _Requirements: 13.1, 13.2, 13.4, 13.5, 13.6, 13.7, 13.8, 13.9, 13.10, 13.11, 15.7_
 
-  - [ ] 1.1 Write the root `package.json` and `pnpm-workspace.yaml`
+  - [x] 1.1 Write the root `package.json` and `pnpm-workspace.yaml`
     - Root `package.json` as in design.md: `private`, `type: module`, `license: MIT`, `packageManager: "pnpm@10.33.2"`, `engines.node: ">=24.0.0 <25.0.0"`, scripts `lint`, `typecheck`, `test`. The `check:phones` script is added in task 3.
     - Exact dev dependency versions, no `^` or `~`: typescript 6.0.3, vitest 5.1.1, vite 8.3.8, eslint 10.15.0, typescript-eslint 8.73.0, @types/node 24.19.2.
     - `pnpm-workspace.yaml` lists only `apps/*` and `packages/*`, with `engineStrict: true`. Nothing under `spikes/` is listed.
     - _Requirements: 13.1, 13.2, 13.4, 13.7, 13.8_
 
-  - [ ] 1.2 Write `tsconfig.base.json` and the root `tsconfig.json`
+  - [x] 1.2 Write `tsconfig.base.json` and the root `tsconfig.json`
     - Base options from design.md: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `module`/`moduleResolution: nodenext`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, `allowImportingTsExtensions`, `noEmit`.
     - The root `tsconfig.json` type-checks `scripts/` and the root config files, with `types: ["node"]`.
     - _Requirements: 13.5, 13.8_
 
-  - [ ] 1.3 Create the `packages/menu-map` package skeleton
+  - [x] 1.3 Create the `packages/menu-map` package skeleton
     - `package.json`: name `@on-hold/menu-map`, `exports: "./src/index.ts"`, a `typecheck` script running `tsc -p tsconfig.json && tsc -p tsconfig.test.json`, fast-check 4.11.0 under `devDependencies` only.
     - `tsconfig.json` (src only, `lib: ["ES2024"]`, `types: []`) and `tsconfig.test.json` (src and test, `types: ["node"]`), both extending the base.
     - `src/index.ts` holding only `export {};` for now.
     - _Requirements: 13.5, 13.6_
 
-  - [ ] 1.4 Write `vitest.config.ts` and the shared fast-check settings
+  - [x] 1.4 Write `vitest.config.ts` and the shared fast-check settings
     - Build `projects` from the folders under `apps/` and `packages/` that hold a `package.json`, plus an inline `repo` project for `scripts/test/**/*.test.ts`. Each package project includes `test/**/*.test.ts`. Leave `passWithNoTests` at its default (false).
     - `test/support/fast-check-setup.ts`, registered as a `setupFiles` entry for menu-map, calls `fc.configureGlobal({ numRuns: NUM_RUNS })` with `NUM_RUNS = 200`.
     - `test/support/check.ts` exports `checkProperty(property)`, which calls `fc.assert(property, replay())`. `replay()` returns `{ seed, path }` only when both `FC_SEED` and `FC_PATH` are set.
     - _Requirements: 13.7, 13.9, 13.10, 13.11_
 
-  - [ ] 1.5 Write a first `eslint.config.js`
+  - [x] 1.5 Write a first `eslint.config.js`
     - ESLint 10 flat config with `typescript-eslint` as the parser for `.ts` files.
     - `globalIgnores(['spikes/**', '**/node_modules/**'])`. `pnpm lint` runs `eslint . --max-warnings 0`.
     - _Requirements: 13.8, 15.7_
 
-  - [ ] 1.6 Write a short `scripts/test/workspace.test.ts`
+  - [x] 1.6 Write a short `scripts/test/workspace.test.ts`
     - `pnpm-workspace.yaml` lists only `apps/*` and `packages/*`; the Vitest projects list holds no folder under `spikes/`.
     - Root `engines.node` is exactly `>=24.0.0 <25.0.0`; `packageManager` is `pnpm@` with an exact major.minor.patch; every dependency version in every workspace `package.json` is exact.
     - The menu-map package is named `@on-hold/menu-map`.
     - _Requirements: 13.1, 13.2, 13.6, 13.9_
 
-  - [ ] 1.7 Write `test/fast-check-setup.test.ts` in menu-map
+  - [x] 1.7 Write `test/fast-check-setup.test.ts` in menu-map
     - The global fast-check `numRuns` equals `NUM_RUNS` and is at least 100.
     - `replay()` returns `{ seed, path }` only when both `FC_SEED` and `FC_PATH` are set, and nothing when either is missing.
     - This also gives the menu-map project a test file, so `pnpm test` doesn't fail with "no test files" while `passWithNoTests` is false.
     - _Requirements: 13.10, 13.11_
 
-  - [ ] 1.8 Install and run the checks
+  - [x] 1.8 Install and run the checks
     - Run `pnpm install` to create `pnpm-lock.yaml`, then `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck` and `pnpm test`. All exit 0.
     - _Requirements: 13.4, 13.7, 13.8_
 
-  - [ ] 1.9 Commit and push
+  - [x] 1.9 Commit and push
     - Read the staged diff (`git diff --staged`), then commit "Set up pnpm workspace" and push to `origin main`.
     - _Requirements: 13.4, 13.7, 13.8_
 

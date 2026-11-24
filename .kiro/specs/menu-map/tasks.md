@@ -121,50 +121,50 @@ Paths below are relative to the repository root unless they start with `src/` or
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones`, read the staged diff, commit "Add CI workflow" and push to `origin main`. This push starts the first CI run.
     - _Requirements: 14.1_
 
-- [ ] 5. Add types, limits, the Company_Id check, the Normal_Form, SHA-256 and Node_Ids
+- [x] 5. Add types, limits, the Company_Id check, the Normal_Form, SHA-256 and Node_Ids
   - _Requirements: 1.1, 1.12, 2.1, 2.2, 2.3, 3.1, 3.2, 3.5, 3.6, 3.9, 3.10, 3.11, 3.12, 3.14, 3.16, 3.17, 3.18, 3.19, 3.20, 3.21, 3.22, 4.6, 10.13, 11.1, 11.4, 11.9, 12.3_
 
-  - [ ] 5.1 Write `src/limits.ts`, `src/result.ts` and `src/types.ts`
+  - [x] 5.1 Write `src/limits.ts`, `src/result.ts` and `src/types.ts`
     - Limits, `CURRENT_SCHEMA_VERSION = 1` and `TRUST_HALF_AGE_MS` as in design.md.
     - `Result`, the public types, the error and report types, and `LIMIT_REPORT_ORDER`.
     - Export them from `src/index.ts`.
     - _Requirements: 1.1, 2.1, 2.2, 2.3, 10.13, 11.1, 11.9_
 
-  - [ ] 5.2 Write `src/company-id.ts`
+  - [x] 5.2 Write `src/company-id.ts`
     - Check rules (a) to (f) of Req 1.12 in order and return `{ code: 'invalid_company_id', rule }` for the first rule broken, holding no part of the value.
     - _Requirements: 1.12_
 
-  - [ ] 5.3 Write `src/text/word-lists.ts` and `src/text/code-points.ts`
+  - [x] 5.3 Write `src/text/word-lists.ts` and `src/text/code-points.ts`
     - Number words, key names, the full contraction list and the filler words from design.md.
     - Code-point length and cut to n code points, never splitting a surrogate pair.
     - _Requirements: 3.16, 3.17, 3.18, 3.20, 11.4_
 
-  - [ ] 5.4 Write `src/text/normal-form.ts`
+  - [x] 5.4 Write `src/text/normal-form.ts`
     - `lowerFold` (steps 2 and 3, the sigma step included), `normalForm` (steps 1 to 10 in design.md's order) and `sameText`. No setting, state or locale is read.
     - Export `normalForm` and `sameText` from `src/index.ts`.
     - _Requirements: 3.1, 3.2, 3.5, 3.11, 3.14, 3.16, 3.17, 3.18, 3.19, 3.21, 3.22_
 
-  - [ ] 5.5 Write `test/normal-form.test.ts` on the examples table
+  - [x] 5.5 Write `test/normal-form.test.ts` on the examples table
     - Every row of design.md's examples table, the Greek rows included.
     - _Requirements: 3.1, 3.2, 3.11, 3.14, 3.16, 3.17, 3.18, 3.19_
 
-  - [ ] 5.6 Write `src/hash/sha256.ts`
+  - [x] 5.6 Write `src/hash/sha256.ts`
     - SHA-256 over a `Uint8Array` per FIPS 180-4, in plain TypeScript, unsigned with `>>> 0`. No `crypto`, no Node built-in.
     - _Requirements: 4.6, 12.3_
 
-  - [ ] 5.7 Write `test/sha256.test.ts`
+  - [x] 5.7 Write `test/sha256.test.ts`
     - The four NIST values in design.md: empty, `abc`, the 448-bit message, and one million `a`.
     - _Requirements: 4.6_
 
-  - [ ] 5.8 Write `src/node-id.ts`
+  - [x] 5.8 Write `src/node-id.ts`
     - `startNodeId(companyId)` and `childNodeId(parent, action, heard)` from the length-prefixed UTF-16 record in design.md, first 16 bytes of SHA-256 as 32 lowercase hex characters.
     - _Requirements: 3.6, 3.9, 3.10, 3.12, 4.6_
 
-  - [ ] 5.9 Write `test/node-id.test.ts`
+  - [x] 5.9 Write `test/node-id.test.ts`
     - The four Node_Ids of design.md's worked example.
     - _Requirements: 4.6_
 
-  - [ ] 5.10 Commit and push
+  - [x] 5.10 Commit and push
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones`, read the staged diff, commit "Add Normal_Form and Node_Ids" and push to `origin main`.
     - _Requirements: 13.7, 13.8, 14.1_
 

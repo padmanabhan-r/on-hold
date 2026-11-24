@@ -107,17 +107,17 @@ Paths below are relative to the repository root unless they start with `src/` or
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones` on the whole repo, which must now pass. Read the staged diff, commit "Add phone number check" and push to `origin main`.
     - _Requirements: 17.2, 17.8_
 
-- [ ] 4. Add the CI workflow
+- [x] 4. Add the CI workflow
   - _Requirements: 13.4, 14.1, 14.2, 14.3, 14.5, 14.6, 14.7, 16.4, 16.5_
 
-  - [ ] 4.1 Write `.github/workflows/ci.yml`
+  - [x] 4.1 Write `.github/workflows/ci.yml`
     - Look up the commit SHAs of `actions/checkout` v7.0.1, `pnpm/action-setup` v6.1.1 and `actions/setup-node` v7.1.0, and pin each with the version in a comment.
     - Push on `'**'`, `ubuntu-24.04`, `timeout-minutes: 15`, `permissions: contents: read`, `persist-credentials: false`. Node from `package.json`, pnpm from `packageManager`, and a `Versions` step that prints both.
     - `pnpm install --frozen-lockfile`, then Lint, Typecheck, Test (`pnpm test`, run directly) and the phone check as four steps, each with `if: ${{ !cancelled() }}` so the others run when one fails. No `secrets.` anywhere.
     - No network sandbox in this task (see task 14).
     - _Requirements: 13.4, 14.1, 14.2, 14.3, 14.5, 14.6, 14.7, 16.4, 16.5_
 
-  - [ ] 4.2 Commit and push
+  - [x] 4.2 Commit and push
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones`, read the staged diff, commit "Add CI workflow" and push to `origin main`. This push starts the first CI run.
     - _Requirements: 14.1_
 

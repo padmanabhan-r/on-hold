@@ -10,7 +10,8 @@
   "scripts": {
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -p tsconfig.json && pnpm -r run typecheck",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:phones": "node scripts/check-phone-numbers.ts"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

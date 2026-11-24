@@ -84,26 +84,26 @@ Paths below are relative to the repository root unless they start with `src/` or
     - Run `pnpm lint`, `pnpm typecheck` and `pnpm test`, read the staged diff, commit "Add purity lint rules" and push to `origin main`.
     - _Requirements: 13.7, 13.8_
 
-- [ ] 3. Add the phone-number check
+- [x] 3. Add the phone-number check
   - _Requirements: 17.2, 17.3, 17.4, 17.5, 17.6, 17.7, 17.8, 17.9_
 
-  - [ ] 3.1 Write `scripts/check-phone-numbers.ts`
+  - [x] 3.1 Write `scripts/check-phone-numbers.ts`
     - List files with `git ls-files -z` through `execFileSync`; skip any file holding a NUL byte; scan the rest line by line as UTF-8.
     - Patterns A and B exactly as in design.md. On a match, print `path:line` and the match with every digit but the last two replaced by `X`, then exit 1.
     - No allow-list and no skip comment.
     - Add the `check:phones` script to the root `package.json`.
     - _Requirements: 17.2, 17.3, 17.4, 17.5, 17.6, 17.7_
 
-  - [ ] 3.2 Rewrite the example number in `.env.example`
+  - [x] 3.2 Rewrite the example number in `.env.example`
     - Replace the example number in the comment with `+1XXXXXXXXXX`. Change nothing else, and don't open `.env`.
     - _Requirements: 17.8_
 
-  - [ ] 3.3 Write `scripts/test/phone-check.test.ts`
+  - [x] 3.3 Write `scripts/test/phone-check.test.ts`
     - Run the scanner on temporary local git repos. Build every sample number at test time from pieces that match neither pattern as committed, for example `'+' + '9'.repeat(10)`.
     - Cases: `+` with 8 and 15 digits, with spaces, hyphens, dots and parentheses; 3-3-4 groups with each separator and with parentheses; Time_Values, dates, versions and hex that pass; a file with a NUL byte skipped; masking keeps at most two digits; no skip comment works.
     - _Requirements: 17.2, 17.3, 17.4, 17.5, 17.6, 17.7, 17.9_
 
-  - [ ] 3.4 Commit and push
+  - [x] 3.4 Commit and push
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones` on the whole repo, which must now pass. Read the staged diff, commit "Add phone number check" and push to `origin main`.
     - _Requirements: 17.2, 17.8_
 

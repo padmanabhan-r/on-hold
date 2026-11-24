@@ -10,6 +10,7 @@ import type { Action, CallPath, HeardItem, MenuEdge, MenuNode, MenuTree, Outcome
 import {
   actionArb,
   applyVariant,
+  brokenPathArb,
   buildPath,
   companyIdArb,
   confidenceArb,
@@ -20,6 +21,7 @@ import {
   labelCaseArb,
   labelPadArb,
   labelWordArb,
+  longTextArb,
   MAX_TIME,
   maxCompanyIdArb,
   maxTextArb,
@@ -649,6 +651,78 @@ export const anyTreeArb: fc.Arbitrary<MenuTree> = fc.oneof(
   { weight: 1, arbitrary: atMaxNodesArb.map((c) => c.tree) },
   { weight: 1, arbitrary: atAllLimitsArb.map((c) => c.tree) },
 );
+
+// ---------------------------------------------------------------------------
+// limitRunArb: a tree within every Limit and a run of paths to merge into it
+// one after another (Property 36).
+
+// A text that would be blank after trim() takes this one instead, so the path
+// stays valid and its text is still cut.
+const LONG_FALLBACK = 'press one for sales '.repeat(10);
+
+// `path` with every prompt text, `message` text and phrase replaced by a long
+// text, and a long label added to every step (cut under Req 11.4).
+function withLongTexts(path: CallPath, texts: readonly string[]): CallPath {
+  const long = (i: number): string => nonBlank(cycled(texts, i, LONG_FALLBACK), LONG_FALLBACK);
+  return {
+    ...path,
+    steps: path.steps.map((step, i) => {
+      const action: Action = step.action.kind === 'speech' ? { kind: 'speech', phrase: long(i + 1) } : step.action;
+      const goalLabels = [...step.heard.goalLabels, long(i + 2)];
+      const { heard } = step;
+      if (heard.kind === 'prompt') return { ...step, action, heard: { ...heard, text: long(i), goalLabels } };
+      if (heard.outcome === 'message') return { ...step, action, heard: { ...heard, text: long(i), goalLabels } };
+      return { ...step, action, heard: { ...heard, goalLabels } };
+    }),
+  };
+}
+
+type RunEntry =
+  | { readonly kind: 'valid'; readonly path: CallPath }
+  | { readonly kind: 'broken'; readonly path: CallPath }
+  | { readonly kind: 'over'; readonly fallback: CallPath }
+  | { readonly kind: 'long'; readonly path: CallPath; readonly texts: readonly string[] };
+
+const runEntryArb: fc.Arbitrary<RunEntry> = fc.oneof(
+  validPathArb.map((path): RunEntry => ({ kind: 'valid', path })),
+  brokenPathArb.map((path): RunEntry => ({ kind: 'broken', path })),
+  validPathArb.map((fallback): RunEntry => ({ kind: 'over', fallback })),
+  fc
+    .tuple(validPathArb, fc.array(longTextArb, { minLength: 1, maxLength: 3 }))
+    .map(([path, texts]): RunEntry => ({ kind: 'long', path, texts })),
+);
+
+// The start tree: the empty tree or a limit builder's tree (each within every
+// Limit), with the builder's "over" path. The empty tree has none, so an
+// "over" entry takes its fallback path there.
+const runStartArb: fc.Arbitrary<{ readonly tree: MenuTree; readonly over: CallPath | null }> = fc.oneof(
+  companyIdArb.map((companyId) => ({ tree: startTree(companyId), over: null })),
+  atMaxDepthArb,
+  atMaxChildrenArb,
+  atMaxLabelsArb,
+  atMaxNodesArb,
+  atAllLimitsArb,
+);
+
+// T from emptyTree and the limit builders; 1 to 10 paths from validPathArb,
+// brokenPathArb, "over" paths and validPathArb paths with longTextArb texts,
+// all given T's Company_Id.
+export const limitRunArb: fc.Arbitrary<{ readonly tree: MenuTree; readonly paths: readonly CallPath[] }> = fc
+  .tuple(runStartArb, fc.array(runEntryArb, { minLength: 1, maxLength: 10 }))
+  .map(([{ tree, over }, entries]) => ({
+    tree,
+    paths: entries.map((entry) => {
+      switch (entry.kind) {
+        case 'valid':
+        case 'broken':
+          return onCompany(entry.path, tree.companyId);
+        case 'over':
+          return over ?? onCompany(entry.fallback, tree.companyId);
+        case 'long':
+          return onCompany(withLongTexts(entry.path, entry.texts), tree.companyId);
+      }
+    }),
+  }));
 
 // ---------------------------------------------------------------------------
 // divergingPathsArb(tree): Diverging_Paths P and Q. Their first k + 1 steps

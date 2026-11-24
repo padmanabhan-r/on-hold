@@ -141,6 +141,39 @@ export interface NoRoute {
 export type RouteResult = SavedRoute | NoRoute;
 export type RouteError = { readonly code: 'invalid_goal_label' } | { readonly code: 'invalid_time' };
 
+// Map_View (Req 8). Every field is a string, a finite number, a boolean, null,
+// an array or a plain object: no undefined values and no optional fields (Req 8.8).
+export type MapViewAction =
+  | { readonly kind: 'connect' }
+  | { readonly kind: 'wait' }
+  | { readonly kind: 'key'; readonly keys: string }
+  | { readonly kind: 'speech'; readonly phrase: string };
+export interface MapViewNode {
+  readonly id: NodeId;
+  readonly parentId: NodeId | null;
+  readonly kind: 'start' | 'prompt' | 'outcome';
+  readonly outcome: OutcomeKind | null; // Outcome_Nodes only
+  readonly text: string | null; // prompt text or message text
+  readonly confidence: number | null; // Prompt_Nodes only (Req 8.1)
+  readonly labels: readonly string[];
+  readonly depth: number;
+  readonly active: boolean;
+  readonly here: boolean; // the Node the call is at now
+}
+export interface MapViewEdge {
+  readonly parentId: NodeId;
+  readonly childId: NodeId;
+  readonly action: MapViewAction;
+  readonly firstHeard: TimeValue;
+  readonly lastConfirmed: TimeValue;
+  readonly status: 'current' | 'superseded';
+  readonly active: boolean;
+}
+export interface MapView {
+  readonly companyId: string;
+  readonly nodes: readonly MapViewNode[];
+  readonly edges: readonly MapViewEdge[];
+}
 export type ShapeReason =
   | 'missing_field'
   | 'unknown_field'

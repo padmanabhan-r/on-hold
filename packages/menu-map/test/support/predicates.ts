@@ -1,11 +1,22 @@
 // Named predicates of the menu-map properties. A property and its regression
 // tests (test/regressions/) call the same predicate, so they check the same
 // condition (Req 16.3). Each returns true when the property holds.
-import { branchStatus, findRoute, merge, sameText, treesEqual } from '../../src/index.ts';
+import {
+  branchStatus,
+  findRoute,
+  LIMIT_REPORT_ORDER,
+  loadTree,
+  MAX_TEXT_LENGTH,
+  merge,
+  sameText,
+  serializeTree,
+  treesEqual,
+} from '../../src/index.ts';
 import type {
   Action,
   CallPath,
   HeardItem,
+  LimitName,
   MenuEdge,
   MenuNode,
   MenuTree,
@@ -14,6 +25,7 @@ import type {
   RouteAction,
 } from '../../src/index.ts';
 import { digitSequence } from './digit-sequence.ts';
+import { checkTreeLimits } from './invariants.ts';
 
 // Property 4: The Text_Matcher is symmetric (Req 3.3).
 export function textMatcherIsSymmetric(a: string, b: string): boolean {
@@ -247,4 +259,79 @@ export function trustNeverRisesAsTimePasses(tree: MenuTree, goal: string, n1: nu
   const [r1, r2] = [first.value, second.value];
   if (r1.kind !== 'saved' || r2.kind !== 'saved' || !sameRouteActions(r1.actions, r2.actions)) return true;
   return r2.trustScore <= r1.trustScore;
+}
+
+// ---------------------------------------------------------------------------
+// Saving and loading properties
+
+// The numbers of a Node or Edge, in a fixed order, for comparison under Object.is.
+function numbersOf(item: MenuNode | MenuEdge): number[] {
+  if ('parent' in item) return [item.firstHeard, item.lastConfirmed];
+  return item.kind === 'start' ? [] : [item.confidence, item.heardAt];
+}
+
+function sameNumbers(a: readonly (MenuNode | MenuEdge)[], b: readonly (MenuNode | MenuEdge)[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((item, i) => {
+      const other = b[i];
+      if (other === undefined) return false;
+      const x = numbersOf(item);
+      const y = numbersOf(other);
+      return x.length === y.length && x.every((n, j) => Object.is(n, y[j]));
+    })
+  );
+}
+
+// Property 32: Save then load gives the same tree (Req 9.5). Every time and
+// Confidence loads back as the same number under Object.is, so -0 and 0 count
+// as different.
+export function saveThenLoadGivesSameTree(tree: MenuTree): boolean {
+  const loaded = loadTree(serializeTree(tree));
+  if (!loaded.ok) return false;
+  return (
+    treesEqual(loaded.value, tree) &&
+    sameNumbers(loaded.value.nodes, tree.nodes) &&
+    sameNumbers(loaded.value.edges, tree.edges)
+  );
+}
+
+// The Limits that stop a merge at the step that would break them (Req 11.3).
+const STOPPING_LIMITS: ReadonlySet<LimitName> = new Set<LimitName>(['max_depth', 'max_children', 'max_nodes']);
+
+// The Limit_Reports of one merge are in rising step index, same-step reports
+// in LIMIT_REPORT_ORDER with no Limit twice (so at most one max_text_length
+// per step), and none after the step where the merge stopped (Req 11.9).
+function reportsInOrder(result: MergeOk, path: CallPath): boolean {
+  const reports = result.limitReports;
+  const rank = (limit: LimitName): number => LIMIT_REPORT_ORDER.indexOf(limit);
+  const ordered = reports.every((report, i) => {
+    const before = reports[i - 1];
+    if (before === undefined) return true;
+    return before.stepIndex < report.stepIndex || (before.stepIndex === report.stepIndex && rank(before.limit) < rank(report.limit));
+  });
+  // The merge stops at a step that breaks a structural Limit, at a step whose
+  // Key_Action is too long (Req 11.8), or before a collision step; otherwise
+  // it runs to the last step.
+  const stops = [path.steps.length - 1];
+  const structural = reports.find((report) => STOPPING_LIMITS.has(report.limit));
+  if (structural !== undefined) stops.push(structural.stepIndex);
+  const longKeys = path.steps.findIndex((step) => step.action.kind === 'key' && step.action.keys.length > MAX_TEXT_LENGTH);
+  if (longKeys >= 0) stops.push(longKeys);
+  if (result.collision !== null) stops.push(result.collision.stepIndex - 1);
+  const stop = Math.min(...stops);
+  return ordered && reports.every((report) => report.stepIndex >= 0 && report.stepIndex <= stop);
+}
+
+// Property 36: Limits hold after any run of merges (Req 11.6). `tree` is
+// within every Limit. A merge that returns a Path_Error keeps the tree.
+export function limitsHoldAfterMerges(tree: MenuTree, paths: readonly CallPath[]): boolean {
+  let current = tree;
+  for (const path of paths) {
+    const result = merge(current, path);
+    if (!result.ok) continue;
+    if (!reportsInOrder(result.value, path)) return false;
+    current = result.value.tree;
+  }
+  return checkTreeLimits(current).length === 0 && loadTree(serializeTree(current)).ok;
 }

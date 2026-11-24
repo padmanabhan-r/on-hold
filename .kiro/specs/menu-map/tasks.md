@@ -364,63 +364,63 @@ Paths below are relative to the repository root unless they start with `src/` or
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones`, read the staged diff, commit "Add branch status and saved routes" and push to `origin main`.
     - _Requirements: 13.7, 13.8, 14.1, 16.1_
 
-- [ ] 11. Add the Map_View, the Serializer, the Loader and the public API
+- [x] 11. Add the Map_View, the Serializer, the Loader and the public API
   - _Requirements: 1.1, 1.12, 2.1, 2.2, 2.3, 3.1, 5.5, 5.6, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 9.1, 9.2, 9.3, 9.5, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 10.11, 10.13, 10.15, 11.1, 11.2, 11.6, 12.1, 16.1_
 
-  - [ ] 11.1 Write `src/map-view.ts`
+  - [x] 11.1 Write `src/map-view.ts`
     - Validate an Active_Path as the Merge does; walk it with `childNodeId` and return `not_in_tree` for the first step with no matching Branch; list Nodes in canonical order with `depth`, `active` and `here`, and Edges in child order with `status` from `currentBranches`. No `undefined` and no optional fields. Export `buildMapView`.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8_
 
-  - [ ] 11.2 Write `src/schema/serialize.ts`
+  - [x] 11.2 Write `src/schema/serialize.ts`
     - Write `schemaVersion` and the tree's fields in design.md's fixed order, with `JSON.stringify` on each string and number and no white space. Export `serializeTree`.
     - _Requirements: 5.5, 9.1, 9.2, 9.3_
 
-  - [ ] 11.3 Write `src/schema/v1.ts` over the value `JSON.parse` returns
+  - [x] 11.3 Write `src/schema/v1.ts` over the value `JSON.parse` returns
     - Read fields with `Object.keys` and `Object.hasOwn`, in the order `JSON.parse` gives them; report the first bad field as a path with its `ShapeReason`; a bad Company_Id as `["companyId"]` with `invalid_company_id` and no rule; `-0` loaded as `0`.
     - Check only the known fields to the schema's depth of 4 and never walk deeper, so deeply nested input is reported as a wrong type, not walked by recursion.
     - _Requirements: 1.12, 10.5, 10.9_
 
-  - [ ] 11.4 Write `src/schema/structure.ts`
+  - [x] 11.4 Write `src/schema/structure.ts`
     - The twelve `invalid_tree` checks in design.md's order, each naming the rule and the smallest Node_Id involved, then the `limit_exceeded` checks in order.
     - _Requirements: 10.6, 10.7_
 
-  - [ ] 11.5 Write `src/schema/load.ts`
+  - [x] 11.5 Write `src/schema/load.ts`
     - `JSON.parse` inside `try`/`catch`; anything it throws becomes `invalid_json`, with `offset` taken from the position in the error message when there is one and `0` otherwise. The empty string, trailing text and a leading BOM all fail `JSON.parse`.
     - Then the stages of Req 10.15, the version table `{ 1: readV1 }`, canonical order and deep freeze at the end. Never throws. Export `loadTree`.
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.8, 10.9, 10.11, 10.13, 10.15_
 
-  - [ ] 11.6 Add the schema version 1 sample
+  - [x] 11.6 Add the schema version 1 sample
     - `test/samples/schema-v1.json` (every Node kind, Outcome_Kind and Action kind, a Superseded_Branch, labels, non-English text) and `test/samples/schema-v1.expected.ts`.
     - `test/samples.test.ts`: the sample loads with no Load_Error into a tree equal to the expected one.
     - _Requirements: 10.10, 10.11_
 
-  - [ ] 11.7 Write property test: Property 32, Save then load gives the same tree
+  - [x] 11.7 Write property test: Property 32, Save then load gives the same tree
     - **Property 32: Save then load gives the same tree**
     - **Validates: Requirements 9.5**
     - In `test/schema.property.test.ts`. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 9.5_
 
-  - [ ] 11.8 Write `checkTreeLimits` and property test: Property 36, Limits hold after any run of merges
+  - [x] 11.8 Write `checkTreeLimits` and property test: Property 36, Limits hold after any run of merges
     - Add `checkTreeLimits(tree)` to `test/support/invariants.ts`: every Limit checked on the tree, independently of the Merge's code.
     - **Property 36: Limits hold after any run of merges**
     - **Validates: Requirements 11.6**
     - In `test/schema.property.test.ts`, with `brokenPathArb`, the "over" paths and `longTextArb` texts. It needs `serializeTree` and `loadTree`, so it sits here rather than in task 9. If it fails, follow "Failing properties" in the Notes.
     - _Requirements: 11.6_
 
-  - [ ] 11.9 Write `test/limits-size.test.ts`
+  - [x] 11.9 Write `test/limits-size.test.ts`
     - `serialized tree at every Limit fits the item budget`: build through `merge` the largest trees the Limits allow, with U+0001, lone surrogates and 4-byte characters; each saves to at most 300,543 UTF-8 bytes and at most 360,000, and loads back.
     - A second test: the hand-built upper-bound document measures exactly 300,543 bytes.
     - _Requirements: 11.2_
 
-  - [ ] 11.10 Finish `src/index.ts`
+  - [x] 11.10 Finish `src/index.ts`
     - Export only the public names in design.md's function and type lists, and check every exported value is frozen.
     - _Requirements: 1.1, 3.1, 5.6, 11.1, 12.1_
 
-  - [ ] 11.11 Write `test/api.test.ts`
+  - [x] 11.11 Write `test/api.test.ts`
     - The exported names and types, the Limits as whole numbers of at least 1, and `CURRENT_SCHEMA_VERSION === 1`.
     - _Requirements: 1.1, 2.1, 2.2, 2.3, 3.1, 5.6, 10.13, 11.1_
 
-  - [ ] 11.12 Commit and push
+  - [x] 11.12 Commit and push
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones`, read the staged diff, commit "Add map view, saving and loading" and push to `origin main`.
     - _Requirements: 13.7, 13.8, 14.1, 16.1_
 

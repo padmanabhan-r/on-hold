@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "companyId": "demo-haunted-helpline",
+  "nodes": [
+    {
+      "id": "b595f28c8fe477452d658670096c622b",
+      "kind": "start"
+    },
+    {
+      "id": "45b18d58499d6c0e248cf0e195d87928",
+      "kind": "prompt",
+      "text": "Welcome to the Haunted Helpline. Press 1 for refunds, press 2 for billing, or say agent.",
+      "confidence": 0.93,
+      "heardAt": 6000,
+      "labels": []
+    },
+    {
+      "id": "8b7e48aada32a53c0e7a729210515045",
+      "kind": "outcome",
+      "outcome": "person",
+      "confidence": 0.88,
+      "heardAt": 6020,
+      "labels": [
+        "agent"
+      ]
+    },
+    {
+      "id": "b3aea784903fd9b1500ea8fba9c6afe4",
+      "kind": "outcome",
+      "outcome": "queue",
+      "confidence": 0.8,
+      "heardAt": 1020,
+      "labels": [
+        "refunds"
+      ]
+    },
+    {
+      "id": "d7eae235522e2abb92a8e3c8b11dbbc5",
+      "kind": "prompt",
+      "text": "Para facturación, pulse uno. Für Rechnungen drücken Sie die Eins. 請按一。",
+      "confidence": 0.86,
+      "heardAt": 5015,
+      "labels": [
+        "billing",
+        "facturación"
+      ]
+    },
+    {
+      "id": "05fa3ff583000ae0e510ddb64580f05e",
+      "kind": "outcome",
+      "outcome": "unknown",
+      "confidence": 0.4,
+      "heardAt": 5035,
+      "labels": []
+    },
+    {
+      "id": "697971ef1772a3a3558c57f3f21f5766",
+      "kind": "outcome",
+      "outcome": "cut_off",
+      "confidence": 0.5,
+      "heardAt": 4030,
+      "labels": []
+    },
+    {
+      "id": "d0d72a643e3a577b2d98557627634926",
+      "kind": "outcome",
+      "outcome": "message",
+      "text": "Bitte rufen Sie später an. Ευχαριστούμε!",
+      "confidence": 0.75,
+      "heardAt": 3040,
+      "labels": []
+    },
+    {
+      "id": "e77b2c63fb124505f6c4ba7f75ccecad",
+      "kind": "outcome",
+      "outcome": "person",
+      "confidence": 0.97,
+      "heardAt": 2030,
+      "labels": [
+        "refunds"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "parent": "b595f28c8fe477452d658670096c622b",
+      "child": "45b18d58499d6c0e248cf0e195d87928",
+      "action": {
+        "kind": "connect"
+      },
+      "firstHeard": 1000,
+      "lastConfirmed": 6000
+    },
+    {
+      "parent": "45b18d58499d6c0e248cf0e195d87928",
+      "child": "8b7e48aada32a53c0e7a729210515045",
+      "action": {
+        "kind": "speech",
+        "phrase": "Agent, please"
+      },
+      "firstHeard": 6010,
+      "lastConfirmed": 6010
+    },
+    {
+      "parent": "45b18d58499d6c0e248cf0e195d87928",
+      "child": "b3aea784903fd9b1500ea8fba9c6afe4",
+      "action": {
+        "kind": "key",
+        "keys": "1"
+      },
+      "firstHeard": 1010,
+      "lastConfirmed": 1010
+    },
+    {
+      "parent": "45b18d58499d6c0e248cf0e195d87928",
+      "child": "d7eae235522e2abb92a8e3c8b11dbbc5",
+      "action": {
+        "kind": "key",
+        "keys": "2"
+      },
+      "firstHeard": 3010,
+      "lastConfirmed": 5010
+    },
+    {
+      "parent": "d7eae235522e2abb92a8e3c8b11dbbc5",
+      "child": "05fa3ff583000ae0e510ddb64580f05e",
+      "action": {
+        "kind": "key",
+        "keys": "*"
+      },
+      "firstHeard": 5030,
+      "lastConfirmed": 5030
+    },
+    {
+      "parent": "d7eae235522e2abb92a8e3c8b11dbbc5",
+      "child": "697971ef1772a3a3558c57f3f21f5766",
+      "action": {
+        "kind": "key",
+        "keys": "#"
+      },
+      "firstHeard": 4030,
+      "lastConfirmed": 4030
+    },
+    {
+      "parent": "d7eae235522e2abb92a8e3c8b11dbbc5",
+      "child": "d0d72a643e3a577b2d98557627634926",
+      "action": {
+        "kind": "wait"
+      },
+      "firstHeard": 3030,
+      "lastConfirmed": 3030
+    },
+    {
+      "parent": "45b18d58499d6c0e248cf0e195d87928",
+      "child": "e77b2c63fb124505f6c4ba7f75ccecad",
+      "action": {
+        "kind": "key",
+        "keys": "1"
+      },
+      "firstHeard": 2010,
+      "lastConfirmed": 2010
+    }
+  ]
+}

@@ -15,7 +15,13 @@ import { frameEnergy, keyTone, ulawToWav } from './audio.ts';
 import { loadClip } from './clip.ts';
 import { analyse, SPEECH, type Captured } from './analyse.ts';
 
-const CANDIDATES = ['tones', 'reconnect', 'fork', 'relay'] as const;
+const CANDIDATES = ['tones', 'reconnect', 'fork', 'senddigits', 'relay'] as const;
+// senddigits: the key is sent by Twilio's SendDigits on call creation, after this many 1 s pauses.
+const SEND_DIGITS_PAUSES = Number(arg0('pauses') ?? 7);
+function arg0(name: string): string | undefined {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+}
 type Candidate = (typeof CANDIDATES)[number];
 const KEYS = ['2', '1', '3', '2', '1', '3', '2', '1'];
 const WORDS: Record<string, string> = { '1': 'one', '2': 'two', '3': 'three' };
@@ -96,6 +102,7 @@ function callerTwiml(c: Candidate): string {
   switch (c) {
     case 'tones':
     case 'reconnect':
+    case 'senddigits':
       return twiml(`<Connect><Stream url="${wsBase}/caller-stream"/></Connect>`);
     case 'fork':
       return twiml(fork + pause);
@@ -147,6 +154,7 @@ async function speak(): Promise<void> {
     switch (r.candidate) {
       case 'tones':
       case 'reconnect':
+      case 'senddigits':
         if (!r.callerWs || r.callerWs.readyState !== 1) throw new Error('no open stream to speak on');
         r.callerWs.send(JSON.stringify({ event: 'media', streamSid: r.streamSid, media: { payload: clip.ulaw.toString('base64') } }));
         r.callerWs.send(JSON.stringify({ event: 'mark', streamSid: r.streamSid, mark: { name: 'clip' } }));
@@ -176,7 +184,7 @@ async function hangUp(why: string): Promise<void> {
 
 /** Prompt-end detector on the audio we receive: press 2 s after the menu's prompt ends. */
 function onCallerAudio(t: number, e: number): void {
-  if (!run || run.pressScheduled) return;
+  if (!run || run.pressScheduled || run.candidate === 'senddigits') return;
   if (e > SPEECH) {
     run.speechStart ??= t;
     run.lastSpeech = t;
@@ -233,6 +241,12 @@ const server = http.createServer(async (req, res) => {
     }
     case '/caller/twiml':
       event('caller call answered');
+      if (run && run.candidate === 'senddigits' && run.cap.pressRequestT == null) {
+        // SendDigits starts on answer; the key is due after the pauses. Twilio gives no event for it.
+        run.cap.pressRequestT = now() + SEND_DIGITS_PAUSES * 1000;
+        event(`SendDigits key ${run.key} due at ${run.cap.pressRequestT} ms (after ${SEND_DIGITS_PAUSES} s of pauses)`);
+        later(run.cap.pressRequestT + 10000 - now(), () => void speak());
+      }
       return send(200, callerTwiml(url.searchParams.get('candidate') as Candidate));
     case '/relay-action':
       event(`relay session ended: ${params.SessionStatus ?? ''} ${params.ErrorCode ?? ''}`);
@@ -338,6 +352,7 @@ for (let i = 0; i < calls; i++) {
       url: `${base}/caller/twiml?candidate=${candidate}`,
       statusCallback: `${base}/status`,
       timeLimitS: 60,
+      sendDigits: candidate === 'senddigits' ? 'W'.repeat(SEND_DIGITS_PAUSES) + key : undefined,
     });
   } catch (err) {
     log(`could not place call: ${String(err)}`);

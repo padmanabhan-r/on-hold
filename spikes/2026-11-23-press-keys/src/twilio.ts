@@ -48,9 +48,11 @@ function allowedToDial(to: string): boolean {
   return to !== '' && to === env.realIvrNumber && /^\+1(?!900|976)\d{10}$/.test(to);
 }
 
-export async function createCall(opts: { to: string; url: string; statusCallback: string; timeLimitS: number }): Promise<string> {
+export async function createCall(opts: { to: string; url: string; statusCallback: string; timeLimitS: number; sendDigits?: string }): Promise<string> {
   if (!allowedToDial(opts.to)) throw new Error('number is not on the spike allow-list');
+  if (opts.sendDigits != null && !/^[0-9*#wW]{1,32}$/.test(opts.sendDigits)) throw new Error('SendDigits must be 1 to 32 of 0-9 * # w W');
   const body = await twilio('POST', '/Calls.json', {
+    ...(opts.sendDigits ? { SendDigits: opts.sendDigits } : {}),
     To: opts.to,
     From: env.assistantNumber,
     Url: opts.url,

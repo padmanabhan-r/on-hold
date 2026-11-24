@@ -17,6 +17,7 @@ Candidates (`--candidate`):
 | `tones` | `<Connect><Stream>` | the key's two-frequency tone sent as audio on the stream | audio on the stream |
 | `reconnect` | `<Connect><Stream>` | call update to `<Play digits>`, then a new `<Connect><Stream>` | audio on the new stream |
 | `fork` | `<Start><Stream>` (one-way) | call update to `<Play digits>` | call update to `<Play>` |
+| `senddigits` | `<Connect><Stream>` | `SendDigits` on call creation: `--pauses` 1 s pauses (default 7), then the key | audio on the stream |
 | `relay` | `<Start><Stream>` plus `<Connect><ConversationRelay>` | `sendDigits` message | `play` message |
 
 Each call writes one line to `results/results.jsonl` (measures only) and a timeline of energy levels and times to `data/calls/` (git-ignored). No call audio is kept, and phone numbers are masked in all output.
@@ -31,11 +32,17 @@ cloudflared tunnel --url http://localhost:8787    # note the https URL it prints
 node src/main.ts --base https://<tunnel> --candidate tones --calls 5
 node src/main.ts --base https://<tunnel> --candidate reconnect --calls 5
 node src/main.ts --base https://<tunnel> --candidate fork --calls 5
-node src/main.ts --base https://<tunnel> --candidate relay --calls 5
+node src/main.ts --base https://<tunnel> --candidate senddigits --calls 5 --pauses 7
+node src/main.ts --base https://<tunnel> --candidate relay --calls 5   # only if the others fail; needs onboarding
 node src/main.ts --restore                        # put the test menu's number back
 node src/diagnose.ts                              # read-only account checks if calls are blocked
+node src/summarise.ts                             # answer-to-key times from data/calls
+node src/segments.ts                              # menu speech we missed, per segment
+node src/cost.ts <yyyy-mm-dd>                     # read-only: billed price of that day's spike calls
 ```
 
-The first run, on 23 Nov 2026 when this spike was made, was blocked by Twilio error 21216 before any call connected, so `RESULTS.md` does not exist yet.
+The first run, on 23 Nov 2026 when this spike was made, was blocked by Twilio error 21216 before any call connected. The measured run, on 24 Nov 2026 after the business profile was approved, is in `RESULTS.md`.
+
+The voice clip is cached in `data/clip.ulaw` from the first run. `src/clip.ts` picks the first voice in the account when it has to make a new one; product code must use a premade voice chosen by ID instead (`tech.md`).
 
 `main.ts` points only the test menu's number at the tunnel. It finds that number by exact match, re-checks it before every write, and never lists or touches any other number. It dials only the test menu (or `REAL_IVR_NUMBER` with `--target real`), one call at a time, with a 60 s `TimeLimit`.

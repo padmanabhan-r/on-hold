@@ -1,0 +1,3 @@
+# Call timelines, generated clips, the session ledger, saved number settings and the API key stay local.
+data/
+node_modules/

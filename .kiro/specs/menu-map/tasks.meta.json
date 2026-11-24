@@ -15,6 +15,46 @@
     "6.6 Write property test: Property 40, Allowed differences are judged the same": {
       "status": "passed",
       "lastRunTimestamp": 1795499848579
+    },
+    "9.5 Write property test: Property 11, Merging the same path twice changes nothing": {
+      "status": "passed",
+      "lastRunTimestamp": 1795504654486
+    },
+    "9.7 Write property test: Property 15, A prefix first, then the whole path, ends where the whole path ends": {
+      "status": "passed",
+      "lastRunTimestamp": 1795504655106
+    },
+    "9.8 Write property test: Property 14, Diverging paths merge in either order": {
+      "status": "passed",
+      "lastRunTimestamp": 1795504655619
+    },
+    "9.6 Write property test: Property 12, No known branch is lost": {
+      "status": "passed",
+      "lastRunTimestamp": 1795504661139
+    },
+    "10.3 Write property test: Property 18, A newer call's branches become current": {
+      "status": "passed",
+      "lastRunTimestamp": 1795505604631
+    },
+    "10.4 Write property test: Property 19, An older call never changes the current branch": {
+      "status": "passed",
+      "lastRunTimestamp": 1795505605160
+    },
+    "10.9 Write property test: Property 20, A saved route exists in the tree": {
+      "status": "passed",
+      "lastRunTimestamp": 1795505606632
+    },
+    "10.10 Write property test: Property 25, Trust never rises as time passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1795505606773
+    },
+    "11.7 Write property test: Property 32, Save then load gives the same tree": {
+      "status": "passed",
+      "lastRunTimestamp": 1795506447708
+    },
+    "11.8 Write `checkTreeLimits` and property test: Property 36, Limits hold after any run of merges": {
+      "status": "passed",
+      "lastRunTimestamp": 1795506546270
     }
   },
   "executionHistory": {
@@ -70,6 +110,46 @@
         "executionId": "2c8a8e92-fa26-4d7e-ba6d-111057f7fd5a",
         "chatSessionId": "sess_47577d03-be5f-493c-aa68-86b9a2677fa8",
         "timestamp": 1795500029353
+      }
+    ],
+    "8. Add tree helpers, path validation and the Merge": [
+      {
+        "executionId": "d78df2c5-87cc-41c2-8747-f981b8ed9497",
+        "chatSessionId": "sess_47577d03-be5f-493c-aa68-86b9a2677fa8",
+        "timestamp": 1795501363583
+      }
+    ],
+    "9. Add the tree generators and the core merge properties": [
+      {
+        "executionId": "d78df2c5-87cc-41c2-8747-f981b8ed9497",
+        "chatSessionId": "sess_47577d03-be5f-493c-aa68-86b9a2677fa8",
+        "timestamp": 1795502575964
+      }
+    ],
+    "10. Add branch status, the Route_Finder and the Trust_Score": [
+      {
+        "executionId": "d78df2c5-87cc-41c2-8747-f981b8ed9497",
+        "chatSessionId": "sess_47577d03-be5f-493c-aa68-86b9a2677fa8",
+        "timestamp": 1795504838320
+      }
+    ],
+    "11. Add the Map_View, the Serializer, the Loader and the public API": [
+      {
+        "executionId": "d78df2c5-87cc-41c2-8747-f981b8ed9497",
+        "chatSessionId": "sess_47577d03-be5f-493c-aa68-86b9a2677fa8",
+        "timestamp": 1795505715959
+      }
+    ],
+    "12. Checkpoint: batch 2": [
+      {
+        "executionId": "d78df2c5-87cc-41c2-8747-f981b8ed9497",
+        "chatSessionId": "sess_47577d03-be5f-493c-aa68-86b9a2677fa8",
+        "timestamp": 1795506785510
+      },
+      {
+        "executionId": "d78df2c5-87cc-41c2-8747-f981b8ed9497",
+        "chatSessionId": "sess_47577d03-be5f-493c-aa68-86b9a2677fa8",
+        "timestamp": 1795506799171
       }
     ]
   }

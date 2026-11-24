@@ -424,7 +424,7 @@ Paths below are relative to the repository root unless they start with `src/` or
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones`, read the staged diff, commit "Add map view, saving and loading" and push to `origin main`.
     - _Requirements: 13.7, 13.8, 14.1, 16.1_
 
-- [ ] 12. Checkpoint: batch 2
+- [x] 12. Checkpoint: batch 2
   - Ensure all tests pass, ask the user if questions arise.
   - Locally: `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones` pass.
   - With `gh run list` and `gh run view`, check that the CI run for the last push passed, that each of the four check steps shows its own result, and that the `Versions` step printed Node 24 and pnpm 10.33.2.

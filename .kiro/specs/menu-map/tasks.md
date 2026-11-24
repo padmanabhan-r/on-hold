@@ -65,22 +65,22 @@ Paths below are relative to the repository root unless they start with `src/` or
     - Read the staged diff (`git diff --staged`), then commit "Set up pnpm workspace" and push to `origin main`.
     - _Requirements: 13.4, 13.7, 13.8_
 
-- [ ] 2. Add the core purity lint rules
+- [x] 2. Add the core purity lint rules
   - _Requirements: 12.3, 12.4, 12.6, 13.8, 13.11_
 
-  - [ ] 2.1 Add the purity and property-test rules to `eslint.config.js`
+  - [x] 2.1 Add the purity and property-test rules to `eslint.config.js`
     - For `packages/menu-map/src/**`: the `no-restricted-properties`, `no-restricted-syntax` and `no-restricted-globals` rules from design.md's purity table, including the `globalThis` forms.
     - For `packages/menu-map/test/**/*.property.test.ts`: `no-restricted-syntax` bans a `numRuns` key and calls to `fc.assert` and `fc.check`.
     - Built-in ESLint rules only. No custom plugin.
     - _Requirements: 12.3, 12.4, 12.6, 13.11_
 
-  - [ ] 2.2 Write `scripts/test/eslint-rules.test.ts` with `ESLint#lintText`
+  - [x] 2.2 Write `scripts/test/eslint-rules.test.ts` with `ESLint#lintText`
     - A file under `packages/menu-map/src` using `Date.now()`, `Math.random()`, `globalThis.fetch` and `process.env` gets an error from each of the three purity rules, each with its line.
     - Clean code that calls `new Date(t)` gets none.
     - A file under `packages/menu-map/test/` named `*.property.test.ts` with a `numRuns` key and a direct `fc.assert` call is reported.
     - _Requirements: 12.3, 12.4, 12.6, 13.11_
 
-  - [ ] 2.3 Commit and push
+  - [x] 2.3 Commit and push
     - Run `pnpm lint`, `pnpm typecheck` and `pnpm test`, read the staged diff, commit "Add purity lint rules" and push to `origin main`.
     - _Requirements: 13.7, 13.8_
 

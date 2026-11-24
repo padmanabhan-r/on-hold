@@ -34,3 +34,5 @@ export type {
   TreeRule,
 } from './types.ts';
 export { normalForm, sameText } from './text/normal-form.ts';
+export { emptyTree, merge } from './merge.ts';
+export { treesEqual } from './tree/equal.ts';

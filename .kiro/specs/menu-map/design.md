@@ -819,12 +819,16 @@ The Merge never removes a Node, an Edge or a label, and never moves a time the w
 - Call B: step 0 connect at 1000, prompt "press 1 for refunds" heard at 1000, Confidence 0.95, labels `["refunds", "billing", "sales"]`. Step 1 key `1` at 1005, outcome `person` heard at 1010, Confidence 0.70, labels `["refunds"]`.
 - Call C: step 0 connect at 900, prompt "PRESS 1 FOR REFUNDS" heard at 900, Confidence 0.99, labels `["Payments", "accounts", "zebra"]`.
 
-Merging A, B, C in any order gives:
+Merging A, B, C in any order gives the results below, except the prompt's labels and the `max_labels` report, which depend on whether B or C is merged first (see Rule 5):
 - *Rule 1:* both prompts normalise to `press 1 for refunds`, so they are one Node. A and B were heard at the same time, so the higher Confidence wins: the text is "press 1 for refunds" with 0.95. C is older (900), so it changes nothing there.
-- *Rule 5:* the prompt carries `billing`, `refunds`, `sales`. C adds labels `accounts`, `payments`, `zebra` in code-unit order with room for one: `accounts` goes in, the other two are left out, and C's merge reports `max_labels` at step 0. The labels are `accounts`, `billing`, `refunds`, `sales`.
+- *Rule 5:* B and C together bring six labels to the prompt, two more than Max_Labels, and Req 11.5 keeps every label the prompt already carries. So whichever of B and C is merged second finds the prompt holding the other's three labels, adds one of its own and reports `max_labels`:
+  - B before C: the prompt carries `billing`, `refunds`, `sales`. C adds `accounts`, `payments`, `zebra` in code-unit order with room for one: `accounts` goes in, the other two are left out, and C's merge reports `max_labels` at step 0. The labels are `accounts`, `billing`, `refunds`, `sales`.
+  - C before B: the prompt carries `accounts`, `payments`, `zebra`. B adds `billing`, `refunds`, `sales` with room for one: `billing` goes in, and B's merge reports `max_labels` at step 0. The labels are `accounts`, `billing`, `payments`, `zebra`.
+
+  This does not break order independence: Req 4.10 covers only merges that produce no Limit_Report.
 - *Edge times:* the connect Edge has `firstHeard` 900 and `lastConfirmed` 1000.
 - *Rule 3:* under the prompt, key `1` leads to `queue` and to `person`, both Known_Outcomes, both with `lastConfirmed` 1005. `0adf…` is smaller than `caac…`, so the `queue` Branch is current and `person` is superseded.
-- *Rule 4:* `refunds` is on the prompt (route `[]`, Last_Confirmed 1000), on `queue` (route `[key 1]`, Last_Confirmed min(1000, 1005) = 1000) and on `person` (superseded, not reachable). Equal Last_Confirmed, so the longer route wins: `[key "1"]` to `queue`, with `keysAndWaitsOnly: true`.
+- *Rule 4:* `refunds` is on `queue` (route `[key 1]`, Last_Confirmed min(1000, 1005) = 1000) and on `person` (superseded, not reachable). When B is merged before C it is also on the prompt (route `[]`, Last_Confirmed 1000); equal Last_Confirmed, so the longer route wins. Either way the route is `[key "1"]` to `queue`, with `keysAndWaitsOnly: true`.
 - *Trust* at now = 3,601,000 (one hour after 1000): lowest Confidence on the route is min(0.95, 0.80) = 0.80, so Trust_Score = 0.80 × 2,592,000,000 ÷ (2,592,000,000 + 3,600,000) ≈ 0.7989.
 
 ### Branch status (`branch-status.ts`, Req 5)

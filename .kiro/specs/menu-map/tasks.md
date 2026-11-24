@@ -218,45 +218,45 @@ Paths below are relative to the repository root unless they start with `src/` or
 
 ### Batch 2 (required): Merge, branch status, routes, Map_View, saving and loading
 
-- [ ] 8. Add tree helpers, path validation and the Merge
+- [x] 8. Add tree helpers, path validation and the Merge
   - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.12, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 2.13, 2.14, 2.15, 3.6, 3.8, 3.10, 3.12, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.1, 5.9, 9.4, 11.3, 11.4, 11.5, 11.8, 11.9_
 
-  - [ ] 8.1 Write `src/tree/index.ts`, `src/tree/canonical.ts` and `src/tree/equal.ts`
+  - [x] 8.1 Write `src/tree/index.ts`, `src/tree/canonical.ts` and `src/tree/equal.ts`
     - `TreeIndex` maps; canonical order (pre-order, children by ascending Node_Id, labels in code-unit order) and deep freeze; `treesEqual` as a deep comparison. Export `treesEqual`.
     - _Requirements: 1.3, 9.4_
 
-  - [ ] 8.2 Write `emptyTree` in `src/merge.ts`
+  - [x] 8.2 Write `emptyTree` in `src/merge.ts`
     - Return a frozen tree with only the Start_Node, or the Company_Id error. Export it.
     - _Requirements: 1.2, 1.12_
 
-  - [ ] 8.3 Write `src/path/validate.ts`
+  - [x] 8.3 Write `src/path/validate.ts`
     - Checks in the order of Req 2.15: `empty_path`, `invalid_company_id`, `company_mismatch`, then each step from index 0 with `malformed_step` first and then Req 2.6 to 2.12.
     - _Requirements: 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 2.13, 2.15_
 
-  - [ ] 8.4 Write `src/path/prepare.ts`
+  - [x] 8.4 Write `src/path/prepare.ts`
     - Keys checked and left unchanged; over 160 keys flagged so the Merge stops with one `max_text_length` report and prepares no texts.
     - Texts and phrases trimmed, then cut to 160 code points. Labels trimmed, lower-cased, cut, trimmed again, de-duplicated.
     - At most one `max_text_length` report per step. `-0` Confidence and time become `0`.
     - _Requirements: 4.5, 11.4, 11.8_
 
-  - [ ] 8.5 Write `merge` in `src/merge.ts`
+  - [x] 8.5 Write `merge` in `src/merge.ts`
     - Validate, build the index, walk the steps as in design.md: long keys stop first, prepare, compute the child id, reuse with the phrase, time, hearing and label rules, or add a new Node after the depth, children and node checks.
     - On a collision, stop and fill `collision`. Return the canonical, frozen tree with `limitReports` in rising step index and `LIMIT_REPORT_ORDER`.
     - The internal core takes the id function as a parameter; `merge` passes `childNodeId`. Export `merge`.
     - _Requirements: 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.4, 2.14, 3.6, 3.8, 3.10, 3.12, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.1, 5.9, 11.3, 11.4, 11.5, 11.8, 11.9_
 
-  - [ ] 8.6 Write the worked-example test in `test/merge.test.ts`
+  - [x] 8.6 Write the worked-example test in `test/merge.test.ts`
     - Design.md's worked example: calls A, B and C in every order give the stated ids, text, Confidence, labels, times and the `max_labels` report.
     - _Requirements: 3.8, 4.2, 4.3, 4.4, 4.5, 11.5_
 
-  - [ ] 8.7 Write the limit and collision tests in `test/merge.test.ts`
+  - [x] 8.7 Write the limit and collision tests in `test/merge.test.ts`
     - Req 11.3; Req 11.4 with a long prompt, label and phrase in one step giving one `max_text_length` report; Req 11.5.
     - Req 11.8 with `'1'.repeat(161)` built at test time, and again with a 200-code-point prompt in the same step: exactly one report, nothing of that step merged.
     - Report order within a step: `max_text_length` before `max_labels`; `max_depth` with `max_nodes`; `max_children` with `max_nodes`.
     - A forced collision through the core with an id function that returns one id for two different Nodes: earlier steps kept, `collision` filled, no Limit_Report for that step.
     - _Requirements: 4.6, 11.3, 11.4, 11.5, 11.8, 11.9_
 
-  - [ ] 8.8 Commit and push
+  - [x] 8.8 Commit and push
     - Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones`, read the staged diff, commit "Add menu tree merge" and push to `origin main`.
     - _Requirements: 13.7, 13.8, 14.1_
 

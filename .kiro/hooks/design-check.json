@@ -4,7 +4,7 @@
     {
       "name": "Design check on UI save",
       "trigger": "PostFileSave",
-      "description": "Runs the Impeccable design detector on a saved UI file under apps/web (.tsx, .css, .html).",
+      "description": "Runs the Impeccable design detector on a saved UI file under apps/web (.tsx, .css, .html). Its output doesn't reach the chat; it is written to /tmp/on-hold-design-check.log. The design-check-changed hooks put findings in the chat.",
       "matcher": "(^|/)apps/web/.+\\.(tsx|css|html)$",
       "action": {
         "type": "command",

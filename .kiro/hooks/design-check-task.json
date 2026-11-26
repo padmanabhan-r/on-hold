@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Design check before a spec task",
+      "trigger": "PreTaskExec",
+      "description": "Before a spec task starts, runs the Impeccable detector on changed UI files under apps/web and puts a short summary in the chat. Silent when clean.",
+      "action": {
+        "type": "command",
+        "command": "sh .kiro/hooks/design-check-changed.sh",
+        "timeout": 60
+      }
+    }
+  ]
+}

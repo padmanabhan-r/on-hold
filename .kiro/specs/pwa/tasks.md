@@ -18,7 +18,7 @@ Each task other than the checkpoints leaves `pnpm lint`, `pnpm typecheck`, `pnpm
   - Read the staged diff, commit "Add call protocol and first demo recording" and push to `origin main`.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
 
-- [-] 2. `apps/web`: Vite, React and TypeScript, the manifest and service worker, routes for the three screens, and the web build, lint, typecheck and tests in the root scripts and in CI.
+- [x] 2. `apps/web`: Vite, React and TypeScript, the manifest and service worker, routes for the three screens, and the web build, lint, typecheck and tests in the root scripts and in CI.
   - `@on-hold/web` with the versions in design.md's table, `index.html`, `vite.config.ts` (`server.allowedHosts` and `preview.allowedHosts` set to `['.trycloudflare.com']`, never `true`), `vite/precache-plugin.ts`, `src/main.tsx`, `App.tsx` and `router.ts` (`/`, `/call`, `/saved`, `/saved/<companyId>`).
   - `public/manifest.webmanifest` ("On Hold", `start_url: '/'`, `standalone`, `#1c1e21`, 192 and 512 px PNG icons), `public/icons/README.md` with the icons' provenance, `public/sw.js` (install, activate, fetch, `notificationclick`), and `src/pwa/register.ts`, which registers only in a secure context.
   - Root wiring: a `typecheck` script and a `build` script, the `apps/web` Vitest project (`test/**/*.test.{ts,tsx}`, jsdom, `test/support/setup.ts` with the React Flow shims), `**/*.tsx` in `eslint.config.js`, the two packages in `scripts/test/workspace.test.ts`, a phone-check case for a file under each package, and a "Build web" step in `.github/workflows/ci.yml` after Install.
@@ -27,7 +27,7 @@ Each task other than the checkpoints leaves `pnpm lint`, `pnpm typecheck`, `pnpm
   - Read the staged diff, commit "Add web app scaffold" and push to `origin main`.
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8_
 
-- [ ] 3. The replay source and the call-state reducer (events to screen state), with example tests.
+- [-] 3. The replay source and the call-state reducer (events to screen state), with example tests.
   - `src/calls/event-source.ts` (the `EventSource` interface), `replay-source.ts` (`ReplaySource` with an injected clock and timers, the joined and missed endings, `end()`), and `call-state.ts` (`reduceCall`, `formatDuration`, the seconds left to join).
   - The reducer merges `toCallPath(events)` into the tree loaded at call start and builds the Map_View; on a Path_Error it sets `mapError` and keeps the last tree and view.
   - Example tests under Vitest fake timers: delivery order and the 100 ms bound, both endings, `end()`, the notice before either ending, the status table, hold time with the 59:59 and 1:00:00 edges, the countdown never below 0, repeated `seq` ignored, the map error path, and transcript lines dropped after the user joins.

@@ -1,0 +1,223 @@
+// The call on screen, derived from the Call_Events received, the connection
+// state and the clock (Req 2.4, 4.1, 4.6, 5.1, 5.3, 5.5, 6.1). reduceCall is a
+// pure function; CallProvider (task 4) runs it.
+//
+// The map is never built here: the Call_Path so far is merged into the tree
+// loaded at call start with menu-map's merge, and drawn from buildMapView.
+import {
+  buildMapView,
+  merge,
+  type CallPath,
+  type MapView,
+  type MenuTree,
+  type TimeValue,
+} from '@on-hold/menu-map';
+import {
+  DEMO_JOIN_WINDOW_SECONDS,
+  toCallPath,
+  type CallEvent,
+  type Speaker,
+} from '@on-hold/protocol';
+import type { ConnectionState } from './event-source.ts';
+
+export type CallStatus =
+  | 'dialling'
+  | 'in_menu'
+  | 'on_hold'
+  | 'person_answered'
+  | 'joined'
+  | 'missed'
+  | 'ended'
+  | 'cut_off';
+
+export type CallInput =
+  | { readonly kind: 'event'; readonly event: CallEvent }
+  | { readonly kind: 'connection'; readonly state: ConnectionState }
+  | { readonly kind: 'tick'; readonly now: TimeValue }
+  | { readonly kind: 'join_requested' };
+
+// One stretch on hold. `to` is null while the call is still on hold.
+export interface HoldInterval {
+  readonly from: TimeValue;
+  readonly to: TimeValue | null;
+}
+
+export interface TranscriptLine {
+  readonly text: string;
+  readonly speaker: Speaker;
+}
+
+export interface CallState {
+  readonly callId: string;
+  readonly startTree: MenuTree; // the tree loaded at call start
+  readonly seqs: ReadonlySet<number>; // sequence numbers received
+  readonly events: readonly CallEvent[]; // in delivery order, repeats left out
+  readonly status: CallStatus | null; // null until the first Call_Event that sets it
+  readonly holds: readonly HoldInterval[];
+  readonly transcript: TranscriptLine | null; // the latest line before the user joined
+  readonly userJoined: boolean;
+  readonly personAt: TimeValue | null; // Time_Value of the person detected Call_Event
+  readonly joinRequested: boolean;
+  // The last tree, path and view from an update with no Path_Error (Req 4.6, 8.1).
+  readonly tree: MenuTree;
+  readonly path: CallPath | null; // the Active_Path drawn, null before the first menu heard
+  readonly view: MapView;
+  readonly mapError: boolean;
+  readonly connection: ConnectionState;
+  readonly summary: string | null;
+  readonly now: TimeValue;
+}
+
+export interface NewCall {
+  readonly callId: string;
+  readonly startTree: MenuTree;
+  readonly now: TimeValue;
+}
+
+export function createCallState({ callId, startTree, now }: NewCall): CallState {
+  const view = buildMapView(startTree);
+  // Without an Active_Path the builder has nothing to reject.
+  if (!view.ok) throw new Error(`buildMapView failed on the start tree: ${view.error.code}`);
+  return {
+    callId,
+    startTree,
+    seqs: new Set(),
+    events: [],
+    status: null,
+    holds: [],
+    transcript: null,
+    userJoined: false,
+    personAt: null,
+    joinRequested: false,
+    tree: startTree,
+    path: null,
+    view: view.value,
+    mapError: false,
+    connection: 'connected',
+    summary: null,
+    now,
+  };
+}
+
+// An input that changes nothing returns the same state object.
+export function reduceCall(state: CallState, input: CallInput): CallState {
+  switch (input.kind) {
+    case 'event':
+      return reduceEvent(state, input.event);
+    case 'connection':
+      return input.state === state.connection ? state : { ...state, connection: input.state };
+    case 'tick':
+      return input.now === state.now ? state : { ...state, now: input.now };
+    case 'join_requested': {
+      // Join counts once, only while a person is waiting and time is left (Req 6.2).
+      const left = joinSecondsLeft(state);
+      if (state.status !== 'person_answered' || state.joinRequested || left === null || left <= 0) return state;
+      return { ...state, joinRequested: true };
+    }
+  }
+}
+
+// Req 5.1. Other Call_Events leave the Call_Status as it was.
+function statusAfter(event: CallEvent, current: CallStatus | null): CallStatus | null {
+  switch (event.type) {
+    case 'call_started':
+      return 'dialling';
+    case 'menu_heard':
+    case 'key_pressed':
+      return 'in_menu';
+    case 'on_hold':
+      return 'on_hold';
+    case 'person_detected':
+      return 'person_answered';
+    case 'user_joined':
+      return 'joined';
+    case 'call_ended':
+      return event.status;
+    default:
+      return current;
+  }
+}
+
+function reduceEvent(state: CallState, event: CallEvent): CallState {
+  // Another call's events, and repeats, change nothing (Req 2.4).
+  if (event.callId !== state.callId || state.seqs.has(event.seq)) return state;
+
+  const seqs = new Set(state.seqs);
+  seqs.add(event.seq);
+  const events = [...state.events, event];
+  const status = statusAfter(event, state.status);
+  let next: CallState = { ...state, seqs, events, status };
+
+  // A hold runs from an on hold Call_Event to the next Call_Event that changes
+  // the Call_Status (Req 5.3).
+  if (status !== state.status) {
+    if (state.status === 'on_hold') {
+      next = { ...next, holds: state.holds.map((hold) => (hold.to === null ? { ...hold, to: event.at } : hold)) };
+    }
+    if (status === 'on_hold') next = { ...next, holds: [...next.holds, { from: event.at, to: null }] };
+  }
+
+  switch (event.type) {
+    case 'transcript_line':
+      // Transcription stops when the user joins (Req 5.5).
+      if (!state.userJoined) next = { ...next, transcript: { text: event.text, speaker: event.speaker } };
+      break;
+    case 'user_joined':
+      next = { ...next, userJoined: true };
+      break;
+    case 'person_detected':
+      if (state.personAt === null) next = { ...next, personAt: event.at };
+      break;
+    case 'summary':
+      next = { ...next, summary: event.text };
+      break;
+    default:
+      break;
+  }
+
+  // These complete a Path_Step, so the map is updated (Req 4.1).
+  if (event.type === 'menu_heard' || event.type === 'on_hold' || event.type === 'person_detected') {
+    next = updateMap(next);
+  }
+  return next;
+}
+
+// Merges the Call_Path so far into the start tree and rebuilds the view. On a
+// Path_Error the last tree, path and view stay, and mapError is set until the
+// next good update (Req 4.6). Limit and collision reports don't change the drawing.
+function updateMap(state: CallState): CallState {
+  const path = toCallPath(state.events);
+  if (path === null) return state;
+  const merged = merge(state.startTree, path);
+  if (!merged.ok) return { ...state, mapError: true };
+  const view = buildMapView(merged.value.tree, path);
+  if (!view.ok) return { ...state, mapError: true };
+  return { ...state, tree: merged.value.tree, path, view: view.value, mapError: false };
+}
+
+// Whole seconds on hold over the whole call, the open hold counted up to now (Req 5.3).
+export function holdSeconds(state: CallState): number {
+  let total = 0;
+  for (const hold of state.holds) {
+    const end = hold.to ?? state.now;
+    total += Math.max(0, Math.floor((end - hold.from) / 1000));
+  }
+  return total;
+}
+
+// Seconds left in the Join_Window, never below 0 nor above the window, or null
+// before a person answered (Req 6.1).
+export function joinSecondsLeft(state: CallState): number | null {
+  if (state.personAt === null) return null;
+  const elapsed = Math.floor((state.now - state.personAt) / 1000);
+  return Math.min(DEMO_JOIN_WINDOW_SECONDS, Math.max(0, DEMO_JOIN_WINDOW_SECONDS - elapsed));
+}
+
+// m:ss from 0:00 to 59:59, then h:mm:ss from 1:00:00 (Req 5.3).
+export function formatDuration(seconds: number): string {
+  const whole = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  const h = Math.floor(whole / 3600);
+  const m = Math.floor((whole % 3600) / 60);
+  const s = String(whole % 60).padStart(2, '0');
+  return h === 0 ? `${m}:${s}` : `${h}:${String(m).padStart(2, '0')}:${s}`;
+}

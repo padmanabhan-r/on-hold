@@ -32,8 +32,14 @@ jobs:
         id: install
         run: pnpm install --frozen-lockfile
 
-      # Each check runs even if an earlier one failed. Lint, Typecheck and Test
-      # need node_modules, so they also need a successful install.
+      # Each check runs even if an earlier one failed. Build web, Lint,
+      # Typecheck and Test need node_modules, so they also need a successful
+      # install. The web build needs no keys and no network: fonts and every
+      # other file come from node_modules.
+      - name: Build web
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm --filter @on-hold/web build
+
       - name: Lint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm lint

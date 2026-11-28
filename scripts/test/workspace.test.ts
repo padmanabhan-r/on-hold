@@ -10,6 +10,7 @@ interface PackageJson {
   name?: string;
   packageManager?: string;
   engines?: { node?: string };
+  scripts?: Record<string, string>;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
@@ -84,5 +85,20 @@ describe('workspace set-up', () => {
 
   it('names the menu-map package @on-hold/menu-map', () => {
     expect(readPackageJson('packages/menu-map').name).toBe('@on-hold/menu-map');
+  });
+
+  it('includes @on-hold/protocol and @on-hold/web as workspace packages with Vitest projects', () => {
+    expect(readPackageJson('packages/protocol').name).toBe('@on-hold/protocol');
+    expect(readPackageJson('apps/web').name).toBe('@on-hold/web');
+    expect(workspacePackageDirs()).toEqual(expect.arrayContaining(['apps/web', 'packages/protocol']));
+    expect(projectRoots()).toEqual(expect.arrayContaining(['apps/web', 'packages/protocol']));
+  });
+
+  it('gives both packages a typecheck script, which the root typecheck runs, and the web app a build', () => {
+    expect(readPackageJson('.').scripts?.typecheck).toContain('pnpm -r run typecheck');
+    for (const dir of ['packages/protocol', 'apps/web']) {
+      expect(readPackageJson(dir).scripts?.typecheck, dir).toMatch(/\btsc -p /);
+    }
+    expect(readPackageJson('apps/web').scripts?.build).toBe('tsc -p tsconfig.json && vite build');
   });
 });

@@ -19,10 +19,10 @@ const impureGlobals = [
 const pureMessage = 'menu-map is pure: take time and randomness from arguments, and do no I/O (Req 12).';
 
 export default defineConfig([
-  // Spikes are throwaway and never linted (Req 15.7).
-  globalIgnores(['spikes/**', '**/node_modules/**']),
+  // Spikes are throwaway and never linted (Req 15.7). Build output isn't source.
+  globalIgnores(['spikes/**', '**/node_modules/**', '**/dist/**']),
   {
-    files: ['**/*.ts'],
+    files: ['**/*.ts', '**/*.tsx'],
     languageOptions: {
       parser: tseslint.parser,
     },

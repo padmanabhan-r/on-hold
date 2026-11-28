@@ -7,8 +7,14 @@ const repoRoot = fileURLToPath(new URL('.', import.meta.url));
 
 // Extra settings for a workspace package's project, keyed by its folder
 // relative to the repository root.
-const projectSettings: Readonly<Record<string, { readonly setupFiles: readonly string[] }>> = {
+interface ProjectSettings {
+  readonly setupFiles: readonly string[];
+  readonly environment?: 'node' | 'jsdom';
+}
+
+const projectSettings: Readonly<Record<string, ProjectSettings>> = {
   'packages/menu-map': { setupFiles: ['test/support/fast-check-setup.ts'] },
+  'apps/web': { setupFiles: ['test/support/setup.ts'], environment: 'jsdom' },
 };
 
 // Vitest treats every folder a glob matches as a project, so list only the
@@ -29,13 +35,15 @@ export function workspacePackageDirs(): string[] {
 
 const packageProjects = workspacePackageDirs().map((dir) => {
   const root = join(repoRoot, dir);
-  const setupFiles = (projectSettings[dir]?.setupFiles ?? []).map((file) => join(root, file));
+  const settings = projectSettings[dir];
+  const setupFiles = (settings?.setupFiles ?? []).map((file) => join(root, file));
   return {
     test: {
       name: dir.slice(dir.indexOf('/') + 1),
       root,
-      include: ['test/**/*.test.ts'],
+      include: ['test/**/*.test.{ts,tsx}'],
       setupFiles,
+      environment: settings?.environment ?? 'node',
     },
   };
 });

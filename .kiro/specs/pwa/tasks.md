@@ -10,7 +10,7 @@ Each task other than the checkpoints leaves `pnpm lint`, `pnpm typecheck`, `pnpm
 
 ### Batch 1: protocol, web scaffold, replay and screens
 
-- [-] 1. `packages/protocol`: the event types and the recorded demo call, with a test that replaying it through `menu-map` gives a valid map. (Also: invent the fictional company's name and its spooky phone menu here; the demo helpline built later uses the same name and menu.)
+- [x] 1. `packages/protocol`: the event types and the recorded demo call, with a test that replaying it through `menu-map` gives a valid map. (Also: invent the fictional company's name and its spooky phone menu here; the demo helpline built later uses the same name and menu.)
   - Package `@on-hold/protocol` with `src/index.ts`, `events.ts`, `parse.ts`, `start.ts`, `recording.ts` (Recording, `DEMO_JOIN_WINDOW_SECONDS = 30`), `call-path.ts` (`toCallPath`), `recordings/demo-company.ts` and `recordings/first-call.ts`. Its only runtime dependency is `@on-hold/menu-map`.
   - The Demo_Company's Company_Id is `demo-helpline`. "Mournful Manor Utilities" is only a proposal: confirm it or pick another name that belongs to no real company or brand, and write the spooky menu with it.
   - The First_Recording follows design.md's plan: two menus, keys `2` then `1`, hold, `person_detected` about 50 s, the honesty notice line, then the joined and missed endings. No audio and no phone number.
@@ -18,7 +18,7 @@ Each task other than the checkpoints leaves `pnpm lint`, `pnpm typecheck`, `pnpm
   - Read the staged diff, commit "Add call protocol and first demo recording" and push to `origin main`.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
 
-- [ ] 2. `apps/web`: Vite, React and TypeScript, the manifest and service worker, routes for the three screens, and the web build, lint, typecheck and tests in the root scripts and in CI.
+- [-] 2. `apps/web`: Vite, React and TypeScript, the manifest and service worker, routes for the three screens, and the web build, lint, typecheck and tests in the root scripts and in CI.
   - `@on-hold/web` with the versions in design.md's table, `index.html`, `vite.config.ts` (`server.allowedHosts` and `preview.allowedHosts` set to `['.trycloudflare.com']`, never `true`), `vite/precache-plugin.ts`, `src/main.tsx`, `App.tsx` and `router.ts` (`/`, `/call`, `/saved`, `/saved/<companyId>`).
   - `public/manifest.webmanifest` ("On Hold", `start_url: '/'`, `standalone`, `#1c1e21`, 192 and 512 px PNG icons), `public/icons/README.md` with the icons' provenance, `public/sw.js` (install, activate, fetch, `notificationclick`), and `src/pwa/register.ts`, which registers only in a secure context.
   - Root wiring: a `typecheck` script and a `build` script, the `apps/web` Vitest project (`test/**/*.test.{ts,tsx}`, jsdom, `test/support/setup.ts` with the React Flow shims), `**/*.tsx` in `eslint.config.js`, the two packages in `scripts/test/workspace.test.ts`, a phone-check case for a file under each package, and a "Build web" step in `.github/workflows/ci.yml` after Install.

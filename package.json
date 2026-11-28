@@ -10,6 +10,7 @@
   "scripts": {
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -p tsconfig.json && pnpm -r run typecheck",
+    "build": "pnpm --filter @on-hold/web build",
     "test": "vitest run",
     "check:phones": "node scripts/check-phone-numbers.ts"
   },

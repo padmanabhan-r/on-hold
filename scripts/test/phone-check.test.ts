@@ -150,6 +150,15 @@ describe('files scanned', () => {
   });
 });
 
+describe('the web app and protocol packages (pwa Req 10.8)', () => {
+  it('flags a number in a file under apps/web and one under packages/protocol', () => {
+    expectEachFileFlaggedOnce({
+      'apps/web/src/routes/StartScreen.tsx': plus(digits(11)),
+      'packages/protocol/src/recordings/first-call.ts': grouped('-'),
+    });
+  });
+});
+
 describe('masking (Req 17.6)', () => {
   it('shows each match with every digit but the last two replaced by X', () => {
     const result = runCheck({

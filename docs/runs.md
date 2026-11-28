@@ -39,3 +39,29 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
 - **Declined call:** Twilio reported `no-answer` after the 30 s ring. The far end heard the apology 38.2 s after the hand-over.
 - **Spend:** $0.2685 in the usage records at the time of writing. The phone and browser legs were not yet priced; with them, the expected total is about $0.38 (an estimate from the price lists).
 - **Details:** [`spikes/2026-11-24-ring-back/RESULTS.md`](../spikes/2026-11-24-ring-back/RESULTS.md).
+
+## 28 Nov 2026: web app on a phone-sized screen (`pwa` task 5 checkpoint)
+
+- **Target:** the recorded demo call (Cobweb Lane Power and Light, fictional) played in the browser. No phone call was placed, no server or outside service was called, and no real helpline was involved.
+- **Served by:** the Vite dev server on the laptop behind a Cloudflare quick tunnel. `/`, `/call`, `/manifest.webmanifest` and `/sw.js` all returned 200 over HTTPS. The first tunnel dropped while the Mac slept, and a new one (new address) was started.
+- **Checked by:** headless Chrome over the tunnel, scripted to tap Try it, read the map's nodes and edges from the page every 100 ms, and screenshot at set moments. Once at 390 × 844 (phone, touch), once at 1280 × 800. Not yet on a real phone.
+- **Map changes, seconds after Try it** (the same at both widths, ±0.1 s from the 100 ms polling):
+
+  | Time | Nodes | Edges | What appeared | Status line |
+  |---|---|---|---|---|
+  | 0.1 s | 1 | 0 | Call start | Dialling |
+  | 2.1 s | 2 | 1 | Main menu | In the menu, pressing keys |
+  | 6.1 s | 3 | 2 | Billing menu, edge labelled 2 | In the menu, pressing keys |
+  | 14.1 s | 4 | 3 | Queue, edge labelled 1 | Hold music, listening for a person |
+  | 50.1 s | 4 | 3 | Queue node becomes Person | A person answered (hold 0:36) |
+
+- **Nodes stayed in place:** 0 of 4 nodes changed position in the map at either width. The view zooms out as nodes arrive (phone scale 1.40, then 1.09, then 0.79), so on screen the whole map shrinks and shifts.
+- **Page width:** 390 px at every sample, so no sideways scrolling. No console errors.
+- **Looked wrong (left for task 7):**
+  - Edges drop out of the page on the 1 s tick. The 100 ms polling saw no edges in 21 samples, about once a second. A later run of 200 samples, 25 ms apart during the hold, saw no edges in any of them, but every screenshot showed all edges. The cause is not found. An unconfirmed guess: the map's nodes are rebuilt on every tick, and React Flow hides edges until it measures the new nodes.
+  - The line from Call start stops short of the main menu node, at both widths.
+  - At 390 × 844, when a person answers, the join panel covers the hold time and the status line.
+  - At 390 × 844, the transcript line runs under the bottom bar.
+  - The key pressed shows on the map only when the next menu arrives: key 2 was pressed at 3.5 s and appeared at 6.1 s.
+  - The ring of dots around the current node looks like selection handles.
+- **Still to check on the phone:** the map draws itself and its lines stay visible; time from opening the link to a live call (target under a minute); Add to Home Screen; Notify me asks only when tapped, and the notification arrives when the person answers; Join, and the missed ending if the 30 s run out; the layout with the browser's own bars showing.

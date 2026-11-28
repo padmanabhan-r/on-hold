@@ -1,0 +1,13 @@
+{
+  "name": "@on-hold/protocol",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@on-hold/menu-map": "workspace:*"
+  }
+}

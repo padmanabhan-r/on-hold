@@ -33,6 +33,12 @@ importers:
         specifier: 4.11.0
         version: 4.11.0
 
+  packages/protocol:
+    dependencies:
+      '@on-hold/menu-map':
+        specifier: workspace:*
+        version: link:../menu-map
+
 packages:
 
   '@cacheable/memory@2.2.0':

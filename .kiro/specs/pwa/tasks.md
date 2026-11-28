@@ -10,7 +10,7 @@ Each task other than the checkpoints leaves `pnpm lint`, `pnpm typecheck`, `pnpm
 
 ### Batch 1: protocol, web scaffold, replay and screens
 
-- [ ] 1. `packages/protocol`: the event types and the recorded demo call, with a test that replaying it through `menu-map` gives a valid map. (Also: invent the fictional company's name and its spooky phone menu here; the demo helpline built later uses the same name and menu.)
+- [-] 1. `packages/protocol`: the event types and the recorded demo call, with a test that replaying it through `menu-map` gives a valid map. (Also: invent the fictional company's name and its spooky phone menu here; the demo helpline built later uses the same name and menu.)
   - Package `@on-hold/protocol` with `src/index.ts`, `events.ts`, `parse.ts`, `start.ts`, `recording.ts` (Recording, `DEMO_JOIN_WINDOW_SECONDS = 30`), `call-path.ts` (`toCallPath`), `recordings/demo-company.ts` and `recordings/first-call.ts`. Its only runtime dependency is `@on-hold/menu-map`.
   - The Demo_Company's Company_Id is `demo-helpline`. "Mournful Manor Utilities" is only a proposal: confirm it or pick another name that belongs to no real company or brand, and write the spooky menu with it.
   - The First_Recording follows design.md's plan: two menus, keys `2` then `1`, hold, `person_detected` about 50 s, the honesty notice line, then the joined and missed endings. No audio and no phone number.

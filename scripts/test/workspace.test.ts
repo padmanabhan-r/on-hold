@@ -67,12 +67,15 @@ describe('workspace set-up', () => {
   });
 
   it('uses exact versions for every dependency in every workspace package.json', () => {
+    // A dependency on another workspace package is linked with exactly `workspace:*`.
+    const workspaceNames = new Set(workspacePackageDirs().map((dir) => readPackageJson(dir).name));
     const inexact: string[] = [];
     for (const dir of ['.', ...workspacePackageDirs()]) {
       const pkg = readPackageJson(dir);
       for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'] as const) {
         for (const [name, version] of Object.entries(pkg[field] ?? {})) {
-          if (!/^\d+\.\d+\.\d+$/.test(version)) inexact.push(`${dir}/package.json ${field} ${name}@${version}`);
+          const allowed = workspaceNames.has(name) ? version === 'workspace:*' : /^\d+\.\d+\.\d+$/.test(version);
+          if (!allowed) inexact.push(`${dir}/package.json ${field} ${name}@${version}`);
         }
       }
     }

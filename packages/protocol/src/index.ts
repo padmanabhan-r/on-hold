@@ -1,0 +1,23 @@
+// Public exports of @on-hold/protocol: the Call_Event types and parser, the
+// start request, the Recording type and the recorded demo calls.
+export { toCallPath } from './call-path.ts';
+export { CALL_EVENT_TYPES } from './events.ts';
+export type { CallEvent, CallEventBody, CallEventMeta, CallEventType, FinalCallStatus, Speaker } from './events.ts';
+export { parseCallEvent } from './parse.ts';
+export type { ParseError, ParseReason } from './parse.ts';
+export { DEMO_JOIN_WINDOW_SECONDS } from './recording.ts';
+export type { Recording, RecordingEntry } from './recording.ts';
+export {
+  DEMO_AGENT_GREETING,
+  DEMO_BILLING_MENU,
+  DEMO_COMPANY_ID,
+  DEMO_COMPANY_NAME,
+  DEMO_GOAL_LABEL,
+  DEMO_GREETING,
+  DEMO_HOLD_MESSAGES,
+  DEMO_MAIN_MENU,
+  DEMO_QUEUE_INTRO,
+} from './recordings/demo-company.ts';
+export type { DemoMenu, DemoMenuOption } from './recordings/demo-company.ts';
+export { DEMO_APOLOGY, DEMO_NOTICE, FIRST_RECORDING } from './recordings/first-call.ts';
+export type { StartRefusal, StartRequest, StartResult } from './start.ts';

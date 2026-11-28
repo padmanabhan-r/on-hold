@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Design check when the agent stops",
+      "trigger": "Stop",
+      "description": "When the agent finishes a turn, runs the Impeccable detector on changed UI files under apps/web. If it finds something, the agent gets one more turn with the findings. Silent when clean; the same report is sent once per session.",
+      "timeout": 60,
+      "action": {
+        "type": "command",
+        "command": "sh .kiro/hooks/design-check-stop.sh"
+      }
+    }
+  ]
+}

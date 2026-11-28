@@ -1,0 +1,60 @@
+// A real Event_Source the test drives by hand: it is an implementation of the
+// interface, not a mock of the code under test. Events are stamped with the
+// call identifier, the next sequence number and the (fake) clock.
+import type { CallEvent, CallEventBody, StartRequest, StartResult } from '@on-hold/protocol';
+import type { ConnectionState, EventSource } from '../../src/calls/event-source.ts';
+
+export class FakeEventSource implements EventSource {
+  callId = 'fake-call-1';
+  result: StartResult | null = null; // null: accept with callId
+  failStart = false;
+  readonly requests: StartRequest[] = [];
+  joins = 0;
+  ends = 0;
+  #seq = 0;
+  readonly #events = new Set<(event: CallEvent) => void>();
+  readonly #connection = new Set<(state: ConnectionState) => void>();
+
+  start(request: StartRequest): Promise<StartResult> {
+    this.requests.push(request);
+    this.#seq = 0;
+    if (this.failStart) return Promise.reject(new Error('start failed'));
+    return Promise.resolve(this.result ?? { ok: true, callId: this.callId });
+  }
+
+  onEvent(listener: (event: CallEvent) => void): () => void {
+    this.#events.add(listener);
+    return () => this.#events.delete(listener);
+  }
+
+  onConnection(listener: (state: ConnectionState) => void): () => void {
+    this.#connection.add(listener);
+    listener('connected');
+    return () => this.#connection.delete(listener);
+  }
+
+  join(): void {
+    this.joins += 1;
+  }
+
+  end(): void {
+    this.ends += 1;
+  }
+
+  // Stamps and delivers one Call_Event; returns it so a test can repeat it.
+  emit(body: CallEventBody, at: number = Date.now()): CallEvent {
+    const event = { ...body, callId: this.callId, at, seq: this.#seq } as CallEvent;
+    this.#seq += 1;
+    this.deliver(event);
+    return event;
+  }
+
+  // Delivers a Call_Event exactly as given.
+  deliver(event: CallEvent): void {
+    for (const listener of [...this.#events]) listener(event);
+  }
+
+  setConnection(state: ConnectionState): void {
+    for (const listener of [...this.#connection]) listener(state);
+  }
+}

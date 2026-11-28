@@ -1,0 +1,41 @@
+/* Design tokens for the app: a graphite bar and footer, a light grey ground,
+   the map on white, one hairline weight. Colour is kept to the map and the
+   person-answered alert. */
+:root {
+  --graphite: #1c1e21;
+  --graphite-raised: #2a2d31;
+  --graphite-rule: #5a5e64;
+  --ground: #eceeec;
+  --paper: #ffffff;
+  --rule: #c9ccc9;
+  --rule-soft: #b9bcb9;
+
+  --ink: #1c1e21;
+  --ink-2: #4a4e54;
+  --ink-3: #5f6369;
+  --on-graphite: #eceeec;
+  --on-graphite-2: #b4b8bd;
+
+  --amber: #f5a524;
+  --green: #2fd16a;
+  --red: #c42f28;
+
+  --hairline: 1px;
+  --radius: 6px;
+  --radius-map: 10px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --font: 'Archivo Variable', system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --bar-height: 56px;
+  --target: 44px;
+  --side-width: 360px;
+}

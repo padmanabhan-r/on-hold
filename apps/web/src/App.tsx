@@ -1,19 +1,25 @@
-import type { MouseEvent } from 'react';
-import { navigate, useRoute } from './router.ts';
+import { CallProvider } from './calls/CallProvider.tsx';
+import type { EventSource } from './calls/event-source.ts';
+import type { NotifyEnv } from './pwa/notify.ts';
+import { followLink, useRoute } from './router.ts';
 import { LiveCallScreen } from './routes/LiveCallScreen.tsx';
 import { SavedScreen } from './routes/SavedScreen.tsx';
 import { StartScreen } from './routes/StartScreen.tsx';
+import type { LocalStore } from './store/local-store.ts';
 
-function goHome(event: MouseEvent<HTMLAnchorElement>): void {
-  event.preventDefault();
-  navigate('/');
+export interface AppProps {
+  readonly source: EventSource;
+  readonly store: LocalStore;
+  readonly notifyEnv: NotifyEnv;
+  readonly secureContext: boolean;
+  readonly clock?: (() => number) | undefined;
 }
 
-export function App() {
+function Screen({ secureContext }: { readonly secureContext: boolean }) {
   const route = useRoute();
   switch (route.name) {
     case 'start':
-      return <StartScreen />;
+      return <StartScreen secureContext={secureContext} />;
     case 'call':
       return <LiveCallScreen />;
     case 'saved':
@@ -22,14 +28,22 @@ export function App() {
       return <SavedScreen companyId={route.companyId} />;
     case 'not-found':
       return (
-        <main>
-          <h1>Page not found</h1>
+        <main className="page" id="main">
+          <h1 className="page-title">Page not found</h1>
           <p>
-            <a href="/" onClick={goHome}>
+            <a className="text-link" href="/" onClick={followLink('/')}>
               Go to the start
             </a>
           </p>
         </main>
       );
   }
+}
+
+export function App({ source, store, notifyEnv, secureContext, clock }: AppProps) {
+  return (
+    <CallProvider source={source} store={store} notifyEnv={notifyEnv} clock={clock}>
+      <Screen secureContext={secureContext} />
+    </CallProvider>
+  );
 }

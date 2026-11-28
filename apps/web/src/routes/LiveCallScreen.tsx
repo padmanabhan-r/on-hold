@@ -1,8 +1,207 @@
-// Placeholder until the pwa spec's screen task builds the Live call screen.
-export function LiveCallScreen() {
+// The Live call screen (Req 3.7, 4, 5, 6, 9). The menu map is the hero; the
+// status, hold timer and transcript support it. On a laptop the map takes the
+// main column and the rest sits in a side column (Req 9.7).
+import { useEffect, useRef, useState } from 'react';
+import type { MapView } from '@on-hold/menu-map';
+import { hasEnded, useCall } from '../calls/CallProvider.tsx';
+import { holdSeconds, joinSecondsLeft, type CallStatus } from '../calls/call-state.ts';
+import { companyName, findCompany } from '../companies.ts';
+import { AppBar, type LightTone } from '../components/AppBar.tsx';
+import { Banner } from '../components/Banner.tsx';
+import { EndCallButton, EndCallConfirm } from '../components/EndCall.tsx';
+import { JoinPanel } from '../components/JoinPanel.tsx';
+import { LiveMap } from '../components/LiveMap.tsx';
+import { MapList } from '../components/MapList.tsx';
+import { NotifyControl } from '../components/NotifyControl.tsx';
+import { StatusPanel } from '../components/StatusPanel.tsx';
+import { TranscriptLine } from '../components/TranscriptLine.tsx';
+import type { RingMode } from '../map/to-flow.ts';
+import { OUTCOME_WORDS } from '../map/words.ts';
+import { followLink, navigate } from '../router.ts';
+
+export const MAP_ERROR_TEXT = "The map couldn't be updated";
+export const CONNECTION_LOST_TEXT = 'Connection lost, reconnecting';
+export const SAVE_FAILED_TEXT = "Couldn't save this call on this device";
+export const TREE_CLEARED_TEXT = "A saved menu couldn't be read and was cleared";
+export const DEMO_NOTE = 'Recorded demo. No phone call is placed.';
+
+function ringMode(status: CallStatus | null): RingMode {
+  switch (status) {
+    case null:
+    case 'dialling':
+    case 'in_menu':
+      return 'steady';
+    case 'on_hold':
+      return 'chase';
+    case 'person_answered':
+    case 'joined':
+      return 'lit';
+    case 'missed':
+    case 'ended':
+    case 'cut_off':
+      return 'off';
+  }
+}
+
+function lightTone(status: CallStatus | null, ended: boolean): LightTone {
+  if (ended) return 'idle';
+  return status === 'person_answered' || status === 'joined' ? 'answered' : 'working';
+}
+
+// The head line (Req 4.5): the stored text of each active prompt and the
+// kind of any active outcome, from the start, joined by "›".
+export function headSegments(view: MapView): string[] {
+  return view.nodes
+    .filter((node) => node.active && node.kind !== 'start')
+    .sort((a, b) => a.depth - b.depth)
+    .map((node) => (node.kind === 'outcome' && node.outcome !== null ? OUTCOME_WORDS[node.outcome] : (node.text ?? '')));
+}
+
+function HeadLine({ view }: { readonly view: MapView }) {
+  const segments = headSegments(view);
+  if (segments.length === 0) return null;
   return (
-    <main>
-      <h1>Live call</h1>
-    </main>
+    <p className="head-line" data-testid="head-line">
+      {segments.map((segment, index) => (
+        <span key={index} className="head-line__part">
+          {index > 0 && <span className="head-line__sep"> › </span>}
+          <span className="head-line__text">{segment}</span>
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function NoCall() {
+  return (
+    <div className="screen">
+      <AppBar light="idle" homeLink />
+      <main className="page" id="main">
+        <h1 className="page-title">No call right now</h1>
+        <p className="lede">Start a call and its menu map draws itself here.</p>
+        <p>
+          <a className="button button--primary" href="/" onClick={followLink('/')}>
+            Start a call
+          </a>
+        </p>
+      </main>
+    </div>
+  );
+}
+
+function EndedPanel({ summary, takeFocus }: { readonly summary: string | null; readonly takeFocus: boolean }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (takeFocus) heading.current?.focus();
+  }, [takeFocus]);
+  return (
+    <section className="ended" aria-labelledby="ended-title">
+      <h2 className="section-title" id="ended-title" ref={heading} tabIndex={-1}>
+        Summary
+      </h2>
+      <p className="ended__summary" data-testid="summary">
+        {summary ?? 'The summary arrives in a moment.'}
+      </p>
+      <div className="ended__actions">
+        <button type="button" className="button button--primary" onClick={() => navigate('/')}>
+          Start another call
+        </button>
+        <a className="text-link" href="/saved" onClick={followLink('/saved')}>
+          Saved menus and past calls
+        </a>
+      </div>
+    </section>
+  );
+}
+
+function Footer({ status }: { readonly status: CallStatus | null }) {
+  const text =
+    status === 'joined'
+      ? 'You joined. The assistant handed the call over to you.'
+      : 'You can put your phone down.';
+  return (
+    <footer className="foot">
+      <p className="foot__text">{text}</p>
+      {status !== 'joined' && <NotifyControl />}
+    </footer>
+  );
+}
+
+export function LiveCallScreen() {
+  const { call, session, connection, treeCleared, saveFailed, join, end, layoutFor } = useCall();
+  const [confirming, setConfirming] = useState(false);
+  const [endedByUser, setEndedByUser] = useState(false);
+  const endButton = useRef<HTMLButtonElement>(null);
+
+  if (call === null || session === null) return <NoCall />;
+
+  const ended = hasEnded(call);
+  const status = call.status;
+  const company = findCompany(session.companyId);
+  const answered = status === 'person_answered';
+  const showHead = status === 'in_menu' || status === 'on_hold' || status === 'person_answered';
+
+  return (
+    <div className="screen live" data-status={status ?? 'connecting'}>
+      <AppBar light={lightTone(status, ended)} homeLink>
+        {!ended && <EndCallButton ref={endButton} expanded={confirming} onClick={() => setConfirming(true)} />}
+      </AppBar>
+      {confirming && !ended && (
+        <EndCallConfirm
+          onConfirm={() => {
+            setConfirming(false);
+            setEndedByUser(true);
+            end();
+          }}
+          onCancel={() => {
+            setConfirming(false);
+            endButton.current?.focus();
+          }}
+        />
+      )}
+      <main className="live__main" id="main">
+        <header className="call-head">
+          <h1 className="call-head__company">
+            {companyName(session.companyId)}
+            {company?.fictional === true && (
+              <>
+                {' '}
+                <span className="tag">Fictional</span>
+              </>
+            )}
+          </h1>
+          <p className="call-head__reason">
+            <q>{session.reason}</q>
+          </p>
+          <p className="call-head__demo">{DEMO_NOTE}</p>
+        </header>
+        <div className="live__banners">
+          {connection === 'lost' && <Banner tone="error">{CONNECTION_LOST_TEXT}</Banner>}
+          {treeCleared && <Banner tone="info">{TREE_CLEARED_TEXT}</Banner>}
+          {saveFailed && <Banner tone="error">{SAVE_FAILED_TEXT}</Banner>}
+        </div>
+        <section className="map-pane" aria-label="Menu map">
+          {showHead && <HeadLine view={call.view} />}
+          {call.mapError && <Banner tone="error">{MAP_ERROR_TEXT}</Banner>}
+          <LiveMap
+            view={call.view}
+            layout={layoutFor(call.view)}
+            ring={ringMode(status)}
+            label={`Menu map of ${companyName(session.companyId)}. The same path is listed under The path so far.`}
+          />
+        </section>
+        <div className="side">
+          <StatusPanel status={status} holdSeconds={holdSeconds(call)} ended={ended} />
+          <TranscriptLine line={call.transcript} stopped={call.userJoined} />
+          {ended && <EndedPanel summary={call.summary} takeFocus={endedByUser} />}
+          <MapList path={call.path} />
+        </div>
+      </main>
+      {answered && (
+        <JoinPanel secondsLeft={joinSecondsLeft(call) ?? 0} requested={call.joinRequested} onJoin={join} />
+      )}
+      {!answered && !ended && <Footer status={status} />}
+      {answered && <div className="alert-frame" aria-hidden="true" data-testid="alert-frame" />}
+    </div>
   );
 }

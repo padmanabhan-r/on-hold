@@ -27,14 +27,14 @@ Each task other than the checkpoints leaves `pnpm lint`, `pnpm typecheck`, `pnpm
   - Read the staged diff, commit "Add web app scaffold" and push to `origin main`.
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8_
 
-- [-] 3. The replay source and the call-state reducer (events to screen state), with example tests.
+- [x] 3. The replay source and the call-state reducer (events to screen state), with example tests.
   - `src/calls/event-source.ts` (the `EventSource` interface), `replay-source.ts` (`ReplaySource` with an injected clock and timers, the joined and missed endings, `end()`), and `call-state.ts` (`reduceCall`, `formatDuration`, the seconds left to join).
   - The reducer merges `toCallPath(events)` into the tree loaded at call start and builds the Map_View; on a Path_Error it sets `mapError` and keeps the last tree and view.
   - Example tests under Vitest fake timers: delivery order and the 100 ms bound, both endings, `end()`, the notice before either ending, the status table, hold time with the 59:59 and 1:00:00 edges, the countdown never below 0, repeated `seq` ignored, the map error path, and transcript lines dropped after the user joins.
   - Read the staged diff, commit "Add replay source and call state" and push to `origin main`.
   - _Requirements: 2.1, 2.3, 2.4, 2.7, 2.8, 4.1, 4.6, 5.1, 5.3, 5.5, 6.1, 6.3_
 
-- [ ] 4. The three screens built with Impeccable in the chosen direction: Start, Live call, Saved menus and past calls. (Impeccable steps are required: `/impeccable shape` was done for the app as one product; build with the skill in The Table Buzzer direction per apps/web/.impeccable/surfaces/src.md, reading its craft-floor before UI edits.)
+- [-] 4. The three screens built with Impeccable in the chosen direction: Start, Live call, Saved menus and past calls. (Impeccable steps are required: `/impeccable shape` was done for the app as one product; build with the skill in The Table Buzzer direction per apps/web/.impeccable/surfaces/src.md, reading its craft-floor before UI edits.)
   - Run `.kiro/skills/impeccable/scripts/impeccable context` once, and read `.kiro/skills/impeccable/reference/craft-floor.md` before any UI edit. Tokens in `src/styles/tokens.css` take their values from `src.md` without copying its text.
   - `CallProvider.tsx` (reducer, 1 s tick, save on end, notification on `person_answered`, `join()` at most once), `map/grid-layout.ts` and `map/to-flow.ts`, `store/local-store.ts` and `store/past-calls.ts`, `pwa/notify.ts`, the components listed in design.md (`LiveMap`, `MenuNodeView`, `KeyEdge`, `PagerRing`, `MapList`, `StatusPanel`, `HoldTimer`, `TranscriptLine`, `JoinPanel`, `EndCall`, `NotifyControl`, `Banner`), and the routes `StartScreen`, `LiveCallScreen` and `SavedScreen`.
   - Example tests with `FakeEventSource` and the same screen test against `ReplaySource`: layout and flow ids and unchanged cells, the Start rules, the Live call in each status, End call confirm and cancel, the live regions, reduced motion, keyboard use, notification permission only on tap, storage with a fake `Storage` (replace, cap at 50, corrupt entries, write failure, forget), and the Saved screen.

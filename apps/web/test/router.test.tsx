@@ -1,9 +1,12 @@
 // The routes for the three screens, and the App showing each one.
-import { act, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { App } from '../src/App.tsx';
 import { navigate, parseRoute, routePath } from '../src/router.ts';
+import { renderApp } from './support/render-app.tsx';
+
+const START = 'We wait on hold. You talk to the person.';
+const NO_CALL = 'No call right now';
 
 afterEach(() => {
   window.history.replaceState(null, '', '/');
@@ -33,38 +36,36 @@ describe('parseRoute and routePath', () => {
 describe('App', () => {
   it('shows a heading for each screen at its path', () => {
     const headings: Record<string, string> = {
-      '/': 'Start',
-      '/call': 'Live call',
+      '/': START,
+      '/call': NO_CALL,
       '/saved': 'Saved menus and past calls',
       '/saved/demo-helpline': 'Saved menus and past calls',
     };
     for (const [path, heading] of Object.entries(headings)) {
-      window.history.replaceState(null, '', path);
-      const { unmount } = render(<App />);
+      const { unmount } = renderApp({ path });
       expect(screen.getByRole('heading', { level: 1 }).textContent, path).toBe(heading);
       unmount();
     }
   });
 
   it('follows navigate() and the back button', async () => {
-    render(<App />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Start');
+    renderApp();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(START);
     act(() => navigate('/call'));
     expect(window.location.pathname).toBe('/call');
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Live call');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(NO_CALL);
     await act(async () => {
       window.history.back();
       await new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
     });
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Start');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(START);
   });
 
   it('offers a way back to the start from an unknown path', async () => {
-    window.history.replaceState(null, '', '/nowhere');
-    render(<App />);
+    renderApp({ path: '/nowhere' });
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Page not found');
     await userEvent.click(screen.getByRole('link', { name: 'Go to the start' }));
     expect(window.location.pathname).toBe('/');
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Start');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(START);
   });
 });

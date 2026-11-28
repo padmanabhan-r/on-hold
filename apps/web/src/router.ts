@@ -1,5 +1,5 @@
 // The app's routes on the History API. Three screens need no router library.
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type MouseEvent } from 'react';
 
 export type Route =
   | { readonly name: 'start' }
@@ -41,6 +41,16 @@ export function navigate(path: string): void {
   if (path === window.location.pathname) return;
   window.history.pushState(null, '', path);
   window.dispatchEvent(new Event(NAVIGATE_EVENT));
+}
+
+// A click handler for an in-app <a href>: a plain click navigates without a
+// page load; a modified or middle click keeps the browser's own behaviour.
+export function followLink(path: string): (event: MouseEvent<HTMLAnchorElement>) => void {
+  return (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    navigate(path);
+  };
 }
 
 function subscribe(onChange: () => void): () => void {

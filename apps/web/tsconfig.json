@@ -4,6 +4,9 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
+    // @xyflow/react 13's own .d.ts files don't compile under
+    // exactOptionalPropertyTypes; our code is still checked with it.
+    "skipLibCheck": true,
     "lib": ["DOM", "DOM.Iterable", "ES2024"],
     "types": ["vite/client"]
   },

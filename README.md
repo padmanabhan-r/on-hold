@@ -24,3 +24,7 @@ cloudflared tunnel --url http://localhost:5173
 Open the `https://…trycloudflare.com` address it prints on your phone. The address changes each time the tunnel starts. Besides `localhost` and IP addresses, which Vite always accepts, the dev server accepts only `*.trycloudflare.com` host names.
 
 **Warning:** while the tunnel runs, anyone with the URL can load the dev server. Stop the tunnel (Ctrl+C) when you are done.
+
+## Credits
+
+The menu map is drawn with [React Flow](https://reactflow.dev) (`@xyflow/react`, MIT licence). Its attribution badge is hidden in the app, which the React Flow maintainers allow for non-commercial projects ([discussion](https://github.com/xyflow/xyflow/discussions/3369)); this line credits it instead. The app's typeface is Archivo (SIL Open Font License), self-hosted from `@fontsource-variable/archivo`.

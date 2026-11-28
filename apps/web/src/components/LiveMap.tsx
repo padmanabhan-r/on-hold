@@ -1,0 +1,138 @@
+// The menu map, drawn with React Flow from the Map_View alone (Req 4.2). The
+// grid layout comes from the caller, so a drawn node never moves (Req 4.3).
+// The view refits as the map grows, until the user pans or zooms.
+import {
+  Controls,
+  ReactFlow,
+  ReactFlowProvider,
+  useReactFlow,
+  type EdgeTypes,
+  type NodeTypes,
+  type Rect,
+} from '@xyflow/react';
+import '@xyflow/react/style.css';
+import type { MapView } from '@on-hold/menu-map';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import type { Layout } from '../map/grid-layout.ts';
+import { toFlow, type KeyFlowEdge, type MenuFlowNode, type RingMode } from '../map/to-flow.ts';
+import { KeyEdge } from './KeyEdge.tsx';
+import { MenuNodeView } from './MenuNodeView.tsx';
+import { useReducedMotion } from './use-reduced-motion.ts';
+
+const nodeTypes: NodeTypes = { menu: MenuNodeView } as NodeTypes;
+const edgeTypes: EdgeTypes = { key: KeyEdge } as EdgeTypes;
+
+// A unitless padding is in pixels in React Flow 13.
+const FIT = { padding: 24, maxZoom: 1.1 } as const;
+const RING_MARGIN = 14; // the pager ring reaches this far outside a node
+
+function gridBounds(nodes: readonly MenuFlowNode[]): Rect {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const node of nodes) {
+    left = Math.min(left, node.position.x);
+    top = Math.min(top, node.position.y);
+    right = Math.max(right, node.position.x + (node.width ?? 0));
+    bottom = Math.max(bottom, node.position.y + (node.height ?? 0));
+  }
+  if (nodes.length === 0) return { x: 0, y: 0, width: 1, height: 1 };
+  return {
+    x: left - RING_MARGIN,
+    y: top - RING_MARGIN,
+    width: right - left + 2 * RING_MARGIN,
+    height: bottom - top + 2 * RING_MARGIN,
+  };
+}
+
+export interface LiveMapProps {
+  readonly view: MapView;
+  readonly layout: Layout;
+  readonly ring: RingMode | null;
+  readonly showConfirmed?: boolean;
+  readonly label: string; // names the map for assistive technology
+}
+
+interface MapCanvasProps extends LiveMapProps {
+  // Set once the person pans or zooms the map themselves.
+  readonly userMoved: { current: boolean };
+}
+
+function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved }: MapCanvasProps) {
+  const { fitBounds } = useReactFlow<MenuFlowNode, KeyFlowEdge>();
+  const reducedMotion = useReducedMotion();
+  const flow = useMemo(() => toFlow(view, layout, { ring, showConfirmed }), [view, layout, ring, showConfirmed]);
+  // The nodes' own grid box, ring included. It is known without measuring
+  // anything, so a refit right after the map grows takes in every node.
+  const bounds = useMemo(() => gridBounds(flow.nodes), [flow.nodes]);
+  const fit = useCallback(
+    (duration: number) => void fitBounds(bounds, { padding: FIT.padding, duration }),
+    [fitBounds, bounds],
+  );
+  const count = flow.nodes.length;
+
+  // Refit as the map grows, until the person moves the map themselves.
+  useEffect(() => {
+    if (userMoved.current) return undefined;
+    const frame = requestAnimationFrame(() => {
+      fit(reducedMotion ? 0 : 400);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [count, fit, reducedMotion, userMoved]);
+
+  return (
+    <ReactFlow<MenuFlowNode, KeyFlowEdge>
+      nodes={flow.nodes}
+      edges={flow.edges}
+      nodeTypes={nodeTypes}
+      edgeTypes={edgeTypes}
+      fitView
+      fitViewOptions={FIT}
+      minZoom={0.3}
+      maxZoom={1.4}
+      nodesDraggable={false}
+      nodesConnectable={false}
+      elementsSelectable={false}
+      nodesFocusable={false}
+      edgesFocusable={false}
+      zoomOnScroll={false}
+      zoomOnDoubleClick={false}
+      preventScrolling={false}
+      forceColorMode="light"
+      proOptions={{ hideAttribution: true }}
+      aria-label={label}
+    >
+      <Controls
+        showInteractive={false}
+        position="bottom-right"
+        fitViewOptions={FIT}
+        aria-label="Map zoom"
+        onFitView={() => {
+          userMoved.current = false;
+          fit(reducedMotion ? 0 : 400);
+        }}
+      />
+    </ReactFlow>
+  );
+}
+
+export function LiveMap(props: LiveMapProps) {
+  const userMoved = useRef(false);
+  // A drag, pinch or wheel on the canvas is the person's own move, so the
+  // map stops refitting until they press the fit-view button.
+  const moved = (event: { target: EventTarget }) => {
+    if (!(event.target instanceof Element) || event.target.closest('.react-flow__controls') === null) {
+      userMoved.current = true;
+    }
+  };
+  return (
+    <div className="live-map" data-testid="live-map" onPointerDown={moved} onWheel={moved}>
+      <ReactFlowProvider>
+        <MapCanvas {...props} userMoved={userMoved} />
+      </ReactFlowProvider>
+    </div>
+  );
+}

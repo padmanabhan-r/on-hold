@@ -1,0 +1,70 @@
+// Map_View to React Flow (Req 4.2): one drawn node per Map_View Node, with
+// its Node_Id, and one drawn edge per Map_View Edge, named by its child. The
+// map is drawn from the Map_View alone; nothing else becomes a node or edge.
+import type { Edge, Node } from '@xyflow/react';
+import type { MapView, MapViewAction, MapViewNode, TimeValue } from '@on-hold/menu-map';
+import { nodePosition, nodeSize, type Layout } from './grid-layout.ts';
+
+// How the pager ring on the current node shows the call (design.md, "Map").
+export type RingMode = 'steady' | 'chase' | 'lit' | 'off';
+
+export type MenuNodeData = {
+  readonly node: MapViewNode;
+  readonly ring: RingMode | null; // set on the Node the call is at now
+  readonly confirmed: TimeValue | null; // its Branch's Last_Confirmed, on the Saved map
+};
+export type MenuFlowNode = Node<MenuNodeData, 'menu'>;
+
+export type KeyEdgeData = {
+  readonly action: MapViewAction;
+  readonly superseded: boolean;
+  readonly active: boolean;
+};
+export type KeyFlowEdge = Edge<KeyEdgeData, 'key'>;
+
+export interface FlowOptions {
+  readonly ring: RingMode | null; // null draws no ring (the Saved map)
+  readonly showConfirmed: boolean;
+}
+
+export interface Flow {
+  readonly nodes: MenuFlowNode[];
+  readonly edges: KeyFlowEdge[];
+}
+
+export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flow {
+  const confirmed = new Map(view.edges.map((edge) => [edge.childId, edge.lastConfirmed]));
+  const nodes = view.nodes.map((node): MenuFlowNode => {
+    const cell = layout.get(node.id);
+    if (cell === undefined) throw new Error(`No grid cell for node ${node.id}`);
+    const size = nodeSize(node.kind);
+    return {
+      id: node.id,
+      type: 'menu',
+      position: nodePosition(cell, node.kind),
+      width: size.width,
+      height: size.height,
+      style: { width: size.width, height: size.height },
+      draggable: false,
+      selectable: false,
+      connectable: false,
+      data: {
+        node,
+        ring: node.here ? options.ring : null,
+        confirmed: options.showConfirmed ? (confirmed.get(node.id) ?? null) : null,
+      },
+    };
+  });
+  const edges = view.edges.map(
+    (edge): KeyFlowEdge => ({
+      id: edge.childId,
+      source: edge.parentId,
+      target: edge.childId,
+      type: 'key',
+      selectable: false,
+      focusable: false,
+      data: { action: edge.action, superseded: edge.status === 'superseded', active: edge.active },
+    }),
+  );
+  return { nodes, edges };
+}

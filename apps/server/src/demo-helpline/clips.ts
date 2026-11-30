@@ -1,0 +1,186 @@
+// The demo helpline's clips (call-engine Req 2.7–2.9, 3.2). Every line it says
+// is an MP3 in the Voice, stored once under a name made from a hash of its
+// text and the voice ID. A stored clip is served as it is, with no ElevenLabs
+// request. The fixed lines are made by the hand-run scripts/generate-clips.ts;
+// the simulated agent's own replies are made at call time and stored the same
+// way, in a git-ignored cache folder.
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  DEMO_AGENT_GREETING,
+  DEMO_AGENT_SAY_AGAIN,
+  DEMO_AGENT_SIMULATED,
+  DEMO_BILLING_MENU,
+  DEMO_FICTIONAL_LINE,
+  DEMO_GOODBYE,
+  DEMO_GREETING,
+  DEMO_HOLD_MESSAGES,
+  DEMO_MAIN_MENU,
+  DEMO_QUEUE_INTRO,
+  demoClosedLine,
+} from '@on-hold/protocol';
+import { SERVER_ROOT } from '../config.ts';
+import { DEMO_MENUS, type MenuName } from './menus.ts';
+
+// Where the clips live. The fixed ones are committed; agent replies are not.
+export const FIXED_CLIP_DIR = join(SERVER_ROOT, 'src/demo-helpline/clips');
+export const LIVE_CLIP_DIR = join(SERVER_ROOT, '.cache/agent-clips');
+export const HOLD_FILE = 'hold.mp3';
+export const MANIFEST_FILE = 'manifest.json';
+
+// ElevenLabs settings for every speech clip. MP3 because <Play> needs a
+// playable file (design: Facts checked). Flash v2.5 is the low-latency model,
+// so a live agent reply and a stored line come from the same model.
+// https://elevenlabs.io/docs/overview/models
+export const TTS_MODEL_ID = 'eleven_flash_v2_5';
+export const TTS_OUTPUT_FORMAT = 'mp3_44100_128';
+
+// Size budget (task 3): each clip at most 200 KB, the hold track at most 1 MB,
+// all stored clips together at most 3 MB.
+export const CLIP_BUDGET_BYTES = 200 * 1024;
+export const HOLD_BUDGET_BYTES = 1024 * 1024;
+export const TOTAL_BUDGET_BYTES = 3 * 1024 * 1024;
+
+const CLIP_NAME = /^[0-9a-f]{24}\.mp3$/;
+
+export function clipFileName(text: string, voiceId: string): string {
+  return `${createHash('sha256').update(`${voiceId}\n${text}`).digest('hex').slice(0, 24)}.mp3`;
+}
+
+export function isServableClipName(name: string): boolean {
+  return CLIP_NAME.test(name) || name === HOLD_FILE;
+}
+
+// The "closed in this demo" line for each offered key that leads nowhere.
+function closedLines(menu: MenuName): Record<string, string> {
+  const lines: Record<string, string> = {};
+  const { menu: shape, next } = DEMO_MENUS[menu];
+  for (const option of shape.options) {
+    if (next[option.key] === undefined) lines[`closed-${menu}-${option.key}`] = demoClosedLine(option.label);
+  }
+  return lines;
+}
+
+// Every fixed line the helpline and the agent say, by name.
+export const FIXED_CLIPS: Readonly<Record<string, string>> = {
+  fictional: DEMO_FICTIONAL_LINE,
+  greeting: DEMO_GREETING,
+  'menu-main': DEMO_MAIN_MENU.prompt,
+  'menu-billing': DEMO_BILLING_MENU.prompt,
+  ...closedLines('main'),
+  ...closedLines('billing'),
+  'queue-intro': DEMO_QUEUE_INTRO,
+  'agent-greeting': DEMO_AGENT_GREETING,
+  'agent-simulated': DEMO_AGENT_SIMULATED,
+  'agent-say-again': DEMO_AGENT_SAY_AGAIN,
+  goodbye: DEMO_GOODBYE,
+};
+
+// Spoken in the Voice and mixed into the hold music partway through (Req 3.2).
+export const HOLD_ANNOUNCEMENT = DEMO_HOLD_MESSAGES[0] ?? '';
+
+// Written by generate-clips.ts next to the clips: what was made, how long it
+// plays and how big it is. call-demo.ts reads the durations to time its keys.
+export interface ClipManifest {
+  readonly voiceId: string;
+  readonly ttsModelId: string;
+  readonly clips: Readonly<Record<string, { file: string; text: string; seconds: number; bytes: number }>>;
+  readonly hold: {
+    readonly file: string;
+    readonly seconds: number;
+    readonly bytes: number;
+    readonly musicModelId: string;
+    readonly musicLengthMs: number;
+    readonly prompt: string;
+    readonly announcement: string;
+    readonly announcementAtSeconds: number;
+  };
+}
+
+export function readManifest(dir = FIXED_CLIP_DIR): ClipManifest | null {
+  const path = join(dir, MANIFEST_FILE);
+  return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as ClipManifest) : null;
+}
+
+// Milliseconds the queue message and the hold track play before the agent's
+// greeting, by their stored lengths, or null if the manifest lacks one.
+export function agentGreetingDelayMs(manifest: ClipManifest): number | null {
+  const queueIntro = manifest.clips['queue-intro']?.seconds;
+  const hold = manifest.hold.seconds;
+  if (queueIntro === undefined || !Number.isFinite(queueIntro) || !Number.isFinite(hold)) return null;
+  return Math.round((queueIntro + hold) * 1000);
+}
+
+export interface SpeechMaker {
+  speak(text: string): Promise<Uint8Array>;
+}
+
+// Stored clips in one or more folders. `ensure` makes a missing clip in the
+// first folder; a clip found in any folder is used with no request.
+export class ClipStore {
+  readonly #dirs: readonly string[];
+  readonly #voiceId: string;
+  readonly #maker: SpeechMaker | null;
+  #holdVersion: { key: string; version: string } | null = null;
+
+  constructor(opts: { dirs: readonly string[]; voiceId: string; maker: SpeechMaker | null }) {
+    this.#dirs = opts.dirs;
+    this.#voiceId = opts.voiceId;
+    this.#maker = opts.maker;
+  }
+
+  fileName(text: string): string {
+    return clipFileName(text, this.#voiceId);
+  }
+
+  // The stored file for a servable name, or null.
+  pathOf(name: string): string | null {
+    if (!isServableClipName(name)) return null;
+    for (const dir of this.#dirs) {
+      const path = join(dir, name);
+      if (existsSync(path)) return path;
+    }
+    return null;
+  }
+
+  has(text: string): boolean {
+    return this.pathOf(this.fileName(text)) !== null;
+  }
+
+  // The first 12 hex digits of the stored hold track's SHA-256, or null if
+  // there is none. Read again only when the file's size or time changes.
+  holdVersion(): string | null {
+    const path = this.pathOf(HOLD_FILE);
+    if (path === null) return null;
+    const { size, mtimeMs } = statSync(path);
+    const key = `${path}\n${size}\n${mtimeMs}`;
+    if (this.#holdVersion?.key !== key) {
+      this.#holdVersion = { key, version: createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 12) };
+    }
+    return this.#holdVersion.version;
+  }
+
+  // The clip's file name, making and storing the clip first if it is missing.
+  async ensure(text: string): Promise<string> {
+    const name = this.fileName(text);
+    if (this.pathOf(name) !== null) return name;
+    const dir = this.#dirs[0];
+    if (this.#maker === null || dir === undefined) throw new Error(`no stored clip for "${text.slice(0, 40)}"`);
+    const audio = await this.#maker.speak(text);
+    mkdirSync(dir, { recursive: true });
+    const path = join(dir, name);
+    writeFileSync(`${path}.part`, audio);
+    renameSync(`${path}.part`, path);
+    return name;
+  }
+
+  // Fixed clips (by name) with no stored file, plus the hold track if missing.
+  missingFixed(): string[] {
+    const missing = Object.entries(FIXED_CLIPS)
+      .filter(([, text]) => !this.has(text))
+      .map(([name]) => name);
+    if (this.pathOf(HOLD_FILE) === null) missing.push('hold');
+    return missing;
+  }
+}

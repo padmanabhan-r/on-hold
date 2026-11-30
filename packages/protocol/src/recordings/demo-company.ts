@@ -52,3 +52,17 @@ export const DEMO_HOLD_MESSAGES: readonly string[] = [
 
 // What the simulated agent says on answering.
 export const DEMO_AGENT_GREETING = 'Hello, refunds team, this is Morgan. How can I help you tonight?';
+
+// The demo helpline's other spoken lines (call-engine Req 2 and 3). The
+// helpline's first sentence says the company is fictional (Req 2.1).
+export const DEMO_FICTIONAL_LINE = `${DEMO_COMPANY_NAME} is a fictional company, and this line is a demo.`;
+
+// Played for a menu option that leads nowhere in the demo (Req 2.6).
+export function demoClosedLine(optionLabel: string): string {
+  return `The line for ${optionLabel.charAt(0).toLowerCase()}${optionLabel.slice(1)} is closed in this demo.`;
+}
+
+// The simulated agent's fixed lines (Req 3.6, 3.8, 3.9).
+export const DEMO_AGENT_SIMULATED = `I'm a simulated agent of a fictional company, made for this demo.`;
+export const DEMO_AGENT_SAY_AGAIN = `Sorry, I didn't catch that. Could you say that again?`;
+export const DEMO_GOODBYE = `Thank you for calling ${DEMO_COMPANY_NAME}. Goodbye.`;

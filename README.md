@@ -193,6 +193,39 @@ Live calls need these in `.env` (copy `.env.example`):
 | `PUBLIC_BASE_URL` | The HTTPS address Twilio and browsers reach (a tunnel in development) |
 | `AWS_REGION` | Where the server and its tables run |
 | `TEST_USER_PHONE_NUMBER` | Optional: a phone rung during manual tests |
+| `ELEVENLABS_VOICE_ID` | The one voice for every clip: `6WwXjDDEMyNmFG95zycZ` (see `.kiro/steering/tech.md`) |
+
+### The server and a recorded demo call
+
+The server (`apps/server`) answers the demo helpline's number, serves its clips and records the hand-run demo call.
+It listens on `127.0.0.1:8787` (set `PORT` to change it) and refuses to start, naming the variable, if one is missing.
+Twilio reaches it through a Cloudflare quick tunnel. Use two terminals:
+
+```bash
+# Terminal 1: the tunnel. Copy the https://….trycloudflare.com address it prints.
+cloudflared tunnel --url http://127.0.0.1:8787
+
+# Terminal 2: the server, with that address as PUBLIC_BASE_URL (or put it in .env).
+PUBLIC_BASE_URL=https://<tunnel>.trycloudflare.com pnpm --filter @on-hold/server start
+```
+
+Then, from a third shell, with the same `PUBLIC_BASE_URL`:
+
+```bash
+node apps/server/scripts/point-voice-url.ts point     # the demo number answers at the server
+node apps/server/scripts/call-demo.ts                 # checks the spend gate and shows the plan; places nothing
+node apps/server/scripts/call-demo.ts --place         # places one recorded call to the demo helpline
+node apps/server/scripts/point-voice-url.ts restore   # puts the demo number's voice URL back
+```
+
+`point-voice-url.ts` touches only the number in `DEMO_HELPLINE_PHONE_NUMBER`, found by exact match, and keeps its old
+voice URL in `apps/server/.run/` until `restore`. `call-demo.ts` places one call with `TimeLimit` 240 and no retry,
+only if the run's Twilio cost so far plus the worst case for this call stays within $1.00. Its recording and transcript
+go to `apps/server/.recordings/`, which git ignores.
+
+The clips live in `apps/server/src/demo-helpline/clips/` and are made by `node apps/server/scripts/generate-clips.ts`
+(with `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID`). It calls only ElevenLabs and skips every clip already stored, so
+run it again only for a new line or another voice.
 
 ## Status and limits
 

@@ -18,6 +18,11 @@ coverage/
 
 # Local call audio (never committed; fixtures live under apps/server/test/fixtures)
 /recordings/
+apps/server/.recordings/
+# The real-call run's ledger and the demo number's saved voice URL
+apps/server/.run/
+# The simulated agent's live replies, made at call time
+apps/server/.cache/
 
 # Logs
 *.log

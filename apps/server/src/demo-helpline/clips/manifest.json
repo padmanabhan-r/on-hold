@@ -1,0 +1,100 @@
+{
+  "voiceId": "6WwXjDDEMyNmFG95zycZ",
+  "ttsModelId": "eleven_flash_v2_5",
+  "clips": {
+    "fictional": {
+      "file": "4ad579f3bab38fe050669bf3.mp3",
+      "text": "Cobweb Lane Power and Light is a fictional company, and this line is a demo.",
+      "seconds": 4.97,
+      "bytes": 80709
+    },
+    "greeting": {
+      "file": "655063db12b31deb2a1b095d.mp3",
+      "text": "Thank you for calling Cobweb Lane Power and Light. We keep the lights on, even after midnight.",
+      "seconds": 5.71,
+      "bytes": 92412
+    },
+    "menu-main": {
+      "file": "981d668233d6dff86aec189a.mp3",
+      "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3.",
+      "seconds": 10.59,
+      "bytes": 170570
+    },
+    "menu-billing": {
+      "file": "7c2efcbf17dda25f5a1626da.mp3",
+      "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3.",
+      "seconds": 11.15,
+      "bytes": 179347
+    },
+    "closed-main-1": {
+      "file": "8b55d394dca07f6b5bd2afb1.mp3",
+      "text": "The line for power cuts and flickering lights is closed in this demo.",
+      "seconds": 4.41,
+      "bytes": 71514
+    },
+    "closed-main-3": {
+      "file": "f5d6249a105276f81d4ba803.mp3",
+      "text": "The line for a meter moving on its own is closed in this demo.",
+      "seconds": 3.81,
+      "bytes": 61901
+    },
+    "closed-billing-2": {
+      "file": "c035f1d0060d4db3a99f6871.mp3",
+      "text": "The line for paying a bill is closed in this demo.",
+      "seconds": 3.2,
+      "bytes": 52287
+    },
+    "closed-billing-3": {
+      "file": "40e095020d395874d327c46c.mp3",
+      "text": "The line for a bill for a former resident who still haunts the house is closed in this demo.",
+      "seconds": 5.71,
+      "bytes": 92412
+    },
+    "queue-intro": {
+      "file": "779d2ba477ec7bd6bae8ebd7.mp3",
+      "text": "Thank you. Please hold for the refunds team.",
+      "seconds": 2.46,
+      "bytes": 40585
+    },
+    "agent-greeting": {
+      "file": "0fb95daa95e63eb43d451d67.mp3",
+      "text": "Hello, refunds team, this is Morgan. How can I help you tonight?",
+      "seconds": 3.72,
+      "bytes": 60647
+    },
+    "agent-simulated": {
+      "file": "c3d92040ab2cbcb05dfdf8b9.mp3",
+      "text": "I'm a simulated agent of a fictional company, made for this demo.",
+      "seconds": 4.18,
+      "bytes": 67752
+    },
+    "agent-say-again": {
+      "file": "efbfa93806c340baee2b73fb.mp3",
+      "text": "Sorry, I didn't catch that. Could you say that again?",
+      "seconds": 3.39,
+      "bytes": 55213
+    },
+    "goodbye": {
+      "file": "d7cf08502293f91bd1860b6e.mp3",
+      "text": "Thank you for calling Cobweb Lane Power and Light. Goodbye.",
+      "seconds": 3.9,
+      "bytes": 63572
+    },
+    "hold-announcement": {
+      "file": "2e11f3493163c096a93ad68e.mp3",
+      "text": "All our agents are out checking the street lanterns. Please stay on the line.",
+      "seconds": 4.46,
+      "bytes": 72350
+    }
+  },
+  "hold": {
+    "file": "hold.mp3",
+    "seconds": 31,
+    "bytes": 372759,
+    "musicModelId": "music_v2_5",
+    "musicLengthMs": 34000,
+    "prompt": "Gentle, lightly spooky instrumental hold music for a telephone line: a soft music-box and celesta melody over warm strings and pizzicato, a slow waltz feel, calm and friendly with a playful Halloween mood, a clean simple mix that stays clear on a phone line, no vocals.",
+    "announcement": "All our agents are out checking the street lanterns. Please stay on the line.",
+    "announcementAtSeconds": 13.6
+  }
+}

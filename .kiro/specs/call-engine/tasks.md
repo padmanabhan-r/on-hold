@@ -17,7 +17,7 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Read the staged diff, commit "Settle how keys are pressed and how the user joins" and push to `origin main`.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8_
 
-- [-] 2. A safety reviewer and a commit guard.
+- [x] 2. A safety reviewer and a commit guard.
   - Safety_Reviewer: custom agent `.kiro/agents/safety-reviewer.md` ([custom agents](https://kiro.dev/docs/custom-agents)), YAML front matter with `tools: ["read","web"]` and `permissions.rules` allowing `fs_read` only (no `fs_write`, no `shell`). Its prompt is built from `safety.md`: given a diff, check it against each rule and list the rule breaks, each naming the rule, file and line, or say "none".
   - Commit_Guard: a free command hook `.kiro/hooks/commit-guard.json` on `PreToolUse`, matcher `shell` (tool `execute_bash`), running `commit-guard.sh` ([hook actions](https://kiro.dev/docs/hooks/actions)). On a command that runs `git commit`, it scans the staged files and exits 2 with one line on stderr naming the file, never the matched value, when a staged file is a `.env`, holds an unmasked phone number (reusing `scripts/check-phone-numbers.ts`), or holds an API-key or token-shaped value; otherwise exit 0.
   - Prove both with a planted break: run the Safety_Reviewer on a scratch diff that breaks a `safety.md` rule, and attempt a commit with a staged scratch file holding a number-shaped and a key-shaped value. Say what each did, then remove the scratch files and unstage them.

@@ -1,0 +1,205 @@
+// Config (call-engine Req 4.2, 4.3): the only module in the server that reads
+// environment variables. Each entry point loads the repository's `.env` (if
+// there is one) and then asks for exactly the variables it needs. A missing or
+// malformed variable stops it with the variable's name, never its value.
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+export const SERVER_ROOT = fileURLToPath(new URL('../', import.meta.url));
+export const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+
+export type Env = Readonly<Record<string, string | undefined>>;
+
+// A North American number in E.164 form. On Hold calls only +1 numbers.
+const NANP = /^\+1[2-9]\d{2}[2-9]\d{6}$/;
+
+const rules = {
+  TWILIO_ACCOUNT_SID: (v: string) => /^AC[0-9a-f]{32}$/.test(v),
+  TWILIO_AUTH_TOKEN: (v: string) => /^[0-9A-Za-z]{32}$/.test(v),
+  ASSISTANT_PHONE_NUMBER: (v: string) => NANP.test(v),
+  DEMO_HELPLINE_PHONE_NUMBER: (v: string) => NANP.test(v),
+  ELEVENLABS_API_KEY: (v: string) => /^\S{20,}$/.test(v),
+  ELEVENLABS_VOICE_ID: (v: string) => /^[A-Za-z0-9]{20}$/.test(v),
+  ANTHROPIC_API_KEY: (v: string) => /^sk-ant-\S{20,}$/.test(v),
+  PUBLIC_BASE_URL: isHttpsOrigin,
+  PORT: (v: string) => /^\d{2,5}$/.test(v) && Number(v) >= 1024 && Number(v) <= 65535,
+} as const;
+
+export type VarName = keyof typeof rules;
+
+// An https origin with no path, query or trailing slash, e.g. a tunnel address.
+function isHttpsOrigin(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && value === url.origin;
+  } catch {
+    return false;
+  }
+}
+
+export interface ConfigProblem {
+  readonly name: string;
+  readonly problem: 'missing' | 'malformed';
+}
+
+export class ConfigError extends Error {
+  readonly problems: readonly ConfigProblem[];
+  constructor(problems: readonly ConfigProblem[]) {
+    const text = problems.map((p) => `${p.name} is ${p.problem}`).join('; ');
+    super(`Refusing to start: ${text}. See .env.example.`);
+    this.name = 'ConfigError';
+    this.problems = problems;
+  }
+}
+
+// Reads and checks the named variables. Optional ones may be absent but not malformed.
+function read<R extends VarName, O extends VarName = never>(
+  env: Env,
+  required: readonly R[],
+  optional: readonly O[] = [],
+): Record<R, string> & Partial<Record<O, string>> {
+  const problems: ConfigProblem[] = [];
+  const out: Record<string, string> = {};
+  for (const name of [...required, ...optional]) {
+    const value = env[name];
+    if (value === undefined || value === '') {
+      if ((required as readonly string[]).includes(name)) problems.push({ name, problem: 'missing' });
+      continue;
+    }
+    if (!rules[name](value)) problems.push({ name, problem: 'malformed' });
+    else out[name] = value;
+  }
+  if (problems.length > 0) throw new ConfigError(problems);
+  return out as Record<R, string> & Partial<Record<O, string>>;
+}
+
+function checkTwoNumbersDiffer(assistant: string, demo: string): void {
+  if (assistant === demo) {
+    throw new ConfigError([{ name: 'DEMO_HELPLINE_PHONE_NUMBER', problem: 'malformed' }]);
+  }
+}
+
+// Loads `<repo>/.env` into the process environment, if it exists. Variables
+// already set in the environment win. Never prints anything from the file.
+export function loadEnvFile(path = `${REPO_ROOT}.env`): void {
+  if (existsSync(path)) process.loadEnvFile(path);
+}
+
+export function processEnv(): Env {
+  return process.env;
+}
+
+export const DEFAULT_PORT = 8787;
+
+export interface ServerConfig {
+  readonly twilioAccountSid: string;
+  readonly twilioAuthToken: string;
+  readonly assistantNumber: string;
+  readonly demoNumber: string;
+  readonly elevenLabsApiKey: string;
+  readonly voiceId: string;
+  readonly anthropicApiKey: string;
+  readonly publicBaseUrl: string;
+  readonly port: number;
+}
+
+// The server: the demo helpline, its clips, the simulated agent and the
+// recording route the hand-run call script streams to.
+export function loadServerConfig(env: Env = processEnv()): ServerConfig {
+  const v = read(
+    env,
+    [
+      'TWILIO_ACCOUNT_SID',
+      'TWILIO_AUTH_TOKEN',
+      'ASSISTANT_PHONE_NUMBER',
+      'DEMO_HELPLINE_PHONE_NUMBER',
+      'ELEVENLABS_API_KEY',
+      'ELEVENLABS_VOICE_ID',
+      'ANTHROPIC_API_KEY',
+      'PUBLIC_BASE_URL',
+    ],
+    ['PORT'],
+  );
+  checkTwoNumbersDiffer(v.ASSISTANT_PHONE_NUMBER, v.DEMO_HELPLINE_PHONE_NUMBER);
+  return {
+    twilioAccountSid: v.TWILIO_ACCOUNT_SID,
+    twilioAuthToken: v.TWILIO_AUTH_TOKEN,
+    assistantNumber: v.ASSISTANT_PHONE_NUMBER,
+    demoNumber: v.DEMO_HELPLINE_PHONE_NUMBER,
+    elevenLabsApiKey: v.ELEVENLABS_API_KEY,
+    voiceId: v.ELEVENLABS_VOICE_ID,
+    anthropicApiKey: v.ANTHROPIC_API_KEY,
+    publicBaseUrl: v.PUBLIC_BASE_URL,
+    port: v.PORT === undefined ? DEFAULT_PORT : Number(v.PORT),
+  };
+}
+
+export interface ClipConfig {
+  readonly elevenLabsApiKey: string;
+  readonly voiceId: string;
+}
+
+// The hand-run clip generator: ElevenLabs only.
+export function loadClipConfig(env: Env = processEnv()): ClipConfig {
+  const v = read(env, ['ELEVENLABS_API_KEY', 'ELEVENLABS_VOICE_ID']);
+  return { elevenLabsApiKey: v.ELEVENLABS_API_KEY, voiceId: v.ELEVENLABS_VOICE_ID };
+}
+
+export interface CallScriptConfig {
+  readonly twilioAccountSid: string;
+  readonly twilioAuthToken: string;
+  readonly assistantNumber: string;
+  readonly demoNumber: string;
+  readonly elevenLabsApiKey: string;
+  readonly publicBaseUrl: string;
+}
+
+// The hand-run demo call: Twilio to place it, ElevenLabs batch STT for the transcript.
+export function loadCallScriptConfig(env: Env = processEnv()): CallScriptConfig {
+  const v = read(env, [
+    'TWILIO_ACCOUNT_SID',
+    'TWILIO_AUTH_TOKEN',
+    'ASSISTANT_PHONE_NUMBER',
+    'DEMO_HELPLINE_PHONE_NUMBER',
+    'ELEVENLABS_API_KEY',
+    'PUBLIC_BASE_URL',
+  ]);
+  checkTwoNumbersDiffer(v.ASSISTANT_PHONE_NUMBER, v.DEMO_HELPLINE_PHONE_NUMBER);
+  return {
+    twilioAccountSid: v.TWILIO_ACCOUNT_SID,
+    twilioAuthToken: v.TWILIO_AUTH_TOKEN,
+    assistantNumber: v.ASSISTANT_PHONE_NUMBER,
+    demoNumber: v.DEMO_HELPLINE_PHONE_NUMBER,
+    elevenLabsApiKey: v.ELEVENLABS_API_KEY,
+    publicBaseUrl: v.PUBLIC_BASE_URL,
+  };
+}
+
+export interface TwilioReadConfig {
+  readonly twilioAccountSid: string;
+  readonly twilioAuthToken: string;
+}
+
+// The hand-run price read: Twilio only, reading the run's calls by SID.
+export function loadTwilioReadConfig(env: Env = processEnv()): TwilioReadConfig {
+  const v = read(env, ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN']);
+  return { twilioAccountSid: v.TWILIO_ACCOUNT_SID, twilioAuthToken: v.TWILIO_AUTH_TOKEN };
+}
+
+export interface VoiceUrlConfig {
+  readonly twilioAccountSid: string;
+  readonly twilioAuthToken: string;
+  readonly demoNumber: string;
+  readonly publicBaseUrl: string;
+}
+
+// The hand-run voice-URL script: only the demo number, found by exact match.
+export function loadVoiceUrlConfig(env: Env = processEnv()): VoiceUrlConfig {
+  const v = read(env, ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'DEMO_HELPLINE_PHONE_NUMBER', 'PUBLIC_BASE_URL']);
+  return {
+    twilioAccountSid: v.TWILIO_ACCOUNT_SID,
+    twilioAuthToken: v.TWILIO_AUTH_TOKEN,
+    demoNumber: v.DEMO_HELPLINE_PHONE_NUMBER,
+    publicBaseUrl: v.PUBLIC_BASE_URL,
+  };
+}

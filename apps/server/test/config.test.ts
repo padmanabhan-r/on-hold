@@ -1,0 +1,91 @@
+// Config refuses to start without its variables and names them, never their
+// values (call-engine Req 4.2, 4.3). Values are built here at run time.
+import { describe, expect, it } from 'vitest';
+import { ConfigError, loadCallScriptConfig, loadClipConfig, loadServerConfig, type Env } from '../src/config.ts';
+
+const number = (lastDigit: string): string => `+1${'2'}${'0'.repeat(2)}${'5'}${'5'.repeat(5)}${lastDigit}`;
+
+function validEnv(): Record<string, string> {
+  return {
+    TWILIO_ACCOUNT_SID: `AC${'0'.repeat(32)}`,
+    TWILIO_AUTH_TOKEN: 'f'.repeat(32),
+    ASSISTANT_PHONE_NUMBER: number('1'),
+    DEMO_HELPLINE_PHONE_NUMBER: number('2'),
+    ELEVENLABS_API_KEY: 'k'.repeat(40),
+    ELEVENLABS_VOICE_ID: 'V'.repeat(20),
+    ANTHROPIC_API_KEY: `sk-ant-${'x'.repeat(30)}`,
+    PUBLIC_BASE_URL: 'https://demo.example.test',
+  };
+}
+
+function problemsOf(load: (env: Env) => unknown, env: Env): string[] {
+  try {
+    load(env);
+  } catch (error) {
+    if (error instanceof ConfigError) return error.problems.map((p) => `${p.name} ${p.problem}`);
+    throw error;
+  }
+  return [];
+}
+
+describe('config', () => {
+  it('loads a complete environment', () => {
+    const config = loadServerConfig(validEnv());
+    expect(config.publicBaseUrl).toBe('https://demo.example.test');
+    expect(config.port).toBe(8787);
+  });
+
+  it('refuses to start with nothing set, naming every variable it needs', () => {
+    expect(problemsOf(loadServerConfig, {})).toEqual([
+      'TWILIO_ACCOUNT_SID missing',
+      'TWILIO_AUTH_TOKEN missing',
+      'ASSISTANT_PHONE_NUMBER missing',
+      'DEMO_HELPLINE_PHONE_NUMBER missing',
+      'ELEVENLABS_API_KEY missing',
+      'ELEVENLABS_VOICE_ID missing',
+      'ANTHROPIC_API_KEY missing',
+      'PUBLIC_BASE_URL missing',
+    ]);
+    expect(problemsOf(loadClipConfig, {})).toEqual(['ELEVENLABS_API_KEY missing', 'ELEVENLABS_VOICE_ID missing']);
+  });
+
+  it('names a malformed variable and never prints its value', () => {
+    const env = { ...validEnv(), PUBLIC_BASE_URL: 'http://plain-http.example.test/path', ELEVENLABS_VOICE_ID: 'short-voice-value' };
+    let message = '';
+    try {
+      loadServerConfig(env);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('ELEVENLABS_VOICE_ID is malformed');
+    expect(message).toContain('PUBLIC_BASE_URL is malformed');
+    expect(message).not.toContain('plain-http');
+    expect(message).not.toContain('short-voice-value');
+  });
+
+  it('refuses a number outside +1 and the same number for both lines', () => {
+    expect(problemsOf(loadCallScriptConfig, { ...validEnv(), ASSISTANT_PHONE_NUMBER: `+44${'7'.repeat(10)}` })).toEqual([
+      'ASSISTANT_PHONE_NUMBER malformed',
+    ]);
+    const same = { ...validEnv(), DEMO_HELPLINE_PHONE_NUMBER: number('1') };
+    expect(problemsOf(loadServerConfig, same)).toEqual(['DEMO_HELPLINE_PHONE_NUMBER malformed']);
+  });
+
+  it('is the only server module that reads process.env', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const root = new URL('../', import.meta.url).pathname;
+    const files: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (entry.name.endsWith('.ts')) files.push(path);
+      }
+    };
+    walk(join(root, 'src'));
+    walk(join(root, 'scripts'));
+    const readers = files.filter((f) => /process\.env\b/.test(readFileSync(f, 'utf8'))).map((f) => f.slice(root.length));
+    expect(readers).toEqual(['src/config.ts']);
+  });
+});

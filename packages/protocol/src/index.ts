@@ -1,5 +1,16 @@
 // Public exports of @on-hold/protocol: the Call_Event types and parser, the
-// start request, the Recording type and the recorded demo calls.
+// start request, the Recording type, the recorded demo calls and the
+// Call_Fixture heard on a real call to the demo helpline.
+export { eventsWithin } from './call-fixture.ts';
+export type {
+  CallFixture,
+  CallFixtureTimings,
+  FixtureClip,
+  FixtureEvent,
+  HeardLine,
+  PlannedKey,
+  QuietSpan,
+} from './call-fixture.ts';
 export { toCallPath } from './call-path.ts';
 export { CALL_EVENT_TYPES } from './events.ts';
 export type { CallEvent, CallEventBody, CallEventMeta, CallEventType, FinalCallStatus, Speaker } from './events.ts';
@@ -11,15 +22,21 @@ export { DEMO_JOIN_WINDOW_SECONDS } from './recording.ts';
 export type { Recording, RecordingEntry } from './recording.ts';
 export {
   DEMO_AGENT_GREETING,
+  DEMO_AGENT_SAY_AGAIN,
+  DEMO_AGENT_SIMULATED,
   DEMO_BILLING_MENU,
   DEMO_COMPANY_ID,
   DEMO_COMPANY_NAME,
+  DEMO_FICTIONAL_LINE,
   DEMO_GOAL_LABEL,
+  DEMO_GOODBYE,
   DEMO_GREETING,
   DEMO_HOLD_MESSAGES,
   DEMO_MAIN_MENU,
   DEMO_QUEUE_INTRO,
+  demoClosedLine,
 } from './recordings/demo-company.ts';
 export type { DemoMenu, DemoMenuOption } from './recordings/demo-company.ts';
+export { DEMO_HELPLINE_CALL } from './recordings/demo-helpline-call.ts';
 export { DEMO_APOLOGY, DEMO_NOTICE, FIRST_RECORDING } from './recordings/first-call.ts';
 export type { StartRefusal, StartRequest, StartResult } from './start.ts';

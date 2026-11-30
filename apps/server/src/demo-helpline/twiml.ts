@@ -1,0 +1,154 @@
+// TwiML for the demo helpline (call-engine Req 2.1–2.6, 3.1, 3.3, 3.5, 3.8).
+// Pure: each function takes the request's facts and returns a TwiML string.
+//
+// Menu choices come only from <Gather input="dtmf"> (Req 2.3). The prompts
+// are nested in the Gather, so a key pressed while a prompt plays is taken at
+// once. https://www.twilio.com/docs/voice/twiml/gather
+import twilio from 'twilio';
+import { FIXED_CLIPS, HOLD_FILE } from './clips.ts';
+import { DEMO_MENUS, type MenuName } from './menus.ts';
+
+const { VoiceResponse } = twilio.twiml;
+
+// Seconds a menu waits for a key after its prompt ends.
+export const MENU_GATHER_TIMEOUT_S = 6;
+// Wrong or absent keys in a row before the helpline says goodbye, so a line
+// left open never loops on the menu for ever.
+export const MENU_MISS_LIMIT = 4;
+// Seconds the agent waits for the caller to start speaking.
+export const AGENT_GATHER_TIMEOUT_S = 5;
+
+export interface HelplineContext {
+  // The public URL of a stored clip, from its file name.
+  readonly clipUrl: (file: string) => string;
+  // The stored file name for a line of text.
+  readonly clipFile: (text: string) => string;
+  // The absolute URL of a helpline route, with its query.
+  readonly routeUrl: (path: string, query?: Readonly<Record<string, string | number>>) => string;
+}
+
+function fixed(name: string): string {
+  const text = FIXED_CLIPS[name];
+  if (text === undefined) throw new Error(`unknown clip ${name}`);
+  return text;
+}
+
+function menuGather(
+  ctx: HelplineContext,
+  response: InstanceType<typeof VoiceResponse>,
+  menu: MenuName,
+  attempt: 0 | 1,
+  misses: number,
+  preface: readonly string[],
+): void {
+  const gather = response.gather({
+    input: ['dtmf'],
+    numDigits: 1,
+    timeout: MENU_GATHER_TIMEOUT_S,
+    actionOnEmptyResult: true,
+    method: 'POST',
+    action: ctx.routeUrl('/demo/menu', { menu, attempt, misses }),
+  });
+  for (const text of [...preface, DEMO_MENUS[menu].menu.prompt]) gather.play(ctx.clipUrl(ctx.clipFile(text)));
+}
+
+// The call is answered: the fictional-company line, the greeting, then the
+// main menu (Req 2.1).
+export function answerTwiml(ctx: HelplineContext): string {
+  const response = new VoiceResponse();
+  menuGather(ctx, response, 'main', 0, 0, [fixed('fictional'), fixed('greeting')]);
+  return response.toString();
+}
+
+export function menuTwiml(ctx: HelplineContext, menu: MenuName, attempt: 0 | 1, misses: number): string {
+  const response = new VoiceResponse();
+  menuGather(ctx, response, menu, attempt, misses, []);
+  return response.toString();
+}
+
+export interface MenuChoice {
+  readonly menu: MenuName;
+  readonly attempt: 0 | 1;
+  readonly misses: number;
+  readonly digits: string; // '' when the Gather timed out
+}
+
+export type MenuOutcome =
+  | { readonly kind: 'menu'; readonly menu: MenuName; readonly attempt: 0 | 1; readonly misses: number }
+  | { readonly kind: 'closed'; readonly key: string; readonly from: MenuName }
+  | { readonly kind: 'queue' }
+  | { readonly kind: 'goodbye' };
+
+// Where a key (or no key) leads (Req 2.4–2.6, 3.1).
+export function menuOutcome(choice: MenuChoice): MenuOutcome {
+  const { menu: shape, next } = DEMO_MENUS[choice.menu];
+  const offered = shape.options.some((o) => o.key === choice.digits);
+  if (offered) {
+    const target = next[choice.digits];
+    if (target === 'queue') return { kind: 'queue' };
+    if (target !== undefined) return { kind: 'menu', menu: target, attempt: 0, misses: 0 };
+    return { kind: 'closed', key: choice.digits, from: choice.menu };
+  }
+  const misses = choice.misses + 1;
+  if (misses >= MENU_MISS_LIMIT) return { kind: 'goodbye' };
+  // A wrong or absent key repeats the current menu once, then the main menu.
+  if (choice.attempt === 0) return { kind: 'menu', menu: choice.menu, attempt: 1, misses };
+  return { kind: 'menu', menu: 'main', attempt: 0, misses };
+}
+
+export function menuChoiceTwiml(ctx: HelplineContext, choice: MenuChoice): string {
+  const outcome = menuOutcome(choice);
+  switch (outcome.kind) {
+    case 'menu':
+      return menuTwiml(ctx, outcome.menu, outcome.attempt, outcome.misses);
+    case 'closed': {
+      // The dead end's line, then the main menu (Req 2.6).
+      const response = new VoiceResponse();
+      menuGather(ctx, response, 'main', 0, 0, [fixed(`closed-${outcome.from}-${outcome.key}`)]);
+      return response.toString();
+    }
+    case 'queue':
+      return queueTwiml(ctx);
+    case 'goodbye':
+      return playThenHangUp(ctx, [ctx.clipFile(fixed('goodbye'))]);
+  }
+}
+
+// Keys 2 then 1: the queue message and the hold track, then the agent picks up
+// with its greeting and listens for the caller's first turn (Req 3.1, 3.3,
+// 3.5). All in one document, so no webhook round trip sits between the end of
+// the hold and the greeting. The route starts the agent's clock (agent.ts).
+export function queueTwiml(ctx: HelplineContext): string {
+  const response = new VoiceResponse();
+  response.play(ctx.clipUrl(ctx.clipFile(fixed('queue-intro'))));
+  response.play(ctx.clipUrl(HOLD_FILE));
+  addAgentListen(ctx, response, [ctx.clipFile(fixed('agent-greeting'))]);
+  return response.toString();
+}
+
+// The agent says its clips, then listens for the caller's next turn (Req 3.5).
+export function agentListenTwiml(ctx: HelplineContext, clipFiles: readonly string[]): string {
+  const response = new VoiceResponse();
+  addAgentListen(ctx, response, clipFiles);
+  return response.toString();
+}
+
+function addAgentListen(ctx: HelplineContext, response: InstanceType<typeof VoiceResponse>, clipFiles: readonly string[]): void {
+  for (const file of clipFiles) response.play(ctx.clipUrl(file));
+  response.gather({
+    input: ['speech'],
+    timeout: AGENT_GATHER_TIMEOUT_S,
+    speechTimeout: 'auto',
+    language: 'en-US',
+    actionOnEmptyResult: true,
+    method: 'POST',
+    action: ctx.routeUrl('/demo/agent/turn'),
+  });
+}
+
+export function playThenHangUp(ctx: HelplineContext, clipFiles: readonly string[]): string {
+  const response = new VoiceResponse();
+  for (const file of clipFiles) response.play(ctx.clipUrl(file));
+  response.hangup();
+  return response.toString();
+}

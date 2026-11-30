@@ -1,0 +1,86 @@
+// The Real_Call_Run's spend gate arithmetic (call-engine Req 12.6–12.8).
+import { describe, expect, it } from 'vitest';
+import { pairInboundLegs, type LedgerCall } from '../src/real-call-run/ledger.ts';
+import {
+  callCost,
+  RUN_CAP_USD,
+  spendGate,
+  STREAM_USD_PER_MINUTE,
+  WORST_CASE_COST_USD,
+  type RunCallFacts,
+} from '../src/real-call-run/spend-gate.ts';
+
+const leg = (priceUsd: number | null, status = 'completed', durationSeconds = 90) => ({ status, priceUsd, durationSeconds });
+const priced = (id: string, out: number, inbound: number): RunCallFacts => ({
+  id,
+  refused: false,
+  outbound: leg(out),
+  inbound: [leg(inbound)],
+});
+const gate = (calls: RunCallFacts[], scriptCalls = 0) => spendGate(calls, { scriptCalls, scriptLimit: 3 });
+
+describe('spend gate', () => {
+  it('allows the first call: only its own worst case counts', () => {
+    const result = gate([]);
+    expect(result.allowed).toBe(true);
+    expect(result.totalUsd).toBe(WORST_CASE_COST_USD);
+  });
+
+  it('adds both priced legs and the stream estimate of each finished call', () => {
+    const cost = callCost(priced('a', 0.028, 0.017));
+    expect(cost.priced).toBe(true);
+    expect(cost.usd).toBeCloseTo(0.028 + 0.017 + 2 * STREAM_USD_PER_MINUTE, 10);
+    expect(gate([priced('a', 0.028, 0.017)]).totalUsd).toBeCloseTo(0.028 + 0.017 + 0.008 + WORST_CASE_COST_USD, 4);
+  });
+
+  it('counts a placed call at its worst case until Twilio prices every leg', () => {
+    for (const facts of [
+      { id: 'a', refused: false, outbound: null, inbound: [] },
+      { id: 'a', refused: false, outbound: leg(null, 'in-progress'), inbound: [] },
+      { id: 'a', refused: false, outbound: leg(null), inbound: [leg(0.01)] },
+      { id: 'a', refused: false, outbound: leg(0.02), inbound: [] },
+      { id: 'a', refused: false, outbound: leg(0.02), inbound: [leg(null)] },
+    ] satisfies RunCallFacts[]) {
+      expect(callCost(facts)).toMatchObject({ usd: WORST_CASE_COST_USD, priced: false });
+    }
+  });
+
+  it('stops when the total would pass $1.00, and reports it', () => {
+    // One unpriced call (worst case) plus this one at its worst case.
+    const result = gate([{ id: 'a', refused: false, outbound: leg(null), inbound: [] }]);
+    expect(result.totalUsd).toBeCloseTo(2 * WORST_CASE_COST_USD, 4);
+    expect(result.allowed).toBe(2 * WORST_CASE_COST_USD <= RUN_CAP_USD);
+    expect(result.reason).toMatch(result.allowed ? /within/ : /would pass the run's cap of \$1\.0000/);
+  });
+
+  it('allows a call that lands exactly on $1.00 and refuses one a cent over', () => {
+    const rest = RUN_CAP_USD - WORST_CASE_COST_USD;
+    const exact = { id: 'a', refused: false, outbound: leg(rest, 'busy'), inbound: [] };
+    expect(gate([exact]).allowed).toBe(true);
+    expect(gate([{ ...exact, outbound: leg(rest + 0.01, 'busy') }]).allowed).toBe(false);
+  });
+
+  it('counts a call Twilio refused as nothing, and an unanswered one at its outbound price', () => {
+    expect(callCost({ id: 'a', refused: true, outbound: null, inbound: [] }).usd).toBe(0);
+    expect(callCost({ id: 'a', refused: false, outbound: leg(0, 'no-answer', 0), inbound: [] })).toMatchObject({ usd: 0, priced: true });
+  });
+
+  it('stops at the script limit and at the run limit of 10 calls', () => {
+    expect(gate([], 3)).toMatchObject({ allowed: false, reason: 'this script has placed 3 of its 3 calls' });
+    const ten = Array.from({ length: 10 }, (_, i) => ({ id: String(i), refused: false, outbound: leg(0, 'no-answer', 0), inbound: [] }));
+    expect(gate(ten)).toMatchObject({ allowed: false, reason: 'the run has placed 10 of its 10 calls' });
+  });
+
+  it('pairs each inbound leg with the latest run call placed before it', () => {
+    const calls: LedgerCall[] = [
+      { id: 'one', script: 'call-demo', placedAtMs: 1000, sid: null, refused: false },
+      { id: 'two', script: 'call-demo', placedAtMs: 500_000, sid: null, refused: false },
+    ];
+    const pairs = pairInboundLegs(calls, [
+      { sid: 'CA1', atMs: 4000 },
+      { sid: 'CA2', atMs: 505_000 },
+      { sid: 'CA3', atMs: 900_000 }, // more than 5 minutes after the last call
+    ]);
+    expect(Object.fromEntries(pairs)).toEqual({ one: ['CA1'], two: ['CA2'] });
+  });
+});

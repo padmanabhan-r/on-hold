@@ -18,6 +18,28 @@
         "executionId": "0be5f37d-25c1-4441-abcf-bd678e7d68c8",
         "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
         "timestamp": 1796031487031
+      },
+      {
+        "executionId": "0be5f37d-25c1-4441-abcf-bd678e7d68c8",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1796033011594
+      }
+    ],
+    "3. The demo helpline: the menu, the clips, the music with its announcement, and the simulated agent.": [
+      {
+        "executionId": "0be5f37d-25c1-4441-abcf-bd678e7d68c8",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1796033026145
+      },
+      {
+        "executionId": "8cb22c39-6895-4e98-895f-a3d7f9cc8535",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1796038758481
+      },
+      {
+        "executionId": "628d870e-6166-4455-ae5f-e82f777ceca3",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1796040478873
       }
     ]
   }

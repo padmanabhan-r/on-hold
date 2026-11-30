@@ -1,0 +1,290 @@
+// The Call_Engine's types and chosen values (call-engine design, "Call_Engine
+// reducer", "Data Models" and "Chosen values"). The reducer in reduce.ts is
+// pure: it takes an EngineInput and returns the next EngineState and the
+// Effects for a runner to carry out. Every time it uses comes in on an input.
+import type { Action, CallPath, MenuTree, PathStep, TimeValue } from '@on-hold/menu-map';
+import type { CallEvent, FinalCallStatus, Speaker } from '@on-hold/protocol';
+import type { Segmenter } from '../audio/segment.ts';
+
+// Chosen values (design.md table).
+export const CALL_LENGTH_CAP_MS = 240_000; // TimeLimit, from the create-call request
+export const CALL_LENGTH_CAP_S = CALL_LENGTH_CAP_MS / 1000;
+export const HOLD_CAP_MS = 180_000; // calls to any company but the demo helpline
+export const COMPANY_CONCURRENCY_CAP = 2;
+export const MODEL_TIMEOUT_MS = 4_000;
+export const QUESTION_SILENCE_MS = 1_000;
+export const CONFIRMATION_WAIT_MS = 3_000;
+export const CONFIRMATION_LIMIT = 2;
+export const JOIN_WINDOW_MS = 30_000;
+export const ROUTE_TRUST_THRESHOLD = 0.5;
+export const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+export const MAX_REASON_CHARS = 120; // the Fast_Model's one-line reason
+export const SEND_DIGITS_MAX = 32;
+export const DEMO_COMPANY = 'demo-helpline';
+export const UNKNOWN_GOAL = 'unknown';
+
+// "your call is important to us" and the rest (design.md, Recording_Phrases).
+export const RECORDING_PHRASES: readonly string[] = [
+  'your call is important to us',
+  'please continue to hold',
+  'calls may be recorded',
+  'all of our agents are busy',
+  'your call may be monitored',
+  'thank you for your patience',
+  'please stay on the line',
+  'the next available agent',
+];
+
+// The Allow_List: Company_Id to the number to dial, looked up when the
+// create-call request is made (Req 5.3 to 5.5). Null for any other id.
+export type AllowList = (companyId: string) => string | null;
+
+export interface EngineContext {
+  readonly assistantNumber: string; // From on every create-call (Req 5.6)
+  readonly allowList: AllowList;
+}
+
+// The four things the engine ever says to a person (Req 8.5), and a phrase to
+// a menu that asks for speech (Req 6.7).
+export type FixedClip = 'confirmation' | 'notice' | 'automated_answer' | 'apology';
+export type ClipRef = { readonly name: FixedClip } | { readonly name: 'phrase'; readonly text: string };
+// What the call's TwiML does once the clip has played: keep listening, ring
+// the Browser_Leg (the clip replaced any Dial), or hang up.
+export type AfterClip =
+  | { readonly kind: 'listen' }
+  | { readonly kind: 'dial'; readonly identity: string; readonly dialId: number }
+  | { readonly kind: 'hang_up' };
+
+export type ModelAsk =
+  | { readonly purpose: 'goal'; readonly reason: string }
+  | {
+      readonly purpose: 'menu';
+      readonly reason: string;
+      readonly goalLabel: string;
+      readonly path: CallPath | null;
+      readonly heard: string; // every Segment since the last Action, in order
+    }
+  | { readonly purpose: 'hold'; readonly text: string; readonly announcements: readonly string[] }
+  | { readonly purpose: 'handover'; readonly text: string }
+  | {
+      readonly purpose: 'summary';
+      readonly transcript: readonly TranscriptLine[];
+      readonly path: CallPath | null;
+      readonly status: FinalCallStatus;
+    };
+export type ModelPurpose = ModelAsk['purpose'];
+
+export interface ModelUsage {
+  readonly model: 'fast' | 'planning';
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+}
+
+export type MenuChoice =
+  | { readonly kind: 'key'; readonly keys: string }
+  | { readonly kind: 'speech'; readonly phrase: string }
+  | { readonly kind: 'wait' } // a whole prompt where waiting is right
+  | { readonly kind: 'listen' } // the prompt isn't finished: hear the next Segment
+  | { readonly kind: 'queue' }; // the caller is now in a queue
+
+export type ModelAnswer =
+  | { readonly purpose: 'goal'; readonly goalLabel: string }
+  | {
+      readonly purpose: 'menu';
+      readonly choice: MenuChoice;
+      readonly reason: string;
+      readonly prompt: string | null; // the menu's own words within what was heard
+      readonly goalLabel: string | null; // the department the key leads to
+    }
+  | {
+      readonly purpose: 'hold';
+      readonly label: 'person' | 'recording' | 'menu' | 'unsure';
+      readonly evidence: string | null;
+      readonly confidence: number;
+    }
+  | { readonly purpose: 'handover'; readonly kind: 'objection' | 'machine_question' | 'other' }
+  | { readonly purpose: 'summary'; readonly text: string };
+
+export type CallLegStatus = 'ringing' | 'in-progress' | 'completed' | 'busy' | 'failed' | 'no-answer' | 'canceled';
+
+export type EngineInput =
+  | { readonly kind: 'start'; readonly nowMs: TimeValue; readonly callId: string; readonly anonId: string; readonly companyId: string; readonly reason: string; readonly tree: MenuTree | null }
+  | { readonly kind: 'created'; readonly nowMs: TimeValue; readonly callId: string }
+  | { readonly kind: 'createFailed'; readonly nowMs: TimeValue; readonly callId: string; readonly code: number | null }
+  | { readonly kind: 'callStatus'; readonly nowMs: TimeValue; readonly callId: string; readonly status: CallLegStatus }
+  | { readonly kind: 'streamStart' | 'streamStop'; readonly nowMs: TimeValue; readonly callId: string }
+  | { readonly kind: 'frame'; readonly nowMs: TimeValue; readonly callId: string; readonly ulaw: string; readonly silent: boolean }
+  | { readonly kind: 'sttCommitted'; readonly nowMs: TimeValue; readonly callId: string; readonly text: string; readonly confidence: number }
+  | { readonly kind: 'modelAnswer'; readonly nowMs: TimeValue; readonly callId: string; readonly askId: number; readonly answer: ModelAnswer | null; readonly usage: ModelUsage | null }
+  | { readonly kind: 'clipFinished'; readonly nowMs: TimeValue; readonly callId: string; readonly clipId: number }
+  | { readonly kind: 'browserLeg'; readonly nowMs: TimeValue; readonly callId: string; readonly dialId: number; readonly status: CallLegStatus }
+  | { readonly kind: 'appMessage'; readonly nowMs: TimeValue; readonly callId: string; readonly anonId: string; readonly message: 'end' }
+  | { readonly kind: 'tick'; readonly nowMs: TimeValue };
+
+export type StartRefusalReason = 'not_on_allow_list' | 'one_call_per_user' | 'company_concurrency' | 'duplicate_call_id';
+
+export type Effect =
+  | { readonly kind: 'startAccepted'; readonly callId: string }
+  | { readonly kind: 'startRefused'; readonly callId: string; readonly reason: StartRefusalReason }
+  | { readonly kind: 'createCall'; readonly callId: string; readonly to: string; readonly from: string; readonly timeLimit: number; readonly sendDigits: string | null }
+  | { readonly kind: 'hangUp'; readonly callId: string }
+  | { readonly kind: 'keyUpdate'; readonly callId: string; readonly keys: string }
+  | { readonly kind: 'clipUpdate'; readonly callId: string; readonly clipId: number; readonly clip: ClipRef; readonly then: AfterClip }
+  | { readonly kind: 'stopStream'; readonly callId: string }
+  | { readonly kind: 'sttSend'; readonly callId: string; readonly ulaw: string }
+  | { readonly kind: 'sttCommit'; readonly callId: string }
+  | { readonly kind: 'sttClose'; readonly callId: string }
+  | { readonly kind: 'askModel'; readonly callId: string; readonly askId: number; readonly model: 'fast' | 'planning'; readonly ask: ModelAsk }
+  | { readonly kind: 'dialBrowser'; readonly callId: string; readonly identity: string; readonly dialId: number }
+  | { readonly kind: 'emit'; readonly callId: string; readonly anonId: string; readonly event: CallEvent }
+  | { readonly kind: 'merge'; readonly callId: string; readonly storeKey: string; readonly path: CallPath }
+  | { readonly kind: 'writeRecord'; readonly record: CallRecord }
+  | { readonly kind: 'log'; readonly level: 'info' | 'warn'; readonly message: string; readonly fields: Readonly<Record<string, string | number | boolean | null>> };
+
+export type Phase =
+  | 'planning' // waiting for the Goal_Label, nothing dialled yet
+  | 'dialling' // create-call sent
+  | 'menu' // answered, working the menu
+  | 'hold' // in a queue, listening for a person
+  | 'notice' // a person answered; the Notice is playing
+  | 'ringing' // the Browser_Leg is being rung
+  | 'joined' // the user is on the call; nothing is transcribed
+  | 'ended'; // over; waiting only for the summary
+
+export interface TranscriptLine {
+  readonly speaker: Speaker;
+  readonly text: string;
+}
+
+export interface PendingAsk {
+  readonly askId: number;
+  readonly purpose: ModelPurpose;
+  readonly deadlineMs: TimeValue;
+  readonly text: string; // the Segment text it is about ('' for goal and summary)
+  readonly confidence: number;
+  readonly serial: number; // the Segment it is about
+}
+
+// A person answer waiting on step 4 (Req 7.13).
+export type Confirming =
+  | { readonly by: 'question'; readonly deadlineMs: TimeValue; readonly confidence: number }
+  | { readonly by: 'clip'; readonly clipId: number; readonly confidence: number }
+  | { readonly by: 'clip_heard'; readonly deadlineMs: TimeValue; readonly confidence: number };
+
+export interface CostLine {
+  readonly category: string;
+  readonly quantity: number;
+  readonly unit: string;
+  readonly priceUsd: number;
+  readonly estimate: boolean;
+}
+
+export interface CallRecord {
+  readonly callId: string;
+  readonly anonId: string;
+  readonly companyId: string;
+  readonly goalLabel: string;
+  readonly reason: string;
+  readonly status: FinalCallStatus;
+  readonly holdSeconds: number;
+  readonly transcript: readonly TranscriptLine[];
+  readonly summary: string;
+  readonly costLines: readonly CostLine[];
+  readonly createdAtMs: TimeValue;
+  readonly endedAtMs: TimeValue;
+  readonly retentionEndsMs: TimeValue;
+}
+
+export interface Usage {
+  readonly sttFrames: number;
+  readonly ttsChars: number;
+  readonly fastIn: number;
+  readonly fastOut: number;
+  readonly planningIn: number;
+  readonly planningOut: number;
+}
+
+// A Saved_Route ready to dial (route.ts). Times are from the answer (0).
+export interface SavedRouteRun {
+  readonly sendDigits: string;
+  readonly prompts: readonly string[]; // the prompts the route passes, in order
+  readonly steps: readonly PathStep[]; // up to the last prompt
+  readonly lastKey: { readonly action: Action; readonly at: TimeValue };
+}
+
+export interface SegmentStart {
+  readonly atMs: TimeValue;
+  readonly serial: number;
+}
+
+export interface QueuedText {
+  readonly text: string;
+  readonly confidence: number;
+  readonly heardAtMs: TimeValue;
+  readonly serial: number;
+  readonly seenBefore: boolean;
+}
+
+export interface CallState {
+  readonly callId: string;
+  readonly anonId: string;
+  readonly companyId: string;
+  readonly reason: string; // as the user typed it; masked wherever it is written down
+  readonly storeKey: string; // the Menu_Store key: `demo-helpline#<anonId>` or the Company_Id
+  readonly tree: MenuTree | null; // the stored tree when the call started
+  readonly phase: Phase;
+  readonly goalLabel: string;
+  readonly route: SavedRouteRun | null; // dialled with Send_Digits
+  readonly startedAtMs: TimeValue;
+  readonly createdAtMs: TimeValue | null; // the create-call request
+  readonly answeredAtMs: TimeValue | null;
+  readonly holdStartedAtMs: TimeValue | null;
+  readonly joinedAtMs: TimeValue | null;
+  readonly endedAtMs: TimeValue | null;
+  readonly finalStatus: FinalCallStatus | null;
+  readonly seq: number; // the next Call_Event's sequence number
+  readonly nextId: number; // ask, clip and dial ids
+  readonly ask: PendingAsk | null;
+  readonly queued: readonly QueuedText[]; // Segments heard while an ask was out
+  readonly heard: string; // the menu Segments since the last Action
+  readonly heardConfidence: number;
+  readonly heardStartMs: TimeValue | null;
+  readonly segmentStarts: readonly SegmentStart[]; // Segments committed, text not back yet
+  readonly segmentSerial: number; // Segments started so far
+  readonly segmenter: Segmenter;
+  readonly lastSoundMs: TimeValue | null;
+  readonly segmentsHeard: readonly string[]; // Normal_Forms of the Segments so far (loop check)
+  readonly announcements: readonly string[];
+  readonly confirming: Confirming | null;
+  readonly confirmationsUsed: number;
+  readonly pendingPersonText: string | null;
+  readonly streamLive: boolean;
+  readonly listening: boolean; // false after an Objection or the join: no Frame reaches STT
+  readonly noticeClipId: number | null;
+  readonly noticeDone: boolean;
+  readonly machineAsked: boolean; // "are you a machine?" heard during the Notice
+  readonly dialId: number | null; // the Browser_Leg being rung
+  readonly joinDeadlineMs: TimeValue | null;
+  readonly steps: readonly PathStep[]; // the Active_Path
+  readonly pendingAction: { readonly action: Action; readonly at: TimeValue } | null;
+  readonly pathBroken: boolean; // a saved route that didn't land: nothing more is merged
+  readonly transcript: readonly TranscriptLine[];
+  readonly usage: Usage;
+}
+
+export interface EngineState {
+  readonly calls: Readonly<Record<string, CallState>>;
+  readonly nowMs: TimeValue;
+}
+
+export const INITIAL_STATE: EngineState = { calls: {}, nowMs: 0 };
+
+export interface Step {
+  readonly state: EngineState;
+  readonly effects: readonly Effect[];
+}
+
+// A call is live from its start until it ends (Req 10.2, 11.6).
+export function isLive(call: CallState): boolean {
+  return call.phase !== 'ended';
+}

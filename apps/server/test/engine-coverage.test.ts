@@ -1,0 +1,67 @@
+// The Safety_Properties are only as strong as the runs they see. This checks
+// that the generated command lists reach every part of a call the properties
+// are about: dialling, the hold, a person, the Notice, the join, an Objection,
+// a missed join, both caps and a refused start.
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { commandsArb, EngineDriver } from './support/engine-driver.ts';
+import { NUM_RUNS } from './support/fast-check.ts';
+
+type Seen = Record<string, number>;
+
+function tally(driver: EngineDriver, seen: Seen): void {
+  const found = new Set<string>();
+  for (const step of driver.steps) {
+    const input = step.input;
+    if (input.kind === 'modelAnswer' && input.answer?.purpose === 'handover' && input.answer.kind === 'objection') {
+      const before = step.before.calls[input.callId];
+      if (before?.ask?.purpose === 'handover' && before.ask.askId === input.askId) found.add('objection');
+    }
+    for (const e of step.effects) {
+      if (e.kind === 'createCall') found.add(e.sendDigits === null ? 'dialled' : 'dialled with SendDigits');
+      if (e.kind === 'startRefused') found.add(`refused ${e.reason}`);
+      if (e.kind === 'clipUpdate') found.add(`clip ${e.clip.name}`);
+      if (e.kind === 'dialBrowser') found.add('browser rung');
+      if (e.kind === 'sttSend') found.add('frame to STT');
+      if (e.kind === 'writeRecord') found.add('record written');
+      if (e.kind === 'log' && /cap reached/.test(e.message)) found.add(e.message);
+      if (e.kind === 'emit') found.add(e.event.type === 'call_ended' ? `ended ${e.event.status}` : e.event.type);
+    }
+  }
+  for (const key of found) seen[key] = (seen[key] ?? 0) + 1;
+}
+
+describe('engine driver coverage', () => {
+  it('reaches every part of a call in some of the generated runs', () => {
+    const seen: Seen = {};
+    for (const commands of fc.sample(commandsArb, { numRuns: NUM_RUNS, seed: 42 })) tally(new EngineDriver().run(commands), seen);
+    const needed = [
+      'dialled',
+      'dialled with SendDigits',
+      'refused one_call_per_user',
+      'refused not_on_allow_list',
+      'refused company_concurrency',
+      'frame to STT',
+      'menu_heard',
+      'key_pressed',
+      'on_hold',
+      'clip confirmation',
+      'person_detected',
+      'clip notice',
+      'browser rung',
+      'user_joined',
+      'objection',
+      'clip automated_answer',
+      'clip apology',
+      'ended missed',
+      'ended cut_off',
+      'ended ended',
+      'summary',
+      'record written',
+      'call length cap reached',
+      'hold cap reached',
+    ];
+    const missing = needed.filter((key) => (seen[key] ?? 0) === 0);
+    expect(missing, JSON.stringify(seen)).toEqual([]);
+  });
+});

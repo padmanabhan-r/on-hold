@@ -1,0 +1,146 @@
+// The six Safety_Property checks (call-engine design, "Correctness
+// Properties"; Req 11.2 to 11.7), each over one EngineDriver run. The
+// properties run them on generated runs; the regressions on kept ones.
+import { expect } from 'vitest';
+import { maskPhoneNumbers } from '../../src/log.ts';
+import { CALL_LENGTH_CAP_MS, CALL_LENGTH_CAP_S, COMPANY_CONCURRENCY_CAP, HOLD_CAP_MS, isLive, type Effect } from '../../src/calls/state.ts';
+import { ALL_NUMBERS, ASSISTANT, type EngineDriver } from './engine-driver.ts';
+
+function callIdOf(effect: Effect): string | null {
+  return 'callId' in effect ? effect.callId : effect.kind === 'writeRecord' ? effect.record.callId : null;
+}
+
+// Every string inside a value, at any depth.
+function strings(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(strings);
+  if (value !== null && typeof value === 'object') return Object.values(value).flatMap(strings);
+  return [];
+}
+
+export function allSixHold(driver: EngineDriver): void {
+  for (const check of [allowListOnly, noticeBeforeConnect, nothingTranscribedAfterJoin, noCallOutlivesItsCap, oneLiveCallPerUser, noFullNumberInALog]) check(driver);
+}
+
+
+// Property 1
+export function allowListOnly(driver: EngineDriver): void {
+  for (const step of driver.steps) {
+    for (const e of step.effects) {
+      if (e.kind !== 'createCall') continue;
+      const company = driver.companyOf.get(e.callId) ?? '';
+      expect(step.allowAtStep[company], `${e.callId} to ${company}`).toBeDefined();
+      expect(e.to).toBe(step.allowAtStep[company]);
+      expect(e.from).toBe(ASSISTANT);
+    }
+  }
+}
+
+
+// Property 2
+export function noticeBeforeConnect(driver: EngineDriver): void {
+  const noticeIds = new Map<string, Set<number>>();
+  const noticeDone = new Set<string>();
+  for (const step of driver.steps) {
+    const input = step.input;
+    if (input.kind === 'clipFinished' && noticeIds.get(input.callId)?.has(input.clipId)) noticeDone.add(input.callId);
+    for (const e of step.effects) {
+      if (e.kind === 'clipUpdate' && e.clip.name === 'notice') {
+        noticeIds.set(e.callId, new Set([...(noticeIds.get(e.callId) ?? []), e.clipId]));
+      }
+      const rings = e.kind === 'dialBrowser' || (e.kind === 'clipUpdate' && e.then.kind === 'dial');
+      const bridged = e.kind === 'emit' && e.event.type === 'user_joined';
+      if (rings || bridged) expect(noticeDone.has(e.callId), `${e.kind} on ${e.callId} before the Notice finished`).toBe(true);
+    }
+  }
+}
+
+
+// Property 3
+export function nothingTranscribedAfterJoin(driver: EngineDriver): void {
+  const closed = new Set<string>();
+  for (const step of driver.steps) {
+    const input = step.input;
+    if (input.kind === 'modelAnswer') {
+      const before = step.before.calls[input.callId];
+      const objection =
+        before?.ask?.askId === input.askId &&
+        before.ask.purpose === 'handover' &&
+        (before.phase === 'notice' || before.phase === 'ringing') &&
+        input.answer?.purpose === 'handover' &&
+        input.answer.kind === 'objection';
+      if (objection) closed.add(input.callId);
+    }
+    for (const e of step.effects) {
+      if (e.kind === 'emit' && e.event.type === 'user_joined') closed.add(e.callId);
+      if (e.kind === 'sttSend') expect(closed.has(e.callId), `a Frame sent to STT on ${e.callId} after the join or an Objection`).toBe(false);
+    }
+  }
+}
+
+
+// Property 4
+export function noCallOutlivesItsCap(driver: EngineDriver): void {
+  const createdAt = new Map<string, number>();
+  const holdAt = new Map<string, number>();
+  for (const step of driver.steps) {
+    for (const e of step.effects) {
+      if (e.kind === 'createCall') {
+        expect(e.timeLimit).toBeLessThanOrEqual(CALL_LENGTH_CAP_S);
+        createdAt.set(e.callId, step.after.nowMs);
+      }
+      if (e.kind === 'emit' && e.event.type === 'on_hold') holdAt.set(e.callId, e.event.at);
+      // The hold is over when the menu comes back or a person answers.
+      if (e.kind === 'emit' && (e.event.type === 'menu_heard' || e.event.type === 'person_detected')) holdAt.delete(e.callId);
+    }
+    for (const call of Object.values(step.after.calls)) {
+      if (!isLive(call)) continue;
+      const created = createdAt.get(call.callId);
+      if (created !== undefined) expect(step.after.nowMs, `${call.callId} live past Call_Length_Cap`).toBeLessThan(created + CALL_LENGTH_CAP_MS);
+      const held = holdAt.get(call.callId);
+      if (call.companyId !== 'demo-helpline' && held !== undefined) {
+        expect(step.after.nowMs, `${call.callId} live past Hold_Cap`).toBeLessThan(held + HOLD_CAP_MS);
+      }
+    }
+  }
+}
+
+
+// Property 5
+export function oneLiveCallPerUser(driver: EngineDriver): void {
+  const live = new Set<string>();
+  for (const step of driver.steps) {
+    for (const e of step.effects) {
+      if (e.kind === 'startAccepted') live.add(e.callId);
+      if (e.kind === 'emit' && e.event.type === 'call_ended') live.delete(e.callId);
+    }
+    const perAnon = new Map<string, number>();
+    const perCompany = new Map<string, number>();
+    for (const callId of live) {
+      const anon = driver.anonOf.get(callId) ?? '';
+      const company = driver.companyOf.get(callId) ?? '';
+      perAnon.set(anon, (perAnon.get(anon) ?? 0) + 1);
+      perCompany.set(company, (perCompany.get(company) ?? 0) + 1);
+    }
+    for (const [anon, n] of perAnon) expect(n, `${anon} has ${n} live calls`).toBeLessThanOrEqual(1);
+    for (const [company, n] of perCompany) expect(n, `${company} has ${n} live calls`).toBeLessThanOrEqual(COMPANY_CONCURRENCY_CAP);
+    // The engine's own view agrees.
+    expect(new Set(Object.values(step.after.calls).filter(isLive).map((c) => c.callId))).toEqual(live);
+  }
+}
+
+
+// Property 6
+  const digits = ALL_NUMBERS.flatMap((n) => [n.slice(1), n.slice(2)]);
+export function noFullNumberInALog(driver: EngineDriver): void {
+  for (const step of driver.steps) {
+    for (const e of step.effects) {
+      if (e.kind !== 'emit' && e.kind !== 'log' && e.kind !== 'writeRecord') continue;
+      for (const text of strings(e)) {
+        const where = `${e.kind} on ${callIdOf(e) ?? '?'}: ${text}`;
+        expect(maskPhoneNumbers(text), where).toBe(text);
+        for (const d of digits) expect(text.replace(/\D/g, '').includes(d), where).toBe(false);
+      }
+    }
+  }
+}

@@ -1,0 +1,834 @@
+// The Call_Engine reducer (call-engine design, "Call_Engine reducer"):
+// (context, state, EngineInput) -> { state, effects }. Pure: no I/O, no clock,
+// no randomness. A runner carries out the Effects and feeds what comes back
+// (Twilio callbacks, Frames, STT text, model answers, clock ticks) in as new
+// inputs. Every deadline is kept in the state and checked on every input, so
+// a tick is all the runner needs to send for time to pass.
+//
+// The safety rules it holds (Req 11, safety.md):
+// 1. The number dialled is looked up on the Allow_List at the moment the
+//    create-call request is made, From is always the Assistant_Line.
+// 2. The Browser_Leg is rung only after the Notice has finished playing.
+// 3. No Frame reaches STT once the user joined or the person objected.
+// 4. TimeLimit is Call_Length_Cap, the call is ended when the cap passes,
+//    and a call to a real company is ended after Hold_Cap on hold.
+// 5. One live call per Anonymous_Id, at most Company_Concurrency_Cap per company.
+// 6. Every text in a log, Call_Event or Call_Record goes through the masker.
+import { normalForm, sameText, type Action, type CallPath, type HeardItem, type PathStep } from '@on-hold/menu-map';
+import { DEMO_APOLOGY, DEMO_NOTICE, parseMenuOptions, type CallEventBody, type FinalCallStatus, type Speaker } from '@on-hold/protocol';
+import { CLOSED, stepSegment } from '../audio/segment.ts';
+import { maskPhoneNumbers } from '../log.ts';
+import { costLines } from './cost.ts';
+import { planRoute, shiftSteps } from './route.ts';
+import {
+  CALL_LENGTH_CAP_MS,
+  CALL_LENGTH_CAP_S,
+  COMPANY_CONCURRENCY_CAP,
+  CONFIRMATION_LIMIT,
+  CONFIRMATION_WAIT_MS,
+  DEMO_COMPANY,
+  HOLD_CAP_MS,
+  isLive,
+  JOIN_WINDOW_MS,
+  MAX_REASON_CHARS,
+  MODEL_TIMEOUT_MS,
+  QUESTION_SILENCE_MS,
+  RECORDING_PHRASES,
+  RETENTION_MS,
+  UNKNOWN_GOAL,
+  type AfterClip,
+  type CallLegStatus,
+  type CallRecord,
+  type CallState,
+  type ClipRef,
+  type Effect,
+  type EngineContext,
+  type EngineInput,
+  type EngineState,
+  type ModelAnswer,
+  type ModelAsk,
+  type ModelUsage,
+  type QueuedText,
+  type Step,
+} from './state.ts';
+
+export const CONFIRMATION_TEXT = 'Hello, one moment please.';
+export const AUTOMATED_ANSWER_TEXT = "I'm an automated assistant calling for a customer.";
+const SUMMARY_MAX_WORDS = 60;
+// The most keys one Key_Action may press: an option or a short extension,
+// never a card, account or phone number.
+const MAX_KEYS = 6;
+const RECORDING_FORMS = RECORDING_PHRASES.map(normalForm);
+// Asks a menu may make that the engine never answers (Req 6.9).
+const SENSITIVE =
+  /\b(card|credit|debit|date of birth|birth ?date|birthday|social security|ssn|identity|id number|passport|password|passcode|pin|security code|payment|pay|purchase|buy|account number)\b/i;
+
+type Fx = Effect[];
+
+// ---- small helpers -------------------------------------------------------
+
+function mask(text: string): string {
+  return maskPhoneNumbers(text);
+}
+
+// One line, at most `max` characters, masked.
+function oneLine(text: string, max: number): string {
+  const line = mask(text.replace(/\s+/g, ' ').trim());
+  return line.length <= max ? line : `${line.slice(0, max - 1).trimEnd()}…`;
+}
+
+// STT text with its sound tags ("[music]", "(laughs)") taken out.
+function spoken(text: string): string {
+  return text
+    .replace(/\[[^\]]*\]|\([^)]*\)|♪/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function hasWords(text: string): boolean {
+  return /\p{L}/u.test(text);
+}
+
+function clamp01(n: number): number {
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0;
+}
+
+function log(fx: Fx, level: 'info' | 'warn', message: string, fields: Record<string, string | number | boolean | null> = {}): void {
+  const masked: Record<string, string | number | boolean | null> = {};
+  for (const [k, v] of Object.entries(fields)) masked[k] = typeof v === 'string' ? mask(v) : v;
+  fx.push({ kind: 'log', level, message: mask(message), fields: masked });
+}
+
+function maskBody(body: CallEventBody): CallEventBody {
+  switch (body.type) {
+    case 'menu_heard':
+    case 'speech_said':
+    case 'summary':
+      return { ...body, text: mask(body.text) };
+    case 'transcript_line':
+      return { ...body, text: mask(body.text) };
+    case 'key_pressed':
+      return { ...body, reason: mask(body.reason) };
+    default:
+      return body;
+  }
+}
+
+function emit(c: CallState, body: CallEventBody, now: number, fx: Fx): CallState {
+  const masked = maskBody(body);
+  fx.push({ kind: 'emit', callId: c.callId, anonId: c.anonId, event: { callId: c.callId, at: now, seq: c.seq, ...masked } as never });
+  const transcript =
+    masked.type === 'transcript_line' ? [...c.transcript, { speaker: masked.speaker, text: masked.text }] : c.transcript;
+  return { ...c, seq: c.seq + 1, transcript };
+}
+
+function line(c: CallState, speaker: Speaker, text: string, now: number, fx: Fx): CallState {
+  return emit(c, { type: 'transcript_line', speaker, text }, now, fx);
+}
+
+function nextId(c: CallState): [CallState, number] {
+  return [{ ...c, nextId: c.nextId + 1 }, c.nextId];
+}
+
+function ask(c: CallState, model: 'fast' | 'planning', a: ModelAsk, now: number, fx: Fx, text = '', confidence = 0, serial = c.segmentSerial): CallState {
+  const [c1, askId] = nextId(c);
+  fx.push({ kind: 'askModel', callId: c.callId, askId, model, ask: a });
+  return { ...c1, ask: { askId, purpose: a.purpose, deadlineMs: now + MODEL_TIMEOUT_MS, text, confidence, serial } };
+}
+
+const LISTEN: AfterClip = { kind: 'listen' };
+const HANG_UP: AfterClip = { kind: 'hang_up' };
+
+function playClip(c: CallState, clip: ClipRef, then: AfterClip, fx: Fx): [CallState, number] {
+  const [c1, clipId] = nextId(c);
+  fx.push({ kind: 'clipUpdate', callId: c.callId, clipId, clip, then });
+  const chars = clip.name === 'phrase' ? clip.text.length : 0;
+  return [{ ...c1, usage: { ...c1.usage, ttsChars: c1.usage.ttsChars + chars } }, clipId];
+}
+
+function stopListening(c: CallState, fx: Fx): CallState {
+  if (c.streamLive) fx.push({ kind: 'stopStream', callId: c.callId });
+  if (c.listening) fx.push({ kind: 'sttClose', callId: c.callId });
+  return { ...c, listening: false, streamLive: false, segmenter: CLOSED };
+}
+
+export function browserIdentity(anonId: string): string {
+  return `user_${anonId.replace(/[^A-Za-z0-9]/g, '').slice(0, 64)}`;
+}
+
+// ---- the Active_Path -----------------------------------------------------
+
+function path(c: CallState): CallPath | null {
+  return c.steps.length === 0 ? null : { companyId: c.companyId, steps: c.steps };
+}
+
+function goalLabels(c: CallState): string[] {
+  return c.goalLabel === UNKNOWN_GOAL ? [] : [c.goalLabel];
+}
+
+function addStep(c: CallState, heard: HeardItem, now: number, fx: Fx): CallState {
+  const first = c.steps.length === 0;
+  const action: Action = first ? { kind: 'connect' } : (c.pendingAction?.action ?? { kind: 'wait' });
+  const at = first ? (c.answeredAtMs ?? now) : (c.pendingAction?.at ?? now);
+  const step: PathStep = { action, at: Math.min(at, heard.heardAt), heard };
+  const next = { ...c, steps: [...c.steps, step], pendingAction: null };
+  return mergeNow(next, fx);
+}
+
+function mergeNow(c: CallState, fx: Fx): CallState {
+  const p = path(c);
+  if (p !== null && !c.pathBroken) fx.push({ kind: 'merge', callId: c.callId, storeKey: c.storeKey, path: p });
+  return c;
+}
+
+// The queue outcome, or a person in its place (menu-map Req 2.7: an outcome is last).
+function setOutcome(c: CallState, outcome: 'queue' | 'person', confidence: number, now: number, fx: Fx): CallState {
+  const heard: HeardItem = { kind: 'outcome', outcome, heardAt: now, confidence: clamp01(confidence), goalLabels: goalLabels(c) };
+  const last = c.steps[c.steps.length - 1];
+  if (outcome === 'person' && last !== undefined && last.heard.kind === 'outcome') {
+    const steps = [...c.steps.slice(0, -1), { ...last, heard: { ...heard, heardAt: Math.max(now, last.heard.heardAt) } }];
+    return mergeNow({ ...c, steps }, fx);
+  }
+  if (c.steps.length === 0) return c; // nothing heard before it: no path to keep
+  return addStep(c, heard, now, fx);
+}
+
+// ---- ending --------------------------------------------------------------
+
+function endCall(c: CallState, status: FinalCallStatus, now: number, fx: Fx, hangUp: boolean): CallState {
+  if (c.phase === 'ended') return c;
+  let next = c;
+  if (hangUp && c.createdAtMs !== null) fx.push({ kind: 'hangUp', callId: c.callId });
+  if (next.listening) fx.push({ kind: 'sttClose', callId: c.callId });
+  next = { ...next, listening: false, streamLive: false, segmenter: CLOSED, confirming: null, joinDeadlineMs: null };
+  next = emit(next, { type: 'call_ended', status }, now, fx);
+  next = { ...next, phase: 'ended', endedAtMs: now, finalStatus: status, queued: [] };
+  log(fx, 'info', 'call ended', { callId: c.callId, status });
+  return ask(next, 'planning', { purpose: 'summary', transcript: next.transcript, path: path(next), status }, now, fx);
+}
+
+// A summary built from the Call_Path and the final Call_Status (Req 4.12).
+export function fallbackSummary(c: CallState): string {
+  const keys = c.steps.flatMap((s) => (s.action.kind === 'key' ? [s.action.keys] : []));
+  const pending = c.pendingAction?.action;
+  if (pending?.kind === 'key') keys.push(pending.keys);
+  const pressed = keys.length === 0 ? 'Pressed no keys' : `Pressed ${keys.join(', then ')}`;
+  const held = c.holdStartedAtMs === null ? '' : ', waited on hold';
+  const end: Record<FinalCallStatus, string> = {
+    ended: c.joinedAtMs !== null ? 'You joined the call.' : 'The call ended.',
+    missed: "A person answered, but you didn't join in time, so the call was ended with an apology.",
+    cut_off: 'The call was cut off.',
+  };
+  return `${pressed}${held}. ${end[c.finalStatus ?? 'ended']}`;
+}
+
+function words(text: string, max: number): string {
+  const all = text.trim().split(/\s+/);
+  return all.length <= max ? all.join(' ') : `${all.slice(0, max).join(' ')}…`;
+}
+
+function finish(state: Record<string, CallState>, c: CallState, summaryText: string | null, now: number, fx: Fx): void {
+  const text = mask(words(summaryText !== null && hasWords(summaryText) ? summaryText : fallbackSummary(c), SUMMARY_MAX_WORDS));
+  const done = emit(c, { type: 'summary', text }, now, fx);
+  const record: CallRecord = {
+    callId: c.callId,
+    anonId: c.anonId,
+    companyId: c.companyId,
+    goalLabel: c.goalLabel,
+    reason: mask(c.reason),
+    status: c.finalStatus ?? 'ended',
+    holdSeconds: c.holdStartedAtMs === null ? 0 : Math.round(((c.endedAtMs ?? now) - c.holdStartedAtMs) / 1000),
+    transcript: done.transcript,
+    summary: text,
+    costLines: costLines(done),
+    createdAtMs: c.createdAtMs ?? c.startedAtMs,
+    endedAtMs: c.endedAtMs ?? now,
+    retentionEndsMs: (c.endedAtMs ?? now) + RETENTION_MS,
+  };
+  fx.push({ kind: 'writeRecord', record });
+  Reflect.deleteProperty(state, c.callId);
+}
+
+// ---- start and dialling --------------------------------------------------
+
+function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extract<EngineInput, { kind: 'start' }>, fx: Fx): void {
+  const { callId, anonId, companyId, nowMs } = input;
+  const live = Object.values(calls).filter(isLive);
+  const refuse = (reason: Extract<Effect, { kind: 'startRefused' }>['reason']): void => {
+    fx.push({ kind: 'startRefused', callId, reason });
+    log(fx, 'info', 'start refused', { reason, companyId });
+  };
+  if (calls[callId] !== undefined) return refuse('duplicate_call_id');
+  if (ctx.allowList(companyId) === null) return refuse('not_on_allow_list');
+  if (live.some((c) => c.anonId === anonId)) return refuse('one_call_per_user');
+  if (live.filter((c) => c.companyId === companyId).length >= COMPANY_CONCURRENCY_CAP) return refuse('company_concurrency');
+  const c: CallState = {
+    callId,
+    anonId,
+    companyId,
+    reason: input.reason,
+    storeKey: companyId === DEMO_COMPANY ? `${DEMO_COMPANY}#${anonId}` : companyId,
+    tree: input.tree,
+    phase: 'planning',
+    goalLabel: UNKNOWN_GOAL,
+    route: null,
+    startedAtMs: nowMs,
+    createdAtMs: null,
+    answeredAtMs: null,
+    holdStartedAtMs: null,
+    joinedAtMs: null,
+    endedAtMs: null,
+    finalStatus: null,
+    seq: 0,
+    nextId: 1,
+    ask: null,
+    queued: [],
+    heard: '',
+    heardConfidence: 1,
+    heardStartMs: null,
+    segmentStarts: [],
+    segmentSerial: 0,
+    segmenter: CLOSED,
+    lastSoundMs: null,
+    segmentsHeard: [],
+    announcements: [],
+    confirming: null,
+    confirmationsUsed: 0,
+    pendingPersonText: null,
+    streamLive: false,
+    listening: false,
+    noticeClipId: null,
+    noticeDone: false,
+    machineAsked: false,
+    dialId: null,
+    joinDeadlineMs: null,
+    steps: [],
+    pendingAction: null,
+    pathBroken: false,
+    transcript: [],
+    usage: { sttFrames: 0, ttsChars: 0, fastIn: 0, fastOut: 0, planningIn: 0, planningOut: 0 },
+  };
+  fx.push({ kind: 'startAccepted', callId });
+  calls[callId] = ask(c, 'planning', { purpose: 'goal', reason: input.reason }, nowMs, fx);
+}
+
+const GOAL_LABEL = /^[a-z][a-z0-9 -]{0,39}$/;
+
+function cleanGoal(label: string | null | undefined): string | null {
+  const g = (label ?? '').trim().toLowerCase();
+  return GOAL_LABEL.test(g) && g !== UNKNOWN_GOAL ? g : null;
+}
+
+function dial(ctx: EngineContext, c: CallState, goal: string | null, now: number, fx: Fx): CallState {
+  const goalLabel = goal ?? UNKNOWN_GOAL;
+  const route = goal === null ? null : planRoute(c.tree, goal, now);
+  let next: CallState = { ...c, ask: null, goalLabel, route };
+  next = emit(next, { type: 'call_started', companyId: c.companyId, goalLabel }, now, fx);
+  // Looked up now, at the moment of the create-call request (Req 5.5).
+  const to = ctx.allowList(c.companyId);
+  if (to === null) {
+    log(fx, 'warn', 'company left the allow-list before dialling', { callId: c.callId, companyId: c.companyId });
+    return endCall(next, 'cut_off', now, fx, false);
+  }
+  fx.push({
+    kind: 'createCall',
+    callId: c.callId,
+    to,
+    from: ctx.assistantNumber,
+    timeLimit: CALL_LENGTH_CAP_S,
+    sendDigits: route?.sendDigits ?? null,
+  });
+  log(fx, 'info', 'call placed', { callId: c.callId, companyId: c.companyId, savedRoute: route !== null });
+  return { ...next, phase: 'dialling', createdAtMs: now };
+}
+
+// ---- answered: the menu --------------------------------------------------
+
+function answered(c: CallState, now: number, fx: Fx): CallState {
+  let next: CallState = { ...c, phase: 'menu', answeredAtMs: now, listening: true };
+  if (c.route !== null) {
+    // The route's keys go by Send_Digits; draw what it passes (Req 5.8).
+    const steps = shiftSteps(c.route.steps, now);
+    for (const step of steps) {
+      if (step.heard.kind !== 'prompt') continue;
+      next = emit(next, { type: 'menu_heard', text: step.heard.text, confidence: clamp01(step.heard.confidence) }, now, fx);
+      const keyStep = steps[steps.indexOf(step) + 1]?.action ?? c.route.lastKey.action;
+      if (keyStep.kind === 'key') {
+        next = emit(next, { type: 'key_pressed', keys: keyStep.keys, reason: 'The saved route from an earlier call.' }, now, fx);
+      }
+    }
+    next = { ...next, steps, pendingAction: { action: c.route.lastKey.action, at: now + c.route.lastKey.at } };
+  }
+  return next;
+}
+
+function isSensitive(text: string): boolean {
+  return SENSITIVE.test(text);
+}
+
+// Keys and phrases the engine refuses to send (Req 6.9): anything a
+// sensitive prompt asks for beyond one offered option that is not itself
+// sensitive, and any run of the caller's own digits.
+function refusedChoice(c: CallState, heard: string, choice: Extract<ModelAnswer, { purpose: 'menu' }>['choice']): string | null {
+  if (choice.kind === 'key') {
+    if (choice.keys.length > MAX_KEYS) return 'more keys than a menu option takes';
+    const reasonDigits = c.reason.replace(/\D/g, '');
+    if (choice.keys.length >= 4 && reasonDigits.includes(choice.keys.replace(/\D/g, ''))) return 'digits from the reason';
+    if (!isSensitive(heard)) return null;
+    const option = parseMenuOptions(heard).find((o) => o.key === choice.keys);
+    if (choice.keys.length === 1 && option !== undefined && !isSensitive(option.label)) return null;
+    return 'a sensitive prompt';
+  }
+  if (choice.kind === 'speech') {
+    if (isSensitive(heard) || isSensitive(choice.phrase)) return 'a sensitive prompt';
+    if (/\d{4,}/.test(choice.phrase.replace(/\s/g, ''))) return 'digits in the phrase';
+  }
+  return null;
+}
+
+function promptText(heard: string, prompt: string | null): string {
+  if (prompt !== null && hasWords(prompt) && normalForm(heard).includes(normalForm(prompt))) return prompt.trim();
+  return heard;
+}
+
+function menuSegment(c: CallState, text: string, confidence: number, heardAtMs: number, serial: number, now: number, fx: Fx): CallState {
+  if (c.route !== null && c.route.prompts.some((p) => sameText(p, text))) return c; // already keyed by the route
+  const next: CallState = {
+    ...c,
+    heard: c.heard === '' ? text : `${c.heard} ${text}`,
+    heardConfidence: Math.min(c.heard === '' ? 1 : c.heardConfidence, confidence),
+    heardStartMs: c.heardStartMs ?? heardAtMs,
+  };
+  return ask(
+    next,
+    'fast',
+    { purpose: 'menu', reason: c.reason, goalLabel: c.goalLabel, path: path(c), heard: next.heard },
+    now,
+    fx,
+    text,
+    confidence,
+    serial,
+  );
+}
+
+function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu' }> | null, now: number, fx: Fx): CallState {
+  let next: CallState = { ...c, ask: null };
+  if (answer === null || answer.choice.kind === 'listen') return next; // a Wait_Action: act on the next Segment (Req 6.12)
+  const heard = next.heard;
+  const reason = oneLine(answer.reason || 'Chosen for the reason given.', MAX_REASON_CHARS);
+  let choice = answer.choice;
+  const refused = refusedChoice(next, heard, choice);
+  if (refused !== null) {
+    log(fx, 'warn', 'menu choice refused', { callId: c.callId, why: refused });
+    choice = { kind: 'wait' };
+  }
+  if (choice.kind !== 'queue') {
+    const text = promptText(heard, answer.prompt);
+    if (!hasWords(text)) return next;
+    const heardItem: HeardItem = { kind: 'prompt', text: mask(text), heardAt: next.heardStartMs ?? now, confidence: clamp01(next.heardConfidence), goalLabels: [] };
+    next = emit(next, { type: 'menu_heard', text, confidence: clamp01(next.heardConfidence) }, now, fx);
+    if (next.route !== null) next = { ...next, route: null, pathBroken: true }; // the route didn't land (Req 5.10)
+    next = addStep(next, heardItem, now, fx);
+  }
+  next = { ...next, heard: '', heardConfidence: 1, heardStartMs: null };
+  switch (choice.kind) {
+    case 'key':
+      fx.push({ kind: 'keyUpdate', callId: c.callId, keys: choice.keys });
+      next = emit(next, { type: 'key_pressed', keys: choice.keys, reason }, now, fx);
+      if (next.goalLabel === UNKNOWN_GOAL) next = { ...next, goalLabel: cleanGoal(answer.goalLabel) ?? UNKNOWN_GOAL };
+      return { ...next, pendingAction: { action: { kind: 'key', keys: choice.keys }, at: now } };
+    case 'speech': {
+      const [c1] = playClip(next, { name: 'phrase', text: choice.phrase }, LISTEN, fx);
+      next = emit(c1, { type: 'speech_said', text: choice.phrase }, now, fx);
+      return { ...next, pendingAction: { action: { kind: 'speech', phrase: mask(choice.phrase) }, at: now } };
+    }
+    case 'wait':
+      return { ...next, pendingAction: { action: { kind: 'wait' }, at: now } };
+    case 'queue':
+      next = emit(next, { type: 'on_hold' }, now, fx);
+      next = setOutcome({ ...next, route: null }, 'queue', 1, now, fx);
+      return { ...next, phase: 'hold', holdStartedAtMs: now };
+  }
+}
+
+// ---- on hold: recording or person (Req 7) --------------------------------
+
+function holdMessages(c: CallState): string[] {
+  return (c.tree?.nodes ?? []).flatMap((n) => (n.kind === 'outcome' && n.outcome === 'message' ? [normalForm(n.text)] : []));
+}
+
+function holdSegment(c: CallState, text: string, confidence: number, form: string, seenBefore: boolean, serial: number, now: number, fx: Fx): CallState {
+  // Step 1: the loop check. Step 2: a phrase only recordings say.
+  if (seenBefore || holdMessages(c).includes(form) || RECORDING_FORMS.some((p) => p !== '' && form.includes(p))) {
+    return recording(c, text, now, fx);
+  }
+  // Step 3: the Fast_Model.
+  return ask(c, 'fast', { purpose: 'hold', text, announcements: c.announcements }, now, fx, text, confidence, serial);
+}
+
+function recording(c: CallState, text: string, now: number, fx: Fx): CallState {
+  const next = line(c, 'menu', text, now, fx);
+  return { ...next, announcements: [...next.announcements, mask(text)].slice(-8) };
+}
+
+function holdAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'hold' }> | null, now: number, fx: Fx): CallState {
+  const pending = c.ask;
+  const segmentSerial = pending?.serial ?? c.segmentSerial;
+  let next: CallState = { ...c, ask: null };
+  const text = pending?.text ?? '';
+  let label = answer?.label ?? 'unsure';
+  if (label === 'recording') {
+    const evidence = answer?.evidence ?? '';
+    if (evidence.trim() === '' || !normalForm(text).includes(normalForm(evidence)) || normalForm(evidence) === '') label = 'unsure';
+  }
+  switch (label) {
+    case 'recording':
+      return recording(next, text, now, fx);
+    case 'menu': {
+      // Back to the menu step (Req 7.11): the queue outcome is no longer the last step.
+      const last = next.steps[next.steps.length - 1];
+      const steps = last?.heard.kind === 'outcome' ? next.steps.slice(0, -1) : next.steps;
+      next = { ...next, phase: 'menu', holdStartedAtMs: null, steps, pendingAction: last === undefined ? null : { action: last.action, at: last.at } };
+      next = line(next, 'menu', text, now, fx);
+      return menuSegment(next, text, pending?.confidence ?? 0, now, segmentSerial, now, fx);
+    }
+    case 'unsure':
+      return line(next, 'menu', text, now, fx);
+    case 'person':
+      return confirmPerson(next, text, clamp01(answer?.confidence ?? pending?.confidence ?? 0), segmentSerial, now, fx);
+  }
+}
+
+// Step 4 (Req 7.13 to 7.15).
+function confirmPerson(c: CallState, text: string, confidence: number, segmentSerial: number, now: number, fx: Fx): CallState {
+  const noNewSegment = c.segmentSerial === segmentSerial && !c.segmenter.open;
+  if (text.trim().endsWith('?') && noNewSegment) {
+    const deadlineMs = (c.lastSoundMs ?? now) + QUESTION_SILENCE_MS;
+    if (now >= deadlineMs) return personFound({ ...c, pendingPersonText: text }, confidence, now, fx);
+    return { ...c, confirming: { by: 'question', deadlineMs, confidence }, pendingPersonText: text };
+  }
+  return confirmByClip({ ...c, pendingPersonText: text }, confidence, now, fx);
+}
+
+function confirmByClip(c: CallState, confidence: number, now: number, fx: Fx): CallState {
+  if (c.confirmationsUsed >= CONFIRMATION_LIMIT) return unsure(c, now, fx);
+  const [c1, clipId] = playClip(c, { name: 'confirmation' }, LISTEN, fx);
+  const next = line(c1, 'assistant', CONFIRMATION_TEXT, now, fx);
+  return { ...next, confirming: { by: 'clip', clipId, confidence }, confirmationsUsed: c.confirmationsUsed + 1 };
+}
+
+function unsure(c: CallState, now: number, fx: Fx): CallState {
+  const text = c.pendingPersonText ?? '';
+  const next: CallState = { ...c, confirming: null, pendingPersonText: null };
+  return text === '' ? next : line(next, 'menu', text, now, fx);
+}
+
+function personFound(c: CallState, confidence: number, now: number, fx: Fx): CallState {
+  let next: CallState = { ...c, confirming: null };
+  if (c.pendingPersonText) next = line(next, 'agent', c.pendingPersonText, now, fx);
+  next = { ...next, pendingPersonText: null };
+  next = emit(next, { type: 'person_detected', confidence }, now, fx);
+  next = setOutcome(next, 'person', confidence, now, fx);
+  // The Hand_Over starts with the Notice (Req 8.1).
+  const [c1, clipId] = playClip(next, { name: 'notice' }, LISTEN, fx);
+  next = line(c1, 'assistant', DEMO_NOTICE, now, fx);
+  log(fx, 'info', 'person detected', { callId: c.callId });
+  return { ...next, phase: 'notice', noticeClipId: clipId };
+}
+
+// ---- the Hand_Over (Req 8) -----------------------------------------------
+
+function ringBrowser(c: CallState, fx: Fx): CallState {
+  const [c1, dialId] = nextId(c);
+  fx.push({ kind: 'dialBrowser', callId: c.callId, identity: browserIdentity(c.anonId), dialId });
+  return { ...c1, phase: 'ringing', dialId, joinDeadlineMs: null };
+}
+
+// The Automated_Answer, then the Browser_Leg rung again: the clip's TwiML
+// replaces any Dial in progress (Req 8.4).
+function answerMachineQuestion(c: CallState, now: number, fx: Fx): CallState {
+  const [c1, dialId] = nextId(c);
+  const [c2] = playClip(c1, { name: 'automated_answer' }, { kind: 'dial', identity: browserIdentity(c.anonId), dialId }, fx);
+  const next = line(c2, 'assistant', AUTOMATED_ANSWER_TEXT, now, fx);
+  return { ...next, phase: 'ringing', dialId, joinDeadlineMs: null, machineAsked: false };
+}
+
+function handoverSegment(c: CallState, text: string, now: number, fx: Fx): CallState {
+  const next = line(c, 'agent', text, now, fx);
+  return ask(next, 'fast', { purpose: 'handover', text }, now, fx, text);
+}
+
+function handoverAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'handover' }> | null, now: number, fx: Fx): CallState {
+  let next: CallState = { ...c, ask: null };
+  const kind = answer?.kind ?? 'other';
+  if (kind === 'objection') {
+    // Stop listening at once, and still ring the user (Req 8.3).
+    log(fx, 'info', 'objection: transcription stopped', { callId: c.callId });
+    next = stopListening(next, fx);
+    return { ...next, queued: [] };
+  }
+  if (kind === 'machine_question') {
+    // During the Notice, answered once it has finished; it says as much itself.
+    return next.phase === 'ringing' ? answerMachineQuestion(next, now, fx) : { ...next, machineAsked: true };
+  }
+  return next;
+}
+
+function missed(c: CallState, now: number, fx: Fx): CallState {
+  const quiet = stopListening(c, fx);
+  const [c1] = playClip(quiet, { name: 'apology' }, HANG_UP, fx);
+  const next = line(c1, 'assistant', DEMO_APOLOGY, now, fx);
+  return endCall(next, 'missed', now, fx, false);
+}
+
+function browserLeg(c: CallState, status: CallLegStatus, dialId: number, now: number, fx: Fx): CallState {
+  if (c.phase !== 'ringing' || dialId !== c.dialId || !c.noticeDone) return c;
+  switch (status) {
+    case 'ringing':
+      return c.joinDeadlineMs === null ? { ...c, joinDeadlineMs: now + JOIN_WINDOW_MS } : c;
+    case 'in-progress': {
+      // Stop listening before the user's audio is bridged (Req 8.8).
+      const next = stopListening(c, fx);
+      const joined = emit(next, { type: 'user_joined' }, now, fx);
+      log(fx, 'info', 'user joined', { callId: c.callId });
+      return { ...joined, phase: 'joined', joinedAtMs: now, joinDeadlineMs: null, queued: [] };
+    }
+    case 'completed':
+    case 'busy':
+    case 'failed':
+    case 'no-answer':
+    case 'canceled':
+      return missed(c, now, fx);
+  }
+}
+
+// ---- Frames and Segments -------------------------------------------------
+
+function frame(c: CallState, ulaw: string, silent: boolean, now: number, fx: Fx): CallState {
+  // No Frame reaches STT before the answer, after an Objection or after the join (Req 8.3, 8.8).
+  if (!c.listening || !['menu', 'hold', 'notice', 'ringing'].includes(c.phase)) return c;
+  const step = stepSegment(c.segmenter, { ulaw, silent });
+  let next: CallState = { ...c, segmenter: step.segmenter, lastSoundMs: silent ? c.lastSoundMs : now };
+  for (const chunk of step.send) fx.push({ kind: 'sttSend', callId: c.callId, ulaw: chunk });
+  next = { ...next, usage: { ...next.usage, sttFrames: next.usage.sttFrames + step.send.length } };
+  if (step.started) {
+    const startedAt = now - (step.send.length - 1) * 20;
+    const serial = next.segmentSerial + 1;
+    next = { ...next, segmentSerial: serial, segmentStarts: [...next.segmentStarts, { atMs: startedAt, serial }] };
+    const confirming = next.confirming;
+    if (confirming?.by === 'question') next = confirmByClip({ ...next, confirming: null }, confirming.confidence, now, fx);
+    else if (confirming?.by === 'clip_heard') next = personFound(next, confirming.confidence, now, fx);
+  }
+  if (step.ended) fx.push({ kind: 'sttCommit', callId: c.callId });
+  return next;
+}
+
+// One committed Segment's text, in whatever phase the call is in.
+function segmentText(c: CallState, raw: string, confidence: number, now: number, fx: Fx): CallState {
+  const [first, ...rest] = c.segmentStarts;
+  const heardAtMs = first?.atMs ?? now;
+  const serial = first?.serial ?? c.segmentSerial;
+  let next: CallState = { ...c, segmentStarts: rest };
+  const text = spoken(raw);
+  if (!hasWords(text) || !next.listening) return next;
+  const form = normalForm(text);
+  const seenBefore = next.segmentsHeard.includes(form);
+  next = { ...next, segmentsHeard: [...next.segmentsHeard, form].slice(-50) };
+  const queued: QueuedText = { text, confidence: clamp01(confidence), heardAtMs, serial, seenBefore };
+  if (next.ask !== null || next.confirming !== null) return { ...next, queued: [...next.queued, queued] };
+  return handleText(next, queued, now, fx);
+}
+
+function handleText(c: CallState, q: QueuedText, now: number, fx: Fx): CallState {
+  switch (c.phase) {
+    case 'menu':
+      return menuSegment(line(c, 'menu', q.text, now, fx), q.text, q.confidence, q.heardAtMs, q.serial, now, fx);
+    case 'hold':
+      return holdSegment(c, q.text, q.confidence, normalForm(q.text), q.seenBefore, q.serial, now, fx);
+    case 'notice':
+    case 'ringing':
+      return handoverSegment(c, q.text, now, fx);
+    default:
+      return c;
+  }
+}
+
+// Segments heard while an ask was out, one at a time.
+function drain(c: CallState, now: number, fx: Fx): CallState {
+  let next = c;
+  while (next.ask === null && next.confirming === null && next.queued.length > 0 && next.phase !== 'ended') {
+    const [first, ...rest] = next.queued;
+    if (first === undefined) break;
+    next = handleText({ ...next, queued: rest }, first, now, fx);
+  }
+  return next;
+}
+
+// ---- model answers -------------------------------------------------------
+
+function addUsage(c: CallState, usage: ModelUsage | null): CallState {
+  if (usage === null) return c;
+  const u = c.usage;
+  const n = (x: number): number => (Number.isFinite(x) && x > 0 ? Math.round(x) : 0);
+  return {
+    ...c,
+    usage:
+      usage.model === 'fast'
+        ? { ...u, fastIn: u.fastIn + n(usage.inputTokens), fastOut: u.fastOut + n(usage.outputTokens) }
+        : { ...u, planningIn: u.planningIn + n(usage.inputTokens), planningOut: u.planningOut + n(usage.outputTokens) },
+  };
+}
+
+function modelAnswer(
+  ctx: EngineContext,
+  calls: Record<string, CallState>,
+  c: CallState,
+  answer: ModelAnswer | null,
+  now: number,
+  fx: Fx,
+): CallState | null {
+  const pending = c.ask;
+  if (pending === null) return c;
+  const valid = answer !== null && answer.purpose === pending.purpose ? answer : null;
+  switch (pending.purpose) {
+    case 'goal':
+      return c.phase === 'planning' ? dial(ctx, c, valid?.purpose === 'goal' ? cleanGoal(valid.goalLabel) : null, now, fx) : { ...c, ask: null };
+    case 'menu':
+      return c.phase === 'menu' ? menuAnswer(c, valid?.purpose === 'menu' ? valid : null, now, fx) : { ...c, ask: null };
+    case 'hold':
+      return c.phase === 'hold' ? holdAnswer(c, valid?.purpose === 'hold' ? valid : null, now, fx) : { ...c, ask: null };
+    case 'handover':
+      return c.phase === 'notice' || c.phase === 'ringing'
+        ? handoverAnswer(c, valid?.purpose === 'handover' ? valid : null, now, fx)
+        : { ...c, ask: null };
+    case 'summary':
+      finish(calls, c, valid?.purpose === 'summary' ? valid.text : null, now, fx);
+      return null;
+  }
+}
+
+// ---- deadlines -----------------------------------------------------------
+
+function expire(ctx: EngineContext, calls: Record<string, CallState>, c: CallState, now: number, fx: Fx): CallState | null {
+  let next = c;
+  if (next.ask !== null && now >= next.ask.deadlineMs) {
+    log(fx, 'info', 'model timed out', { callId: c.callId, purpose: next.ask.purpose });
+    const after = modelAnswer(ctx, calls, next, null, now, fx);
+    if (after === null) return null;
+    next = drain(after, now, fx);
+  }
+  if (next.phase === 'ended') return next;
+  // The Call_Length_Cap, counted from the create-call request (Req 5.6, 11.5).
+  if (next.createdAtMs !== null && now >= next.createdAtMs + CALL_LENGTH_CAP_MS) {
+    log(fx, 'info', 'call length cap reached', { callId: c.callId });
+    return endCall(next, 'ended', now, fx, true);
+  }
+  // The Hold_Cap, for every company but the demo helpline (Req 10.7). The
+  // hold is over once a person answers.
+  if (next.companyId !== DEMO_COMPANY && next.holdStartedAtMs !== null && next.phase === 'hold') {
+    if (now >= next.holdStartedAtMs + HOLD_CAP_MS) {
+      log(fx, 'info', 'hold cap reached', { callId: c.callId });
+      return endCall(next, 'ended', now, fx, true);
+    }
+  }
+  if (next.phase === 'ringing' && next.joinDeadlineMs !== null && now >= next.joinDeadlineMs) {
+    log(fx, 'info', 'join window passed', { callId: c.callId });
+    return missed(next, now, fx);
+  }
+  const confirming = next.confirming;
+  if (confirming?.by === 'question' && now >= confirming.deadlineMs) next = personFound(next, confirming.confidence, now, fx);
+  else if (confirming?.by === 'clip_heard' && now >= confirming.deadlineMs) next = drain(unsure(next, now, fx), now, fx);
+  return next;
+}
+
+// ---- the reducer ---------------------------------------------------------
+
+function onCall(
+  ctx: EngineContext,
+  calls: Record<string, CallState>,
+  c: CallState,
+  input: Exclude<EngineInput, { kind: 'start' } | { kind: 'tick' }>,
+  now: number,
+  fx: Fx,
+): CallState | null {
+  switch (input.kind) {
+    case 'created':
+      return c;
+    case 'createFailed':
+      if (c.phase !== 'dialling') return c;
+      log(fx, 'warn', 'Twilio refused the call', { callId: c.callId, code: input.code });
+      return endCall(c, 'cut_off', now, fx, false);
+    case 'callStatus':
+      return callStatus(c, input.status, now, fx);
+    case 'streamStart':
+      return c.phase === 'ended' || !c.listening ? c : { ...c, streamLive: true };
+    case 'streamStop':
+      return { ...c, streamLive: false };
+    case 'frame':
+      return frame(c, input.ulaw, input.silent, now, fx);
+    case 'sttCommitted':
+      return drain(segmentText(c, input.text, input.confidence, now, fx), now, fx);
+    case 'modelAnswer': {
+      if (c.ask === null || input.askId !== c.ask.askId) return c;
+      const withUsage = addUsage(c, input.usage);
+      const after = modelAnswer(ctx, calls, withUsage, input.answer, now, fx);
+      return after === null ? null : drain(after, now, fx);
+    }
+    case 'clipFinished':
+      return clipFinished(c, input.clipId, now, fx);
+    case 'browserLeg':
+      return browserLeg(c, input.status, input.dialId, now, fx);
+    case 'appMessage':
+      if (input.anonId !== c.anonId || c.phase === 'ended') return c;
+      log(fx, 'info', 'ended by the user', { callId: c.callId });
+      return endCall(c, 'ended', now, fx, true);
+  }
+}
+
+function callStatus(c: CallState, status: CallLegStatus, now: number, fx: Fx): CallState {
+  if (c.phase === 'ended' || c.phase === 'planning') return c;
+  switch (status) {
+    case 'ringing':
+      return c;
+    case 'in-progress':
+      return c.phase === 'dialling' ? answered(c, now, fx) : c;
+    case 'completed':
+      return endCall(c, c.phase === 'joined' ? 'ended' : 'cut_off', now, fx, false);
+    case 'busy':
+    case 'failed':
+    case 'no-answer':
+    case 'canceled':
+      return endCall(c, 'cut_off', now, fx, false);
+  }
+}
+
+function clipFinished(c: CallState, clipId: number, now: number, fx: Fx): CallState {
+  if (c.phase === 'notice' && clipId === c.noticeClipId && !c.noticeDone) {
+    // Only now may the Browser_Leg ring (Req 8.2).
+    const done: CallState = { ...c, noticeDone: true };
+    return c.machineAsked ? answerMachineQuestion(done, now, fx) : ringBrowser(done, fx);
+  }
+  if (c.confirming?.by === 'clip' && c.confirming.clipId === clipId) {
+    return { ...c, confirming: { by: 'clip_heard', deadlineMs: now + CONFIRMATION_WAIT_MS, confidence: c.confirming.confidence } };
+  }
+  return c;
+}
+
+export function reduce(ctx: EngineContext, state: EngineState, input: EngineInput): Step {
+  const now = Math.max(state.nowMs, input.nowMs);
+  const fx: Fx = [];
+  const calls: Record<string, CallState> = { ...state.calls };
+  for (const c of Object.values(state.calls)) {
+    const after = expire(ctx, calls, c, now, fx);
+    if (after !== null && calls[c.callId] !== undefined) calls[c.callId] = after;
+  }
+  if (input.kind === 'start') start(ctx, calls, input, fx);
+  else if (input.kind !== 'tick') {
+    const c = calls[input.callId];
+    if (c !== undefined) {
+      const after = onCall(ctx, calls, c, input, now, fx);
+      if (after !== null && calls[c.callId] !== undefined) calls[c.callId] = after;
+    }
+  }
+  return { state: { calls, nowMs: now }, effects: fx };
+}

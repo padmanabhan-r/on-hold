@@ -131,7 +131,7 @@ the record, and [`docs/kiro.md`](docs/kiro.md) counts it.
 |---|---|---|
 | Steering | [`.kiro/steering/`](.kiro/steering/): product, tech, structure, safety, testing, UI design, workflow | The rules every session starts from: what the product is, the stack, the safety rules for calls, how to test |
 | Specs | [`.kiro/specs/`](.kiro/specs/): `menu-map`, `pwa`, `call-engine`, `android-app` | Requirements, then a design, then tasks, each task one commit |
-| Property-based tests | [`packages/menu-map/test/`](packages/menu-map/test/), [`apps/server/test/`](apps/server/test/) | 14 correctness properties of the menu map and the call engine's 6 safety properties, checked with fast-check |
+| Property-based tests | [`packages/menu-map/test/`](packages/menu-map/test/), [`apps/server/test/`](apps/server/test/) | 14 correctness properties of the menu map and the call engine's 8 safety properties, checked with fast-check |
 | Hooks | [`.kiro/hooks/`](.kiro/hooks/) | A commit guard that blocks keys, `.env` files and phone numbers; a gate that runs the call replays and safety properties when the agent stops; design checks on UI changes |
 | Agent | [`.kiro/agents/safety-reviewer.md`](.kiro/agents/safety-reviewer.md) | A read-only reviewer that checks a diff against every safety rule |
 | MCP server and power | [`tools/mcp-on-hold-calls/`](tools/mcp-on-hold-calls/), [`powers/phone-menu-maps/`](powers/phone-menu-maps/) | Read-only tools for the recorded calls, a company's menu tree and its saved route |

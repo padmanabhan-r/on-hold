@@ -64,12 +64,12 @@ Four specs in [`.kiro/specs/`](../.kiro/specs/), each a `requirements.md` in EAR
   counterexample is kept as a regression test.
 - [`pwa`](../.kiro/specs/pwa/): the web app, its live map, hold timer and join moment.
 - [`call-engine`](../.kiro/specs/call-engine/): the server that places the call, works the menu, waits on hold,
-  tells a recording from a person and hands over. Its six safety properties are written straight from `safety.md`:
+  tells a recording from a person and hands over. Its safety properties are written straight from `safety.md`:
   a number off the allow-list is never dialled; the notice always plays before the user is connected; nothing is
   transcribed after the user joins; no call outlives its cap; a user never has two live calls; no full phone number
-  reaches a log. They run against the real engine in
-  [`apps/server/test/safety.property.test.ts`](../apps/server/test/safety.property.test.ts), next to the replays of
-  recorded demo calls.
+  reaches a log; the phone ring goes only to the caller's own verified number; and the call's audio reaches only the
+  caller's own page, while nothing from a page reaches the call. They run against the real engine in
+  [`apps/server/test/`](../apps/server/test/), next to the replays of recorded demo calls.
 - [`android-app`](../.kiro/specs/android-app/): the native Android app.
 
 ## Hooks: checks that run on their own
@@ -80,7 +80,7 @@ matter most can stop the agent.
 | Hook | When it runs | What it does |
 |---|---|---|
 | [Commit guard](../.kiro/hooks/commit-guard.json) | Before any shell command | On a `git commit`, blocks the commit when a staged file is a `.env` file, or an added line holds an unmasked phone number or a key- or token-shaped value. It names the file, never the value. |
-| [Replay and safety gate](../.kiro/hooks/replay-stop.json) | When the agent stops | If the call server changed, runs the recorded-call replays and the six safety properties. If either fails, the agent gets another turn with the failing tests named. |
+| [Replay and safety gate](../.kiro/hooks/replay-stop.json) | When the agent stops | If the call server changed, runs the recorded-call replays and the safety properties. If either fails, the agent gets another turn with the failing tests named. |
 | [Replay on save](../.kiro/hooks/replay-on-save.json) | When a server or fixture file is saved | Runs the recorded-call replays and writes the result to a log. |
 | [Design check on save](../.kiro/hooks/design-check.json) | When a web UI file is saved | Scans the file for design problems and logs them. |
 | [Design check on changed files](../.kiro/hooks/design-check-changed.json) | Before each message | Scans the changed web UI files and puts a short summary in the chat. |

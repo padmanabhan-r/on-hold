@@ -3,6 +3,8 @@
 export { toCallPath } from './call-path.ts';
 export { CALL_EVENT_TYPES } from './events.ts';
 export type { CallEvent, CallEventBody, CallEventMeta, CallEventType, FinalCallStatus, Speaker } from './events.ts';
+export { parseMenuOptions } from './menu-options.ts';
+export type { MenuOption } from './menu-options.ts';
 export { parseCallEvent } from './parse.ts';
 export type { ParseError, ParseReason } from './parse.ts';
 export { DEMO_JOIN_WINDOW_SECONDS } from './recording.ts';

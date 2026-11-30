@@ -1,9 +1,11 @@
 // Map_View to React Flow (Req 4.2): one drawn node per Map_View Node, with
 // its Node_Id, and one drawn edge per Map_View Edge, named by its child. The
-// map is drawn from the Map_View alone; nothing else becomes a node or edge.
+// map is drawn from the Map_View alone; the only other things drawn are the
+// stubs for options not taken, kept apart in stubNodes and stubEdges.
 import type { Edge, Node } from '@xyflow/react';
 import type { MapView, MapViewAction, MapViewNode, TimeValue } from '@on-hold/menu-map';
 import { nodePosition, nodeSize, type Layout } from './grid-layout.ts';
+import { stubsFor, type StubFlowEdge, type StubFlowNode } from './stubs.ts';
 
 // How the pager ring on the current node shows the call (design.md, "Map").
 export type RingMode = 'steady' | 'chase' | 'lit' | 'off';
@@ -30,6 +32,8 @@ export interface FlowOptions {
 export interface Flow {
   readonly nodes: MenuFlowNode[];
   readonly edges: KeyFlowEdge[];
+  readonly stubNodes: StubFlowNode[]; // options heard but not taken, drawing only
+  readonly stubEdges: StubFlowEdge[];
 }
 
 export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flow {
@@ -66,5 +70,6 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
       data: { action: edge.action, superseded: edge.status === 'superseded', active: edge.active },
     }),
   );
-  return { nodes, edges };
+  const stubs = stubsFor(view, layout);
+  return { nodes, edges, stubNodes: stubs.nodes, stubEdges: stubs.edges };
 }

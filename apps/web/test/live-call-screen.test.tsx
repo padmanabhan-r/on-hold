@@ -81,7 +81,7 @@ const transcript = () => screen.getByTestId('transcript').textContent;
 const polite = () => screen.getByTestId('polite-region').textContent;
 const assertive = () => screen.getByTestId('assertive-region').textContent;
 const mapSteps = () => [...document.querySelectorAll('.map-list__step')].map((step) => step.textContent);
-const drawnNodes = () => document.querySelectorAll('.react-flow__node').length;
+const drawnNodes = () => document.querySelectorAll('.react-flow__node:not(.stub-node)').length;
 const ringOf = () => document.querySelector('.pager-ring');
 
 // Plays the First_Recording's main part through a FakeEventSource, one
@@ -127,7 +127,7 @@ describe('Live call screen', () => {
     emit(source, { type: 'menu_heard', text: DEMO_BILLING_MENU.prompt, confidence: 0.91 });
     await advance(10);
     expect(drawnNodes()).toBe(3);
-    expect(document.querySelectorAll('.react-flow__edge')).toHaveLength(2);
+    expect(document.querySelectorAll('.react-flow__edge:not(.stub-edge-wrap)')).toHaveLength(2);
     expect([...document.querySelectorAll('.kedge__keys')].map((key) => key.textContent)).toEqual(['2']);
     expect(screen.getByTestId('head-line').textContent).toBe(`${DEMO_MAIN_MENU.prompt} › ${DEMO_BILLING_MENU.prompt}`);
     expect(mapSteps()).toEqual([`Connected “${DEMO_MAIN_MENU.prompt}”`, `Pressed 2 “${DEMO_BILLING_MENU.prompt}”`]);

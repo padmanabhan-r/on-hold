@@ -14,19 +14,22 @@ import '@xyflow/react/style.css';
 import type { MapView } from '@on-hold/menu-map';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Layout } from '../map/grid-layout.ts';
+import type { StubFlowEdge, StubFlowNode } from '../map/stubs.ts';
 import { toFlow, type KeyFlowEdge, type MenuFlowNode, type RingMode } from '../map/to-flow.ts';
 import { KeyEdge } from './KeyEdge.tsx';
 import { MenuNodeView } from './MenuNodeView.tsx';
+import { StubEdge } from './StubEdge.tsx';
+import { StubNodeView } from './StubNodeView.tsx';
 import { useReducedMotion } from './use-reduced-motion.ts';
 
-const nodeTypes: NodeTypes = { menu: MenuNodeView } as NodeTypes;
-const edgeTypes: EdgeTypes = { key: KeyEdge } as EdgeTypes;
+const nodeTypes: NodeTypes = { menu: MenuNodeView, stub: StubNodeView } as NodeTypes;
+const edgeTypes: EdgeTypes = { key: KeyEdge, stub: StubEdge } as EdgeTypes;
 
 // A unitless padding is in pixels in React Flow 13.
 const FIT = { padding: 24, maxZoom: 1.1 } as const;
 const RING_MARGIN = 14; // the pager ring reaches this far outside a node
 
-function gridBounds(nodes: readonly MenuFlowNode[]): Rect {
+function gridBounds(nodes: readonly (MenuFlowNode | StubFlowNode)[]): Rect {
   let left = Infinity;
   let top = Infinity;
   let right = -Infinity;
@@ -60,17 +63,17 @@ interface MapCanvasProps extends LiveMapProps {
 }
 
 function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved }: MapCanvasProps) {
-  const { fitBounds } = useReactFlow<MenuFlowNode, KeyFlowEdge>();
+  const { fitBounds } = useReactFlow<MenuFlowNode | StubFlowNode, KeyFlowEdge | StubFlowEdge>();
   const reducedMotion = useReducedMotion();
   const flow = useMemo(() => toFlow(view, layout, { ring, showConfirmed }), [view, layout, ring, showConfirmed]);
   // The nodes' own grid box, ring included. It is known without measuring
   // anything, so a refit right after the map grows takes in every node.
-  const bounds = useMemo(() => gridBounds(flow.nodes), [flow.nodes]);
+  const bounds = useMemo(() => gridBounds([...flow.nodes, ...flow.stubNodes]), [flow.nodes, flow.stubNodes]);
   const fit = useCallback(
     (duration: number) => void fitBounds(bounds, { padding: FIT.padding, duration }),
     [fitBounds, bounds],
   );
-  const count = flow.nodes.length;
+  const count = flow.nodes.length + flow.stubNodes.length;
 
   // Refit as the map grows, until the person moves the map themselves.
   useEffect(() => {
@@ -83,10 +86,12 @@ function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved
     };
   }, [count, fit, reducedMotion, userMoved]);
 
+  const nodes = useMemo<(MenuFlowNode | StubFlowNode)[]>(() => [...flow.nodes, ...flow.stubNodes], [flow]);
+  const edges = useMemo<(KeyFlowEdge | StubFlowEdge)[]>(() => [...flow.edges, ...flow.stubEdges], [flow]);
   return (
-    <ReactFlow<MenuFlowNode, KeyFlowEdge>
-      nodes={flow.nodes}
-      edges={flow.edges}
+    <ReactFlow<MenuFlowNode | StubFlowNode, KeyFlowEdge | StubFlowEdge>
+      nodes={nodes}
+      edges={edges}
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
       fitView

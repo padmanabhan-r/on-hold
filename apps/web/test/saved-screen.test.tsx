@@ -74,7 +74,7 @@ describe('Saved menus and past calls', () => {
     expect(window.location.pathname).toBe(`/saved/${DEMO_COMPANY_ID}`);
     const map = document.querySelector('.saved-map') as HTMLElement;
     await waitFor(() => {
-      expect(map.querySelectorAll('.react-flow__node')).toHaveLength(tree.nodes.length);
+      expect(map.querySelectorAll('.react-flow__node:not(.stub-node)')).toHaveLength(tree.nodes.length);
     });
     expect(map.querySelectorAll('.pager-ring')).toHaveLength(0);
     const dates = tree.edges.map((edge) => `Last confirmed ${formatDate(edge.lastConfirmed)}`);

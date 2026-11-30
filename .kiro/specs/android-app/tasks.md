@@ -110,9 +110,9 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - [ ]* 3.4 Write the start screen Compose test
     - One tap reaches the live route. The labels are present, and there is no "Your own call".
     - _Requirements: 4.1, 4.2, 4.3_
-  - [-] 3.5 Run `/impeccable critique` and `/impeccable audit` on the start screen, and fix what they find
+  - [x] 3.5 Run `/impeccable critique` and `/impeccable audit` on the start screen, and fix what they find
     - _Requirements: 4.1, 8.3, 8.4_
-  - [~] 3.6 Run `/impeccable polish` on the start screen
+  - [-] 3.6 Run `/impeccable polish` on the start screen
     - _Requirements: 4.1_
   - [~] 3.7 Commit step: "Add start screen with map preview"
     - _Requirements: 1.6_

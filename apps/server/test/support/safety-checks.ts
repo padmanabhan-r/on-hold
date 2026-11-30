@@ -89,9 +89,9 @@ export function noCallOutlivesItsCap(driver: EngineDriver): void {
         expect(e.timeLimit).toBeLessThanOrEqual(CALL_LENGTH_CAP_S);
         createdAt.set(e.callId, step.after.nowMs);
       }
-      if (e.kind === 'emit' && e.event.type === 'on_hold') holdAt.set(e.callId, e.event.at);
-      // The hold is over when the menu comes back or a person answers.
-      if (e.kind === 'emit' && (e.event.type === 'menu_heard' || e.event.type === 'person_detected')) holdAt.delete(e.callId);
+      // The hold runs from the first on hold until a person answers.
+      if (e.kind === 'emit' && e.event.type === 'on_hold' && !holdAt.has(e.callId)) holdAt.set(e.callId, e.event.at);
+      if (e.kind === 'emit' && e.event.type === 'person_detected') holdAt.delete(e.callId);
     }
     for (const call of Object.values(step.after.calls)) {
       if (!isLive(call)) continue;

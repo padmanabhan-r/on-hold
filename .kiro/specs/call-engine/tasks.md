@@ -35,7 +35,7 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Read the staged diff, commit "Add demo helpline" and push to `origin main`.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 11.13_
 
-- [ ] 4. The engine's state machine and events, pure, with the six properties.
+- [x] 4. The engine's state machine and events, pure, with the six properties.
   - `apps/server/src/calls/reduce.ts` and `state.ts`: `(state, EngineInput) -> { state, effects }` with the `EngineInput`, `Effect` and `CallState` types in design.md; no I/O. Covers the Allow_List lookup at create-call time, `From` as the Assistant_Line, `TimeLimit` equal to Call_Length_Cap (240 s), one live call per Anonymous_Id and at most 2 per company, the Notice before any ring, no frame to STT after join or Objection, Hold_Cap (180 s, non-demo), and Masked_Numbers in every log, event and record. Call_Events carry `callId` and a `seq` from 0.
   - Six fast-check properties in `apps/server/test/*.property.test.ts`, each at least 100 runs against the real reducer with only `providers/` faked, tagged "Feature: call-engine, Property N":
     - Property 1: a number off the allow-list is never dialled (Req 5.5, 5.6, 11.2).

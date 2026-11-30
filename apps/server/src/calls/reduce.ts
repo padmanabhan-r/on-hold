@@ -447,7 +447,7 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     case 'queue':
       next = emit(next, { type: 'on_hold' }, now, fx);
       next = setOutcome({ ...next, route: null }, 'queue', 1, now, fx);
-      return { ...next, phase: 'hold', holdStartedAtMs: now };
+      return { ...next, phase: 'hold', holdStartedAtMs: next.holdStartedAtMs ?? now };
   }
 }
 
@@ -485,10 +485,11 @@ function holdAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'hold'
     case 'recording':
       return recording(next, text, now, fx);
     case 'menu': {
-      // Back to the menu step (Req 7.11): the queue outcome is no longer the last step.
+      // Back to the menu step (Req 7.11): the queue outcome is no longer the
+      // last step. The hold clock keeps running for the Hold_Cap.
       const last = next.steps[next.steps.length - 1];
       const steps = last?.heard.kind === 'outcome' ? next.steps.slice(0, -1) : next.steps;
-      next = { ...next, phase: 'menu', holdStartedAtMs: null, steps, pendingAction: last === undefined ? null : { action: last.action, at: last.at } };
+      next = { ...next, phase: 'menu', steps, pendingAction: last === undefined ? null : { action: last.action, at: last.at } };
       next = line(next, 'menu', text, now, fx);
       return menuSegment(next, text, pending?.confidence ?? 0, now, segmentSerial, now, fx);
     }
@@ -724,8 +725,9 @@ function expire(ctx: EngineContext, calls: Record<string, CallState>, c: CallSta
     return endCall(next, 'ended', now, fx, true);
   }
   // The Hold_Cap, for every company but the demo helpline (Req 10.7). The
-  // hold is over once a person answers.
-  if (next.companyId !== DEMO_COMPANY && next.holdStartedAtMs !== null && next.phase === 'hold') {
+  // hold runs from the first on hold Call_Event, through any menu heard on
+  // the way, until a person answers.
+  if (next.companyId !== DEMO_COMPANY && next.holdStartedAtMs !== null && (next.phase === 'hold' || next.phase === 'menu')) {
     if (now >= next.holdStartedAtMs + HOLD_CAP_MS) {
       log(fx, 'info', 'hold cap reached', { callId: c.callId });
       return endCall(next, 'ended', now, fx, true);

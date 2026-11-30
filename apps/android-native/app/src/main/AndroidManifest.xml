@@ -4,8 +4,8 @@
     <!-- Android 13+: asked on the first tap of the demo card, so a person answering can be announced with the screen off. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Predictive Back needs no opt-in: it is on by default when targeting API 36. -->
     <application
-        android:enableOnBackInvokedCallback="true"
         android:name=".OnHoldApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

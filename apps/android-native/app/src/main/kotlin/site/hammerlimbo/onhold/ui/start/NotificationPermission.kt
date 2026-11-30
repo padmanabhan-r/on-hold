@@ -67,9 +67,12 @@ private const val ASKED_KEY = "notifications_asked"
 
 private fun readAccess(context: Context): NotificationAccess {
     val sdk = Build.VERSION.SDK_INT
-    val granted = sdk < Build.VERSION_CODES.TIRAMISU ||
+    val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-        PackageManager.PERMISSION_GRANTED
+            PackageManager.PERMISSION_GRANTED
+    } else {
+        true
+    }
     val asked = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ASKED_KEY, false)
     return notificationAccess(sdk, granted, asked)
 }

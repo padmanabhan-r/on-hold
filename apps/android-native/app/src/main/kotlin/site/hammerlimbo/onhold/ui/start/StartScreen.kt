@@ -44,7 +44,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -84,8 +87,14 @@ private val PhoneMapMax = 360.dp
 private val WideMapMin = 280.dp
 private val WideMapMax = 560.dp
 
-/** Room the preview's caption and its pause button take under the map. */
-private val CaptionRoom = 64.dp
+/** Room the preview's caption and its pause button take under the map, at font scale 1; it grows with the font. */
+private val CaptionRoomAtScaleOne = 64.dp
+
+private val CaptionRoom: Dp
+    @Composable get() = CaptionRoomAtScaleOne * LocalDensity.current.fontScale.coerceAtLeast(1f)
+
+/** Below this width, a phone's headline steps down too. */
+private val NarrowPhone = 400.dp
 
 /** Below this much room, a phone's headline steps down so the card stays on screen. */
 private val ShortRoom = 640.dp
@@ -137,8 +146,9 @@ private fun PhoneStart(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         var blockPx by remember { mutableIntStateOf(0) }
-        val docked = shouldDock(blockPx, constraints.maxHeight)
-        val headline = headlineStyle(if (maxHeight < ShortRoom) 34 else 40)
+        // Measured against the whole window, as the brief says, not the room left by the bars.
+        val docked = shouldDock(blockPx, LocalWindowInfo.current.containerSize.height)
+        val headline = headlineStyle(if (maxHeight < ShortRoom || maxWidth < NarrowPhone) 34 else 40)
         val measured = Modifier.onSizeChanged { blockPx = it.height }
         if (docked) {
             Column(Modifier.fillMaxSize()) {
@@ -261,7 +271,7 @@ private fun TwoColumnStart(
         val startWidth = (maxWidth - 64.dp - 32.dp) * (5f / 12f)
         val headline = headlineStyle(
             when {
-                compactHeight -> 34
+                compactHeight -> 28
                 startWidth >= 480.dp -> 56
                 else -> 48
             },
@@ -270,17 +280,22 @@ private fun TwoColumnStart(
             Modifier.fillMaxSize().padding(horizontal = 32.dp),
             horizontalArrangement = Arrangement.spacedBy(32.dp),
         ) {
-            Box(Modifier.weight(5f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+            // Centred when it fits. On a phone in landscape it doesn't: the
+            // column scrolls from the top, with the smaller headline and an
+            // even split, so the green slab still shows in the first view.
+            Box(Modifier.weight(if (compactHeight) 6f else 5f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                 Column(
                     Modifier.fillMaxWidth().heightIn(min = room).padding(vertical = 16.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Header(headline)
-                    Spacer(Modifier.height(if (compactHeight) 20.dp else 40.dp))
+                    Spacer(Modifier.height(if (compactHeight) 16.dp else 40.dp))
                     demo(Modifier)
                 }
             }
-            preview(Modifier.weight(7f).fillMaxHeight().padding(vertical = 16.dp))
+            Box(Modifier.weight(if (compactHeight) 6f else 7f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                preview(Modifier.fillMaxWidth().heightIn(max = 720.dp).fillMaxHeight().padding(vertical = 16.dp))
+            }
         }
     }
 }
@@ -360,7 +375,7 @@ private fun DemoCard(callLive: Boolean, onClick: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .shadow(elevation = 14.dp, shape = shape, ambientColor = signals.greenGlow, spotColor = signals.green)
+            .dropShadow(shape, Shadow(radius = 28.dp, color = signals.greenGlow, offset = DpOffset(0.dp, 8.dp)))
             .clip(shape)
             .background(OnHoldColors.Panel2)
             .border(1.dp, signals.greenEdge, shape)
@@ -412,25 +427,33 @@ private fun DemoCard(callLive: Boolean, onClick: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Fact(stringResource(R.string.demo_fact_recorded), first = true)
+                    Fact(stringResource(R.string.demo_fact_recorded), last = false)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Fact(stringResource(R.string.demo_fact_agent), first = false)
+                        Fact(stringResource(R.string.demo_fact_agent), last = true)
                         Spacer(Modifier.width(6.dp))
                         HonestTag(stringResource(R.string.tag_simulated))
+                        Text(
+                            text = "  ·",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = OnHoldColors.Text2,
+                        )
                     }
-                    Fact(stringResource(R.string.demo_fact_minute), first = false)
-                    Fact(stringResource(R.string.demo_fact_no_signup), first = false)
+                    Fact(stringResource(R.string.demo_fact_minute), last = false)
+                    Fact(stringResource(R.string.demo_fact_no_signup), last = true)
                 }
             }
         }
     }
 }
 
-/** One fact of the demo, in secondary text, after a middle dot unless [first]. */
+/**
+ * One fact of the demo, in secondary text, followed by a middle dot unless
+ * [last]. The dot trails its fact, so a wrapped line never starts with one.
+ */
 @Composable
-private fun Fact(text: String, first: Boolean) {
+private fun Fact(text: String, last: Boolean) {
     Text(
-        text = if (first) text else "·  $text",
+        text = if (last) text else "$text  ·",
         style = MaterialTheme.typography.bodyMedium,
         color = OnHoldColors.Text2,
     )

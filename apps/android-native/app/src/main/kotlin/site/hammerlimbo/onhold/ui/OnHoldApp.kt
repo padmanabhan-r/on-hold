@@ -48,7 +48,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
@@ -252,6 +254,10 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(reduced: Bool
 
 // ----- Navigation bar and rail -----
 
+/** Material's navigation label role, with sentence-case tracking (labelMedium's is for uppercase section labels). */
+private val NavLabel: TextStyle
+    @Composable get() = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.01.em)
+
 @Composable
 private fun AppBar(destination: NavDestination?, open: (Any) -> Unit) {
     NavigationBar(
@@ -271,7 +277,7 @@ private fun AppBar(destination: NavDestination?, open: (Any) -> Unit) {
                 selected = destination.isOn(item.route),
                 onClick = { open(item.route) },
                 icon = { Icon(item.icon, contentDescription = null) },
-                label = { Text(stringResource(item.label), style = MaterialTheme.typography.labelMedium) },
+                label = { Text(stringResource(item.label), style = NavLabel) },
                 alwaysShowLabel = true,
                 colors = colors,
             )
@@ -298,7 +304,7 @@ private fun AppRail(destination: NavDestination?, open: (Any) -> Unit) {
                 selected = destination.isOn(item.route),
                 onClick = { open(item.route) },
                 icon = { Icon(item.icon, contentDescription = null) },
-                label = { Text(stringResource(item.label), style = MaterialTheme.typography.labelMedium) },
+                label = { Text(stringResource(item.label), style = NavLabel) },
                 alwaysShowLabel = true,
                 colors = colors,
             )

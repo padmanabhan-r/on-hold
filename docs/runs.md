@@ -65,3 +65,31 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
   - The key pressed shows on the map only when the next menu arrives: key 2 was pressed at 3.5 s and appeared at 6.1 s.
   - The ring of dots around the current node looks like selection handles.
 - **Still to check on the phone:** the map draws itself and its lines stay visible; time from opening the link to a live call (target under a minute); Add to Home Screen; Notify me asks only when tapped, and the notification arrives when the person answers; Join, and the missed ending if the 30 s run out; the layout with the browser's own bars showing.
+
+## 30 Nov 2026: web app after three checkpoint fixes (recheck)
+
+- **Target:** the same recorded demo call (Cobweb Lane Power and Light, fictional) in the browser. No phone call was placed and no real helpline was involved.
+- **Served by:** the Vite dev server on the laptop behind a new Cloudflare quick tunnel (HTTPS returned 200). Both run in the user's own Terminal windows.
+- **Checked by:** headless Chrome on the local review page, which renders the real app with the recording delivered up to the hold, person-answered or saved moment. Screenshots at 390 × 844, 360 × 640 and 1280 × 800 for each, plus DOM measurements. Not yet on a real phone.
+- **Fixes checked** (commits `a1b58f4`, `afb4c10`, `2d40b1d`, `31a2aa9`):
+  - **The map branches.** Each menu's options fan out in one row under it: main menu 1, 2 (taken), 3; billing menu 1 (taken), 2, 3. Options not taken are faint dashed stubs, from the prompt text only, so the Saved map branches too.
+  - **Short names.** Nodes read Call start, Main menu, Billing and refunds, Refund queue (then Person). Head line: "Main menu › Billing and refunds › Refund queue". Full prompts stay in "The path so far" and in each node's accessible name.
+  - **Person answered.** Status, hold time and Join are all visible with no overlap at 390 × 844 and 360 × 640. The transcript ends above the bottom bar in every state measured.
+  - **Saved dates.** Dates use the device's own time zone. "Nov 29" came from the review page, which stamped the saved tree a day early, not from the app; it now shows Nov 30, 2026 in IST.
+- **Measured** (on-screen boxes, px from the top):
+
+  | State | Viewport | Map height | Smallest map label | Overlaps | Under the bottom bar |
+  |---|---|---|---|---|---|
+  | hold | 390 × 844 | 380 | 11.8 px | none | none |
+  | hold | 360 × 640 | 225 | about 6 px | none | none |
+  | person | 390 × 844 | 365 | 11.8 px | none | none |
+  | person | 360 × 640 | 161 | about 4 px | none | none |
+  | person | 1280 × 800 | 460 | 13.2 px | none | none |
+
+- **Looked wrong (left for task 7):**
+  - At 360 × 640 the map is too small to read (161 px tall when a person answers). Requirement 9.6 names only 390 × 844, which holds.
+  - Stub labels are cut off mid-word ("Report a power cut or flickerin…").
+  - On the phone the zoom bar covers part of the bottom row's stubs.
+  - On the Saved map at 390 × 844 the "Billing and…" node is cut short because the date takes two lines.
+  - The first-run edge flicker from 28 Nov was not rechecked.
+- **Still to check on the phone:** everything listed on 28 Nov.

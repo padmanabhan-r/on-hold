@@ -171,11 +171,13 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - Note: the Notice now says "and the customer may be listening"; its clip was made again (one ElevenLabs request, 47 characters reported). The old clip file stays until the running server is restarted, so a call already using it can still play it. The MCP power's bundle was rebuilt for the new text.
   - Note: the Listen in button and the browser player wait for the web app's new shell; the Android app's player and its demo recording asset (`scripts/export-android-demo.ts`) are the Android work's.
 
-- [ ] 17. Infrastructure with AWS CDK in `infra/`.
+- [x] 17. Infrastructure with AWS CDK in `infra/`.
   - One always-on Fargate task behind an Application Load Balancer in `us-east-1`, as `tech.md` says; DynamoDB tables, with TTL on transcripts; keys in AWS Secrets Manager; the ALB's idle timeout above the call cap ([attributes](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-load-balancer-attributes.html)); an ACM certificate for the subdomain, validated by a DNS record; logs with phone numbers masked.
   - `cdk synth` passes. Give the owner the exact DNS records to add on Cloudflare (DNS only), and wait.
   - Read the staged diff, commit "Add the AWS CDK app" and push to `origin main`.
   - _Requirements: 4.1, 10.10_
+  - Note: `infra/` is its own package, installed with `pnpm install --ignore-workspace`, because the workspace is `apps/*` and `packages/*` only. `infra/lib/on-hold-stack.ts`: a VPC with public subnets and no NAT gateway; one ARM64 Fargate task (0.5 vCPU, 1 GB) built from `infra/docker/server.Dockerfile`, with `.env` files, node_modules and the Android apps kept out of the image; four DynamoDB tables on demand (counters and calls with TTL; accounts and menus kept); every key from the Secrets Manager secret `on-hold/server`; a log group kept a month with a data protection policy masking US phone numbers; an internet-facing ALB with a one-hour idle timeout, HTTP redirected to HTTPS, and an ACM certificate validated by DNS. `pnpm test` in `infra/` checks those six things on the synthesized template, and `cdk synth` passes. AWS has no credentials on this machine, so nothing was deployed; SETUP.md section 7 has the commands and the DNS records.
+  - Note: the server now listens on `LISTEN_HOST` (127.0.0.1 by default, 0.0.0.0 in the container). Before task 18's deploy: the Real_Call_Run's spend gate in `index.ts` (`REAL_CALL_RUN`) must be off for the deployed server, and the menu trees and call records still live on the task's disk and in memory (the `MENUS_TABLE` and `CALLS_TABLE` tables exist, with no adapter yet), so a redeploy forgets saved menus.
 
 - [ ] 18. Deploy and point Twilio at it.
   - Deploy the CDK app. Update the voice URLs of the two numbers named in `.env` only, by exact match, as `safety.md` says. Drain active calls before every deploy.

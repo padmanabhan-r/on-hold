@@ -104,6 +104,20 @@ describe('config', () => {
   });
 });
 
+describe('the deployed container (task 17)', () => {
+  it('listens on this machine only unless told to listen on every address', () => {
+    expect(loadServerConfig(validEnv()).host).toBe('127.0.0.1');
+    expect(loadServerConfig({ ...validEnv(), LISTEN_HOST: '0.0.0.0' }).host).toBe('0.0.0.0');
+    expect(problemsOf(loadServerConfig, { ...validEnv(), LISTEN_HOST: 'example.test' })).toEqual(['LISTEN_HOST malformed']);
+  });
+
+  it('reads AWS_REGION only when a DynamoDB table is set', () => {
+    expect(loadServerConfig({ ...validEnv(), AWS_REGION: 'nowhere' }).counters).toBeNull();
+    expect(problemsOf(loadServerConfig, { ...validEnv(), COUNTERS_TABLE: 'on-hold-counters' })).toEqual(['AWS_REGION missing']);
+    expect(loadServerConfig({ ...validEnv(), COUNTERS_TABLE: 'on-hold-counters', AWS_REGION: 'us-east-1' }).counters).toEqual({ table: 'on-hold-counters', region: 'us-east-1' });
+  });
+});
+
 describe('the company list (task 12)', () => {
   const tollFree = `+1${'8'.repeat(3)}${'5'.repeat(3)}${'0'.repeat(4)}`;
   const list = JSON.stringify([{ id: 'example-airline', name: 'Example Airline', number: tollFree }]);

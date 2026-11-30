@@ -179,6 +179,61 @@ file), or in `COMPANY_LIST` as one line of JSON, or point `COMPANY_LIST_FILE` at
 The server counts every call against a spend gate (at most 10 calls and $1.00 of Twilio cost, counted from the calls
 it has placed, in `apps/server/.run/`). `node apps/server/scripts/price-run.ts` shows what Twilio has billed so far.
 
+## 7. Deploy on AWS
+
+The call server runs on AWS as one Fargate task behind a load balancer in `us-east-1`, defined with AWS CDK in
+[`infra/`](infra/). `infra/` is installed on its own, outside the workspace. You need the AWS CLI, Docker running
+(the deploy builds the server's image), and a subdomain whose DNS you control; the example below uses
+`call.example.com`.
+
+1. Sign in to AWS and check it. Set a budget alarm in the console (Billing → Budgets) while you're there.
+
+   ```bash
+   aws configure sso            # or `aws configure` with an IAM user's access key
+   aws sts get-caller-identity  # prints your account ID
+   ```
+
+2. Install the CDK app, check it, and prepare the account once:
+
+   ```bash
+   cd infra
+   pnpm install --ignore-workspace
+   pnpm test && npx cdk synth --quiet
+   npx cdk bootstrap aws://ACCOUNT_ID/us-east-1
+   ```
+
+3. Put the keys in AWS Secrets Manager as one JSON secret named `on-hold/server`, read from your `.env` without
+   printing them (add `SESSION_SECRET`, `TWILIO_VERIFY_SERVICE_SID` and the others to `.env` first if you use sign-in):
+
+   ```bash
+   node -e "process.loadEnvFile('../.env'); const k = ['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_API_KEY_SID','TWILIO_API_KEY_SECRET','ASSISTANT_PHONE_NUMBER','DEMO_HELPLINE_PHONE_NUMBER','ELEVENLABS_API_KEY','ANTHROPIC_API_KEY','SESSION_SECRET','TWILIO_VERIFY_SERVICE_SID','REVIEWER_PHONE_NUMBER','REVIEWER_CODE','OWNER_PHONE_NUMBER','COMPANY_LIST']; require('fs').writeFileSync('/tmp/on-hold-secret.json', JSON.stringify(Object.fromEntries(k.map((x) => [x, process.env[x] ?? '']))), { mode: 0o600 })"
+   aws secretsmanager create-secret --region us-east-1 --name on-hold/server --secret-string file:///tmp/on-hold-secret.json
+   rm /tmp/on-hold-secret.json
+   ```
+
+4. Deploy, with your subdomain:
+
+   ```bash
+   npx cdk deploy -c domain=call.example.com
+   ```
+
+   The deploy waits for the certificate. In a second terminal, read the record that proves the domain is yours:
+
+   ```bash
+   ARN=$(aws acm list-certificates --region us-east-1 --query "CertificateSummaryList[?DomainName=='call.example.com'].CertificateArn" --output text)
+   aws acm describe-certificate --region us-east-1 --certificate-arn "$ARN" --query "Certificate.DomainValidationOptions[0].ResourceRecord"
+   ```
+
+   Add it at your DNS host as a `CNAME`, its `Name` pointing to its `Value` (on Cloudflare: **DNS only**, the grey
+   cloud). The deploy carries on within a few minutes and prints `LoadBalancerDns`.
+
+5. Point the subdomain at the load balancer: a `CNAME` from `call.example.com` to the `LoadBalancerDns` value, DNS
+   only again. Then `https://call.example.com/health` answers `ok`.
+
+The deployed server keeps the caps and accounts in DynamoDB, listens on every address inside its container
+(`LISTEN_HOST=0.0.0.0`), and trusts only the load balancer's `X-Forwarded-For` entry for the caller's address
+(`TRUSTED_PROXY=alb`). A deploy replaces the one task, so wait until no call is live before you deploy.
+
 ## Troubleshooting
 
 | What you see | Why | Fix |

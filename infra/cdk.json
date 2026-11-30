@@ -1,0 +1,10 @@
+{
+  "app": "node bin/on-hold.ts",
+  "context": {
+    "domain": "call.hammerlimbo.site",
+    "secretName": "on-hold/server",
+    "dailyTwilioLimitUsd": "1.00",
+    "serviceMinutesPerDay": "60",
+    "@aws-cdk/core:newStyleStackSynthesis": true
+  }
+}

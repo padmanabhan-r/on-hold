@@ -30,6 +30,8 @@ const rules = {
   ANTHROPIC_API_KEY: (v: string) => /^sk-ant-\S{20,}$/.test(v),
   PUBLIC_BASE_URL: isHttpsOrigin,
   PORT: (v: string) => /^\d{2,5}$/.test(v) && Number(v) >= 1024 && Number(v) <= 65535,
+  // Where the server listens: this machine only (behind a tunnel, the default), or every address in a container behind the load balancer.
+  LISTEN_HOST: (v: string) => v === '127.0.0.1' || v === '0.0.0.0',
   // The Off_Switch (call-engine Req 10.4): on refuses every new call.
   ON_HOLD_OFF: (v: string) => /^(on|off|true|false|1|0)$/i.test(v),
   // The real companies on the Allow_List (task 12): a JSON list in the
@@ -153,6 +155,7 @@ export interface ServerConfig {
   readonly anthropicApiKey: string;
   readonly publicBaseUrl: string;
   readonly port: number;
+  readonly host: '127.0.0.1' | '0.0.0.0';
   readonly offSwitch: boolean;
   readonly dailyTwilioLimitUsd: number;
   readonly serviceMinutesPerDay: number;
@@ -188,6 +191,7 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
     ],
     [
       'PORT',
+      'LISTEN_HOST',
       'ON_HOLD_OFF',
       'DAILY_TWILIO_LIMIT_USD',
       'SERVICE_MINUTES_PER_DAY',
@@ -219,6 +223,7 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
     anthropicApiKey: v.ANTHROPIC_API_KEY,
     publicBaseUrl: v.PUBLIC_BASE_URL,
     port: v.PORT === undefined ? DEFAULT_PORT : Number(v.PORT),
+    host: v.LISTEN_HOST === '0.0.0.0' ? '0.0.0.0' : '127.0.0.1',
     offSwitch: /^(on|true|1)$/i.test(v.ON_HOLD_OFF ?? 'off'),
     dailyTwilioLimitUsd: v.DAILY_TWILIO_LIMIT_USD === undefined ? DAILY_TWILIO_LIMIT_USD : Number(v.DAILY_TWILIO_LIMIT_USD),
     serviceMinutesPerDay: v.SERVICE_MINUTES_PER_DAY === undefined ? SERVICE_MINUTES_PER_DAY : Number(v.SERVICE_MINUTES_PER_DAY),

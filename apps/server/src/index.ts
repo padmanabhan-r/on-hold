@@ -298,9 +298,10 @@ async function start(): Promise<void> {
       }
     },
   });
-  // Only on this machine; the tunnel brings Twilio's requests in.
-  server.listen(config.port, '127.0.0.1', () => {
-    log.info(`server listening on http://127.0.0.1:${config.port}, public at ${config.publicBaseUrl}`);
+  // On this machine only, where a tunnel brings Twilio's requests in; or, in
+  // the deployed container, on every address, where only the load balancer can reach it.
+  server.listen(config.port, config.host, () => {
+    log.info(`server listening on http://${config.host}:${config.port}, public at ${config.publicBaseUrl}`);
   });
   const stop = (): void => {
     server.close();

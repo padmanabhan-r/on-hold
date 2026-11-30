@@ -69,7 +69,6 @@ fun PastCallsScreen(
         title = stringResource(R.string.past_calls_title),
         lede = stringResource(R.string.past_calls_lede),
         wide = wide,
-        columns = if (wide) 2 else 1,
         modifier = modifier,
     ) {
         when {

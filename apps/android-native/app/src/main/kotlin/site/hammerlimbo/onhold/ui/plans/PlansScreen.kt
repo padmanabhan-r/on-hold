@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import site.hammerlimbo.onhold.R
+import site.hammerlimbo.onhold.ui.components.CardColumnMin
 import site.hammerlimbo.onhold.ui.components.HonestTag
 import site.hammerlimbo.onhold.ui.components.Page
 import site.hammerlimbo.onhold.ui.motion.pressFeedback
@@ -90,22 +92,26 @@ fun PlansScreen(wide: Boolean, onTryDemo: () -> Unit, modifier: Modifier = Modif
             }
             DemoNote(onTryDemo)
         }
-        Column {
-            Box(Modifier.fillMaxWidth().height(14.dp).stitchedSeam(SeamEdge.Bottom))
-            if (wide) {
-                for ((row, pair) in Plans.chunked(2).withIndex()) {
-                    if (row > 0) Hairline()
-                    Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                        for (plan in pair) PlanRow(plan, soon, Modifier.weight(1f))
+        BoxWithConstraints {
+            // Two columns only where each keeps a card column's width.
+            val twoColumns = wide && maxWidth >= CardColumnMin * 2 + 32.dp
+            Column {
+                Box(Modifier.fillMaxWidth().height(14.dp).stitchedSeam(SeamEdge.Bottom))
+                if (twoColumns) {
+                    for ((row, pair) in Plans.chunked(2).withIndex()) {
+                        if (row > 0) Hairline()
+                        Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                            for (plan in pair) PlanRow(plan, soon, Modifier.weight(1f))
+                        }
+                    }
+                } else {
+                    for ((index, plan) in Plans.withIndex()) {
+                        if (index > 0) Hairline()
+                        PlanRow(plan, soon)
                     }
                 }
-            } else {
-                for ((index, plan) in Plans.withIndex()) {
-                    if (index > 0) Hairline()
-                    PlanRow(plan, soon)
-                }
+                Box(Modifier.fillMaxWidth().height(14.dp).stitchedSeam(SeamEdge.Top))
             }
-            Box(Modifier.fillMaxWidth().height(14.dp).stitchedSeam(SeamEdge.Top))
         }
         Text(
             text = stringResource(R.string.plans_terms),

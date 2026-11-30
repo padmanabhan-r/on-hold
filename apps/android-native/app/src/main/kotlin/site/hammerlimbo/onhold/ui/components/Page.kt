@@ -70,11 +70,16 @@ fun Page(
     }
 }
 
+/** The narrowest a card column may be before the cards go back to one column. */
+val CardColumnMin = 300.dp
+
 /**
- * A page whose content is a lazy grid of [columns] (one on a phone): Saved
- * menus and Past calls. Its items animate in and out (`Modifier.animateItem`
- * in [content]); the header spans every column. It scrolls under the system
- * bars, padded so the last item clears them.
+ * A page whose content is a lazy grid of cards: Saved menus and Past calls.
+ * The cards sit in as many columns as fit at [CardColumnMin] or wider (one on
+ * a phone and on a 7-inch tablet in portrait, two on a 10-inch one). Its
+ * items animate in and out (`Modifier.animateItem` in [content]); the header
+ * spans every column. It scrolls under the system bars, padded so the last
+ * item clears them.
  */
 @Composable
 fun LazyPage(
@@ -82,14 +87,13 @@ fun LazyPage(
     lede: String,
     wide: Boolean,
     modifier: Modifier = Modifier,
-    columns: Int = 1,
     content: LazyGridScope.() -> Unit,
 ) {
     val bars = WindowInsets.safeDrawing.asPaddingValues()
     val direction = LocalLayoutDirection.current
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
+            columns = GridCells.Adaptive(CardColumnMin),
             modifier = Modifier.widthIn(max = maxPageWidth(wide)).fillMaxSize(),
             contentPadding = PaddingValues(
                 start = sidePadding(wide) + bars.calculateStartPadding(direction),

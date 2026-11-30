@@ -2,7 +2,7 @@
 // calls"; Requirements 7.2, 5.8, 9.2): each company's saved menu as a card,
 // with its map in miniature and its branches in words, and when each was
 // confirmed. Cobweb Lane carries its Fictional tag. Cards animate in and out
-// (a new call's menu, or Forget), and sit in two columns on a Wide_Window.
+// (a new call's menu, or Forget), and sit in two columns where two fit.
 //
 // The screen takes the saved state as a value, so the store screenshots and
 // tests render it from fixed data; null is the moment before the first read.
@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,6 +46,7 @@ import site.hammerlimbo.onhold.map.MenuOptions
 import site.hammerlimbo.onhold.map.NodeNames
 import site.hammerlimbo.onhold.store.SavedMenu
 import site.hammerlimbo.onhold.store.SavedState
+import site.hammerlimbo.onhold.ui.components.CardColumnMin
 import site.hammerlimbo.onhold.ui.components.ForgetSavedData
 import site.hammerlimbo.onhold.ui.components.HonestTag
 import site.hammerlimbo.onhold.ui.components.LazyPage
@@ -71,7 +73,6 @@ fun SavedMenusScreen(
         title = stringResource(R.string.saved_title),
         lede = stringResource(R.string.saved_lede),
         wide = wide,
-        columns = if (wide) 2 else 1,
         modifier = modifier,
     ) {
         when {
@@ -150,14 +151,19 @@ private fun CompanyCard(menu: SavedMenu, sideBySide: Boolean, modifier: Modifier
             Text(text = name, style = MaterialTheme.typography.titleLarge, color = OnHoldColors.Text)
             if (fictional) HonestTag(stringResource(R.string.tag_fictional))
         }
-        if (sideBySide) {
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Top) {
-                StillMap(view, Modifier.weight(1f).height(300.dp))
-                Branches(menu, Modifier.weight(1f))
+        BoxWithConstraints {
+            // Side by side only where both halves keep a card column's width.
+            if (sideBySide && maxWidth >= CardColumnMin * 2) {
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Top) {
+                    StillMap(view, Modifier.weight(1f).height(300.dp))
+                    Branches(menu, Modifier.weight(1f))
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StillMap(view, Modifier.fillMaxWidth().height(240.dp))
+                    Branches(menu)
+                }
             }
-        } else {
-            StillMap(view, Modifier.fillMaxWidth().height(240.dp))
-            Branches(menu)
         }
     }
 }

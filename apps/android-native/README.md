@@ -36,11 +36,13 @@ The release build is signed with the upload key. Gradle reads `~/.config/hammerl
 
 ## Store screenshots
 
-Roborazzi records the store screenshots into `store/` at phone, 7-inch and 10-inch sizes. This task is added in a later step:
+The Google Play screenshots are rendered from the real screens by Roborazzi on Robolectric, with no phone or emulator: seven states at the exact sizes Play is given, in `store/phone/` (1080×2160), `store/tablet-7/` (1224×2176) and `store/tablet-10/` (1602×2848). The tablets show the wide-window layouts. The states are the Call tab, the live call pressing keys, on hold and the moment a person answers (each caught mid-motion on a frozen clock, so they come out the same every time), a past call's details, Saved menus and Plans. Record them again with:
 
 ```sh
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew recordRoborazziDebug
 ```
+
+A plain test run renders them without writing, and `StoreScreenshotSizeTest` checks every PNG in `store/` has its device's exact pixel size.
 
 ## Demo assets
 

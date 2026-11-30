@@ -177,17 +177,18 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - [x] 5.9 Commit step: "Add saved menus, past calls and plans"
     - _Requirements: 1.6_
 
-- [ ] 6. Store screenshots with Roborazzi
-  - [ ] 6.1 Set up Roborazzi and Robolectric
+- [x] 6. Store screenshots with Roborazzi
+  - [x] 6.1 Set up Roborazzi and Robolectric
     - `isIncludeAndroidResources`, with output to `apps/android-native/store/`.
     - Fixed states from the exported assets, with a frozen clock and motion still: start, live holding, person answered, saved and plans.
+    - Done as seven states, after the fluid-motion and tabs directions (see Notes): the Call tab, pressing keys, on hold, a person answered, a past call's details, Saved menus and Plans, in `store/phone/`, `store/tablet-7/` and `store/tablet-10/`. The clocks are frozen and stepped by hand rather than the motion stilled, so the live frames show the motion (a key's flash and ripple, the arrows on hold, the green race to the person) the same every time. The tabs are framed by the app's own navigation bar or rail.
     - _Requirements: 10.1_
-  - [ ] 6.2 Write the screenshot tests
+  - [x] 6.2 Write the screenshot tests
     - Each state at `w540dp-h1080dp-xhdpi` (1080×2160), `w612dp-h1088dp-xhdpi` (1224×2176) and `w801dp-h1424dp-xhdpi` (1602×2848). The tablet images show the side panel and the wide columns.
     - _Requirements: 9.1, 9.2, 10.1, 10.2_
-  - [ ] 6.3 Write a test that checks each PNG in `store/` has its exact pixel size
+  - [x] 6.3 Write a test that checks each PNG in `store/` has its exact pixel size
     - _Requirements: 10.1_
-  - [ ] 6.4 Record and commit the screenshots
+  - [x] 6.4 Record and commit the screenshots
     - Run `./gradlew recordRoborazziDebug` and look at every image.
     - Commit step: "Add store screenshots".
     - _Requirements: 10.1, 10.2, 1.6_

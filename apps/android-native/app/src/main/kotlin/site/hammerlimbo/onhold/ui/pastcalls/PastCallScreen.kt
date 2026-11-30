@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import site.hammerlimbo.onhold.R
 import site.hammerlimbo.onhold.store.CallRecord
 import site.hammerlimbo.onhold.ui.AppIcons
+import site.hammerlimbo.onhold.ui.components.CardColumnMin
 import site.hammerlimbo.onhold.ui.components.HonestTag
 import site.hammerlimbo.onhold.ui.components.RecordDates
 import site.hammerlimbo.onhold.ui.components.companyName
@@ -88,16 +90,18 @@ fun PastCallScreen(call: CallRecord?, wide: Boolean, onBack: () -> Unit, modifie
                 )
                 return@Column
             }
-            val body = Modifier.padding(start = if (wide) 8.dp else 12.dp)
-            if (wide) {
-                Row(body.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp)) { Facts(call) }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp)) { MapAndPath(call, mapHeight = 420) }
-                }
-            } else {
-                Column(body.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Facts(call)
-                    MapAndPath(call, mapHeight = 320)
+            BoxWithConstraints(Modifier.padding(start = if (wide) 8.dp else 12.dp, top = 8.dp)) {
+                // The words beside the map only where both keep a card column's width.
+                if (maxWidth >= CardColumnMin * 2) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp)) { Facts(call) }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp)) { MapAndPath(call, mapHeight = 420) }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                        Facts(call)
+                        MapAndPath(call, mapHeight = if (wide) 400 else 320)
+                    }
                 }
             }
         }

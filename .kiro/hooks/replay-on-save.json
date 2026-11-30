@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Replay on server save",
+      "trigger": "PostFileSave",
+      "description": "Runs the call-engine Replay_Runner when a file under apps/server/src or apps/server/test/fixtures is saved. Its output doesn't reach the chat; it is written to /tmp/on-hold-replay.log. The replay Stop gate is what stops the agent on a red replay.",
+      "matcher": "(^|/)apps/server/(src|test/fixtures)/",
+      "action": {
+        "type": "command",
+        "command": "sh .kiro/hooks/replay-on-save.sh | tee /tmp/on-hold-replay.log",
+        "timeout": 120
+      }
+    }
+  ]
+}

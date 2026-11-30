@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Replay and safety gate when the agent stops",
+      "trigger": "Stop",
+      "description": "When the agent finishes a turn and apps/server changed since its last green check, runs the call-engine replays and the six safety properties. If either is red, the agent gets another turn with the failing tests named. Blocks at most twice in a row per session.",
+      "timeout": 180,
+      "action": {
+        "type": "command",
+        "command": "sh .kiro/hooks/replay-stop.sh"
+      }
+    }
+  ]
+}

@@ -328,8 +328,75 @@ li {
   font-weight: 600;
 }
 .start__nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
   border-top: var(--hairline) solid var(--rule);
   padding-top: var(--space-2);
+}
+/* Privacy: a Read page, same ground, one hairline between sections */
+.doc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.doc p,
+.doc li {
+  max-width: 65ch;
+}
+.doc .lede {
+  margin-top: calc(-1 * var(--space-3));
+}
+/* A link inside a sentence stays inline; the 44px target would stretch the line. */
+.doc p .text-link {
+  display: inline;
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+.doc__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--hairline) solid var(--rule);
+}
+.doc__heading {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.doc__list {
+  display: flex;
+  flex-direction: column;
+}
+.doc__row {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-top: var(--hairline) solid var(--rule);
+}
+.doc__row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.doc__row dt {
+  font-weight: 700;
+}
+.doc__row dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 65ch;
+}
+.doc__long {
+  color: var(--ink-2);
+}
+.doc__people {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 /* Live call: phone first */
@@ -1156,6 +1223,10 @@ li {
   }
   .page-title {
     font-size: 40px;
+  }
+  .doc__row {
+    grid-template-columns: 180px 1fr;
+    column-gap: var(--space-5);
   }
 }
 

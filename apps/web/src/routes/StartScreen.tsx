@@ -144,6 +144,9 @@ export function StartScreen({ secureContext }: StartScreenProps) {
           <a className="text-link" href="/saved" onClick={followLink('/saved')}>
             Saved menus and past calls
           </a>
+          <a className="text-link" href="/privacy" onClick={followLink('/privacy')}>
+            Privacy
+          </a>
         </nav>
       </main>
     </div>

@@ -3,6 +3,7 @@ import type { EventSource } from './calls/event-source.ts';
 import type { NotifyEnv } from './pwa/notify.ts';
 import { followLink, useRoute } from './router.ts';
 import { LiveCallScreen } from './routes/LiveCallScreen.tsx';
+import { PrivacyScreen } from './routes/PrivacyScreen.tsx';
 import { SavedScreen } from './routes/SavedScreen.tsx';
 import { StartScreen } from './routes/StartScreen.tsx';
 import type { LocalStore } from './store/local-store.ts';
@@ -26,6 +27,8 @@ function Screen({ secureContext }: { readonly secureContext: boolean }) {
       return <SavedScreen companyId={null} />;
     case 'saved-company':
       return <SavedScreen companyId={route.companyId} />;
+    case 'privacy':
+      return <PrivacyScreen />;
     case 'not-found':
       return (
         <main className="page" id="main">

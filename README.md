@@ -1,30 +1,219 @@
+<div align="center">
+
+<img src="assets/banner.jpg" width="100%" alt="On Hold: we wait on hold, you talk to the person. Two phone screens show the live menu map, one on hold and one the moment a person answers.">
+
 # On Hold
 
-An assistant that waits on customer-service calls for you and brings you in when a real person answers.
+[![Set up and run](https://img.shields.io/badge/Set_up_and_run-SETUP.md-1c1e21?style=for-the-badge)](SETUP.md)
+[![How Kiro built it](https://img.shields.io/badge/How_Kiro_built_it-.kiro-9046FF?style=for-the-badge)](.kiro/)
+[![Real runs](https://img.shields.io/badge/Real_runs-measured-f5a524?style=for-the-badge)](docs/runs.md)
 
-Work in progress.
+[![Kiroween 2026](https://img.shields.io/badge/Kiroween-2026-f5a524?style=flat-square&labelColor=1c1e21)](https://kiroween.devpost.com/)
+[![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#stitched-from-parts-never-meant-to-meet)
+[![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
+[![Tests](https://img.shields.io/badge/tests-313_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
+[![Licence](https://img.shields.io/badge/licence-MIT-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
 
-## Run the web app on your phone
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="145"><img src="assets/logos/kiro.svg" width="56" height="56" alt="Kiro"><br><b>Kiro</b><br><sub>The builder. Specs, steering, hooks and property tests.</sub></td>
+    <td align="center" valign="top" width="145"><img src="assets/logos/twilio.svg" width="56" height="56" alt="Twilio"><br><b>Twilio</b><br><sub>The phone line. Dials, listens and presses keys.</sub></td>
+    <td align="center" valign="top" width="145"><img src="assets/logos/elevenlabs.svg" width="56" height="56" alt="ElevenLabs"><br><b>ElevenLabs</b><br><sub>The ears and voice. Hears the menu, voices the demo line.</sub></td>
+    <td align="center" valign="top" width="145"><img src="assets/logos/claude.svg" width="56" height="56" alt="Claude"><br><b>Claude</b><br><sub>The brain. Haiku 5.5 picks the key, spots a person.</sub></td>
+    <td align="center" valign="top" width="145"><img src="assets/logos/aws.svg" width="56" height="56" alt="AWS"><br><b>AWS</b><br><sub>The body. Keeps an hour-long call open.</sub></td>
+    <td align="center" valign="top" width="145"><img src="assets/logos/react.svg" width="56" height="56" alt="React"><br><b>React Flow</b><br><sub>The face. Draws the menu as a live map.</sub></td>
+  </tr>
+</table>
 
-The web app plays recorded demo calls in the browser, so it needs no keys and no server. A phone needs HTTPS for the service worker and notifications, which a Cloudflare quick tunnel gives the dev server. Install `cloudflared` first; the tunnel needs no Cloudflare account.
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=1c1e21)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)
+![React Flow](https://img.shields.io/badge/React_Flow-13-1c1e21?style=flat-square)
+![Node.js](https://img.shields.io/badge/Node.js-24-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm-10-F69220?style=flat-square&logo=pnpm&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-5-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![fast-check](https://img.shields.io/badge/fast--check-4-1c1e21?style=flat-square)
+![GitHub Actions](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
 
-In one terminal, start the dev server:
+</div>
 
-```sh
+People in the US who call customer service say they wait 17.4 minutes on hold on average. On Hold takes that call
+for you. You pick the company and say why you're calling. It dials from its own number, listens to the phone menu,
+presses the right keys, sits through the hold music, and brings you in the moment a real person answers. While it
+works, the screen draws the company's phone menu as a branching map, and every menu is saved, so the next call to
+that company goes straight to the right queue.
+
+An entry for **Kiroween 2026**, in the Frankenstein category: 1980s touch-tone phone menus, a live phone line, AI that
+listens, and a web page that draws the map, stitched into one app. Built in Kiro, spec by spec.
+
+**For the judges:** tap **Try it** on the start screen. It runs a whole call to Cobweb Lane Power and Light, our
+fictional helpline with a spooky phone menu, with no sign-up and no phone number.
+
+## The problem
+
+| What people report | |
+|---|---|
+| The wait they expect on hold | about 6 minutes |
+| The average wait they actually report | **17.4 minutes** |
+| Have waited longer than 10 minutes | 62% |
+| Have waited 30 minutes or more | 23% |
+
+Source: [a survey of 1,000 US adults for TCN, May 2021](https://www.businesswire.com/news/home/20210727005281/en/TCN-Consumer-Survey-Finds-Americans-Overwhelmingly-Prefer-to-Interact-with-a-Live-Person-When-Dealing-with-Customer-Service-Reps).
+
+The wait is not the only cost. You have to listen to every menu, press the right key at the right moment, and stay
+by the phone, because the one minute you step away is the minute a person picks up.
+
+## Stitched from parts never meant to meet
+
+<img src="assets/frankenstein.svg" width="100%" alt="Animated: six parts of On Hold's stack fly in as patches and are stitched together: touch-tone phone menus, Twilio Voice, ElevenLabs, Claude Haiku 5.5, React with React Flow, and AWS. Lightning from Kiro brings it to life, the keypad presses 2 then 1, and a green badge says a person answered.">
+
+Phone menus were built for a finger on a keypad, not for software. On Hold joins them to a live phone line, speech
+recognition, a language model that decides, and a web page that draws, and none of those parts was made to work with
+the others.
+
+## How it works
+
+1. **Pick the company and say why you're calling.** One line, such as "I was charged twice for my October bill and
+   need a refund."
+2. **It dials and works the menu.** On Hold calls from its own US number, listens to each prompt, and presses the key
+   that matches your reason. Keys are pressed mid-call without a gap in what it hears.
+3. **The map draws itself.** Each menu becomes a node, each option heard a branch, and the key pressed sits on the
+   line it took. The options it didn't take stay on the map as faint stubs.
+4. **It waits on hold.** It tells hold music and "your call is important to us" recordings from a real person. You
+   can put your phone down.
+5. **A person answers, and you join.** The assistant first tells them it is an automated assistant connecting a
+   customer. Then it rings you: in the browser, or on your phone for real calls. It stops listening the moment you
+   join.
+6. **Next time, the saved route.** Every menu it works through is saved, so the next call to that company skips the
+   menu.
+
+| Start | On hold | A person answered | Saved menus |
+|---|---|---|---|
+| <img src="assets/screens/phone-start.jpg" width="200" alt="Start screen with the Try it button and the reason for calling"> | <img src="assets/screens/phone-hold.jpg" width="200" alt="Live call on hold: the menu map with the refund queue ringed in amber, and the hold timer"> | <img src="assets/screens/phone-person.jpg" width="200" alt="A person answered: the map's last node ringed in green, the hold time and the Join button"> | <img src="assets/screens/phone-saved.jpg" width="200" alt="Saved menus and past calls: the company's saved menu, and the past call with its hold time and summary"> |
+
+<img src="assets/screens/laptop-person.jpg" width="100%" alt="The live call on a laptop: the branching menu map on the left, the hold time, the assistant's notice and the path so far on the right, and the green Join bar along the bottom">
+
+## How Kiro built it
+
+Every part of On Hold was planned and built in Kiro. The `/.kiro` folder is the record.
+
+| Kiro feature | In this repository | What it did |
+|---|---|---|
+| Steering | [`.kiro/steering/`](.kiro/steering/): product, tech, structure, safety, testing, UI design, workflow | The rules every session starts from: what the product is, the stack, the safety rules for calls, how to test |
+| Specs | [`.kiro/specs/`](.kiro/specs/): `menu-map`, `pwa`, `call-engine` | Requirements, then a design, then tasks, each task one commit behind CI |
+| Property-based tests | [`packages/menu-map/test/`](packages/menu-map/test/) | 14 correctness properties of the menu map, checked with fast-check: 14 of 14 pass |
+| Hooks | [`.kiro/hooks/`](.kiro/hooks/) | A design check on prompt submit, before each spec task, on file save, and when the agent stops, where it hands design findings back before the reply |
+| Skills | [`.kiro/skills/impeccable/`](.kiro/skills/impeccable/) | The design skill behind the app's visual direction |
+
+## Real runs
+
+Measured on real calls between our own two Twilio numbers, and on the app itself. No real company was called for
+these.
+
+| Date | What was tested | Result | Measured in |
+|---|---|---|---|
+| 24 Nov 2026 | Pressing keys mid-call: a one-way stream plus `<Play digits>` call updates | 5 of 5 keys landed, 522 to 1,225 ms each, with no gap in listening | [`spikes/2026-11-23-press-keys/RESULTS.md`](spikes/2026-11-23-press-keys/RESULTS.md) |
+| 24 Nov 2026 | Key tones sent as audio on the stream | 0 of 6 counted as a key press, so this way is not used | same |
+| 24 Nov 2026 | Joining from the browser | 2 of 2 joined, ringing 7.2 to 7.8 s after the hand-over, audio both ways 5/5 | [`spikes/2026-11-24-ring-back/RESULTS.md`](spikes/2026-11-24-ring-back/RESULTS.md) |
+| 24 Nov 2026 | Ringing the user's phone | 3 of 3 rang, 9.1 to 10.9 s after the hand-over; on the joined call, audio both ways 5/5 | same |
+| 24 Nov 2026 | Listening stops when the user is brought in | 7 of 7, confirmed by Twilio 335 to 764 ms after the hand-over | same |
+| 28 Nov 2026 | The map on a phone-sized screen | Nodes appeared at 2.1, 6.1 and 14.1 s; the person at 50.1 s; no node moved | [`docs/runs.md`](docs/runs.md) |
+| 30 Nov 2026 | The test suite in CI | 313 tests in 42 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+
+## The tech, part by part
+
+| Part | Built with | What it does | Where |
+|---|---|---|---|
+| Phone line | Twilio Programmable Voice | Places the call from the assistant's US number, with a `TimeLimit` on every call | Call engine, being built |
+| Listening | Twilio Media Streams, a one-way `<Start><Stream>` | Sends the call's audio (8 kHz μ-law) to the server | [`spikes/2026-11-23-press-keys`](spikes/2026-11-23-press-keys) |
+| Pressing keys | TwiML `<Play digits>` call updates; `SendDigits` for a saved route | Presses keys mid-call without a gap in listening | same |
+| Hearing | ElevenLabs realtime speech-to-text (`scribe_v3_live`) | Transcribes the menu prompts and the person who answers | Call engine, being built |
+| Deciding | Claude Haiku 5.5 (`claude-haiku-5-5`), Anthropic API | Chooses the key from the menu and your reason; tells a recording from a person | Call engine, being built |
+| Demo helpline | Twilio `<Gather>`, ElevenLabs text-to-speech and Eleven Music, Claude Haiku 5.5 | A fictional company with a two-level spooky menu, hold music with a recorded announcement, and a simulated agent | Call engine, being built |
+| Joining | Twilio Voice JavaScript SDK; a call to your phone | Brings you into the call in the browser, or on your phone | [`spikes/2026-11-24-ring-back`](spikes/2026-11-24-ring-back) |
+| Menu map | TypeScript with no I/O; fast-check | Merges each call's path into the company's menu tree and finds the saved route | [`packages/menu-map`](packages/menu-map) |
+| Call events | TypeScript | The events the server sends and the app draws, and the recorded demo call | [`packages/protocol`](packages/protocol) |
+| Web app | React 19, Vite 8, React Flow 13 (`@xyflow/react`), Archivo | An installable web app: start a call, watch it live, see saved menus | [`apps/web`](apps/web) |
+| Sign-up | Twilio Verify | A phone number confirmed by a one-time code, for real calls | Being built |
+| Hosting | AWS Fargate behind an Application Load Balancer, DynamoDB, Secrets Manager, AWS CDK, in `us-east-1` | One always-on server that holds a call's audio stream for an hour | Being built |
+| Checks | GitHub Actions | Build, lint, typecheck, tests and a check that no phone number is committed, on every push | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+
+## Run it yourself
+
+The full guide, with every step and what you should see, is in [`SETUP.md`](SETUP.md). The short version: you need
+Node.js 24 and pnpm 10.
+
+```bash
+git clone https://github.com/padmanabhan-r/on-hold.git
+cd on-hold
 pnpm install
 pnpm --filter @on-hold/web dev --port 5173 --strictPort
 ```
 
-In a second terminal, start the tunnel:
+Open `http://localhost:5173` and tap **Try it**. The recorded demo call needs no keys and no server.
 
-```sh
-cloudflared tunnel --url http://localhost:5173
+Live calls need these in `.env` (copy `.env.example`):
+
+| Variable | For |
+|---|---|
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Placing and controlling calls |
+| `ASSISTANT_PHONE_NUMBER` | The assistant's own line, which places every call |
+| `DEMO_HELPLINE_PHONE_NUMBER` | The demo helpline's number |
+| `ELEVENLABS_API_KEY` | Speech-to-text, and the demo helpline's voice and music |
+| `ANTHROPIC_API_KEY` | Claude Haiku 5.5's decisions during a call |
+| `PUBLIC_BASE_URL` | The HTTPS address Twilio and browsers reach (a tunnel in development) |
+| `AWS_REGION` | Where the server and its tables run |
+| `TEST_USER_PHONE_NUMBER` | Optional: a phone rung during manual tests |
+
+## Status and limits
+
+Working today: the web app plays a whole recorded call to the demo helpline, with the map drawing itself, the hold
+timer, the person-answered alert and saved menus; the menu-map library with its 14 properties; pressing keys and
+bringing the user in, proven on real calls. Being built now: the live call engine and the demo helpline, then the
+deploy on AWS, sign-up and the phone ring.
+
+- Calls go to US and Canadian numbers only. The assistant's line is a US number, and toll-free numbers in some
+  countries, India among them, can't be reached from abroad.
+- English menus only.
+- The browser can ring only while the page is open, so real calls ring your phone instead.
+- One live call per account at a time.
+
+## Next steps
+
+- **Live calls:** the engine works through the demo helpline, then real US helplines.
+- **Deploy:** one always-on server on AWS, free for judges to try.
+- **Accounts:** sign up with a phone code, and your phone rings when a person answers.
+- **Android app** on Google Play.
+- **Paid plans:** pay per call, or a monthly plan for people who call often.
+
+## Repository
+
+| Path | What it is |
+|---|---|
+| [`apps/web`](apps/web) | The web app: React, Vite, React Flow |
+| [`packages/menu-map`](packages/menu-map) | The menu map: merging calls into a company's tree, saved routes, property tests |
+| [`packages/protocol`](packages/protocol) | Call events and the recorded demo call |
+| [`spikes/`](spikes) | The two measured experiments: pressing keys, and bringing the user in |
+| [`scripts/check-phone-numbers.ts`](scripts/check-phone-numbers.ts) | Fails if any tracked file holds something shaped like a phone number |
+| [`.kiro/`](.kiro) | Steering, specs, hooks and skills |
+| [`docs/runs.md`](docs/runs.md) | Every real run, with its measured numbers |
+| [`assets/`](assets) | The banner, the animation, logos and screenshots, with their sources in `assets/src/` |
+
+```bash
+pnpm lint          # ESLint, no warnings allowed
+pnpm typecheck     # TypeScript, every package
+pnpm test          # Vitest, 313 tests
+pnpm check:phones  # no phone numbers in tracked files
+pnpm build         # the web app
 ```
-
-Open the `https://…trycloudflare.com` address it prints on your phone. The address changes each time the tunnel starts. Besides `localhost` and IP addresses, which Vite always accepts, the dev server accepts only `*.trycloudflare.com` host names.
-
-**Warning:** while the tunnel runs, anyone with the URL can load the dev server. Stop the tunnel (Ctrl+C) when you are done.
 
 ## Credits
 
-The menu map is drawn with [React Flow](https://reactflow.dev) (`@xyflow/react`, MIT licence). Its attribution badge is hidden in the app, which the React Flow maintainers allow for non-commercial projects ([discussion](https://github.com/xyflow/xyflow/discussions/3369)); this line credits it instead. The app's typeface is Archivo (SIL Open Font License), self-hosted from `@fontsource-variable/archivo`.
+The menu map is drawn with [React Flow](https://reactflow.dev) (`@xyflow/react`, MIT licence). Its attribution badge
+is hidden in the app, which the React Flow maintainers allow for non-commercial projects
+([discussion](https://github.com/xyflow/xyflow/discussions/3369)); this line credits it instead. The app's typeface is
+Archivo (SIL Open Font License), self-hosted from `@fontsource-variable/archivo`. Logos belong to their owners.
+
+## License
+
+[MIT](LICENSE)

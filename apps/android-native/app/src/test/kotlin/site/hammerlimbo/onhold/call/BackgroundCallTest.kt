@@ -19,19 +19,15 @@ class BackgroundCallTest {
     private val recording = DemoAssets.load { File("src/main/assets", it).inputStream() }.recording
 
     @Test
-    fun aPersonAnsweringIsAnnouncedOnlyWhenTheAppIsNotOnScreen() {
-        val person = CallEventBody.PersonDetected(0.9)
-        assertEquals(PersonAlert.Post, personAlertFor(person, appVisible = false))
-        assertEquals(PersonAlert.Keep, personAlertFor(person, appVisible = true))
+    fun aPersonAnsweringIsAlwaysAnnounced() {
+        assertEquals(PersonAlert.Post, personAlertFor(CallEventBody.PersonDetected(0.9)))
     }
 
     @Test
     fun joiningOrEndingTakesTheAlertDown() {
-        for (visible in listOf(true, false)) {
-            assertEquals(PersonAlert.Cancel, personAlertFor(CallEventBody.UserJoined, visible))
-            for (status in FinalCallStatus.entries) {
-                assertEquals(PersonAlert.Cancel, personAlertFor(CallEventBody.CallEnded(status), visible))
-            }
+        assertEquals(PersonAlert.Cancel, personAlertFor(CallEventBody.UserJoined))
+        for (status in FinalCallStatus.entries) {
+            assertEquals(PersonAlert.Cancel, personAlertFor(CallEventBody.CallEnded(status)))
         }
     }
 
@@ -41,7 +37,7 @@ class BackgroundCallTest {
             it !is CallEventBody.PersonDetected && it != CallEventBody.UserJoined && it !is CallEventBody.CallEnded
         }
         assertTrue(others.isNotEmpty())
-        for (event in others) assertEquals(event.toString(), PersonAlert.Keep, personAlertFor(event, false))
+        for (event in others) assertEquals(event.toString(), PersonAlert.Keep, personAlertFor(event))
     }
 
     @Test

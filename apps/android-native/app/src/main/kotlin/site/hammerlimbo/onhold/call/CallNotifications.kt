@@ -32,6 +32,9 @@ object CallNotifications {
     /** The action of the intent both notifications open, read by MainActivity. */
     const val ACTION_OPEN_LIVE_CALL = "site.hammerlimbo.onhold.action.OPEN_LIVE_CALL"
 
+    /** The Join action's intent: it opens the live call and joins, read by MainActivity. */
+    const val ACTION_JOIN_LIVE_CALL = "site.hammerlimbo.onhold.action.JOIN_LIVE_CALL"
+
     private val VIBRATION = longArrayOf(0, 250, 150, 250)
 
     /** Creates both channels; safe to call again (the system keeps the user's changes). */
@@ -83,9 +86,14 @@ object CallNotifications {
             .build()
 
     /**
-     * Posts "A person answered", which counts down and times out with the
-     * Join_Window, or does nothing when notifications are off (Requirement
-     * 6.5: the replay and the in-app green moment run either way).
+     * Posts "A person answered": a heads-up alert on its high-importance
+     * channel, with sound and vibration, shown in full on the lock screen
+     * (it holds nothing private: a fictional company and a simulated agent).
+     * Tapping it opens the live call; its Join action opens the live call and
+     * joins. It counts down and times out with the Join_Window. No full-screen
+     * intent: the heads-up alert and the lock screen carry it. Does nothing
+     * when notifications are off (Requirement 6.5: the replay and the in-app
+     * green moment run either way).
      */
     fun postPersonAnswered(context: Context) {
         if (!canPost(context)) return
@@ -96,6 +104,15 @@ object CallNotifications {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openLiveCall(context))
+            .addAction(
+                NotificationCompat.Action.Builder(
+                    R.drawable.ic_notification,
+                    context.getString(R.string.notify_person_join),
+                    joinLiveCall(context),
+                ).build(),
+            )
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setColor(ContextCompat.getColor(context, R.color.green))
             .setAutoCancel(true)
             // The time left to join, counting down, so the alert never shows a stale number.
             .setWhen(System.currentTimeMillis() + BackgroundCallLimits.JOIN_WINDOW_MS)
@@ -121,18 +138,29 @@ object CallNotifications {
     }
 
     /** Whether [intent] came from one of these notifications. */
-    fun opensLiveCall(intent: Intent?): Boolean = intent?.action == ACTION_OPEN_LIVE_CALL
+    fun opensLiveCall(intent: Intent?): Boolean =
+        intent?.action == ACTION_OPEN_LIVE_CALL || intent?.action == ACTION_JOIN_LIVE_CALL
 
-    private fun openLiveCall(context: Context): PendingIntent {
+    /** Whether [intent] is the Join action's: open the live call and join. */
+    fun joinsLiveCall(intent: Intent?): Boolean = intent?.action == ACTION_JOIN_LIVE_CALL
+
+    private fun openLiveCall(context: Context): PendingIntent = activityIntent(context, ACTION_OPEN_LIVE_CALL, REQUEST_OPEN)
+
+    private fun joinLiveCall(context: Context): PendingIntent = activityIntent(context, ACTION_JOIN_LIVE_CALL, REQUEST_JOIN)
+
+    private fun activityIntent(context: Context, action: String, request: Int): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
-            .setAction(ACTION_OPEN_LIVE_CALL)
+            .setAction(action)
             // Reuse the running activity (onNewIntent) instead of stacking a second one.
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         return PendingIntent.getActivity(
             context,
-            0,
+            request,
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }
+
+    private const val REQUEST_OPEN = 0
+    private const val REQUEST_JOIN = 1
 }

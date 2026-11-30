@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         // After a recreation the back stack is restored, so the tap was already handled.
-        openLiveCall.value = savedInstanceState == null && CallNotifications.opensLiveCall(intent)
+        if (savedInstanceState == null) handleNotification(intent)
         setContent {
             // Activity-scoped: a thin reader of the app's CallSession, which owns the call.
             val callViewModel = viewModel<CallViewModel>(factory = CallViewModel.Factory)
@@ -51,6 +51,18 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (CallNotifications.opensLiveCall(intent)) openLiveCall.value = true
+        handleNotification(intent)
+    }
+
+    /**
+     * The person-answered notification opens the live call; its Join action
+     * also joins, at once, so the join counts inside the Join_Window even
+     * before the screen has drawn. A join that comes too late is ignored by
+     * the call, and the live call shows how it ended.
+     */
+    private fun handleNotification(intent: Intent?) {
+        if (!CallNotifications.opensLiveCall(intent)) return
+        if (CallNotifications.joinsLiveCall(intent)) (application as OnHoldApplication).callSession.join()
+        openLiveCall.value = true
     }
 }

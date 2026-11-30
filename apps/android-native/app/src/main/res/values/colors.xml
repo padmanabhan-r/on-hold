@@ -2,4 +2,6 @@
 <!-- From apps/web/src/styles/tokens.css. The full palette lives in the Compose theme. -->
 <resources>
     <color name="graphite">#1c1e21</color>
+    <!-- Live and "a person answered": the accent of the person-answered notification. -->
+    <color name="green">#2fd16a</color>
 </resources>

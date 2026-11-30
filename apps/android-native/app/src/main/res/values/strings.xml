@@ -40,7 +40,7 @@
     <string name="demo_card_description">Call Cobweb Lane. Cobweb Lane Power and Light, fictional company. Recorded demo with a simulated agent. About a minute. No sign-up.</string>
     <string name="demo_card_live_description">Back to your call with Cobweb Lane, fictional company.</string>
     <string name="notify_will_ask">We\'ll ask to notify you when a person answers, so you can lock your phone.</string>
-    <string name="notify_off">Notifications are off. Keep On Hold open to see the person answer.</string>
+    <string name="notify_off">Notifications are off, so a person answering can\'t reach you with your phone locked. Keep On Hold open to see them answer.</string>
     <string name="notify_turn_on">Turn on</string>
     <string name="notify_turn_on_description">Turn on notifications in settings</string>
     <!-- Notifications posted by the call's foreground service -->
@@ -51,6 +51,7 @@
     <string name="notify_ongoing_title">Demo call in progress</string>
     <string name="notify_ongoing_text">Recorded demo with Cobweb Lane, a fictional company. No phone call is placed.</string>
     <string name="notify_person_title">A person answered</string>
+    <string name="notify_person_join">Join (simulated)</string>
     <string name="notify_person_text">The simulated agent at Cobweb Lane (fictional) answered the recorded demo. Open On Hold to join before the time runs out.</string>
 
     <!-- Navigation -->

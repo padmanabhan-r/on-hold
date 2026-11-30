@@ -80,8 +80,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    // ProcessLifecycleOwner: CallService posts "A person answered" only when the app is not on screen.
-    implementation(libs.androidx.lifecycle.process)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

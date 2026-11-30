@@ -2,8 +2,8 @@
 // (Requirement 6.1). The call itself stays in the app's CallSession; this
 // `shortService` foreground service only keeps the process out of the cached
 // state, holds a partial wake lock so the replay's timers keep firing with the
-// screen off, posts "A person answered" when nobody is looking (6.2), and stops
-// itself when the call ends.
+// screen off, posts "A person answered" with a Join action the moment a person
+// answers, on screen or not (6.2), and stops itself when the call ends.
 //
 // Why a shortService: https://developer.android.com/develop/background-work/services/fgs/service-types#short-service
 // Why a wake lock: a foreground service does not keep the CPU awake, and the
@@ -20,8 +20,6 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -32,11 +30,6 @@ class CallService : Service() {
     private var scope: CoroutineScope? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var stopped = false
-
-    /** True while one of the app's activities is started. Replaceable for tests (task 4.6). */
-    internal var appVisible: () -> Boolean = {
-        ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-    }
 
     private val session: CallSession get() = (application as OnHoldApplication).callSession
 
@@ -71,7 +64,7 @@ class CallService : Service() {
         val watching = MainScope().also { scope = it }
         watching.launch {
             session.events.collect { event ->
-                when (personAlertFor(event.event, appVisible())) {
+                when (personAlertFor(event.event)) {
                     PersonAlert.Post -> CallNotifications.postPersonAnswered(this@CallService)
                     PersonAlert.Cancel -> CallNotifications.cancelPersonAnswered(this@CallService)
                     PersonAlert.Keep -> Unit

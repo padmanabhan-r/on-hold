@@ -1,5 +1,5 @@
 // The pure rules of the call's foreground service (CallService): when the
-// "a person answered" notification is posted or taken down, and the time limits
+// "A person answered" notification is posted or taken down, and the time limits
 // the service and its wake lock work within. No Android imports, so plain JVM
 // tests check them against the bundled Recording.
 package site.hammerlimbo.onhold.call
@@ -10,7 +10,7 @@ import site.hammerlimbo.onhold.core.Recording
 
 /** What a delivered event does to the "a person answered" notification. */
 enum class PersonAlert {
-    /** Post it: a person answered and the app is not on screen (Requirement 6.2). */
+    /** Post it: a person answered (Requirement 6.2). */
     Post,
 
     /** Take it down: the user joined or the call ended, so it no longer holds. */
@@ -21,12 +21,12 @@ enum class PersonAlert {
 }
 
 /**
- * [appVisible] is true while any of the app's activities is started. When it
- * is, the live screen gives the green moment, the chime and the haptic itself
- * (Requirement 6.3), so no notification is posted.
+ * The moment a person answers is never missed: the notification is posted
+ * whether or not the app is on screen, with the live screen's green moment,
+ * chime and haptic beside it when it is (Requirement 6.3).
  */
-fun personAlertFor(event: CallEventBody, appVisible: Boolean): PersonAlert = when (event) {
-    is CallEventBody.PersonDetected -> if (appVisible) PersonAlert.Keep else PersonAlert.Post
+fun personAlertFor(event: CallEventBody): PersonAlert = when (event) {
+    is CallEventBody.PersonDetected -> PersonAlert.Post
     CallEventBody.UserJoined, is CallEventBody.CallEnded -> PersonAlert.Cancel
     else -> PersonAlert.Keep
 }

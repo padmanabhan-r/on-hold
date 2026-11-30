@@ -5,7 +5,9 @@
 // https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle
 // https://modelcontextprotocol.io/specification/2025-11-25/basic/transports
 // https://modelcontextprotocol.io/specification/2025-11-25/server/tools
+import { realpathSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
 import { recordingsSource, type CallSource } from './source.ts';
 import { callEvents, listCalls, menuTree, savedRoute, type ToolResult } from './tools.ts';
 
@@ -171,4 +173,9 @@ export function serve(sources: readonly CallSource[], input: NodeJS.ReadableStre
   });
 }
 
-if (import.meta.main) serve([recordingsSource()], process.stdin, process.stdout);
+// Run as a program, not when imported. Compared by path rather than with
+// import.meta.main, so the bundled copy also runs on Node before 24.2.
+const entry = process.argv[1];
+if (entry !== undefined && realpathSync(entry) === fileURLToPath(import.meta.url)) {
+  serve([recordingsSource()], process.stdin, process.stdout);
+}

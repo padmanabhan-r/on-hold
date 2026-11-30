@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "phone-menu-maps",
+  "version": "1.0.0",
+  "description": "Read On Hold's phone menu maps: the recorded calls, each call's events, a company's menu tree and the saved route to a department, through a read-only MCP server.",
+  "author": {
+    "name": "On Hold",
+    "url": "https://github.com/padmanabhan-r/on-hold"
+  },
+  "homepage": "https://github.com/padmanabhan-r/on-hold/tree/main/powers/phone-menu-maps",
+  "repository": "https://github.com/padmanabhan-r/on-hold",
+  "license": "MIT",
+  "keywords": ["on hold", "phone menu", "menu map", "menu tree", "ivr", "saved route", "hold", "helpline", "call events"]
+}

@@ -6,8 +6,13 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
 
 // Sends each message on its own line to a fresh server process and returns the replies.
-export async function stdioSession(command: string, args: readonly string[], messages: readonly object[]): Promise<unknown[]> {
-  const child = spawn(command, args, { cwd: repoRoot, stdio: ['pipe', 'pipe', 'pipe'] });
+export async function stdioSession(
+  command: string,
+  args: readonly string[],
+  messages: readonly object[],
+  cwd: string = repoRoot,
+): Promise<unknown[]> {
+  const child = spawn(command, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
   let out = '';
   child.stdout.on('data', (chunk: Buffer) => (out += chunk.toString('utf8')));
   for (const message of messages) child.stdin.write(`${JSON.stringify(message)}\n`);

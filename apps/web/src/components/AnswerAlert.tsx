@@ -1,12 +1,14 @@
 // When a person answers, the alert reaches past the page (product.md): the tab
-// title flips between "A person answered" and the seconds left to join, and a
-// short two-tone chime plays once (call-engine Req 8.10). If the browser blocks
-// the sound, the page alert and the title still show (Req 8.11). The chime is synthesised here with Web Audio, so
+// title flips between "A person answered" and the seconds left to join, a
+// short two-tone chime plays once (call-engine Req 8.10), and a phone that can
+// vibrates once in the notification's pattern. If the browser blocks the
+// sound, the page alert and the title still show (Req 8.11). The chime is synthesised here with Web Audio, so
 // no one else's recording is used; the audio is unlocked by the user's own tap
 // (browsers allow sound only after a gesture). Nothing is rendered.
 import { useEffect, useRef } from 'react';
 import { joinSecondsLeft } from '../calls/call-state.ts';
 import { useCall } from '../calls/CallProvider.tsx';
+import { PERSON_ANSWERED_VIBRATION } from '../pwa/notify.ts';
 
 export const BASE_TITLE = 'On Hold';
 export const ANSWERED_TITLE = '● A person answered · On Hold';
@@ -71,6 +73,18 @@ export function AnswerAlert() {
       chime(context);
     } catch {
       // A blocked or closed audio context leaves the page alert and title.
+    }
+  }, [answered]);
+
+  // A buzz, once, on a phone that can (no vibration API elsewhere, so nothing happens).
+  useEffect(() => {
+    if (!answered || typeof navigator.vibrate !== 'function') return;
+    // Browsers refuse a buzz before any tap on the page; don't ask then.
+    if (navigator.userActivation !== undefined && !navigator.userActivation.hasBeenActive) return;
+    try {
+      navigator.vibrate([...PERSON_ANSWERED_VIBRATION]);
+    } catch {
+      // Blocked before any tap on the page: the chime, title and page alert still show.
     }
   }, [answered]);
 

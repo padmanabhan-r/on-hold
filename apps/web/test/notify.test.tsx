@@ -2,9 +2,11 @@
 import { DEMO_COMPANY_ID, DEMO_COMPANY_NAME, DEMO_JOIN_WINDOW_SECONDS } from '@on-hold/protocol';
 import { act, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NOTIFICATIONS_OFF } from '../src/components/NotifyControl.tsx';
-import { PERSON_ANSWERED_TAG } from '../src/pwa/notify.ts';
+import { focusJoin } from '../src/components/JoinPanel.tsx';
+import { JOIN_ACTION, LIVE_CALL_PATH, PERSON_ANSWERED_TAG, PERSON_ANSWERED_VIBRATION } from '../src/pwa/notify.ts';
+import { navigate } from '../src/router.ts';
 import { FakeEventSource } from './support/fake-source.ts';
 import { fakeNotify, renderApp, type FakeNotify } from './support/render-app.tsx';
 
@@ -72,6 +74,69 @@ describe('The person-answered notification', () => {
     expect(options.body).toBe(`${DEMO_COMPANY_NAME} (fictional): join within ${String(DEMO_JOIN_WINDOW_SECONDS)} seconds.`);
     expect(options.tag).toBe(PERSON_ANSWERED_TAG);
     expect(`${title} ${options.body ?? ''}`).not.toMatch(/\d{4,}/);
+  });
+
+  it('stays until dealt with, buzzes again under its tag, and offers Join to the live call', async () => {
+    const notify = fakeNotify({ permission: 'granted' });
+    const { source } = await onLiveCall(notify);
+    await screen.findByText('Notifications are on');
+    act(() => {
+      source.emit({ type: 'person_detected', confidence: 0.97 });
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const [, options] = notify.showNotification.mock.calls[0] as [string, Record<string, unknown>];
+    expect(options).toMatchObject({
+      tag: PERSON_ANSWERED_TAG,
+      renotify: true,
+      requireInteraction: true,
+      vibrate: PERSON_ANSWERED_VIBRATION,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/badge-96.png',
+      actions: [{ action: JOIN_ACTION, title: 'Join' }],
+      data: { path: LIVE_CALL_PATH },
+    });
+    expect(LIVE_CALL_PATH).toBe('/app/call');
+    expect(PERSON_ANSWERED_VIBRATION.length).toBeGreaterThan(1);
+  });
+
+  it('brings a tap on it to the live call with Join in focus, from any page', async () => {
+    const notify = fakeNotify({ permission: 'granted' });
+    const { source } = await onLiveCall(notify);
+    act(() => navigate('/app/plans'));
+    act(() => {
+      source.emit({ type: 'person_detected', confidence: 0.97 });
+    });
+    // What main.tsx does when the service worker passes on the tap.
+    act(() => {
+      navigate(LIVE_CALL_PATH);
+      focusJoin();
+    });
+    const join = screen.getByRole('button', { name: 'Join' });
+    expect(document.activeElement).toBe(join);
+    join.blur();
+    act(() => focusJoin());
+    expect(document.activeElement).toBe(join);
+  });
+
+  it('buzzes a phone once when a person answers, after the page has been tapped', async () => {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+    try {
+      const { source } = await onLiveCall(fakeNotify());
+      act(() => {
+        source.emit({ type: 'person_detected', confidence: 0.97 });
+      });
+      expect(vibrate).toHaveBeenCalledTimes(1);
+      expect(vibrate).toHaveBeenCalledWith([...PERSON_ANSWERED_VIBRATION]);
+      act(() => {
+        source.emit({ type: 'transcript_line', speaker: 'assistant', text: 'Notice' });
+      });
+      expect(vibrate).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(navigator, 'vibrate');
+    }
   });
 
   it('falls back to the page alert and says notifications are off when the notification fails', async () => {

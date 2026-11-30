@@ -21,12 +21,22 @@ export const JOIN_HERE_TEXT = 'It rings here: tap Join.';
 export const JOIN_HOW_MIC_TEXT = 'It rings on this page.';
 export const JOIN_MIC_TEXT = 'Tap Join, then allow the microphone.';
 
+// Asks the Join button, if one is showing, to take focus: a tap on the
+// person-answered notification brings you here with Join ready.
+const FOCUS_JOIN_EVENT = 'on-hold:focus-join';
+export function focusJoin(): void {
+  window.dispatchEvent(new Event(FOCUS_JOIN_EVENT));
+}
+
 export function JoinPanel({ secondsLeft, requested, inBrowser, needsMic = false, onJoin }: JoinPanelProps) {
   const button = useRef<HTMLButtonElement>(null);
   const id = useId();
   // The alert takes focus, so Enter or Space joins at once.
   useEffect(() => {
-    button.current?.focus({ preventScroll: true });
+    const focus = () => button.current?.focus({ preventScroll: true });
+    focus();
+    window.addEventListener(FOCUS_JOIN_EVENT, focus);
+    return () => window.removeEventListener(FOCUS_JOIN_EVENT, focus);
   }, []);
   const closed = requested || secondsLeft <= 0;
   return (

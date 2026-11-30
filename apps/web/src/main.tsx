@@ -7,8 +7,9 @@ import type { EventSource } from './calls/event-source.ts';
 import { browserSocket, LiveSource } from './calls/live-source.ts';
 import { ReplaySource } from './calls/replay-source.ts';
 import { twilioVoiceJoin } from './calls/voice-join.ts';
-import { browserNotifyEnv } from './pwa/notify.ts';
+import { browserNotifyEnv, LIVE_CALL_PATH } from './pwa/notify.ts';
 import { registerServiceWorker } from './pwa/register.ts';
+import { focusJoin } from './components/JoinPanel.tsx';
 import { navigate } from './router.ts';
 import { browserStorage, LocalStore } from './store/local-store.ts';
 import './styles/tokens.css';
@@ -45,4 +46,9 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-registerServiceWorker(window, () => navigate('/call'));
+// A tap on the person-answered notification, or its Join action: the live
+// call, with Join in focus.
+registerServiceWorker(window, () => {
+  navigate(LIVE_CALL_PATH);
+  focusJoin();
+});

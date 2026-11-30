@@ -5,7 +5,10 @@
 // fetch:             same-origin GETs come from the cache first; a navigation
 //                    tries the network and falls back to the cached app shell.
 // notificationclick: close the notification, then bring an open window to the
-//                    Live call screen or open one there (Req 6.7).
+//                    Live call screen with Join ready to tap, or open one
+//                    there (Req 6.7). A tap on the notification and a tap on
+//                    its Join action do the same: the page never joins for
+//                    you, a person must still tap Join.
 //
 // The build writes /precache.json. The dev server has none, so there no cache
 // is made and every request goes to the network.
@@ -13,7 +16,7 @@
 const CACHE_PREFIX = 'on-hold-';
 const PRECACHE_URL = '/precache.json';
 const SHELL_URL = '/';
-const LIVE_CALL_PATH = '/call';
+const LIVE_CALL_PATH = '/app/call';
 
 // The latest precache list, or null when there is none (the dev server).
 async function readPrecache() {
@@ -99,21 +102,22 @@ function onFetch(event) {
 }
 
 // WindowClient.url doesn't change on single-page navigation, so windows are
-// not matched by URL: the first one is told to show the Live call screen.
-async function openLiveCall() {
+// not matched by URL: the first one is told to show the Live call screen and
+// put Join in focus.
+async function openLiveCall(action) {
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   const open = windows[0];
   if (open === undefined) {
     await self.clients.openWindow(LIVE_CALL_PATH);
     return;
   }
-  open.postMessage({ type: 'open-live-call' });
+  open.postMessage({ type: 'open-live-call', focus: 'join', action: action === 'join' ? 'join' : 'open' });
   await open.focus();
 }
 
 function onNotificationClick(event) {
   event.notification.close();
-  event.waitUntil(openLiveCall());
+  event.waitUntil(openLiveCall(event.action));
 }
 
 self.addEventListener('install', (event) => event.waitUntil(onInstall()));

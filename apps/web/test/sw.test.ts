@@ -60,7 +60,7 @@ describe('offline after one load', () => {
     await sw.fire('install');
     await sw.fire('activate');
     sw.setNetwork(offline);
-    for (const path of ['/', '/call', '/saved/demo-helpline', '/privacy']) {
+    for (const path of ['/', '/app', '/app/call', '/app/saved/demo-helpline', '/app/calls/replay-1', '/privacy']) {
       const fired = await sw.fetchEvent(path, 'navigate');
       expect(await fired.response?.text(), path).toBe(SHELL);
     }
@@ -71,8 +71,8 @@ describe('offline after one load', () => {
   it('goes to the network first for a navigation while online', async () => {
     const sw = createSwHarness(build('v1'));
     await sw.fire('install');
-    sw.setNetwork((url) => (new URL(url).pathname === '/call' ? textResponse('fresh', 'text/html') : build('v1')(url)));
-    const fired = await sw.fetchEvent('/call', 'navigate');
+    sw.setNetwork((url) => (new URL(url).pathname === '/app/call' ? textResponse('fresh', 'text/html') : build('v1')(url)));
+    const fired = await sw.fetchEvent('/app/call', 'navigate');
     expect(await fired.response?.text()).toBe('fresh');
   });
 
@@ -105,25 +105,36 @@ describe('activate and later builds', () => {
 });
 
 describe('notificationclick', () => {
-  it('closes the notification, then focuses an open window and tells it to show the Live call screen', async () => {
+  it('closes the notification, then focuses an open window and tells it to show the Live call screen with Join in focus', async () => {
     const sw = createSwHarness(build('v1'));
     const open = new FakeWindowClient();
     sw.clients.windows.push(open, new FakeWindowClient());
-    const notification = fakeNotification({ path: '/call' });
+    const notification = fakeNotification({ path: '/app/call' });
     await sw.fire('notificationclick', { notification });
     expect(notification.closed).toBe(true);
     expect(open.focused).toBe(true);
-    expect(open.messages).toEqual([{ type: 'open-live-call' }]);
+    expect(open.messages).toEqual([{ type: 'open-live-call', focus: 'join', action: 'open' }]);
     expect(sw.clients.windows[1]?.messages).toEqual([]);
     expect(sw.clients.opened).toEqual([]);
     expect(sw.clients.matchAllOptions).toEqual([{ type: 'window', includeUncontrolled: true }]);
   });
 
+  it('does the same for the Join action: the live call, Join in focus, and never a join on its own', async () => {
+    const sw = createSwHarness(build('v1'));
+    const open = new FakeWindowClient();
+    sw.clients.windows.push(open);
+    const notification = fakeNotification({ path: '/app/call' });
+    await sw.fire('notificationclick', { notification, action: 'join' });
+    expect(notification.closed).toBe(true);
+    expect(open.focused).toBe(true);
+    expect(open.messages).toEqual([{ type: 'open-live-call', focus: 'join', action: 'join' }]);
+  });
+
   it('opens a new window at the Live call screen when no window is open', async () => {
     const sw = createSwHarness(build('v1'));
-    const notification = fakeNotification({ path: '/call' });
+    const notification = fakeNotification({ path: '/app/call' });
     await sw.fire('notificationclick', { notification });
     expect(notification.closed).toBe(true);
-    expect(sw.clients.opened).toEqual(['/call']);
+    expect(sw.clients.opened).toEqual(['/app/call']);
   });
 });

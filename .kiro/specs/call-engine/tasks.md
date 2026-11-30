@@ -198,11 +198,12 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - Whatever broke first on a live or real call (a missed option, a wrong key, a false alarm) is written up with its current, expected and unchanged behaviour. Its replay fixture fails before the fix and passes after.
   - _Requirements: 11.11, 11.12_
 
-- [ ] 25. Measured results, with N.
+- [x] 25. Measured results, with N.
   - `scripts/measure.ts` reads the replay fixtures and `docs/runs.md` and writes `docs/results.md`: calls made; menu options heard and mapped; keys pressed, and whether each was right; people detected, and false alarms; seconds saved on the saved route against the first call; time on hold; cost per call.
   - Every number states its N. No number is typed by hand.
   - Read the staged diff, commit "Add measured results" and push to `origin main`.
   - _Requirements: 12.9, 12.10_
+  - Note: `pnpm measure` replays every fixture through the real engine (the replay support the tests use) and reads `docs/runs.md` by the phrases its entries use (the latest `Real_Call_Run so far` count and priced total, the saved-route call's stream start); a figure it can't find is written "not measured yet", and `--check` says whether `docs/results.md` is current. It is not part of `pnpm test`, so a new entry in `runs.md` never turns the suite red; run it after each one. The N is small for now (5 recorded calls, 4 real calls, 3 priced): tasks 11, 22 and 23 add to it.
 
 - [ ] 26. A page on how Kiro helped shape On Hold, and a footer on every screen.
   - In the live app, linked from the start screen and shown after a demo call ends. It puts each part of the product beside the Kiro work behind it: the menu map and the `menu-map` spec's properties; the safety rules and the properties and the Stop gate that enforce them; person detection and the replay hook; the power, which any Kiro user can install.

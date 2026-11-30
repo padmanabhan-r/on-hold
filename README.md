@@ -152,6 +152,10 @@ these.
 | 28 Nov 2026 | The map on a phone-sized screen | Nodes appeared at 2.1, 6.1 and 14.1 s; the person at 50.1 s; no node moved | [`docs/runs.md`](docs/runs.md) |
 | 30 Nov 2026 | The test suite in CI | 313 tests in 42 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
+The call engine's own figures, each with its N (keys pressed and how many were right, people detected and false
+alarms, seconds saved on a saved route, time on hold, cost per call), are in [`docs/results.md`](docs/results.md),
+written by `pnpm measure` from the recorded calls and `docs/runs.md`.
+
 ## The tech, part by part
 
 | Part | Built with | What it does | Where |
@@ -271,6 +275,7 @@ Android app on Google Play. After the hackathon:
 | [`scripts/check-phone-numbers.ts`](scripts/check-phone-numbers.ts) | Fails if any tracked file holds something shaped like a phone number |
 | [`.kiro/`](.kiro) | Steering, specs, hooks and skills |
 | [`docs/runs.md`](docs/runs.md) | Every real run, with its measured numbers |
+| [`docs/results.md`](docs/results.md) | The call engine's measured figures with their N, written by `pnpm measure` |
 | [`assets/`](assets) | The banner, the animation, logos and screenshots, with their sources in `assets/src/` |
 
 ```bash

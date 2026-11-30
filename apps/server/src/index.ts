@@ -16,9 +16,47 @@ import { ConfigError, loadEnvFile, loadServerConfig, type ServerConfig } from '.
 import { createLogger } from './log.ts';
 import { anthropicFastModel } from './providers/anthropic.ts';
 import { textToSpeech } from './providers/elevenlabs.ts';
-import { isRunCall, recordInboundLeg } from './real-call-run/ledger.ts';
+import { randomUUID } from 'node:crypto';
+import { allowList } from './calls/allow-list.ts';
+import { EventLog } from './calls/event-log.ts';
+import { engineUrls } from './calls/http.ts';
+import { anonymousId } from './calls/identity.ts';
+import { CallRunner } from './calls/runner.ts';
+import type { CallRecord } from './calls/state.ts';
+import { ENGINE_CLIP_TEXT } from './demo-helpline/clips.ts';
+import { anthropicModels } from './providers/anthropic.ts';
+import type { SpeechToText } from './providers/ports.ts';
+import { FileMenuStore } from './providers/store.ts';
+import { TwilioCallControl, twilioApis } from './providers/twilio.ts';
+import { gatedCallControl } from './real-call-run/gated-control.ts';
+import { isRunCall, recordInboundLeg, RUN_DIR } from './real-call-run/ledger.ts';
 
 const LIVE_TTS_TIMEOUT_MS = 6000;
+const TICK_MS = 200;
+// Until the call-engine checkpoint (task 11) ends, every Live_Call is part of
+// the Real_Call_Run: it goes through the run's spend gate, and its Call_Events
+// are written to the git-ignored run folder so the run can be logged.
+const REAL_CALL_RUN = true;
+// Task 8 brings ElevenLabs realtime STT. Until then a Segment commits with no
+// text, so the engine hears nothing it would ask a model about.
+function noStt(log: ReturnType<typeof createLogger>): SpeechToText {
+  return {
+    open: (callId, onCommitted) => {
+      let frames = 0;
+      return {
+        send: () => {
+          frames += 1;
+        },
+        commit: () => {
+          log.info('segment committed with no STT', { callId, seconds: (frames * 20) / 1000 });
+          frames = 0;
+          onCommitted('', 0);
+        },
+        close: () => undefined,
+      };
+    },
+  };
+}
 
 function start(): void {
   const log = createLogger();
@@ -73,7 +111,53 @@ function start(): void {
   }
 
   const agent = new SimulatedAgent({ model: anthropicFastModel(config.anthropicApiKey), clips, now: Date.now });
+  // The Call_Engine.
+  const urls = engineUrls(config.publicBaseUrl);
+  const control = new TwilioCallControl({
+    accountSid: config.twilioAccountSid,
+    authToken: config.twilioAuthToken,
+    urls,
+    statusCallback: urls.status,
+    clipUrl: (clip) =>
+      clip.name === 'phrase'
+        ? clips.ensure(clip.text).then((file) => `${config.publicBaseUrl}/clips/${file}`)
+        : `${config.publicBaseUrl}/clips/${clips.fileName(ENGINE_CLIP_TEXT[clip.name])}`,
+  });
+  const store = new FileMenuStore();
+  for (const name of store.unreadable) log.warn('a stored menu tree could not be read and is left out', { file: name });
+  const events = new EventLog({ log, now: Date.now, runDir: REAL_CALL_RUN ? RUN_DIR : null });
+  const records: CallRecord[] = [];
+  const runner = new CallRunner({
+    ctx: { assistantNumber: config.assistantNumber, allowList: allowList({ demoNumber: config.demoNumber }) },
+    control: REAL_CALL_RUN
+      ? gatedCallControl(control, { api: twilioApis(config.twilioAccountSid, config.twilioAuthToken), log, now: Date.now })
+      : control,
+    stt: noStt(log),
+    models: anthropicModels(config.anthropicApiKey),
+    store,
+    records: {
+      write: (record) => {
+        records.push(record);
+        control.forget(record.callId);
+        log.info('call record', { callId: record.callId, status: record.status, holdSeconds: record.holdSeconds });
+      },
+    },
+    events,
+    logger: log,
+    clock: { now: Date.now },
+  });
+  const ticker = setInterval(() => runner.tick(), TICK_MS);
+  ticker.unref();
   const server = createApp({
+    engine: {
+      runner,
+      control,
+      authToken: config.twilioAuthToken,
+      publicBaseUrl: config.publicBaseUrl,
+      log,
+      newCallId: () => randomUUID(),
+      anonymousId,
+    },
     authToken: config.twilioAuthToken,
     publicBaseUrl: config.publicBaseUrl,
     clips,

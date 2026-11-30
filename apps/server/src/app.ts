@@ -1,5 +1,6 @@
-// The one HTTP server (call-engine Req 4.1): the demo helpline's Twilio
-// webhooks, its clips, and the recording WebSocket for the hand-run demo call.
+// The one HTTP server (call-engine Req 4.1): the Call_Engine's start request,
+// webhooks and media WebSocket, the demo helpline's Twilio webhooks and its
+// clips, and the recording WebSocket for the hand-run demo call.
 // Every Twilio webhook and stream handshake has its X-Twilio-Signature checked
 // against TWILIO_AUTH_TOKEN and the public URL first; a failure gets 403 and
 // nothing in the request is acted on (Req 4.4, 4.5).
@@ -14,6 +15,7 @@ import type { HelplineContext } from './demo-helpline/twiml.ts';
 import type { Logger } from './log.ts';
 import { isValidStreamSignature, isValidTwilioSignature } from './providers/twilio.ts';
 import { recordStream } from './recorder/stream-recorder.ts';
+import { handleEngine, handleMediaSocket, MEDIA_PATH, type EngineHttpDeps } from './calls/http.ts';
 
 export const RECORDER_PATH = '/recorder/stream';
 const MAX_BODY_BYTES = 64 * 1024;
@@ -32,6 +34,8 @@ export interface AppDeps {
   // Whether a call SID is in the run ledger; only those streams are recorded.
   readonly isRunCall: (sid: string) => boolean;
   readonly recordingsDir?: string;
+  // The Call_Engine's routes; absent in the helpline's own tests.
+  readonly engine?: EngineHttpDeps;
 }
 
 export function helplineContext(publicBaseUrl: string, clips: ClipStore): HelplineContext {
@@ -89,6 +93,10 @@ async function handle(deps: AppDeps, ctx: HelplineContext, req: IncomingMessage,
   if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/clips/')) {
     return serveClip(deps, url.pathname.slice('/clips/'.length), req, res);
   }
+  if (deps.engine !== undefined && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/twilio/'))) {
+    if (await handleEngine(deps.engine, req, res, () => readBody(req))) return;
+    return send(res, 404, 'not found');
+  }
   if (req.method !== 'POST' || !url.pathname.startsWith('/demo/')) return send(res, 404, 'not found');
 
   const body = await readBody(req);
@@ -130,9 +138,15 @@ export function createApp(deps: AppDeps): Server {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
     const signature = req.headers['x-twilio-signature'];
     const header = typeof signature === 'string' ? signature : undefined;
-    if (path !== RECORDER_PATH || !isValidStreamSignature(deps.authToken, header, `${wssBase}${req.url ?? ''}`)) {
+    const known = path === RECORDER_PATH || (path === MEDIA_PATH && deps.engine !== undefined);
+    if (!known || !isValidStreamSignature(deps.authToken, header, `${wssBase}${req.url ?? ''}`)) {
       deps.log.warn('refused a WebSocket upgrade', { path });
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+      return;
+    }
+    const engine = deps.engine;
+    if (path === MEDIA_PATH && engine !== undefined) {
+      sockets.handleUpgrade(req, socket, head, (ws) => handleMediaSocket(engine, ws));
       return;
     }
     sockets.handleUpgrade(req, socket, head, (ws) => {

@@ -44,6 +44,10 @@ export interface EngineContext {
   readonly allowList: AllowList;
 }
 
+// The Confirmation_Clip and the Automated_Answer (requirements glossary).
+export const CONFIRMATION_TEXT = 'Hello, one moment please.';
+export const AUTOMATED_ANSWER_TEXT = "I'm an automated assistant calling for a customer.";
+
 // The four things the engine ever says to a person (Req 8.5), and a phrase to
 // a menu that asks for speech (Req 6.7).
 export type FixedClip = 'confirmation' | 'notice' | 'automated_answer' | 'apology';
@@ -56,7 +60,7 @@ export type AfterClip =
   | { readonly kind: 'hang_up' };
 
 export type ModelAsk =
-  | { readonly purpose: 'goal'; readonly reason: string }
+  | { readonly purpose: 'goal'; readonly reason: string; readonly knownLabels: readonly string[] } // labels the saved tree carries
   | {
       readonly purpose: 'menu';
       readonly reason: string;

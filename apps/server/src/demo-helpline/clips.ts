@@ -10,6 +10,8 @@ import { join } from 'node:path';
 import {
   DEMO_AGENT_GREETING,
   DEMO_AGENT_SAY_AGAIN,
+  DEMO_APOLOGY,
+  DEMO_NOTICE,
   DEMO_AGENT_SIMULATED,
   DEMO_BILLING_MENU,
   DEMO_FICTIONAL_LINE,
@@ -20,6 +22,7 @@ import {
   DEMO_QUEUE_INTRO,
   demoClosedLine,
 } from '@on-hold/protocol';
+import { AUTOMATED_ANSWER_TEXT, CONFIRMATION_TEXT, type FixedClip } from '../calls/state.ts';
 import { SERVER_ROOT } from '../config.ts';
 import { DEMO_MENUS, type MenuName } from './menus.ts';
 
@@ -75,6 +78,19 @@ export const FIXED_CLIPS: Readonly<Record<string, string>> = {
   'agent-simulated': DEMO_AGENT_SIMULATED,
   'agent-say-again': DEMO_AGENT_SAY_AGAIN,
   goodbye: DEMO_GOODBYE,
+  // The only four things the Call_Engine says to a person (call-engine Req 8.5).
+  'engine-confirmation': CONFIRMATION_TEXT,
+  'engine-notice': DEMO_NOTICE,
+  'engine-automated-answer': AUTOMATED_ANSWER_TEXT,
+  'engine-apology': DEMO_APOLOGY,
+};
+
+// The text of each clip the Call_Engine plays to a person.
+export const ENGINE_CLIP_TEXT: Readonly<Record<FixedClip, string>> = {
+  confirmation: CONFIRMATION_TEXT,
+  notice: DEMO_NOTICE,
+  automated_answer: AUTOMATED_ANSWER_TEXT,
+  apology: DEMO_APOLOGY,
 };
 
 // Spoken in the Voice and mixed into the hold music partway through (Req 3.2).

@@ -49,7 +49,8 @@ import {
   writeLedger,
   type LedgerCall,
 } from '../src/real-call-run/ledger.ts';
-import { spendGate, usd, type LegFacts, type RunCallFacts } from '../src/real-call-run/spend-gate.ts';
+import { legFacts, runFacts } from '../src/real-call-run/run-facts.ts';
+import { spendGate, usd } from '../src/real-call-run/spend-gate.ts';
 import { RECORDINGS_DIR, type RecordingMeta } from '../src/recorder/stream-recorder.ts';
 
 const SCRIPT = 'call-demo';
@@ -60,34 +61,6 @@ const FINAL = new Set(['completed', 'busy', 'failed', 'no-answer', 'canceled']);
 const STT_MODEL_ID = 'scribe_v3';
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function leg(api: CallApi, sid: string): Promise<LegFacts | null> {
-  try {
-    const call = await api.fetchCall(sid);
-    return { status: call.status, priceUsd: call.priceUsd, durationSeconds: call.durationSeconds };
-  } catch {
-    return null;
-  }
-}
-
-async function runFacts(api: CallApi, calls: readonly LedgerCall[]): Promise<RunCallFacts[]> {
-  const inbound = pairInboundLegs(calls, readInboundLegs());
-  const facts: RunCallFacts[] = [];
-  for (const call of calls) {
-    const legs: LegFacts[] = [];
-    for (const sid of inbound.get(call.id) ?? []) {
-      const found = await leg(api, sid);
-      if (found !== null) legs.push(found);
-    }
-    facts.push({
-      id: call.id,
-      refused: call.refused,
-      outbound: call.sid === null ? null : await leg(api, call.sid),
-      inbound: legs,
-    });
-  }
-  return facts;
-}
 
 // The recorder's timeline, seconds from its TwiML starting (about when the
 // helpline answers).
@@ -190,7 +163,7 @@ async function main(place: boolean): Promise<number> {
   let status = '';
   const deadline = Date.now() + (TIME_LIMIT_S + 60) * 1000;
   while (Date.now() < deadline) {
-    const now = await leg(api, sid);
+    const now = await legFacts(api, sid);
     if (now !== null && now.status !== status) {
       status = now.status;
       console.log(`  ${new Date().toISOString()} ${status}`);
@@ -222,7 +195,7 @@ async function main(place: boolean): Promise<number> {
   console.log(`\nTranscript (${STT_MODEL_ID}), apps/server/.recordings/${sid}.transcript.txt:`);
   console.log(maskPhoneNumbers(lines.join('\n')));
 
-  const priced = await leg(api, sid);
+  const priced = await legFacts(api, sid);
   console.log(`\nOutbound leg: ${status}, ${priced?.durationSeconds ?? '?'} s, price ${priced?.priceUsd === null || priced === null ? 'not priced yet' : usd(priced.priceUsd)}.`);
   console.log('Log this call and its cost in docs/runs.md (no phone numbers).');
   return 0;

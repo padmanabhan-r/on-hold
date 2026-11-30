@@ -37,6 +37,8 @@ import {
   RECORDING_PHRASES,
   RETENTION_MS,
   UNKNOWN_GOAL,
+  AUTOMATED_ANSWER_TEXT,
+  CONFIRMATION_TEXT,
   type AfterClip,
   type CallLegStatus,
   type CallRecord,
@@ -53,8 +55,6 @@ import {
   type Step,
 } from './state.ts';
 
-export const CONFIRMATION_TEXT = 'Hello, one moment please.';
-export const AUTOMATED_ANSWER_TEXT = "I'm an automated assistant calling for a customer.";
 const SUMMARY_MAX_WORDS = 60;
 // The most keys one Key_Action may press: an option or a short extension,
 // never a card, account or phone number.
@@ -312,7 +312,9 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     usage: { sttFrames: 0, ttsChars: 0, fastIn: 0, fastOut: 0, planningIn: 0, planningOut: 0 },
   };
   fx.push({ kind: 'startAccepted', callId });
-  calls[callId] = ask(c, 'planning', { purpose: 'goal', reason: input.reason }, nowMs, fx);
+  // The labels the saved tree already carries, so the same department gets the same label.
+  const knownLabels = [...new Set((input.tree?.nodes ?? []).flatMap((n) => (n.kind === 'start' ? [] : n.labels)))].slice(0, 20);
+  calls[callId] = ask(c, 'planning', { purpose: 'goal', reason: input.reason, knownLabels }, nowMs, fx);
 }
 
 const GOAL_LABEL = /^[a-z][a-z0-9 -]{0,39}$/;

@@ -1,0 +1,98 @@
+// TwiML for a Live_Call's own leg (call-engine Req 4.4, 5.6, 6.1, 6.5 to 6.7,
+// 8.1, 8.2; tech.md "Call pipeline"). Pure.
+//
+// - The call opens a one-way <Start><Stream> of the inbound track, the
+//   Listen_Stream, then waits. The stream keeps running through every later
+//   call update until it is stopped by name.
+//   https://www.twilio.com/docs/voice/twiml/stream
+// - A Key_Press_Update is <Play digits>, then the wait again.
+//   https://www.twilio.com/docs/voice/twiml/play (digits)
+// - A Clip_Update is <Play> of a stored clip, then a <Redirect> to the
+//   clip-done webhook, which tells the engine the clip has finished.
+// - The Browser_Leg is <Dial><Client> with its status callbacks.
+//   https://www.twilio.com/docs/voice/twiml/client
+import twilio from 'twilio';
+import { CALL_LENGTH_CAP_S } from './state.ts';
+
+const { VoiceResponse } = twilio.twiml;
+
+export const LISTEN_STREAM_NAME = 'listen';
+export const JOIN_RING_SECONDS = 30; // the Join_Window; the engine also keeps its own
+
+export interface EngineUrls {
+  readonly mediaWss: string; // wss:// URL of the media WebSocket
+  readonly streamStatus: (callId: string) => string;
+  readonly clipDone: (callId: string, clipId: number) => string;
+  readonly dialStatus: (callId: string, dialId: number) => string;
+  readonly dialDone: (callId: string, dialId: number) => string;
+  readonly whisper: (callId: string, dialId: number) => string;
+}
+
+function hold(response: InstanceType<typeof VoiceResponse>): void {
+  // The call waits here; Twilio's TimeLimit ends it at Call_Length_Cap at the latest.
+  response.pause({ length: CALL_LENGTH_CAP_S });
+}
+
+// The create-call TwiML: start listening, then wait.
+export function listenTwiml(urls: EngineUrls, callId: string): string {
+  const response = new VoiceResponse();
+  const stream = response.start().stream({
+    name: LISTEN_STREAM_NAME,
+    url: urls.mediaWss,
+    track: 'inbound_track',
+    statusCallback: urls.streamStatus(callId),
+    statusCallbackMethod: 'POST',
+  });
+  stream.parameter({ name: 'callId', value: callId });
+  hold(response);
+  return response.toString();
+}
+
+export function waitTwiml(): string {
+  const response = new VoiceResponse();
+  hold(response);
+  return response.toString();
+}
+
+export function keysTwiml(keys: string): string {
+  if (!/^[0-9*#]{1,32}$/.test(keys)) throw new Error('keys must be 1 to 32 of 0-9, * and #');
+  const response = new VoiceResponse();
+  response.play({ digits: keys });
+  hold(response);
+  return response.toString();
+}
+
+export function clipTwiml(urls: EngineUrls, callId: string, clipId: number, clipUrl: string): string {
+  const response = new VoiceResponse();
+  response.play(clipUrl);
+  response.redirect({ method: 'POST' }, urls.clipDone(callId, clipId));
+  return response.toString();
+}
+
+export function dialTwiml(urls: EngineUrls, callId: string, dialId: number, identity: string): string {
+  const response = new VoiceResponse();
+  const dial = response.dial({ timeout: JOIN_RING_SECONDS, action: urls.dialDone(callId, dialId), method: 'POST' });
+  dial.client(
+    {
+      statusCallback: urls.dialStatus(callId, dialId),
+      statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
+      statusCallbackMethod: 'POST',
+      // Runs on the browser's leg once it answers and before the two are
+      // bridged: the engine stops listening there (Req 8.8).
+      url: urls.whisper(callId, dialId),
+      method: 'POST',
+    },
+    identity,
+  );
+  return response.toString();
+}
+
+export function hangUpTwiml(): string {
+  const response = new VoiceResponse();
+  response.hangup();
+  return response.toString();
+}
+
+export function emptyTwiml(): string {
+  return new VoiceResponse().toString();
+}

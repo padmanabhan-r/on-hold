@@ -5,6 +5,9 @@
 // and re-checks a number before every write. It never lists the account's
 // numbers. The one number query here filters by the exact number.
 import twilio from 'twilio';
+import type { AfterClip, ClipRef } from '../calls/state.ts';
+import { clipTwiml, dialTwiml, hangUpTwiml, keysTwiml, LISTEN_STREAM_NAME, listenTwiml, type EngineUrls } from '../calls/twiml.ts';
+import type { CallControl, CreateCallRequest, CreateCallResult } from './ports.ts';
 
 // X-Twilio-Signature check (call-engine Req 4.4, 4.5), with twilio's own
 // validateRequest: HMAC-SHA1 over the public URL and the sorted POST params.
@@ -110,4 +113,152 @@ export function twilioApis(accountSid: string, authToken: string): NumberApi & C
       };
     },
   };
+}
+
+// ---- The Call_Engine's own leg (call-engine Req 5, 6.5 to 6.7, 8) ----------
+//
+// Each Effect that changes what the call does is one TwiML document. While a
+// Twilio webhook for the call is being answered (a clip finished, the
+// browser's leg answered), that document goes back as the webhook's reply;
+// otherwise it is a call update. A call update replaces the call's TwiML and
+// leaves the Listen_Stream running (press-keys spike, docs/runs.md).
+// https://www.twilio.com/docs/voice/api/call-resource#update-a-call-resource
+// https://www.twilio.com/docs/voice/api/stream-resource (stop by name)
+
+export interface EngineTwilioDeps {
+  readonly accountSid: string;
+  readonly authToken: string;
+  readonly urls: EngineUrls;
+  readonly statusCallback: (callId: string) => string;
+  // The public URL of a clip's MP3. A stored clip's URL comes back at once; a
+  // phrase not stored yet is made first.
+  readonly clipUrl: (clip: ClipRef) => string | Promise<string>;
+}
+
+interface RestError {
+  readonly code?: number;
+}
+
+export class TwilioCallControl implements CallControl {
+  private readonly client: ReturnType<typeof twilio>;
+  private readonly deps: EngineTwilioDeps;
+  private readonly sids = new Map<string, string>();
+  // A webhook for the call is being answered: the next document goes in its reply.
+  private readonly replies = new Map<string, { twiml: string | null }>();
+  // What the call does after each clip, read once by the clip-done webhook.
+  private readonly afterClip = new Map<string, AfterClip>();
+  private readonly stopping = new Map<string, Promise<void>>();
+
+  constructor(deps: EngineTwilioDeps) {
+    this.deps = deps;
+    this.client = twilio(deps.accountSid, deps.authToken);
+  }
+
+  // Runs `handle` (which feeds the engine) while the call's webhook is open,
+  // and returns the TwiML the engine's Effects produced for it, if any.
+  answerWebhook(callId: string, handle: () => void): string | null {
+    const slot = { twiml: null as string | null };
+    this.replies.set(callId, slot);
+    try {
+      handle();
+    } finally {
+      this.replies.delete(callId);
+    }
+    return slot.twiml;
+  }
+
+  takeAfterClip(callId: string, clipId: number): AfterClip | null {
+    const key = `${callId}#${clipId}`;
+    const then = this.afterClip.get(key) ?? null;
+    this.afterClip.delete(key);
+    return then;
+  }
+
+  hasCall(callId: string, sid: string): boolean {
+    return this.sids.get(callId) === sid;
+  }
+
+  private send(callId: string, twiml: string, slot = this.replies.get(callId)): Promise<void> {
+    if (slot !== undefined && this.replies.get(callId) === slot) {
+      slot.twiml = twiml;
+      return Promise.resolve();
+    }
+    const sid = this.sids.get(callId);
+    if (sid === undefined) return Promise.reject(new Error('no Twilio call for this callId'));
+    return this.client
+      .calls(sid)
+      .update({ twiml })
+      .then(() => undefined);
+  }
+
+  async createCall(request: CreateCallRequest): Promise<CreateCallResult> {
+    try {
+      const call = await this.client.calls.create({
+        to: request.to,
+        from: request.from,
+        twiml: listenTwiml(this.deps.urls, request.callId),
+        timeLimit: request.timeLimit,
+        ...(request.sendDigits === null ? {} : { sendDigits: request.sendDigits }),
+        statusCallback: this.deps.statusCallback(request.callId),
+        statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
+        statusCallbackMethod: 'POST',
+      });
+      this.sids.set(request.callId, call.sid);
+      return { ok: true, sid: call.sid };
+    } catch (error) {
+      const code = (error as RestError).code;
+      return { ok: false, code: typeof code === 'number' ? code : null };
+    }
+  }
+
+  pressKeys(callId: string, keys: string): Promise<void> {
+    return this.send(callId, keysTwiml(keys));
+  }
+
+  playClip(callId: string, clipId: number, clip: ClipRef, then: AfterClip): Promise<void> {
+    this.afterClip.set(`${callId}#${clipId}`, then);
+    const slot = this.replies.get(callId);
+    const url = this.deps.clipUrl(clip);
+    if (typeof url === 'string') return this.send(callId, clipTwiml(this.deps.urls, callId, clipId, url), slot);
+    return url.then((made) => this.send(callId, clipTwiml(this.deps.urls, callId, clipId, made), slot));
+  }
+
+  // Stops the Listen_Stream by name (Req 8.3, 8.8).
+  stopStream(callId: string): Promise<void> {
+    const sid = this.sids.get(callId);
+    if (sid === undefined) return Promise.resolve();
+    const stop = this.client
+      .calls(sid)
+      .streams(LISTEN_STREAM_NAME)
+      .update({ status: 'stopped' })
+      .then(() => undefined);
+    this.stopping.set(callId, stop);
+    return stop;
+  }
+
+  // Settles once a stream stop asked for on this call has gone through.
+  stopped(callId: string): Promise<void> {
+    return this.stopping.get(callId) ?? Promise.resolve();
+  }
+
+  dialBrowser(callId: string, identity: string, dialId: number): Promise<void> {
+    return this.send(callId, dialTwiml(this.deps.urls, callId, dialId, identity));
+  }
+
+  async hangUp(callId: string): Promise<void> {
+    const sid = this.sids.get(callId);
+    if (sid === undefined) return;
+    const slot = this.replies.get(callId);
+    if (slot !== undefined) {
+      slot.twiml = hangUpTwiml();
+      return;
+    }
+    await this.client.calls(sid).update({ status: 'completed' });
+  }
+
+  forget(callId: string): void {
+    this.sids.delete(callId);
+    this.stopping.delete(callId);
+    for (const key of this.afterClip.keys()) if (key.startsWith(`${callId}#`)) this.afterClip.delete(key);
+  }
 }

@@ -36,3 +36,6 @@ Thumbs.db
 *.swp
 
 # Note: .kiro/ is part of the submission and must never be ignored.
+
+# The Menu_Store until deploy: one tree per file (call-engine Req 9.1)
+apps/server/data/

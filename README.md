@@ -6,7 +6,7 @@
 
 [![Try it live](https://img.shields.io/badge/Try_it_live-onhold.hammerlimbo.site-2fd16a?style=for-the-badge)](https://onhold.hammerlimbo.site)
 [![Set up and run](https://img.shields.io/badge/Set_up_and_run-SETUP.md-1c1e21?style=for-the-badge)](SETUP.md)
-[![How Kiro built it](https://img.shields.io/badge/How_Kiro_built_it-.kiro-9046FF?style=for-the-badge)](.kiro/)
+[![How Kiro shaped it](https://img.shields.io/badge/How_Kiro_shaped_it-docs%2Fkiro.md-9046FF?style=for-the-badge)](docs/kiro.md)
 [![Real runs](https://img.shields.io/badge/Real_runs-measured-f5a524?style=for-the-badge)](docs/runs.md)
 
 [![Kiroween 2026](https://img.shields.io/badge/Kiroween-2026-f5a524?style=flat-square&labelColor=1c1e21)](https://kiroween.devpost.com/)
@@ -107,10 +107,10 @@ than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.busi
 
 ## Kiroween 2026
 
-<img src="assets/kiroween.svg" width="100%" alt="A glowing neon sign on a dark grid: the Kiro ghost throws a spark and KIROWEEN 2026 flickers on, KIROWEEN in amber and 2026 in purple, above a stitched seam, the line Built in Kiro, spec by spec, and a green Frankenstein badge.">
+<img src="assets/kiroween.svg" width="100%" alt="A glowing neon sign on a dark grid: the Kiro ghost throws a spark and KIROWEEN 2026 flickers on, KIROWEEN in amber and 2026 in purple, above a stitched seam, the line Shaped in Kiro, spec by spec, and a green Frankenstein badge.">
 
 On Hold is an entry for [Kiroween 2026](https://kiroween.devpost.com/), in the **Frankenstein** category: technologies
-that were never meant to work together, stitched into one app. It was built in Kiro, spec by spec.
+that were never meant to work together, stitched into one app. It was shaped in Kiro, spec by spec.
 
 ### Frankenstein: stitched from parts never meant to meet
 
@@ -122,17 +122,20 @@ Phone menus were built for a finger on a keypad, not for software. On Hold joins
 recognition, a language model that decides, and a web page that draws, and none of those parts was made to work with
 the others.
 
-### How Kiro built it
+### How Kiro helped shape it
 
-Every part of On Hold was planned and built in Kiro. The `/.kiro` folder is the record.
+On Hold calls real companies, so its rules came before its code, and Kiro is where they live. The `/.kiro` folder is
+the record, and [`docs/kiro.md`](docs/kiro.md) counts it.
 
-| Kiro feature | In this repository | What it did |
+| Kiro feature | In this repository | What it does |
 |---|---|---|
 | Steering | [`.kiro/steering/`](.kiro/steering/): product, tech, structure, safety, testing, UI design, workflow | The rules every session starts from: what the product is, the stack, the safety rules for calls, how to test |
-| Specs | [`.kiro/specs/`](.kiro/specs/): `menu-map`, `pwa`, `call-engine` | Requirements, then a design, then tasks, each task one commit behind CI |
-| Property-based tests | [`packages/menu-map/test/`](packages/menu-map/test/) | 14 correctness properties of the menu map, checked with fast-check: 14 of 14 pass |
-| Hooks | [`.kiro/hooks/`](.kiro/hooks/) | A design check on prompt submit, before each spec task, on file save, and when the agent stops, where it hands design findings back before the reply |
-| Skills | [`.kiro/skills/impeccable/`](.kiro/skills/impeccable/) | The design skill behind the app's visual direction |
+| Specs | [`.kiro/specs/`](.kiro/specs/): `menu-map`, `pwa`, `call-engine`, `android-app` | Requirements, then a design, then tasks, each task one commit |
+| Property-based tests | [`packages/menu-map/test/`](packages/menu-map/test/), [`apps/server/test/`](apps/server/test/) | 14 correctness properties of the menu map and the call engine's 6 safety properties, checked with fast-check |
+| Hooks | [`.kiro/hooks/`](.kiro/hooks/) | A commit guard that blocks keys, `.env` files and phone numbers; a gate that runs the call replays and safety properties when the agent stops; design checks on UI changes |
+| Agent | [`.kiro/agents/safety-reviewer.md`](.kiro/agents/safety-reviewer.md) | A read-only reviewer that checks a diff against every safety rule |
+| MCP server and power | [`tools/mcp-on-hold-calls/`](tools/mcp-on-hold-calls/), [`powers/phone-menu-maps/`](powers/phone-menu-maps/) | Read-only tools for the recorded calls, a company's menu tree and its saved route |
+| Ledger | [`.kiro/ledger/`](.kiro/ledger/) | One line per hook run and safety review, counted by `pnpm kiro:counts` |
 
 ## Real runs
 

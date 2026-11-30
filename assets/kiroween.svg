@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 400" width="1600" height="400" role="img" aria-labelledby="t d">
 <title id="t">Kiroween 2026</title>
-<desc id="d">A glowing neon sign on a dark grid: the Kiro ghost floats on the left and throws a spark, and the sign KIROWEEN 2026 flickers on, KIROWEEN in amber and 2026 in purple. Below it, a green Frankenstein category badge and the words Built in Kiro, spec by spec. Lights run around the frame.</desc>
+<desc id="d">A glowing neon sign on a dark grid: the Kiro ghost floats on the left and throws a spark, and the sign KIROWEEN 2026 flickers on, KIROWEEN in amber and 2026 in purple. Below it, a green Frankenstein category badge and the words Shaped in Kiro, spec by spec. Lights run around the frame.</desc>
 <defs>
 <filter id="wide" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
 <filter id="tight" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
@@ -49,5 +49,5 @@ text{font-family:'Archivo',system-ui,sans-serif}
 <circle cx="30" cy="26" r="7" fill="#2fd16a" class="dot"/>
 <text x="50" y="34" font-size="22" font-weight="800" letter-spacing="4" fill="#2fd16a">FRANKENSTEIN</text>
 </g>
-<text x="410" y="352" font-size="28" font-weight="600" fill="#c9ccd1">Built in Kiro, spec by spec.</text>
+<text x="410" y="352" font-size="28" font-weight="600" fill="#c9ccd1">Shaped in Kiro, spec by spec.</text>
 </svg>

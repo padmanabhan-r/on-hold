@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From apps/web/src/styles/tokens.css: graphite and ground. -->
+<resources>
+    <color name="graphite">#1c1e21</color>
+    <color name="ground">#eceeec</color>
+</resources>

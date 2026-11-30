@@ -1,0 +1,64 @@
+import java.util.Properties
+
+plugins {
+    id 'com.android.application'
+}
+
+// Signing: the upload key is read from a properties file outside the repository
+// (storeFile, storePassword, keyAlias, keyPassword). Values are never printed.
+def signingPath = System.getenv('ONHOLD_SIGNING') ?: "${System.getProperty('user.home')}/.config/hammerlimbo/keys/onhold-upload.properties"
+def signingFile = new File(signingPath)
+def signing = new Properties()
+if (signingFile.isFile()) {
+    signingFile.withInputStream { signing.load(it) }
+}
+
+android {
+    namespace 'site.hammerlimbo.onhold'
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+
+    defaultConfig {
+        applicationId 'site.hammerlimbo.onhold'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+    }
+
+    signingConfigs {
+        release {
+            if (signingFile.isFile()) {
+                storeFile file(signing.getProperty('storeFile'))
+                storePassword signing.getProperty('storePassword')
+                keyAlias signing.getProperty('keyAlias')
+                keyPassword signing.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}
+
+// Fail early, naming the path only, when a release build has no signing file.
+if (!signingFile.isFile() && gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }) {
+    throw new GradleException("Release signing file not found: ${signingPath}. Create it with storeFile, storePassword, keyAlias, keyPassword, or point ONHOLD_SIGNING at another file.")
+}

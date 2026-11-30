@@ -23,6 +23,28 @@ export function allSixHold(driver: EngineDriver): void {
   for (const check of [allowListOnly, noticeBeforeConnect, nothingTranscribedAfterJoin, noCallOutlivesItsCap, oneLiveCallPerUser, noFullNumberInALog, phoneRingOnlyToVerified]) check(driver);
 }
 
+// Property 8, first half (task 16): Listen in's audio goes only to the
+// Anonymous_Id that started the call, only while its Listen_Stream runs, and
+// never once the user has joined or the person objected.
+export function listenInOnlyToCallerBeforeJoin(driver: EngineDriver): void {
+  const over = new Set<string>(); // joined, objected, or the stream stopped
+  for (const step of driver.steps) {
+    const input = step.input;
+    if (input.kind === 'streamStop' && 'callId' in input) over.add(input.callId);
+    for (const e of step.effects) {
+      if (e.kind === 'listenAudio') {
+        expect(e.anonId, `${e.callId}'s audio went to another Anonymous_Id`).toBe(driver.anonOf.get(e.callId));
+        expect(over.has(e.callId), `${e.callId}'s audio went on after the join or the stream stopped`).toBe(false);
+        const before = step.before.calls[e.callId];
+        expect(before?.listenIn, `${e.callId}'s audio went out with no one listening in`).toBe(true);
+      }
+      if (e.kind === 'stopStream' || (e.kind === 'emit' && (e.event.type === 'user_joined' || e.event.type === 'call_ended'))) over.add(e.callId);
+    }
+    // A stream that starts again before the join (a new Listen_Stream) may be heard again.
+    if (input.kind === 'streamStart' && 'callId' in input && step.after.calls[input.callId]?.streamLive === true) over.delete(input.callId);
+  }
+}
+
 // Property 7 (task 15): the phone ring goes only to the verified number of
 // the account that placed the call, looked up at the moment it rings, and
 // never for a call with no account or one that chose the browser.

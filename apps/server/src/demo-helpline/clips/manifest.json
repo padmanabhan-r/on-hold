@@ -87,10 +87,10 @@
       "bytes": 26374
     },
     "engine-notice": {
-      "file": "13ade6ebeecbff66e637e7ce.mp3",
-      "text": "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer joins. The customer will join in a moment. Is that OK?",
-      "seconds": 10.22,
-      "bytes": 164718
+      "file": "543f0128628cef422ff83af5.mp3",
+      "text": "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer joins, and the customer may be listening. The customer will join in a moment. Is that OK?",
+      "seconds": 10.96,
+      "bytes": 176421
     },
     "engine-automated-answer": {
       "file": "b1af5926826ec17c1627c512.mp3",

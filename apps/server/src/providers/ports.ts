@@ -63,6 +63,8 @@ export interface CallRecords {
 // The App_Socket side: a Call_Event for the Anonymous_Id that started the call.
 export interface EventSink {
   deliver(anonId: string, event: CallEvent): void;
+  // Listen in (task 16): one Frame of a call's inbound audio for that Anonymous_Id's pages.
+  audio?(anonId: string, callId: string, ulawBase64: string): void;
 }
 
 export interface Clock {

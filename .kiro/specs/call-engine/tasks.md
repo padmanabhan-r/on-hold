@@ -159,13 +159,17 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - Note: the "press 1" clip is made only with `generate-clips.ts --phone-join`, and the server refuses to start with sign-in on and that clip missing, so a server without `SESSION_SECRET` runs exactly as before. Nothing was sent and no call was placed; the owner proves it by hand.
   - Note: the web app's new shell still needs the sign-in screen (number, code, signed-in state), the join choice (phone or browser) for real calls, and the refusals `sign_in_required`, `demo_only` and `free_call_used`.
 
-- [ ] 16. Listen in.
+- [x] 16. Listen in.
   - A "Listen in" button on the live call, from dialling until the user joins: the server passes the call audio it already receives on the Listen_Stream to the page over the App_Socket, and the page plays it (8 kHz μ-law decoded in the browser, about half a second behind). Receive-only: the user's microphone is never opened for it, and nothing extra is placed with Twilio.
   - It stops when the Listen_Stream stops, at the hand-over, and the Join flow is unchanged.
   - The Notice gains "the customer may be listening"; its clip is made again.
   - A property: no audio from the user reaches the call before the user joins.
   - Read the staged diff, commit "Add Listen in" and push to `origin main`.
   - _Requirements: 4.7, 6.1, 8.1, 8.8, 11.4_
+  - Note: the page sends `{"type":"listen","callId","on"}` on the App_Socket; the engine then passes each Frame of the Listen_Stream on (`listenAudio`), and the socket sends 100 ms `listen_audio` messages (8 kHz μ-law, base64) to the Anonymous_Id that started the call, until the stream stops, the person objects or the user joins. `ListenAudio`, `ListenRequest` and `decodeMulaw` are in `packages/protocol` for the screens.
+  - Note: Property 8 (`listen-in.property.test.ts`): the audio goes only to the caller's own page and never after the join or the stream's end, and no audio from the user reaches the call before the join: random page messages (binary audio, JSON carrying audio, any text) reach nothing on the call's Twilio side. A plant that kept sending after the join failed it, and was reverted.
+  - Note: the Notice now says "and the customer may be listening"; its clip was made again (one ElevenLabs request, 47 characters reported). The old clip file stays until the running server is restarted, so a call already using it can still play it. The MCP power's bundle was rebuilt for the new text.
+  - Note: the Listen in button and the browser player wait for the web app's new shell; the Android app's player and its demo recording asset (`scripts/export-android-demo.ts`) are the Android work's.
 
 - [ ] 17. Infrastructure with AWS CDK in `infra/`.
   - One always-on Fargate task behind an Application Load Balancer in `us-east-1`, as `tech.md` says; DynamoDB tables, with TTL on transcripts; keys in AWS Secrets Manager; the ALB's idle timeout above the call cap ([attributes](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-load-balancer-attributes.html)); an ACM certificate for the subdomain, validated by a DNS record; logs with phone numbers masked.

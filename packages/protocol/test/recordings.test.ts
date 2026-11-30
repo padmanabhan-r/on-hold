@@ -98,7 +98,8 @@ describe.each(RECORDINGS)('%s', (_name, recording) => {
         event.text === DEMO_NOTICE &&
         /automated assistant/i.test(event.text) &&
         /for a customer/i.test(event.text) &&
-        /is being transcribed until the customer joins/i.test(event.text)
+        /is being transcribed until the customer joins/i.test(event.text) &&
+        /the customer may be listening/i.test(event.text)
       );
     });
     expect(notices).toHaveLength(1);
@@ -107,7 +108,7 @@ describe.each(RECORDINGS)('%s', (_name, recording) => {
   it('quotes the Notice with the DEMO_NOTICE constant (call-engine Req 1.7)', () => {
     expect(DEMO_NOTICE).toBe(
       "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer " +
-        'joins. The customer will join in a moment. Is that OK?',
+        'joins, and the customer may be listening. The customer will join in a moment. Is that OK?',
     );
     const quoted = [...recording.main, ...recording.joined, ...recording.missed].filter(
       (entry) => entry.event.type === 'transcript_line' && /automated assistant/i.test(entry.event.text),

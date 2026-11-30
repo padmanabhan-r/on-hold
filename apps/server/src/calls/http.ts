@@ -61,7 +61,7 @@ export interface EngineHttpDeps {
   readonly accessToken: (identity: string) => { readonly token: string; readonly expiresInSeconds: number };
   readonly limits: EngineLimits;
   // The App_Socket (app-socket.ts): each page's Call_Events, from the origins allowed to open it.
-  readonly events: Pick<EventLog, 'since' | 'subscribe'>;
+  readonly events: Pick<EventLog, 'since' | 'subscribe' | 'subscribeAudio'>;
   readonly allowedOrigins: readonly string[];
   // The phone ring (task 15): the Assistant_Line as caller ID and the "press 1" clip; null until sign-in is set up.
   readonly phoneJoin: { readonly callerId: string; readonly promptUrl: string } | null;

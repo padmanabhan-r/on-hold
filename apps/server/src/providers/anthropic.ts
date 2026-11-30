@@ -92,7 +92,8 @@ const HOLD_SYSTEM =
 
 const HANDOVER_SYSTEM =
   'An automated assistant told the person who answered a phone call that it is calling for a customer, that the call is ' +
-  'transcribed until the customer joins, and asked if that is OK. You get what the person said next. Reply with only one ' +
+  'transcribed until the customer joins and that the customer may be listening, and asked if that is OK. You get what the ' +
+  'person said next. Reply with only one ' +
   'JSON object: {"kind": "objection" | "machine_question" | "other"}. "objection": they refuse the call or ask for the ' +
   'transcription or recording to stop. "machine_question": they ask whether the caller is a person, a machine or a bot. ' +
   '"other": anything else.';

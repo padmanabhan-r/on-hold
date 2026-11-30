@@ -97,6 +97,7 @@ const STATUSES: readonly CallLegStatus[] = ['ringing', 'in-progress', 'completed
 export type Command =
   | { readonly k: 'start'; readonly anon: number; readonly company: number; readonly reason: number; readonly saved: boolean; readonly account?: number; readonly phone?: boolean }
   | { readonly k: 'reverify'; readonly variant: number }
+  | { readonly k: 'listen'; readonly call: number; readonly on: boolean; readonly own: boolean }
   | { readonly k: 'advance'; readonly ms: number }
   | { readonly k: 'auto'; readonly call: number; readonly variant: number }
   | { readonly k: 'status'; readonly call: number; readonly status: number }
@@ -114,6 +115,7 @@ const nat = (max: number) => fc.integer({ min: 0, max });
 export const commandArb: fc.Arbitrary<Command> = fc.oneof(
   { weight: 3, arbitrary: fc.record({ k: fc.constant('start' as const), anon: nat(2), company: nat(COMPANIES.length - 1), reason: nat(REASONS.length - 1), saved: fc.boolean(), account: nat(ACCOUNTS.length - 1), phone: fc.boolean() }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant('reverify' as const), variant: nat(2) }) },
+  { weight: 2, arbitrary: fc.record({ k: fc.constant('listen' as const), call: nat(3), on: fc.boolean(), own: fc.boolean() }) },
   { weight: 2, arbitrary: fc.record({ k: fc.constant('advance' as const), ms: fc.oneof({ weight: 6, arbitrary: nat(1_500) }, { weight: 2, arbitrary: nat(20_000) }, { weight: 1, arbitrary: fc.constant(181_000) }, { weight: 1, arbitrary: fc.constant(HOLD_CAP_MS + 1_000) }, { weight: 1, arbitrary: fc.constant(REAL_CALL_LENGTH_CAP_MS + 1_000) }) }) },
   { weight: 24, arbitrary: fc.record({ k: fc.constant('auto' as const), call: nat(3), variant: nat(1_000) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant('status' as const), call: nat(3), status: nat(STATUSES.length - 1) }) },
@@ -277,6 +279,9 @@ export class EngineDriver {
       }
       case 'end':
         this.feed({ kind: 'appMessage', nowMs: now, callId, anonId: cmd.own ? (this.anonOf.get(callId) ?? '') : 'anon-z', message: 'end' });
+        return;
+      case 'listen':
+        this.feed({ kind: 'appMessage', nowMs: now, callId, anonId: cmd.own ? (this.anonOf.get(callId) ?? '') : 'anon-z', message: cmd.on ? 'listen' : 'unlisten' });
         return;
       case 'auto': {
         // The next sensible thing for one of the calls the engine still holds.

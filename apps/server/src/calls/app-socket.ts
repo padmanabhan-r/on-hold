@@ -6,7 +6,12 @@
 // From the page:
 //   {"type":"resume","callId":"…","afterSeq":n}  the call's events after seq n, in order
 //   {"type":"end","callId":"…"}                  end the call (only the Anonymous_Id that started it)
-import { parseCallEvent, type CallEvent } from '@on-hold/protocol';
+//   {"type":"listen","callId":"…","on":true}     Listen in on or off (task 16)
+// To the page, besides Call_Events, while Listen in is on:
+//   {"type":"listen_audio","callId":"…","seq":n,"format":"mulaw_8000","payload":"…"}  100 ms of the call's audio
+// Nothing the page sends ever reaches the call: binary messages are dropped,
+// and the three text messages above are all the socket reads.
+import { LISTEN_FRAMES_PER_MESSAGE, parseCallEvent, type CallEvent, type ListenAudio } from '@on-hold/protocol';
 import type { WebSocket } from 'ws';
 import type { EventLog } from './event-log.ts';
 import type { CallRunner } from './runner.ts';
@@ -15,8 +20,8 @@ const CALL_ID = /^[a-z0-9-]{1,64}$/;
 const MAX_MESSAGE_BYTES = 1_024;
 
 export interface AppSocketDeps {
-  readonly events: Pick<EventLog, 'since' | 'subscribe'>;
-  readonly runner: Pick<CallRunner, 'endByUser'>;
+  readonly events: Pick<EventLog, 'since' | 'subscribe' | 'subscribeAudio'>;
+  readonly runner: Pick<CallRunner, 'endByUser' | 'listenByUser'>;
 }
 
 function sendEvent(ws: WebSocket, event: CallEvent): void {
@@ -27,9 +32,21 @@ function sendEvent(ws: WebSocket, event: CallEvent): void {
 
 export function handleAppSocket(deps: AppSocketDeps, ws: WebSocket, anonId: string): void {
   const unsubscribe = deps.events.subscribe(anonId, (event) => sendEvent(ws, event));
+  // Listen in: Frames gathered into 100 ms messages, per call.
+  const pending = new Map<string, { frames: Buffer[]; seq: number }>();
+  const unsubscribeAudio = deps.events.subscribeAudio(anonId, (callId, ulaw) => {
+    const batch = pending.get(callId) ?? { frames: [], seq: 0 };
+    pending.set(callId, batch);
+    batch.frames.push(Buffer.from(ulaw, 'base64'));
+    if (batch.frames.length < LISTEN_FRAMES_PER_MESSAGE) return;
+    const message: ListenAudio = { type: 'listen_audio', callId, seq: batch.seq, format: 'mulaw_8000', payload: Buffer.concat(batch.frames).toString('base64') };
+    batch.frames = [];
+    batch.seq += 1;
+    if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
+  });
   ws.on('message', (data: Buffer, isBinary: boolean) => {
     if (isBinary || data.length > MAX_MESSAGE_BYTES) return;
-    let message: { type?: unknown; callId?: unknown; afterSeq?: unknown };
+    let message: { type?: unknown; callId?: unknown; afterSeq?: unknown; on?: unknown };
     try {
       message = JSON.parse(data.toString('utf8')) as typeof message;
     } catch {
@@ -42,7 +59,13 @@ export function handleAppSocket(deps: AppSocketDeps, ws: WebSocket, anonId: stri
     } else if (message.type === 'end') {
       // The engine ends only a call this Anonymous_Id started.
       deps.runner.endByUser(message.callId, anonId);
+    } else if (message.type === 'listen' && typeof message.on === 'boolean') {
+      // Likewise, it lets only that Anonymous_Id listen in.
+      deps.runner.listenByUser(message.callId, anonId, message.on);
     }
   });
-  ws.on('close', unsubscribe);
+  ws.on('close', () => {
+    unsubscribe();
+    unsubscribeAudio();
+  });
 }

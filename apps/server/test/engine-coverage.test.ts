@@ -23,6 +23,7 @@ function tally(driver: EngineDriver, seen: Seen): void {
       if (e.kind === 'clipUpdate') found.add(`clip ${e.clip.name}`);
       if (e.kind === 'dialBrowser') found.add('browser rung');
       if (e.kind === 'dialPhone') found.add('phone rung');
+      if (e.kind === 'listenAudio') found.add('listen audio');
       if (e.kind === 'clipUpdate' && e.then.kind === 'dial_phone') found.add('phone rung after the automated answer');
       if (e.kind === 'sttSend') found.add('frame to STT');
       if (e.kind === 'writeRecord') found.add('record written');
@@ -54,6 +55,7 @@ describe('engine driver coverage', () => {
       'clip notice',
       'browser rung',
       'phone rung',
+      'listen audio',
       'user_joined',
       'objection',
       'clip automated_answer',

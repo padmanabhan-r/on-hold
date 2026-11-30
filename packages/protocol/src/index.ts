@@ -16,6 +16,8 @@ export { CALL_EVENT_TYPES } from './events.ts';
 export type { CallEvent, CallEventBody, CallEventMeta, CallEventType, FinalCallStatus, Speaker } from './events.ts';
 export { DIAL_RULE_TEXT, DIAL_RULES } from './dial.ts';
 export type { DialRule, ListedCompany, StartByNumberRequest } from './dial.ts';
+export { decodeMulaw, LISTEN_FRAMES_PER_MESSAGE, LISTEN_SAMPLE_RATE, mulawToPcm16 } from './listen.ts';
+export type { ListenAudio, ListenRequest } from './listen.ts';
 export { parseMenuOptions } from './menu-options.ts';
 export type { MenuOption } from './menu-options.ts';
 export { parseCallEvent } from './parse.ts';

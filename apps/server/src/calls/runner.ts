@@ -120,6 +120,11 @@ export class CallRunner {
     this.dispatch({ kind: 'appMessage', callId, anonId, message: 'end' });
   }
 
+  // Listen in on or off, for a call this Anonymous_Id started (task 16).
+  listenByUser(callId: string, anonId: string, on: boolean): void {
+    this.dispatch({ kind: 'appMessage', callId, anonId, message: on ? 'listen' : 'unlisten' });
+  }
+
   tick(): void {
     this.dispatch({ kind: 'tick' });
   }
@@ -205,6 +210,9 @@ export class CallRunner {
         return;
       case 'emit':
         this.deps.events.deliver(e.anonId, e.event);
+        return;
+      case 'listenAudio':
+        this.deps.events.audio?.(e.anonId, e.callId, e.ulaw);
         return;
       case 'merge': {
         const merged = this.deps.store.merge(e.storeKey, e.path);

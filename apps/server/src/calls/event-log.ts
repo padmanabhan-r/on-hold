@@ -18,10 +18,12 @@ interface CallLog {
 }
 
 export type EventListener = (event: CallEvent) => void;
+export type AudioListener = (callId: string, ulawBase64: string) => void;
 
 export class EventLog implements EventSink {
   private readonly calls = new Map<string, CallLog>();
   private readonly listeners = new Map<string, Set<EventListener>>(); // by Anonymous_Id
+  private readonly audioListeners = new Map<string, Set<AudioListener>>(); // by Anonymous_Id
   private readonly log: Logger;
   private readonly now: () => number;
   private readonly runDir: string | null;
@@ -74,6 +76,21 @@ export class EventLog implements EventSink {
     const call = this.calls.get(callId);
     if (call === undefined || call.anonId !== anonId) return [];
     return call.events.filter((e) => e.seq > afterSeq);
+  }
+
+  // Listen in: audio is passed on as it comes and never kept.
+  audio(anonId: string, callId: string, ulawBase64: string): void {
+    for (const listener of this.audioListeners.get(anonId) ?? []) listener(callId, ulawBase64);
+  }
+
+  subscribeAudio(anonId: string, listener: AudioListener): () => void {
+    const set = this.audioListeners.get(anonId) ?? new Set<AudioListener>();
+    set.add(listener);
+    this.audioListeners.set(anonId, set);
+    return () => {
+      set.delete(listener);
+      if (set.size === 0) this.audioListeners.delete(anonId);
+    };
   }
 
   subscribe(anonId: string, listener: EventListener): () => void {

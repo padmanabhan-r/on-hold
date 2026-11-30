@@ -152,7 +152,7 @@ function playClip(c: CallState, clip: ClipRef, then: AfterClip, fx: Fx): [CallSt
 function stopListening(c: CallState, fx: Fx): CallState {
   if (c.streamLive) fx.push({ kind: 'stopStream', callId: c.callId });
   if (c.listening) fx.push({ kind: 'sttClose', callId: c.callId });
-  return { ...c, listening: false, streamLive: false, segmenter: CLOSED };
+  return { ...c, listening: false, streamLive: false, listenIn: false, segmenter: CLOSED };
 }
 
 export function browserIdentity(anonId: string): string {
@@ -306,6 +306,7 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     pendingPersonText: null,
     streamLive: false,
     listening: false,
+    listenIn: false,
     noticeClipId: null,
     noticeDone: false,
     machineAsked: false,
@@ -634,6 +635,20 @@ function browserLeg(c: CallState, status: CallLegStatus, dialId: number, now: nu
   }
 }
 
+// ---- Listen in (task 16) --------------------------------------------------
+
+// From dialling until the user joins: the hand-over stops the Listen_Stream,
+// and with it the audio.
+const LISTEN_IN_PHASES: readonly CallState['phase'][] = ['planning', 'dialling', 'menu', 'hold', 'notice', 'ringing'];
+
+// The page hears what the Listen_Stream carries, while the stream runs. Its
+// audio goes only to the Anonymous_Id that started the call.
+function listenAudio(c: CallState, ulaw: string, fx: Fx): CallState {
+  if (!c.listenIn || !c.streamLive || !LISTEN_IN_PHASES.includes(c.phase)) return c;
+  fx.push({ kind: 'listenAudio', callId: c.callId, anonId: c.anonId, ulaw });
+  return c;
+}
+
 // ---- Frames and Segments -------------------------------------------------
 
 function frame(c: CallState, ulaw: string, silent: boolean, now: number, fx: Fx): CallState {
@@ -800,7 +815,7 @@ function onCall(
     case 'streamStop':
       return { ...c, streamLive: false };
     case 'frame':
-      return frame(c, input.ulaw, input.silent, now, fx);
+      return frame(listenAudio(c, input.ulaw, fx), input.ulaw, input.silent, now, fx);
     case 'sttCommitted':
       return drain(segmentText(c, input.text, input.confidence, now, fx), now, fx);
     case 'modelAnswer': {
@@ -815,6 +830,11 @@ function onCall(
       return browserLeg(c, input.status, input.dialId, now, fx);
     case 'appMessage':
       if (input.anonId !== c.anonId || c.phase === 'ended') return c;
+      if (input.message === 'listen' || input.message === 'unlisten') {
+        const on = input.message === 'listen' && LISTEN_IN_PHASES.includes(c.phase);
+        if (on !== c.listenIn) log(fx, 'info', on ? 'listen in on' : 'listen in off', { callId: c.callId });
+        return { ...c, listenIn: on };
+      }
       log(fx, 'info', 'ended by the user', { callId: c.callId });
       return endCall(c, 'ended', now, fx, true);
   }

@@ -149,7 +149,7 @@ export type EngineInput =
   | { readonly kind: 'modelAnswer'; readonly nowMs: TimeValue; readonly callId: string; readonly askId: number; readonly answer: ModelAnswer | null; readonly usage: ModelUsage | null }
   | { readonly kind: 'clipFinished'; readonly nowMs: TimeValue; readonly callId: string; readonly clipId: number }
   | { readonly kind: 'browserLeg'; readonly nowMs: TimeValue; readonly callId: string; readonly dialId: number; readonly status: CallLegStatus }
-  | { readonly kind: 'appMessage'; readonly nowMs: TimeValue; readonly callId: string; readonly anonId: string; readonly message: 'end' }
+  | { readonly kind: 'appMessage'; readonly nowMs: TimeValue; readonly callId: string; readonly anonId: string; readonly message: 'end' | 'listen' | 'unlisten' }
   | { readonly kind: 'tick'; readonly nowMs: TimeValue };
 
 export type StartRefusalReason = 'not_on_allow_list' | 'dial_rule' | 'one_call_per_user' | 'company_concurrency' | 'duplicate_call_id';
@@ -169,6 +169,8 @@ export type Effect =
   | { readonly kind: 'dialBrowser'; readonly callId: string; readonly identity: string; readonly dialId: number }
   | { readonly kind: 'dialPhone'; readonly callId: string; readonly to: string; readonly dialId: number }
   | { readonly kind: 'emit'; readonly callId: string; readonly anonId: string; readonly event: CallEvent }
+  // Listen in (task 16): one Frame of the call's inbound audio, for the page of the Anonymous_Id that started it.
+  | { readonly kind: 'listenAudio'; readonly callId: string; readonly anonId: string; readonly ulaw: string }
   | { readonly kind: 'merge'; readonly callId: string; readonly storeKey: string; readonly path: CallPath }
   | { readonly kind: 'writeRecord'; readonly record: CallRecord }
   | { readonly kind: 'log'; readonly level: 'info' | 'warn'; readonly message: string; readonly fields: Readonly<Record<string, string | number | boolean | null>> };
@@ -294,6 +296,7 @@ export interface CallState {
   readonly pendingPersonText: string | null;
   readonly streamLive: boolean;
   readonly listening: boolean; // false after an Objection or the join: no Frame reaches STT
+  readonly listenIn: boolean; // the user's page asked to hear the call (task 16)
   readonly noticeClipId: number | null;
   readonly noticeDone: boolean;
   readonly machineAsked: boolean; // "are you a machine?" heard during the Notice

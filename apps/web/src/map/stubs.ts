@@ -6,12 +6,17 @@ import type { MapView } from '@on-hold/menu-map';
 import { parseMenuOptions } from '@on-hold/protocol';
 import { CELL_HEIGHT, CELL_WIDTH, NODE_HEIGHT, NODE_WIDTH, freeCol, slotOffset, type Layout } from './grid-layout.ts';
 import { fixedHandles } from './handles.ts';
+import { shortLabel } from './node-names.ts';
 
 // A Node_Id is 32 hex characters, so this prefix can never clash with one.
 export const STUB_PREFIX = 'stub:';
 export const STUB_SIZE = { width: NODE_WIDTH, height: 40 } as const;
 
-export type StubNodeData = { readonly key: string; readonly label: string };
+export type StubNodeData = {
+  readonly key: string;
+  readonly label: string; // the short label drawn
+  readonly fullLabel: string; // the option as the menu said it
+};
 export type StubFlowNode = Node<StubNodeData, 'stub'>;
 export type StubFlowEdge = Edge<StubNodeData, 'stub'>;
 
@@ -41,7 +46,7 @@ export function stubsFor(view: MapView, layout: Layout): { nodes: StubFlowNode[]
       const col = freeCol(used, row, cell.col + offset, offset < 0 ? -1 : 1);
       used.add(`${String(row)}:${String(col)}`);
       const id = `${STUB_PREFIX}${prompt.id}:${option.key}`;
-      const data = { key: option.key, label: option.label };
+      const data: StubNodeData = { key: option.key, label: shortLabel(option.label), fullLabel: option.label };
       nodes.push({
         id,
         type: 'stub',

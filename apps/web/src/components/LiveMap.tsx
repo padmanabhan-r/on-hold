@@ -1,8 +1,8 @@
 // The menu map, drawn with React Flow from the Map_View alone (Req 4.2). The
 // grid layout comes from the caller, so a drawn node never moves (Req 4.3).
-// The view refits as the map grows, until the user pans or zooms. Every line
-// is drawn from the nodes' fixed handles, so it is there from the first frame
-// and stays there.
+// The view refits as the map grows and as its box changes size, until the
+// user pans or zooms. Every line is drawn from the nodes' fixed handles, so it
+// is there from the first frame and stays there.
 import {
   Controls,
   getViewportForBounds,
@@ -31,18 +31,18 @@ const edgeTypes: EdgeTypes = { key: KeyEdge, stub: StubEdge } as EdgeTypes;
 
 // A unitless padding is in pixels in React Flow 13.
 const EDGE_PAD = 8;
-const CONTROLS_BAR = 60; // a 44 px button plus its margin, along the bottom on phones
-const FIT_MAX_ZOOM = 1.1;
+const CONTROLS_BAR = 60; // a 44 px button plus its margin: along the bottom on phones, down the right on laptops
+const FIT_MAX_ZOOM = 1.35;
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 1.4;
 const RING_MARGIN = 10; // the pager ring reaches this far outside a node
-// Below the laptop breakpoint the zoom buttons are a bar along the map's
-// bottom edge, so the fit leaves that strip free of nodes.
+// The zoom buttons are a bar along the map's bottom edge on phones and a
+// column down its right edge on laptops, so the fit leaves that strip free of nodes.
 const LAPTOP = '(min-width: 960px)';
 function fitOptions() {
   const laptop = typeof window.matchMedia !== 'function' || window.matchMedia(LAPTOP).matches;
   return {
-    padding: { top: EDGE_PAD, left: EDGE_PAD, right: EDGE_PAD, bottom: laptop ? EDGE_PAD : CONTROLS_BAR },
+    padding: { top: EDGE_PAD, left: EDGE_PAD, right: laptop ? CONTROLS_BAR : EDGE_PAD, bottom: laptop ? EDGE_PAD : CONTROLS_BAR },
     maxZoom: FIT_MAX_ZOOM,
   };
 }
@@ -113,6 +113,25 @@ function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved
       cancelAnimationFrame(frame);
     };
   }, [count, fit, reducedMotion, userMoved]);
+  // Refit when the box itself changes size (a person answering shrinks it, the
+  // call ending grows it), so every node stays in view, Call start included.
+  useEffect(() => {
+    const element = box.current;
+    if (element === null || typeof ResizeObserver !== 'function') return undefined;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (userMoved.current) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        fit(0);
+      });
+    });
+    observer.observe(element);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [box, fit, userMoved]);
 
   const nodes = useMemo<(MenuFlowNode | StubFlowNode)[]>(() => [...flow.nodes, ...flow.stubNodes], [flow]);
   const edges = useMemo<(KeyFlowEdge | StubFlowEdge)[]>(() => [...flow.edges, ...flow.stubEdges], [flow]);

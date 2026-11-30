@@ -748,15 +748,18 @@ li {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-.mnode__body:has(.mnode__date) .mnode__text {
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
-}
 .mnode__date {
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1.15;
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
+}
+.mnode[data-kind='prompt'] .mnode__date {
+  white-space: nowrap;
+}
+.mnode[data-kind='outcome'] .mnode__date {
+  font-size: 10px;
 }
 .react-flow__handle.mnode__handle {
   min-width: 0;

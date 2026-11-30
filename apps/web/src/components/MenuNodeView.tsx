@@ -37,7 +37,8 @@ export function MenuNodeView({ data }: NodeProps<MenuFlowNode>) {
       <span className="mnode__body">
         {body}
         {confirmed !== null && <span className="mnode__date">
-            {node.kind === 'outcome' ? formatDate(confirmed) : `Confirmed ${formatDate(confirmed)}`}
+            {node.kind !== 'outcome' && <span className="sr-only">Confirmed </span>}
+            {formatDate(confirmed)}
           </span>}
       </span>
       <Handle type="source" position={Position.Bottom} isConnectable={false} className="mnode__handle" />

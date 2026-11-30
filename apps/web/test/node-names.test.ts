@@ -2,7 +2,7 @@
 import { buildMapView, emptyTree, merge, type MapView, type MapViewAction, type MapViewNode, type OutcomeKind } from '@on-hold/menu-map';
 import { DEMO_COMPANY_ID, FIRST_RECORDING, toCallPath, type CallEvent } from '@on-hold/protocol';
 import { describe, expect, it } from 'vitest';
-import { clip, nodeNames } from '../src/map/node-names.ts';
+import { clip, nodeNames, shortLabel } from '../src/map/node-names.ts';
 import { headSegments } from '../src/routes/LiveCallScreen.tsx';
 import { recordingEvents } from './support/recording.ts';
 const T0 = Date.UTC(2026, 10, 30, 12, 0, 0);
@@ -88,5 +88,20 @@ describe('Short node names', () => {
     expect(clip('A bill for a former resident who still haunts the house', 5)).toBe('A bill for a former');
     expect(clip('Billing and refunds. For a refund, press 1.', 5)).toBe('Billing and refunds');
     expect(clip('', 4)).toBe('');
+  });
+});
+
+describe('Short labels on options not taken', () => {
+  it('end on a whole word, never on a dangling one, within 24 characters', () => {
+    expect(shortLabel('Report a power cut or flickering lights')).toBe('Report a power cut');
+    expect(shortLabel('Your meter is moving on its own')).toBe('Your meter is moving');
+    expect(shortLabel('Pay a bill')).toBe('Pay a bill');
+    expect(shortLabel('A bill sent to a former resident who still haunts the house')).toBe('A bill sent');
+    for (const label of ['Report a power cut or flickering lights', 'A very long and winding option label indeed']) {
+      const short = shortLabel(label);
+      expect(short.length).toBeLessThanOrEqual(24);
+      expect(label.startsWith(short) || label.toLowerCase().startsWith(short.toLowerCase())).toBe(true);
+      expect(['a', 'an', 'the', 'of', 'to', 'or', 'and', 'on']).not.toContain(short.split(' ').at(-1)?.toLowerCase());
+    }
   });
 });

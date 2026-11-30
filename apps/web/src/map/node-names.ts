@@ -34,6 +34,20 @@ export function clip(text: string, maxWords: number): string {
   const clipped = kept.join(' ');
   return clipped.charAt(0).toUpperCase() + clipped.slice(1);
 }
+// The short label drawn on an option not taken: whole words, at most
+// `maxWords` and `maxChars`, never ending on a dangling word ("Report a power
+// cut", not "Report a power cut or flickerin…"). Drawing only.
+export function shortLabel(text: string, maxWords = 5, maxChars = 24): string {
+  let label = clip(text, maxWords);
+  while (label.length > maxChars && label.includes(' ')) {
+    const words = label.split(' ');
+    words.pop();
+    while (words.length > 1 && DANGLING.has((words.at(-1) ?? '').toLowerCase())) words.pop();
+    label = words.join(' ');
+  }
+  return label;
+}
+
 // "A refund" gives "Refund queue"; an action or a long label gives "Queue".
 function queueName(label: string | null): string {
   if (label === null) return OUTCOME_WORDS.queue;

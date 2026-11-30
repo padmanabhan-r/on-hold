@@ -51,10 +51,17 @@ describe('Options not taken, on the live map', () => {
     expect(stubKeysUnder('power cut')).toEqual(['1', '3']);
     expect(stubKeysUnder('Billing and refunds. For a refund')).toEqual(['2', '3']);
     expect(stubs()).toEqual([
-      ['1', 'Report a power cut or flickering lights'],
-      ['3', 'Your meter is moving on its own'],
+      ['1', 'Report a power cut'],
+      ['3', 'Your meter is moving'],
       ['2', 'Pay a bill'],
-      ['3', 'A bill sent to a former resident who still haunts the house'],
+      ['3', 'A bill sent'],
+    ]);
+    // Each short label ends on a whole word; the option as the menu said it stays in the title.
+    expect([...document.querySelectorAll<HTMLElement>('.stub')].map((stub) => stub.title)).toEqual([
+      'Report a power cut or flickering lights',
+      'Your meter is moving on its own',
+      'Pay a bill',
+      'A bill sent to a former resident who still haunts the house',
     ]);
     // The ring is on the queue, never on a stub.
     const ring = document.querySelector('.pager-ring');

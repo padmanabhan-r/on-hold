@@ -13,6 +13,7 @@
     "build": "pnpm --filter @on-hold/web build",
     "test": "vitest run",
     "check:phones": "node scripts/check-phone-numbers.ts",
+    "kiro:counts": "node scripts/kiro-counts.ts",
     "deploy:web": "pnpm --filter @on-hold/web build && npx --yes wrangler@4.169.1 pages deploy apps/web/dist --project-name on-hold --branch main"
   },
   "devDependencies": {

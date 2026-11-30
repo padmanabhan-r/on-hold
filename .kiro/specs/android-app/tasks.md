@@ -95,10 +95,10 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
     - _Requirements: 1.6_
 
 - [ ] 3. The start screen, with the animated preview
-  - [-] 3.1 Run `/impeccable shape` for the start screen
+  - [x] 3.1 Run `/impeccable shape` for the start screen
     - It covers the headline, the animated preview, the "Call Cobweb Lane" card and the wide column.
     - _Requirements: 4.1, 4.3, 9.2_
-  - [~] 3.2 Build `MapLayout` and `MapPreview` with Impeccable
+  - [-] 3.2 Build `MapLayout` and `MapPreview` with Impeccable
     - `MapLayout` is a pure depth layout, with each node's row equal to its depth and options centred under their prompt. It is reused by the map canvas in task 4.
     - `MapPreview` cycles through the exported `main` views. `rememberReducedMotion()` shows it still.
     - _Requirements: 4.1, 8.5_

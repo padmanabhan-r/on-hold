@@ -36,7 +36,7 @@ export const PLANS = [
 export function PlansScreen() {
   return (
     <div className="screen plans">
-      <AppBar light="idle" homeLink />
+      <AppBar light="idle" homeLink nav />
       <main className="page plans__main" id="main">
         <h1 className="page-title">{PLANS_TITLE}</h1>
         <p className="lede">

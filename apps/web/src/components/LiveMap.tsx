@@ -4,6 +4,8 @@
 // user pans or zooms. Every line is drawn from the nodes' fixed handles, so it
 // is there from the first frame and stays there.
 import {
+  Background,
+  BackgroundVariant,
   Controls,
   getViewportForBounds,
   ReactFlow,
@@ -17,6 +19,7 @@ import '@xyflow/react/style.css';
 import type { MapView } from '@on-hold/menu-map';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Layout } from '../map/grid-layout.ts';
+import type { Signal } from '../map/signal.ts';
 import type { StubFlowEdge, StubFlowNode } from '../map/stubs.ts';
 import { toFlow, type KeyFlowEdge, type MenuFlowNode, type RingMode } from '../map/to-flow.ts';
 import { FirstDrawContext } from './first-draw.ts';
@@ -36,13 +39,15 @@ const FIT_MAX_ZOOM = 1.35;
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 1.4;
 const RING_MARGIN = 10; // the pager ring reaches this far outside a node
-// The zoom buttons are a bar along the map's bottom edge on phones and a
-// column down its right edge on laptops, so the fit leaves that strip free of nodes.
+// The zoom buttons are a bar along the map's bottom edge on phones and down
+// its right edge on laptops, so the fit leaves that strip free of nodes.
 const LAPTOP = '(min-width: 960px)';
-function fitOptions() {
+function fitOptions(controls = true) {
   const laptop = typeof window.matchMedia !== 'function' || window.matchMedia(LAPTOP).matches;
+  const right = controls && laptop ? CONTROLS_BAR : EDGE_PAD;
+  const bottom = controls && !laptop ? CONTROLS_BAR : EDGE_PAD;
   return {
-    padding: { top: EDGE_PAD, left: EDGE_PAD, right: laptop ? CONTROLS_BAR : EDGE_PAD, bottom: laptop ? EDGE_PAD : CONTROLS_BAR },
+    padding: { top: EDGE_PAD, left: EDGE_PAD, right, bottom },
     maxZoom: FIT_MAX_ZOOM,
   };
 }
@@ -73,6 +78,9 @@ export interface LiveMapProps {
   readonly ring: RingMode | null;
   readonly showConfirmed?: boolean;
   readonly label: string; // names the map for assistive technology
+  readonly signal?: Signal; // what the lines carry; 'still' when not given
+  readonly pendingKey?: string | null; // keys just pressed, before the next menu is heard
+  readonly interactive?: boolean; // false for the start screen's preview: no pan, zoom or buttons
 }
 
 interface MapCanvasProps extends LiveMapProps {
@@ -81,10 +89,24 @@ interface MapCanvasProps extends LiveMapProps {
   readonly box: { readonly current: HTMLElement | null }; // the map's own box, to size the fit
 }
 
-function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved, box }: MapCanvasProps) {
+function MapCanvas({
+  view,
+  layout,
+  ring,
+  showConfirmed = false,
+  label,
+  signal = 'still',
+  pendingKey = null,
+  interactive = true,
+  userMoved,
+  box,
+}: MapCanvasProps) {
   const { setViewport } = useReactFlow<MenuFlowNode | StubFlowNode, KeyFlowEdge | StubFlowEdge>();
   const reducedMotion = useReducedMotion();
-  const flow = useMemo(() => toFlow(view, layout, { ring, showConfirmed }), [view, layout, ring, showConfirmed]);
+  const flow = useMemo(
+    () => toFlow(view, layout, { ring, showConfirmed, signal, pendingKey }),
+    [view, layout, ring, showConfirmed, signal, pendingKey],
+  );
   // The nodes' own grid box, ring included. It is known without measuring
   // anything, so a refit right after the map grows takes in every node.
   const bounds = useMemo(() => gridBounds([...flow.nodes, ...flow.stubNodes]), [flow.nodes, flow.stubNodes]);
@@ -96,10 +118,10 @@ function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved
       const width = box.current?.clientWidth ?? 0;
       const height = box.current?.clientHeight ?? 0;
       if (width === 0 || height === 0) return;
-      const { padding } = fitOptions();
+      const { padding } = fitOptions(interactive);
       void setViewport(getViewportForBounds(bounds, width, height, MIN_ZOOM, FIT_MAX_ZOOM, padding), { duration });
     },
-    [setViewport, box, bounds],
+    [setViewport, box, bounds, interactive],
   );
   const count = flow.nodes.length + flow.stubNodes.length;
 
@@ -142,7 +164,7 @@ function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
       fitView
-      fitViewOptions={fitOptions()}
+      fitViewOptions={fitOptions(interactive)}
       minZoom={MIN_ZOOM}
       maxZoom={MAX_ZOOM}
       nodesDraggable={false}
@@ -152,21 +174,26 @@ function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved
       edgesFocusable={false}
       zoomOnScroll={false}
       zoomOnDoubleClick={false}
+      zoomOnPinch={interactive}
+      panOnDrag={interactive}
       preventScrolling={false}
-      forceColorMode="light"
+      forceColorMode="dark"
       proOptions={{ hideAttribution: true }}
       aria-label={label}
     >
-      <Controls
-        showInteractive={false}
-        position="bottom-right"
-        fitViewOptions={fitOptions()}
-        aria-label="Map zoom"
-        onFitView={() => {
-          userMoved.current = false;
-          fit(reducedMotion ? 0 : 400);
-        }}
-      />
+      <Background variant={BackgroundVariant.Lines} gap={40} lineWidth={1} color="#26292d" />
+      {interactive && (
+        <Controls
+          showInteractive={false}
+          position="bottom-right"
+          fitViewOptions={fitOptions()}
+          aria-label="Map zoom"
+          onFitView={() => {
+            userMoved.current = false;
+            fit(reducedMotion ? 0 : 400);
+          }}
+        />
+      )}
     </ReactFlow>
   );
 }
@@ -176,6 +203,7 @@ export function LiveMap(props: LiveMapProps) {
   const box = useRef<HTMLDivElement>(null);
   // What this map has drawn so far, so each part animates in only once.
   const drawn = useRef(new Set<string>());
+  const interactive = props.interactive ?? true;
   // A drag, pinch or wheel on the canvas is the person's own move, so the
   // map stops refitting until they press the fit-view button.
   const moved = (event: { target: EventTarget }) => {
@@ -184,7 +212,15 @@ export function LiveMap(props: LiveMapProps) {
     }
   };
   return (
-    <div className="live-map" ref={box} data-testid="live-map" onPointerDown={moved} onWheel={moved}>
+    <div
+      className="live-map"
+      ref={box}
+      data-testid="live-map"
+      data-signal={props.signal ?? 'still'}
+      data-interactive={interactive ? 'yes' : 'no'}
+      onPointerDown={interactive ? moved : undefined}
+      onWheel={interactive ? moved : undefined}
+    >
       <FirstDrawContext value={drawn.current}>
         <ReactFlowProvider>
           <MapCanvas {...props} userMoved={userMoved} box={box} />

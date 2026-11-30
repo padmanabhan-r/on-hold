@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { navigate, parseRoute, routePath } from '../src/router.ts';
 import { renderApp } from './support/render-app.tsx';
 
-const START = 'We wait on hold. You talk to the person.';
+const START = 'Companies put a robot between you and their people. On Hold hands you the person.';
 const NO_CALL = 'No call right now';
 
 afterEach(() => {

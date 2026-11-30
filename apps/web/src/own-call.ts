@@ -1,0 +1,39 @@
+// What the "Your own call" field holds: a company on the list, a US or
+// Canadian number, or neither. The browser never sends a number anywhere
+// (safety.md): a typed number is only checked for shape here, and real calls
+// wait for sign-up, when the server checks it against its list at dialling.
+import { COMPANIES, type Company } from './companies.ts';
+
+export type OwnTarget =
+  | { readonly kind: 'empty' }
+  | { readonly kind: 'company'; readonly company: Company }
+  | { readonly kind: 'unknown-company' }
+  | { readonly kind: 'number' } // a well-formed +1 number; no digits are kept
+  | { readonly kind: 'bad-number' };
+
+const NUMBER_CHARS = /^[\d\s().+-]+$/;
+
+// A North American number: 10 digits, or 11 starting with 1, with an area
+// code and exchange that start 2 to 9 and an area code that isn't a service
+// code such as 211 or 911.
+export function isNorthAmericanNumber(text: string): boolean {
+  if (!NUMBER_CHARS.test(text)) return false;
+  let digits = text.replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('1')) digits = digits.slice(1);
+  if (digits.length !== 10) return false;
+  const area = digits.slice(0, 3);
+  const exchange = digits.slice(3, 6);
+  if (!/^[2-9]/.test(area) || !/^[2-9]/.test(exchange)) return false;
+  return !/^[2-9]11$/.test(area);
+}
+
+export function readTarget(text: string): OwnTarget {
+  const value = text.trim();
+  if (value === '') return { kind: 'empty' };
+  if (/\d/.test(value) && NUMBER_CHARS.test(value)) {
+    return isNorthAmericanNumber(value) ? { kind: 'number' } : { kind: 'bad-number' };
+  }
+  const wanted = value.toLowerCase();
+  const company = COMPANIES.find((entry) => entry.name.toLowerCase() === wanted);
+  return company === undefined ? { kind: 'unknown-company' } : { kind: 'company', company };
+}

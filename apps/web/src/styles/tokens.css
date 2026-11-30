@@ -1,28 +1,47 @@
-/* Design tokens for the app: a graphite bar and footer, a light grey ground,
-   the map on white, one hairline weight. Colour is kept to the map and the
-   person-answered alert. */
+/* Design tokens: the lab at night. A graphite canvas with the faint 40 px
+   grid of the README animation, lit paper cards for the path, stitched seams
+   between panels. Green means live and a person answered; amber means
+   holding; red only for ending a call and errors. */
 :root {
-  --graphite: #1c1e21;
-  --graphite-raised: #2a2d31;
-  --graphite-rule: #5a5e64;
-  --ground: #eceeec;
-  --paper: #ffffff;
-  --rule: #c9ccc9;
-  --rule-soft: #b9bcb9;
+  color-scheme: dark;
 
+  /* The bench */
+  --canvas: #1c1e21;
+  --grid: #26292d;
+  --panel: #212427;
+  --panel-2: #2a2d31;
+  --panel-3: #33373c;
+  --line: #3d4147;
+  --line-2: #50555c;
+
+  /* Text on the bench (contrast on --canvas: 14.6, 8.9, 6.1) */
+  --text: #eceeec;
+  --text-2: #b4b8bd;
+  --text-3: #959aa1;
+
+  /* Lit cards */
+  --paper: #f4f5f1;
   --ink: #1c1e21;
-  --ink-2: #4a4e54;
-  --ink-3: #5f6369;
-  --on-graphite: #eceeec;
-  --on-graphite-2: #b4b8bd;
+  --ink-2: #474b51;
 
-  --amber: #f5a524;
+  /* Signals */
   --green: #2fd16a;
-  --red: #c42f28;
+  --green-soft: rgb(47 209 106 / 0.16);
+  --green-glow: rgb(47 209 106 / 0.38);
+  --amber: #f5a524;
+  --amber-soft: rgb(245 165 36 / 0.16);
+  --red: #ff7a6b;
+  --red-deep: #d8473a;
+
+  /* Stitches: a dashed seam crossed by short diagonal sutures */
+  --stitch: #5a5f66;
+  --seam: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14'%3E%3Cpath d='M0 7h22' stroke='%233d4147' stroke-width='1.5' stroke-dasharray='4 3'/%3E%3Cpath d='M8 2.5l6 9' stroke='%235a5f66' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --seam-v: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='22'%3E%3Cpath d='M7 0v22' stroke='%233d4147' stroke-width='1.5' stroke-dasharray='4 3'/%3E%3Cpath d='M2.5 8l9 6' stroke='%235a5f66' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
 
   --hairline: 1px;
-  --radius: 6px;
-  --radius-map: 10px;
+  --radius: 8px;
+  --radius-card: 14px;
+  --radius-map: 16px;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -31,16 +50,17 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 48px;
+  --space-8: 72px;
 
   --font: 'Archivo Variable', system-ui, sans-serif;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-
   --bar-height: 56px;
   --target: 44px;
-  --side-width: 360px;
+  --side-width: 380px;
+
   /* The map's height: 338 px or 45% of the screen, whichever is more (Req 9.6);
      smaller on a short screen or while a person is answering, so the timer, status, transcript and Join fit. */
-  --map-height: clamp(150px, calc(100dvh - 464px), max(338px, 45dvh));
+  --map-height: clamp(150px, calc(100dvh - 430px), max(338px, 45dvh));
   /* Space after the last content, above the bottom bar. */
   --end-pad: var(--space-5);
 }

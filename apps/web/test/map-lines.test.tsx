@@ -45,7 +45,7 @@ function heldView() {
 describe('Map lines', () => {
   it('gives every drawn node its size and both handles, so no edge waits for a measurement', () => {
     const view = heldView();
-    const flow = toFlow(view, placeNew(new Map(), view), { ring: 'chase', showConfirmed: false });
+    const flow = toFlow(view, placeNew(new Map(), view), { ring: 'chase', showConfirmed: false, signal: 'hold' });
     for (const node of [...flow.nodes, ...flow.stubNodes]) {
       expect(node.measured, node.id).toEqual({ width: node.width, height: node.height });
       expect(node.handles?.map((handle) => [handle.type, handle.position])).toEqual([
@@ -62,7 +62,7 @@ describe('Map lines', () => {
     const source = new FakeEventSource();
     renderApp({ source });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Try it' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
       await Promise.resolve();
     });
     for (const entry of FIRST_RECORDING.main) {

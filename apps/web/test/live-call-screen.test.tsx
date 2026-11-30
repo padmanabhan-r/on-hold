@@ -57,12 +57,12 @@ function emit(source: FakeEventSource, body: Parameters<FakeEventSource['emit']>
   return event;
 }
 
-// Renders the app, taps Try it and lands on the Live call screen.
+// Renders the app, taps Call Cobweb Lane and lands on the Live call screen.
 // Testing Library's user-event waits on real timers, so these tests click
 // with fireEvent under fake timers.
 async function startCall(options: RenderAppOptions = {}) {
   const rendered = renderApp(options);
-  await click(screen.getByRole('button', { name: 'Try it' }));
+  await click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
   expect(window.location.pathname).toBe('/call');
   return rendered;
 }

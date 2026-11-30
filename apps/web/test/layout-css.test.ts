@@ -20,7 +20,8 @@ describe('live screen layout rules', () => {
   });
   it('gives the compact state a smaller map and keeps Join the largest control', () => {
     expect(css).toMatch(/\.live--compact\s*\{\s*--map-height:/);
-    expect(css).toMatch(/\.join-button\s*\{[^}]*min-height:\s*72px/);
+    const join = /\.join-button\s*\{[^}]*min-height:\s*(\d+)px/.exec(css);
+    expect(Number(join?.[1])).toBeGreaterThanOrEqual(72);
   });
   it('draws an outcome disc big enough for its label', () => {
     expect(nodeSize('outcome')).toEqual({ width: 68, height: 68 });

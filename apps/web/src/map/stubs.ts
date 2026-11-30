@@ -7,6 +7,7 @@ import { parseMenuOptions } from '@on-hold/protocol';
 import { CELL_HEIGHT, CELL_WIDTH, NODE_HEIGHT, NODE_WIDTH, freeCol, slotOffset, type Layout } from './grid-layout.ts';
 import { fixedHandles } from './handles.ts';
 import { shortLabel } from './node-names.ts';
+import type { Signal } from './signal.ts';
 
 // A Node_Id is 32 hex characters, so this prefix can never clash with one.
 export const STUB_PREFIX = 'stub:';
@@ -16,6 +17,9 @@ export type StubNodeData = {
   readonly key: string;
   readonly label: string; // the short label drawn
   readonly fullLabel: string; // the option as the menu said it
+  readonly index: number; // its place in the menu, for the fan-out
+  readonly chosen: boolean; // its key was just pressed and the next menu isn't heard yet
+  readonly signal: Signal;
 };
 export type StubFlowNode = Node<StubNodeData, 'stub'>;
 export type StubFlowEdge = Edge<StubNodeData, 'stub'>;
@@ -26,7 +30,16 @@ const HIDDEN = { 'aria-hidden': true } as const;
 // real node later taking that key will land. A cell a real node or another
 // stub holds moves it to the nearest free one; stubs are drawing only, so
 // they may move as the map grows, real nodes never do.
-export function stubsFor(view: MapView, layout: Layout): { nodes: StubFlowNode[]; edges: StubFlowEdge[] } {
+export interface StubOptions {
+  readonly pendingKey: string | null; // keys pressed at the current node, not yet followed by a menu
+  readonly signal: Signal;
+}
+
+export function stubsFor(
+  view: MapView,
+  layout: Layout,
+  stub: StubOptions = { pendingKey: null, signal: 'still' },
+): { nodes: StubFlowNode[]; edges: StubFlowEdge[] } {
   const used = new Set<string>();
   for (const cell of layout.values()) used.add(`${String(cell.row)}:${String(cell.col)}`);
   const nodes: StubFlowNode[] = [];
@@ -46,7 +59,14 @@ export function stubsFor(view: MapView, layout: Layout): { nodes: StubFlowNode[]
       const col = freeCol(used, row, cell.col + offset, offset < 0 ? -1 : 1);
       used.add(`${String(row)}:${String(col)}`);
       const id = `${STUB_PREFIX}${prompt.id}:${option.key}`;
-      const data: StubNodeData = { key: option.key, label: shortLabel(option.label), fullLabel: option.label };
+      const data: StubNodeData = {
+        key: option.key,
+        label: shortLabel(option.label),
+        fullLabel: option.label,
+        index,
+        chosen: prompt.here && stub.pendingKey === option.key,
+        signal: stub.signal,
+      };
       nodes.push({
         id,
         type: 'stub',

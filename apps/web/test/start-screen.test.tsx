@@ -5,7 +5,14 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEMO_COMPANY } from '../src/companies.ts';
 import { formatTime } from '../src/format.ts';
-import { INSECURE_TEXT, REASON_ERROR } from '../src/routes/StartScreen.tsx';
+import {
+  COVERAGE_TEXT,
+  DEMO_FACTS,
+  INSECURE_TEXT,
+  OWN_BAD_NUMBER_TEXT,
+  OWN_NUMBER_TEXT,
+  REASON_ERROR,
+} from '../src/routes/StartScreen.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
 import { renderApp } from './support/render-app.tsx';
 
@@ -18,13 +25,14 @@ function controls(): HTMLElement[] {
 }
 
 describe('Start screen', () => {
-  it('shows Try it first, with the fictional, simulated and about-a-minute facts, and a filled reason', () => {
+  it('shows Call Cobweb Lane first, with the fictional, simulated, about-a-minute and no-sign-up facts, and a filled reason', () => {
     renderApp();
-    const tryIt = screen.getByRole('button', { name: 'Try it' });
+    const tryIt = screen.getByRole('button', { name: 'Call Cobweb Lane' });
     expect(controls()[0]).toBe(tryIt);
     expect(tryIt.getAttribute('aria-describedby')).toBeTruthy();
     const facts = document.getElementById(tryIt.getAttribute('aria-describedby') ?? '');
-    expect(facts?.textContent).toBe('Fictional company · Simulated agent · About a minute');
+    expect(facts?.textContent).toBe(DEMO_FACTS);
+    expect(DEMO_FACTS).toBe('Fictional company · Simulated agent · About a minute · No sign-up');
     const reason = screen.getByRole('textbox', { name: 'Why you’re calling' });
     expect((reason as HTMLTextAreaElement).value).toBe(DEMO_COMPANY.defaultReason);
     expect(DEMO_COMPANY.defaultReason.length).toBeGreaterThanOrEqual(1);
@@ -33,26 +41,26 @@ describe('Start screen', () => {
 
   it('lists every company as plain text with no image', () => {
     renderApp();
-    const list = screen.getByRole('list');
+    const list = screen.getByRole('list', { name: 'On the list' });
     expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual([`${DEMO_COMPANY.name} Fictional`]);
     expect(document.querySelector('img')).toBeNull();
   });
 
-  it('disables Try it and says why when the reason is empty or longer than 200 characters', async () => {
+  it('disables Call Cobweb Lane and says why when the reason is empty or longer than 200 characters', async () => {
     const user = userEvent.setup();
     renderApp();
     const reason = screen.getByRole('textbox', { name: 'Why you’re calling' });
     await user.clear(reason);
     await user.type(reason, '   ');
-    expect(screen.getByRole('button', { name: 'Try it' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Call Cobweb Lane' })).toHaveProperty('disabled', true);
     expect(screen.getByText(REASON_ERROR)).toBeTruthy();
     await user.clear(reason);
     await user.click(reason);
     await user.paste('x'.repeat(201));
-    expect(screen.getByRole('button', { name: 'Try it' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Call Cobweb Lane' })).toHaveProperty('disabled', true);
     await user.clear(reason);
     await user.paste(` ${'x'.repeat(200)} `);
-    expect(screen.getByRole('button', { name: 'Try it' })).toHaveProperty('disabled', false);
+    expect(screen.getByRole('button', { name: 'Call Cobweb Lane' })).toHaveProperty('disabled', false);
     expect(screen.queryByText(REASON_ERROR)).toBeNull();
   });
 
@@ -63,7 +71,7 @@ describe('Start screen', () => {
     const reason = screen.getByRole('textbox', { name: 'Why you’re calling' });
     await user.clear(reason);
     await user.type(reason, '  My bill is wrong  ');
-    await user.click(screen.getByRole('button', { name: 'Try it' }));
+    await user.click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
     expect(source.requests).toEqual([{ companyId: DEMO_COMPANY_ID, reason: 'My bill is wrong' }]);
     expect(Object.keys(source.requests[0] ?? {})).toEqual(['companyId', 'reason']);
     expect(window.location.pathname).toBe('/call');
@@ -79,7 +87,7 @@ describe('Start screen', () => {
     const reason = screen.getByRole('textbox', { name: 'Why you’re calling' });
     await user.clear(reason);
     await user.type(reason, 'Refund please');
-    await user.click(screen.getByRole('button', { name: 'Try it' }));
+    await user.click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
     expect(window.location.pathname).toBe('/');
     expect((reason as HTMLTextAreaElement).value).toBe('Refund please');
     expect(screen.getByRole('alert').textContent).toContain(`You've used today's demo calls. They reset at ${formatTime(resetsAt)}.`);
@@ -89,13 +97,13 @@ describe('Start screen', () => {
     const user = userEvent.setup();
     const source = new FakeEventSource();
     renderApp({ source });
-    await user.click(screen.getByRole('button', { name: 'Try it' }));
+    await user.click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
     act(() => {
       source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' });
     });
     await user.click(screen.getByRole('link', { name: 'On Hold' }));
     expect(window.location.pathname).toBe('/');
-    expect(screen.queryByRole('button', { name: 'Try it' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Call Cobweb Lane' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Back to your call' }));
     expect(window.location.pathname).toBe('/call');
     expect(source.requests).toHaveLength(1);
@@ -106,7 +114,44 @@ describe('Start screen', () => {
     const source = new FakeEventSource();
     renderApp({ source, secure: false });
     expect(screen.getByText(INSECURE_TEXT)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Try it' }));
+    await user.click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
     expect(window.location.pathname).toBe('/call');
+  });
+
+  it('says beside the number field that it calls customer-service lines in the US and Canada', () => {
+    renderApp();
+    const field = screen.getByRole('textbox', { name: 'Company or customer-service number' });
+    expect(document.getElementById(field.getAttribute('aria-describedby') ?? '')?.textContent).toBe(COVERAGE_TEXT);
+    expect(COVERAGE_TEXT).toBe('Customer-service lines in the US and Canada');
+  });
+
+  it('starts the demo from Your own call when the company is picked from the list', async () => {
+    const user = userEvent.setup();
+    const source = new FakeEventSource();
+    renderApp({ source });
+    await user.click(screen.getByRole('button', { name: `${DEMO_COMPANY.name} Fictional` }));
+    await user.type(screen.getByRole('textbox', { name: 'What it’s about, in one line' }), 'Refund for October');
+    await user.click(screen.getByRole('button', { name: 'Start my call' }));
+    expect(source.requests).toEqual([{ companyId: DEMO_COMPANY_ID, reason: 'Refund for October' }]);
+    expect(window.location.pathname).toBe('/call');
+  });
+
+  it('never sends a typed number: a +1 number waits for sign-up, any other shape is refused', async () => {
+    const user = userEvent.setup();
+    const source = new FakeEventSource();
+    renderApp({ source });
+    const field = screen.getByRole('textbox', { name: 'Company or customer-service number' });
+    // Digits built at run time, so no phone number sits in the source.
+    const digits = ['2', '0', '2'].join('') + '5550' + '1' + '23';
+    await user.type(field, digits);
+    await user.type(screen.getByRole('textbox', { name: 'What it’s about, in one line' }), 'A refund');
+    await user.click(screen.getByRole('button', { name: 'Start my call' }));
+    expect(screen.getByText(OWN_NUMBER_TEXT)).toBeTruthy();
+    await user.clear(field);
+    await user.type(field, '9' + '11');
+    await user.click(screen.getByRole('button', { name: 'Start my call' }));
+    expect(screen.getByText(OWN_BAD_NUMBER_TEXT)).toBeTruthy();
+    expect(source.requests).toEqual([]);
+    expect(window.location.pathname).toBe('/');
   });
 });

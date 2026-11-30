@@ -38,7 +38,7 @@ describe('Options not taken, on the live map', () => {
     const source = new FakeEventSource();
     renderApp({ source });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Try it' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
       await Promise.resolve();
     });
     for (const entry of FIRST_RECORDING.main) {

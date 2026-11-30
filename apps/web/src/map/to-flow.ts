@@ -7,6 +7,7 @@ import type { MapView, MapViewAction, MapViewNode, TimeValue } from '@on-hold/me
 import { nodePosition, nodeSize, type Layout } from './grid-layout.ts';
 import { fixedHandles } from './handles.ts';
 import { nodeNames } from './node-names.ts';
+import type { Signal } from './signal.ts';
 import { stubsFor, type StubFlowEdge, type StubFlowNode } from './stubs.ts';
 
 // How the pager ring on the current node shows the call (design.md, "Map").
@@ -17,6 +18,7 @@ export type MenuNodeData = {
   readonly name: string; // the short name drawn on the node
   readonly ring: RingMode | null; // set on the Node the call is at now
   readonly confirmed: TimeValue | null; // its Branch's Last_Confirmed, on the Saved map
+  readonly signal: Signal;
 };
 export type MenuFlowNode = Node<MenuNodeData, 'menu'>;
 
@@ -24,12 +26,16 @@ export type KeyEdgeData = {
   readonly action: MapViewAction;
   readonly superseded: boolean;
   readonly active: boolean;
+  readonly latest: boolean; // the edge into the node the call is at now
+  readonly signal: Signal;
 };
 export type KeyFlowEdge = Edge<KeyEdgeData, 'key'>;
 
 export interface FlowOptions {
   readonly ring: RingMode | null; // null draws no ring (the Saved map)
   readonly showConfirmed: boolean;
+  readonly signal?: Signal; // what the lines carry; 'still' when not given
+  readonly pendingKey?: string | null;
 }
 
 export interface Flow {
@@ -42,6 +48,8 @@ export interface Flow {
 export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flow {
   const confirmed = new Map(view.edges.map((edge) => [edge.childId, edge.lastConfirmed]));
   const names = nodeNames(view);
+  const signal = options.signal ?? 'still';
+  const here = new Set(view.nodes.filter((node) => node.here).map((node) => node.id));
   const nodes = view.nodes.map((node): MenuFlowNode => {
     const cell = layout.get(node.id);
     if (cell === undefined) throw new Error(`No grid cell for node ${node.id}`);
@@ -66,6 +74,7 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
         name,
         ring: node.here ? options.ring : null,
         confirmed: options.showConfirmed ? (confirmed.get(node.id) ?? null) : null,
+        signal,
       },
     };
   });
@@ -77,9 +86,15 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
       type: 'key',
       selectable: false,
       focusable: false,
-      data: { action: edge.action, superseded: edge.status === 'superseded', active: edge.active },
+      data: {
+        action: edge.action,
+        superseded: edge.status === 'superseded',
+        active: edge.active,
+        latest: here.has(edge.childId),
+        signal,
+      },
     }),
   );
-  const stubs = stubsFor(view, layout);
+  const stubs = stubsFor(view, layout, { pendingKey: options.pendingKey ?? null, signal });
   return { nodes, edges, stubNodes: stubs.nodes, stubEdges: stubs.edges };
 }

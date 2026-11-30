@@ -1,8 +1,8 @@
 // Keyboard-only use (Req 9.5): Tab reaches every control and the Map_List in
-// on-screen order, and Enter or Space activates Try it, End call, its
+// on-screen order, and Enter or Space activates Call Cobweb Lane, End call, its
 // confirmation and Join.
 import { DEMO_COMPANY_ID, DEMO_MAIN_MENU } from '@on-hold/protocol';
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FakeEventSource } from './support/fake-source.ts';
@@ -16,8 +16,14 @@ async function liveOnHold() {
   const user = userEvent.setup();
   const source = new FakeEventSource();
   renderApp({ source });
+  // The bar's links come first on screen, then the demo card.
+  const bar = within(screen.getByRole('navigation', { name: 'Main' }));
   await user.tab();
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Try it' }));
+  expect(document.activeElement).toBe(bar.getByRole('link', { name: 'Saved menus' }));
+  await user.tab();
+  expect(document.activeElement).toBe(bar.getByRole('link', { name: 'Plans' }));
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
   await user.keyboard('{Enter}');
   expect(window.location.pathname).toBe('/call');
   act(() => {

@@ -46,6 +46,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.sp
 import site.hammerlimbo.onhold.core.MapViewAction
 import site.hammerlimbo.onhold.core.NodeKind
 import site.hammerlimbo.onhold.map.Current
@@ -100,6 +101,21 @@ class MapPaint internal constructor(
     // One native paint for the soft shadows, reused every frame.
     internal val shadowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     internal val blurs = HashMap<Float, BlurMaskFilter>()
+
+    // Each label's fitted layout, found once: a frame measures nothing new.
+    internal val fitted = HashMap<FitKey, TextLayoutResult>()
+}
+
+internal data class FitKey(val text: String, val style: TextStyle, val width: Int, val height: Int, val maxLines: Int)
+
+/** True when a line of this layout starts inside a word ("PER" / "SON"). */
+internal fun TextLayoutResult.breaksWord(): Boolean {
+    val text = layoutInput.text.text
+    for (line in 1 until lineCount) {
+        val start = getLineStart(line)
+        if (start in 1 until text.length && !text[start - 1].isWhitespace() && text[start - 1] != '-') return true
+    }
+    return false
 }
 
 @Composable
@@ -392,34 +408,53 @@ private class MapPainter(
         when (placed.node.kind) {
             NodeKind.Prompt -> {
                 val padX = px(9f)
-                val layout = measure(placed.name, type.mapNode, (box.width - 2 * padX), maxLines = 2, TextAlign.Start)
+                val layout = measure(placed.name, type.mapNode, box.width - 2 * padX, box.height - px(6f), maxLines = 2, TextAlign.Start)
                 drawTextAt(layout, Offset(box.left + padX, box.top + (box.height - layout.size.height) / 2), color, alpha)
             }
             NodeKind.Outcome -> {
                 val padX = px(7f)
-                val layout = measure(placed.name.uppercase(), type.mapOutcome, box.width - 2 * padX, maxLines = 2, TextAlign.Center)
+                val layout = measure(placed.name.uppercase(), type.mapOutcome, box.width - 2 * padX, box.height - px(12f), maxLines = 2, TextAlign.Center)
                 drawTextAt(layout, Offset(box.left + padX, box.top + (box.height - layout.size.height) / 2), color, alpha)
             }
             NodeKind.Start -> {
-                val layout = measure(placed.name, type.mapStart, box.width - px(8f), maxLines = 1, TextAlign.Center)
+                val layout = measure(placed.name, type.mapStart, box.width - px(8f), box.height, maxLines = 1, TextAlign.Center)
                 drawTextAt(layout, Offset(box.left + px(4f), box.top + (box.height - layout.size.height) / 2), color, alpha)
             }
         }
     }
 
-    private fun measure(text: String, style: TextStyle, maxWidth: Float, maxLines: Int, align: TextAlign): TextLayoutResult {
+    /**
+     * [text] laid out in a [maxWidth] × [maxHeight] px box. The map's boxes
+     * are a fixed grid, so a large system font can't make them bigger: the
+     * text keeps the user's size where it fits and steps down until it fits
+     * whole, with no word broken, never below its size at font scale 1. Only
+     * a label that doesn't fit even then is cut with an ellipsis.
+     */
+    private fun measure(text: String, style: TextStyle, maxWidth: Float, maxHeight: Float, maxLines: Int, align: TextAlign): TextLayoutResult {
         val width = max(1, maxWidth.toInt())
-        return paint.measurer.measure(
-            text = text,
-            style = style.copy(textAlign = align),
-            overflow = TextOverflow.Ellipsis,
-            maxLines = maxLines,
-            constraints = Constraints.fixedWidth(width),
-        )
+        val height = max(1, maxHeight.toInt())
+        val aligned = style.copy(textAlign = align)
+        return paint.fitted.getOrPut(FitKey(text, aligned, width, height, maxLines)) {
+            val floor = aligned.fontSize.value / max(1f, scope.fontScale)
+            fun at(size: Float) = paint.measurer.measure(
+                text = text,
+                style = aligned.copy(fontSize = size.sp),
+                overflow = TextOverflow.Ellipsis,
+                maxLines = maxLines,
+                constraints = Constraints.fixedWidth(width),
+            )
+            fun TextLayoutResult.fits() = !hasVisualOverflow && size.height <= height && !breaksWord()
+            var size = aligned.fontSize.value
+            var layout = at(size)
+            while (!layout.fits() && size > floor) {
+                size = max(floor, size * 0.92f)
+                layout = at(size)
+            }
+            layout
+        }
     }
 
     private fun drawTextAt(layout: TextLayoutResult, topLeft: Offset, color: Color, alpha: Float) {
-        // Text taller than its box (a large system font) is clipped to two lines by the measure.
         scope.drawText(layout, color = color, topLeft = topLeft, alpha = alpha)
     }
 
@@ -454,7 +489,7 @@ private class MapPainter(
                 },
             )
             val padX = px(6f)
-            val layout = measure(stub.label, paint.type.mapOption, box.width - 2 * padX, maxLines = 2, TextAlign.Center)
+            val layout = measure(stub.label, paint.type.mapOption, box.width - 2 * padX, box.height - px(4f), maxLines = 2, TextAlign.Center)
             drawTextAt(
                 layout,
                 Offset(box.left + padX, box.top + (box.height - layout.size.height) / 2),
@@ -504,7 +539,8 @@ private class MapPainter(
      */
     private fun badge(x: Float, y: Float, text: String, style: TextStyle, height: Float, look: BadgeLook, flashAge: Long?, alpha: Float) {
         val layout = paint.measurer.measure(text = text, style = style, maxLines = 1)
-        val h = px(height)
+        // A large system font makes the digit taller; the badge grows with it.
+        val h = max(px(height), layout.size.height + px(6f))
         val w = max(h, layout.size.width + px(14f))
         val center = Offset(px(x), px(y))
         val box = Rect(center.x - w / 2, center.y - h / 2, center.x + w / 2, center.y + h / 2)

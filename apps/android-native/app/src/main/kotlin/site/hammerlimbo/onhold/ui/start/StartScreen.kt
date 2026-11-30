@@ -63,6 +63,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.material3.Typography
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -79,9 +95,39 @@ import site.hammerlimbo.onhold.ui.theme.SeamEdge
 import site.hammerlimbo.onhold.ui.theme.benchGrid
 import site.hammerlimbo.onhold.ui.theme.stitchedSeam
 
-/** The map's height on a phone, between the headline and the docked card. */
-private val PhoneMapMin = 200.dp
+/** The brand row: its top padding and the space under it, before the headline. */
+private val BrandTop = 12.dp
+private val BrandGap = 24.dp
+
+/** Between the headline and the preview, and under the preview on a phone. */
+private val HeaderGap = 20.dp
+private val PhoneBottomGap = 12.dp
+
+/** The phone's seam above the docked card. */
+private val SeamHeight = 14.dp
+
+/**
+ * The map's height on a phone, between the headline and the docked card.
+ * The headline steps down until the map gets [PhoneMapComfort]; at its
+ * smallest the map takes what's left, down to [PhoneMapFloor]. Below that
+ * (a 360 × 640 dp phone, where no whole map fits beside the headline and the
+ * card), the headline and a [PhoneMapMin] preview scroll together above the
+ * docked card, fading out at the seam.
+ */
+private val PhoneMapComfort = 240.dp
+private val PhoneMapFloor = 88.dp
+
+/** Below this much room for the start screen (a 360 × 640 dp phone), the docked card tightens. */
+private val PhoneShortRoom = 560.dp
+private val PhoneMapMin = 160.dp
 private val PhoneMapMax = 360.dp
+
+/** Headline sizes a phone may use, largest first. */
+private val PhoneSizes = intArrayOf(40, 36, 34, 32, 30, 28, 26, 24, 22)
+
+/** Headline sizes beside the preview: expanded width, then a landscape phone. */
+private val WideSizes = intArrayOf(56, 52, 48, 44, 40)
+private val LandscapeSizes = intArrayOf(34, 32, 30, 28, 26, 24, 22)
 
 /** The map's height in the wide single column. */
 private val WideMapMin = 280.dp
@@ -92,12 +138,6 @@ private val CaptionRoomAtScaleOne = 64.dp
 
 private val CaptionRoom: Dp
     @Composable get() = CaptionRoomAtScaleOne * LocalDensity.current.fontScale.coerceAtLeast(1f)
-
-/** Below this width, a phone's headline steps down too. */
-private val NarrowPhone = 400.dp
-
-/** Below this much room, a phone's headline steps down so the card stays on screen. */
-private val ShortRoom = 640.dp
 
 /**
  * The start screen. The caller places it inside the navigation and has
@@ -119,96 +159,191 @@ fun StartScreen(
     modifier: Modifier = Modifier,
     script: PreviewScript = rememberPreviewScript(),
 ) {
-    val demo: @Composable (Modifier) -> Unit = { blockModifier ->
-        DemoBlock(callLive, notificationAccess, onCall, onTurnOnNotifications, blockModifier)
+    val demo: @Composable (Modifier, Boolean) -> Unit = { blockModifier, compact ->
+        DemoBlock(callLive, notificationAccess, onCall, onTurnOnNotifications, compact, blockModifier)
     }
     val preview: @Composable (Modifier) -> Unit = { previewModifier -> MapPreview(script, previewModifier) }
+    val fit = rememberHeaderFit()
     Box(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         when (layout) {
-            StartLayout.Phone -> PhoneStart(preview, demo)
+            StartLayout.Phone -> PhoneStart(fit, preview, demo)
             StartLayout.WideColumn -> WideColumnStart(preview, demo)
-            StartLayout.TwoColumns -> TwoColumnStart(preview, demo)
+            StartLayout.TwoColumns -> TwoColumnStart(fit, preview, demo)
         }
+    }
+}
+
+// ----- Fitting the headline -----
+
+/**
+ * Measures the header (brand row and headline) at a candidate headline size,
+ * and the preview's caption, with the real copy and type, so a layout can
+ * pick the largest headline that leaves the map and the card their room.
+ */
+@Stable
+private class HeaderFit(
+    private val measurer: TextMeasurer,
+    private val type: Typography,
+    private val brand: String,
+    private val headline: AnnotatedString,
+    private val status: String,
+    private val note: String,
+) {
+    fun style(sizeSp: Int): TextStyle = headlineStyle(type, sizeSp)
+
+    /** The header's height in px at headline [sizeSp], [widthPx] wide. */
+    fun header(density: Density, sizeSp: Int, widthPx: Int): Int = with(density) {
+        val brandHeight = measurer.measure(brand, type.titleLarge, maxLines = 1).size.height
+        val headlineHeight = measurer.measure(
+            headline,
+            style(sizeSp),
+            constraints = Constraints(maxWidth = widthPx.coerceAtLeast(1)),
+        ).size.height
+        (BrandTop + BrandGap).roundToPx() + brandHeight + headlineHeight
+    }
+
+    /** The caption under the map, with the gap above it, in px: [MapPreview]'s status line and note beside the 48 dp button. */
+    fun caption(density: Density, widthPx: Int): Int = with(density) {
+        val textWidth = (widthPx - 56.dp.roundToPx()).coerceAtLeast(1)
+        val statusHeight = measurer.measure(
+            status,
+            type.titleSmall,
+            constraints = Constraints(maxWidth = (textWidth - 17.dp.roundToPx()).coerceAtLeast(1)),
+        ).size.height
+        val noteHeight = measurer.measure(note, type.bodySmall, constraints = Constraints(maxWidth = textWidth)).size.height
+        12.dp.roundToPx() + maxOf(48.dp.roundToPx(), statusHeight + 2.dp.roundToPx() + noteHeight)
+    }
+
+    /** The first of [sizes] (largest first) that [accept] takes, else the last. */
+    inline fun choose(sizes: IntArray, accept: (Int) -> Boolean): Int = sizes.firstOrNull(accept) ?: sizes.last()
+}
+
+@Composable
+private fun rememberHeaderFit(): HeaderFit {
+    val measurer = rememberTextMeasurer(cacheSize = 32)
+    val type = MaterialTheme.typography
+    val brand = stringResource(R.string.brand)
+    val headline = headlineText()
+    // The longest of the preview's status words, so the caption's room never runs short.
+    val status = stringResource(R.string.status_on_hold)
+    val note = stringResource(R.string.preview_note)
+    return remember(measurer, type, brand, headline, status, note) {
+        HeaderFit(measurer, type, brand, headline, status, note)
     }
 }
 
 // ----- Layouts -----
 
+/** How a phone with a docked card splits its room: the headline size and the map's height, in px. */
+internal data class PhoneMapPlan(val headlineSp: Int, val map: Int, val spare: Int, val scrolls: Boolean)
+
 /**
- * A phone: header, the map in what's left (200 to 360 dp), then the card
- * docked above the navigation bar behind a seam. At a font size that makes
- * the card taller than 40% of the room, it undocks and everything scrolls.
+ * Pure. [mapFor] is the map height a headline size leaves. The largest of
+ * [sizes] (largest first) that leaves [comfort] wins, else the smallest. A
+ * whole small map beats a large one cut by the seam, so the map takes what is
+ * left down to [floor]; below that no whole map fits and the column scrolls
+ * with a [scrollingMap]-tall preview. Above [max], the rest ([spare], each
+ * side) centres the map between the headline and the seam.
+ */
+internal fun phoneMapPlan(sizes: IntArray, mapFor: (Int) -> Int, comfort: Int, floor: Int, scrollingMap: Int, max: Int): PhoneMapPlan {
+    val size = sizes.firstOrNull { mapFor(it) >= comfort } ?: sizes.last()
+    val left = mapFor(size)
+    if (left < floor) return PhoneMapPlan(size, scrollingMap, spare = 0, scrolls = true)
+    val map = left.coerceAtMost(max)
+    return PhoneMapPlan(size, map, spare = (left - map) / 2, scrolls = false)
+}
+
+private enum class Slot { Block, Main, Seam, Start, Preview }
+
+/**
+ * A phone: the header, the map in what's left (160 to 360 dp), then the card
+ * docked above the navigation bar behind a seam. The headline steps down
+ * (40 to 22 sp) until the map has room, so the first view shows all three
+ * whole on every phone but the shortest. At a font
+ * size that makes the card taller than 40% of the window, it undocks; then
+ * the header, the card and the preview scroll, in that order, so the card is
+ * still in the first view.
  */
 @Composable
 private fun PhoneStart(
+    fit: HeaderFit,
     preview: @Composable (Modifier) -> Unit,
-    demo: @Composable (Modifier) -> Unit,
+    demo: @Composable (Modifier, Boolean) -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        var blockPx by remember { mutableIntStateOf(0) }
-        // Measured against the whole window, as the brief says, not the room left by the bars.
-        val docked = shouldDock(blockPx, LocalWindowInfo.current.containerSize.height)
-        val headline = headlineStyle(if (maxHeight < ShortRoom || maxWidth < NarrowPhone) 34 else 40)
-        val measured = Modifier.onSizeChanged { blockPx = it.height }
-        if (docked) {
-            Column(Modifier.fillMaxSize()) {
-                FittedColumn(
-                    header = { Header(headline, it) },
-                    preview = preview,
-                    mapMin = PhoneMapMin,
-                    mapMax = PhoneMapMax,
-                    modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
-                )
-                Box(Modifier.fillMaxWidth().height(14.dp).stitchedSeam(SeamEdge.Top))
-                demo(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp).then(measured))
+    // Measured against the whole window, as the brief says, not the room left by the bars.
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val contentWidth = width - 2 * 16.dp.roundToPx()
+        val blockPadding = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)
+        // A short phone gets the tighter card, so the map keeps its room.
+        val compact = height < PhoneShortRoom.roundToPx()
+        val block = subcompose(Slot.Block) { demo(blockPadding, compact) }.single().measure(Constraints(maxWidth = width))
+        val caption = fit.caption(this, contentWidth)
+
+        if (shouldDock(block.height, windowHeight)) {
+            val room = height - SeamHeight.roundToPx() - block.height
+            fun mapFor(size: Int) =
+                room - fit.header(this, size, contentWidth) - HeaderGap.roundToPx() - caption - PhoneBottomGap.roundToPx()
+            val plan = phoneMapPlan(
+                sizes = PhoneSizes,
+                mapFor = ::mapFor,
+                comfort = PhoneMapComfort.roundToPx(),
+                floor = PhoneMapFloor.roundToPx(),
+                scrollingMap = PhoneMapMin.roundToPx(),
+                max = PhoneMapMax.roundToPx(),
+            )
+            val size = plan.headlineSp
+            val scrolls = plan.scrolls
+            val map = plan.map
+            val spare = plan.spare
+            val main = subcompose(Slot.Main) {
+                val style = fit.style(size)
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .then(if (scrolls) Modifier.fadeBottom(32.dp).verticalScroll(rememberScrollState()) else Modifier)
+                        .padding(horizontal = 16.dp),
+                ) {
+                    Header(style)
+                    Spacer(Modifier.height(HeaderGap + spare.toDp()))
+                    preview(Modifier.fillMaxWidth().height((map + caption).toDp()))
+                    Spacer(Modifier.height(PhoneBottomGap))
+                }
+            }.single().measure(Constraints.fixed(width, room.coerceAtLeast(0)))
+            val seam = subcompose(Slot.Seam) {
+                Box(Modifier.fillMaxWidth().height(SeamHeight).stitchedSeam(SeamEdge.Top))
+            }.single().measure(Constraints.fixed(width, SeamHeight.roundToPx()))
+            layout(width, height) {
+                main.place(0, 0)
+                seam.place(0, main.height)
+                block.place(0, main.height + seam.height)
             }
         } else {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-            ) {
-                Header(headline)
-                Spacer(Modifier.height(24.dp))
-                preview(Modifier.fillMaxWidth().height(PhoneMapMin + CaptionRoom))
-                Spacer(Modifier.height(24.dp))
-                demo(measured)
-                Spacer(Modifier.height(16.dp))
-            }
-        }
-    }
-}
-
-/**
- * The header at the top, then the preview sized to the room left (between
- * [mapMin] and [mapMax], plus its caption) and centred in it. When even the
- * minimum doesn't fit, header and preview scroll together.
- */
-@Composable
-private fun FittedColumn(
-    header: @Composable (Modifier) -> Unit,
-    preview: @Composable (Modifier) -> Unit,
-    mapMin: Dp,
-    mapMax: Dp,
-    modifier: Modifier = Modifier,
-) {
-    BoxWithConstraints(modifier) {
-        val density = LocalDensity.current
-        var headerPx by remember { mutableIntStateOf(0) }
-        val headerHeight = with(density) { headerPx.toDp() }
-        val gaps = 24.dp + 16.dp
-        val mapHeight = (maxHeight - headerHeight - gaps - CaptionRoom).coerceIn(mapMin, mapMax)
-        val room = maxHeight
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().heightIn(min = room)) {
-                header(Modifier.onSizeChanged { headerPx = it.height })
-                Spacer(Modifier.height(24.dp))
-                Spacer(Modifier.weight(1f))
-                preview(Modifier.fillMaxWidth().height(mapHeight + CaptionRoom))
-                Spacer(Modifier.weight(1f))
-                Spacer(Modifier.height(16.dp))
-            }
+            // A large font: the card would crowd out the screen, so everything
+            // scrolls. The card comes before the preview, and the headline is
+            // the largest size that still shows the card's green slab at once.
+            fun headerFor(size: Int) = fit.header(this, size, contentWidth) + HeaderGap.roundToPx()
+            val slab = 88.dp.roundToPx()
+            val size = PhoneSizes.firstOrNull { headerFor(it) + block.height <= height }
+                ?: fit.choose(PhoneSizes) { headerFor(it) + slab <= height }
+            val main = subcompose(Slot.Main) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
+                ) {
+                    Header(fit.style(size))
+                    Spacer(Modifier.height(HeaderGap))
+                    demo(Modifier, false)
+                    Spacer(Modifier.height(32.dp))
+                    preview(Modifier.fillMaxWidth().height(PhoneMapMin + caption.toDp()))
+                    Spacer(Modifier.height(16.dp))
+                }
+            }.single().measure(Constraints.fixed(width, height))
+            layout(width, height) { main.place(0, 0) }
         }
     }
 }
@@ -220,7 +355,7 @@ private fun FittedColumn(
 @Composable
 private fun WideColumnStart(
     preview: @Composable (Modifier) -> Unit,
-    demo: @Composable (Modifier) -> Unit,
+    demo: @Composable (Modifier, Boolean) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -228,7 +363,7 @@ private fun WideColumnStart(
         var blockPx by remember { mutableIntStateOf(0) }
         val room = maxHeight
         val columnWidth = (maxWidth - 64.dp).coerceAtMost(600.dp)
-        val headline = headlineStyle(if (columnWidth >= 560.dp) 56 else 48)
+        val headline = headlineStyle(MaterialTheme.typography, if (columnWidth >= 560.dp) 56 else 48)
         val used = with(density) { (headerPx + blockPx).toDp() } + 32.dp + 32.dp + 48.dp
         val mapHeight = (room - used - CaptionRoom).coerceIn(WideMapMin, WideMapMax)
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -246,7 +381,7 @@ private fun WideColumnStart(
                 Spacer(Modifier.height(32.dp))
                 preview(Modifier.fillMaxWidth().height(mapHeight + CaptionRoom))
                 Spacer(Modifier.height(32.dp))
-                demo(Modifier.onSizeChanged { blockPx = it.height })
+                demo(Modifier.onSizeChanged { blockPx = it.height }, false)
                 Spacer(Modifier.height(24.dp))
                 Spacer(Modifier.weight(1f))
             }
@@ -256,56 +391,76 @@ private fun WideColumnStart(
 
 /**
  * Expanded width, or a compact height (landscape): brand, headline and card
- * in the start column, vertically centred; the preview large in the end
- * column. About 5 : 7, divided by space: the preview has no frame, so the
- * bench simply continues.
+ * in the start column, vertically centred; the preview in the end column,
+ * fitted and centred with its caption under it. About 5 : 7, divided by
+ * space: the preview has no frame, so the bench simply continues. The start
+ * column is never narrower than the card's one-line green slab needs, and
+ * the headline is the largest size that keeps the card in the first view.
  */
 @Composable
 private fun TwoColumnStart(
+    fit: HeaderFit,
     preview: @Composable (Modifier) -> Unit,
-    demo: @Composable (Modifier) -> Unit,
+    demo: @Composable (Modifier, Boolean) -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val room = maxHeight
-        val compactHeight = maxHeight < 480.dp
-        val startWidth = (maxWidth - 64.dp - 32.dp) * (5f / 12f)
-        val headline = headlineStyle(
-            when {
-                compactHeight -> 28
-                startWidth >= 480.dp -> 56
-                else -> 48
-            },
-        )
-        Row(
-            Modifier.fillMaxSize().padding(horizontal = 32.dp),
-            horizontalArrangement = Arrangement.spacedBy(32.dp),
-        ) {
-            // Centred when it fits. On a phone in landscape it doesn't: the
-            // column scrolls from the top, with the smaller headline and an
-            // even split, so the green slab still shows in the first view.
-            Box(Modifier.weight(if (compactHeight) 6f else 5f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+    SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val compactHeight = height < 480.dp.roundToPx()
+        val side = (if (compactHeight) 24.dp else 32.dp).roundToPx()
+        val gutter = (if (compactHeight) 24.dp else 32.dp).roundToPx()
+        val vertical = 16.dp.roundToPx()
+        val inner = width - 2 * side - gutter
+        val share = if (compactHeight) 0.5f else 5f / 12f
+        // 320 dp keeps "Call Cobweb Lane" on one line; the preview keeps at least 30%.
+        val startWidth = maxOf((inner * share).toInt(), 320.dp.roundToPx()).coerceAtMost((inner * 0.7f).toInt())
+        val previewWidth = inner - startWidth
+        val gap = (if (compactHeight) 16.dp else 40.dp).roundToPx()
+        val block = subcompose(Slot.Block) { demo(Modifier, compactHeight) }.single().measure(Constraints(maxWidth = startWidth))
+        val room = height - 2 * vertical
+        val size = fit.choose(if (compactHeight) LandscapeSizes else WideSizes) {
+            fit.header(this, it, startWidth) + gap + block.height <= room
+        }
+        val start = subcompose(Slot.Start) {
+            // Centred when it fits; otherwise it scrolls from the top.
+            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Column(
-                    Modifier.fillMaxWidth().heightIn(min = room).padding(vertical = 16.dp),
+                    Modifier.fillMaxWidth().heightIn(min = room.toDp() + 32.dp).padding(vertical = 16.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Header(headline)
-                    Spacer(Modifier.height(if (compactHeight) 16.dp else 40.dp))
-                    demo(Modifier)
+                    Header(fit.style(size))
+                    Spacer(Modifier.height(gap.toDp()))
+                    demo(Modifier, compactHeight)
                 }
             }
-            Box(Modifier.weight(if (compactHeight) 6f else 7f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                preview(Modifier.fillMaxWidth().heightIn(max = 720.dp).fillMaxHeight().padding(vertical = 16.dp))
-            }
+        }.single().measure(Constraints.fixed(startWidth, height))
+        val map = subcompose(Slot.Preview) {
+            preview(Modifier.fillMaxSize().padding(vertical = 16.dp))
+        }.single().measure(Constraints.fixed(previewWidth.coerceAtLeast(0), height))
+        layout(width, height) {
+            start.place(side, 0)
+            map.place(side + startWidth + gutter, 0)
         }
     }
 }
 
 // ----- Parts -----
 
+/** Fades the bottom [height] of what's drawn into the bench behind, to show more lies below. */
+private fun Modifier.fadeBottom(height: Dp): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = height.toPx()
+        drawRect(
+            Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - fade, endY = size.height),
+            topLeft = Offset(0f, size.height - fade),
+            size = Size(size.width, fade),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+
 /** Display type for the headline at [sizeSp], with balanced heading line breaks. */
-@Composable
-private fun headlineStyle(sizeSp: Int): TextStyle {
-    val type = MaterialTheme.typography
+private fun headlineStyle(type: Typography, sizeSp: Int): TextStyle {
     val base = if (sizeSp >= 48) type.displayLarge else type.displayMedium
     return base.copy(fontSize = sizeSp.sp, lineBreak = LineBreak.Heading)
 }
@@ -318,31 +473,34 @@ private fun Header(headline: TextStyle, modifier: Modifier = Modifier) {
             text = stringResource(R.string.brand),
             style = MaterialTheme.typography.titleLarge,
             color = OnHoldColors.Text,
+            maxLines = 1,
             modifier = Modifier
-                .padding(top = 12.dp)
+                .padding(top = BrandTop)
                 .semantics { heading() },
         )
-        Spacer(Modifier.height(24.dp))
-        Headline(headline)
+        Spacer(Modifier.height(BrandGap))
+        Text(
+            text = headlineText(),
+            style = headline,
+            color = OnHoldColors.Text,
+            modifier = Modifier.semantics { heading() },
+        )
     }
 }
 
 /** "Companies put a robot between you and their people." then, in green on its own line, the turn. */
 @Composable
-private fun Headline(style: TextStyle) {
+private fun headlineText(): AnnotatedString {
     val problem = stringResource(R.string.headline_problem)
     val turn = stringResource(R.string.headline_turn)
     val green = OnHoldTheme.signals.green
-    Text(
-        text = buildAnnotatedString {
+    return remember(problem, turn, green) {
+        buildAnnotatedString {
             append(problem)
             append('\n')
             withStyle(SpanStyle(color = green)) { append(turn) }
-        },
-        style = style,
-        color = OnHoldColors.Text,
-        modifier = Modifier.semantics { heading() },
-    )
+        }
+    }
 }
 
 /** The demo card and, on Android 13+, the line about notifications under it. */
@@ -352,11 +510,12 @@ private fun DemoBlock(
     access: NotificationAccess,
     onCall: () -> Unit,
     onTurnOn: () -> Unit,
+    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth()) {
-        DemoCard(callLive, onCall)
-        NotificationNotice(access, onTurnOn)
+        DemoCard(callLive, compact, onCall)
+        NotificationNotice(access, compact, onTurnOn)
     }
 }
 
@@ -364,11 +523,12 @@ private fun DemoBlock(
  * The whole card is one button and one TalkBack stop. Its head is the green
  * slab; under it, the fictional company and the facts of the demo. The green
  * edge is a static soft shadow: the one lit element at rest, because it is
- * the action. Nothing on it moves.
+ * the action. Nothing on it moves. [compact] (a short phone, or a phone in
+ * landscape) keeps the 64 dp slab and sets the facts a step smaller.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DemoCard(callLive: Boolean, onClick: () -> Unit) {
+private fun DemoCard(callLive: Boolean, compact: Boolean, onClick: () -> Unit) {
     val signals = OnHoldTheme.signals
     val shape = OnHoldRadii.DemoCard
     val label = stringResource(if (callLive) R.string.demo_card_live_description else R.string.demo_card_description)
@@ -408,7 +568,9 @@ private fun DemoCard(callLive: Boolean, onClick: () -> Unit) {
                 Spacer(Modifier.width(12.dp))
                 Icon(AppIcons.ArrowForward, contentDescription = null, tint = signals.onGreen, modifier = Modifier.size(28.dp))
             }
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 16.dp)) {
+            val type = MaterialTheme.typography
+            val side = if (compact) 16.dp else 20.dp
+            Column(Modifier.padding(start = side, end = side, top = if (compact) 10.dp else 14.dp, bottom = if (compact) 12.dp else 16.dp)) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -416,30 +578,31 @@ private fun DemoCard(callLive: Boolean, onClick: () -> Unit) {
                 ) {
                     Text(
                         text = stringResource(R.string.demo_company),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = if (compact) type.titleSmall else type.titleMedium,
                         color = OnHoldColors.Text,
                     )
                     HonestTag(stringResource(R.string.tag_fictional))
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(if (compact) 6.dp else 8.dp))
+                val facts = if (compact) type.bodySmall else type.bodyMedium
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Fact(stringResource(R.string.demo_fact_recorded), last = false)
+                    Fact(stringResource(R.string.demo_fact_recorded), facts, last = false)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Fact(stringResource(R.string.demo_fact_agent), last = true)
+                        Fact(stringResource(R.string.demo_fact_agent), facts, last = true)
                         Spacer(Modifier.width(6.dp))
                         HonestTag(stringResource(R.string.tag_simulated))
                         Text(
                             text = "  ·",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = facts,
                             color = OnHoldColors.Text2,
                         )
                     }
-                    Fact(stringResource(R.string.demo_fact_minute), last = false)
-                    Fact(stringResource(R.string.demo_fact_no_signup), last = true)
+                    Fact(stringResource(R.string.demo_fact_minute), facts, last = false)
+                    Fact(stringResource(R.string.demo_fact_no_signup), facts, last = true)
                 }
             }
         }
@@ -451,10 +614,10 @@ private fun DemoCard(callLive: Boolean, onClick: () -> Unit) {
  * [last]. The dot trails its fact, so a wrapped line never starts with one.
  */
 @Composable
-private fun Fact(text: String, last: Boolean) {
+private fun Fact(text: String, style: TextStyle, last: Boolean) {
     Text(
         text = if (last) text else "$text  ·",
-        style = MaterialTheme.typography.bodyMedium,
+        style = style,
         color = OnHoldColors.Text2,
     )
 }
@@ -478,13 +641,13 @@ private fun LiveLight() {
  * on", which opens the app's notification settings.
  */
 @Composable
-private fun NotificationNotice(access: NotificationAccess, onTurnOn: () -> Unit) {
+private fun NotificationNotice(access: NotificationAccess, compact: Boolean, onTurnOn: () -> Unit) {
     when (access) {
         NotificationAccess.NotAsked -> Text(
             text = stringResource(R.string.notify_will_ask),
             style = MaterialTheme.typography.bodySmall,
             color = OnHoldColors.Text3,
-            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp),
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = if (compact) 8.dp else 12.dp),
         )
         NotificationAccess.Denied -> {
             val description = stringResource(R.string.notify_turn_on_description)

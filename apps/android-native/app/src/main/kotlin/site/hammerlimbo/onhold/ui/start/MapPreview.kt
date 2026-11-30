@@ -10,6 +10,7 @@ package site.hammerlimbo.onhold.ui.start
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,6 +44,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -97,7 +99,8 @@ private class PreviewClock(playback: PreviewPlayback) {
 
 /**
  * The animated preview of a menu map drawing itself. Give it a height: the
- * map takes what the caption leaves, at least 180 dp.
+ * map is fitted to what the caption leaves (never zoomed past 1.35x), and
+ * the map and its caption are centred together in the space given.
  */
 @Composable
 fun MapPreview(
@@ -135,52 +138,79 @@ fun MapPreview(
     val description = stringResource(R.string.preview_map_description, script.pathKeys.joinToString(then))
     val paint = rememberMapPaint()
 
-    Column(modifier) {
-        Canvas(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .heightIn(min = 180.dp)
-                .semantics {
-                    contentDescription = description
-                    role = Role.Image
-                },
-        ) {
-            val scene = if (still) script.finished else script.sceneAt(clock.playback)
-            val now = if (still) 0L else clock.time.longValue
-            drawMap(scene, now, fitMap(script.bounds, size, density), paint)
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                StatusLine(
-                    status = showing.status,
-                    pendingKey = if (still) null else showing.pendingKey,
-                    live = !still,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.preview_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OnHoldColors.Text3,
-                )
-            }
-            if (!reducedMotion) {
-                Spacer(Modifier.width(8.dp))
-                PreviewControl(
-                    resting = clock.resting,
-                    paused = paused,
-                    onClick = {
-                        when {
-                            clock.resting -> {
-                                clock.set(PreviewPlayback.replay())
-                                paused = false
-                            }
-                            else -> paused = !paused
-                        }
+    BoxWithConstraints(modifier) {
+        // The canvas is as tall as the fitted map, so the caption sits right
+        // under it at every size; on a wide window the caption takes the
+        // map's width, so the two read as one block.
+        val bounds = script.bounds
+        val captionRoom = 64.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val mapWidth = bounds.width.dp * MAX_ZOOM
+        val mapHeight = bounds.height.dp * MAX_ZOOM
+        val fitWidth = minOf(maxWidth, mapWidth, (maxHeight - captionRoom) * (bounds.width / bounds.height))
+        val columnWidth = if (maxWidth < 480.dp) maxWidth else fitWidth.coerceIn(320.dp, maxWidth)
+        Column(Modifier.align(Alignment.Center).width(columnWidth)) {
+            Canvas(
+                Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .height(minOf(mapHeight, columnWidth * (bounds.height / bounds.width)))
+                    .semantics {
+                        contentDescription = description
+                        role = Role.Image
                     },
-                )
+            ) {
+                val scene = if (still) script.finished else script.sceneAt(clock.playback)
+                val now = if (still) 0L else clock.time.longValue
+                drawMap(scene, now, fitMap(script.bounds, size, density, MAX_ZOOM), paint)
             }
+            Spacer(Modifier.height(12.dp))
+            Caption(showing, still, reducedMotion, clock, paused, onPausedChange = { paused = it })
+        }
+    }
+}
+
+/** The map's largest zoom, as the web's fit. */
+private const val MAX_ZOOM = 1.35f
+
+/** The status line and the note, one TalkBack stop, then the pause button. */
+@Composable
+private fun Caption(
+    showing: PreviewBeat,
+    still: Boolean,
+    reducedMotion: Boolean,
+    clock: PreviewClock,
+    paused: Boolean,
+    onPausedChange: (Boolean) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }) {
+            StatusLine(
+                status = showing.status,
+                pendingKey = if (still) null else showing.pendingKey,
+                live = !still,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.preview_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = OnHoldColors.Text3,
+            )
+        }
+        if (!reducedMotion) {
+            Spacer(Modifier.width(8.dp))
+            PreviewControl(
+                resting = clock.resting,
+                paused = paused,
+                onClick = {
+                    when {
+                        clock.resting -> {
+                            clock.set(PreviewPlayback.replay())
+                            onPausedChange(false)
+                        }
+                        else -> onPausedChange(!paused)
+                    }
+                },
+            )
         }
     }
 }

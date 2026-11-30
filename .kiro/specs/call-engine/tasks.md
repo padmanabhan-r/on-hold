@@ -8,7 +8,7 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
 
 ## Tasks
 
-- [ ] 1. Steering: the two answers settled in `tech.md`.
+- [-] 1. Steering: the two answers settled in `tech.md`.
   - `tech.md` states: the Call_Engine listens on a one-way `<Start><Stream>` Listen_Stream, presses keys by Key_Press_Update (`<Play digits>`), uses `SendDigits` only to replay a Saved_Route at call creation, and speaks to a menu only by Clip_Update; key tones are sent as audio on no stream, citing the 0 of 6 result in `docs/runs.md` (24 Nov 2026).
   - `tech.md` states the user joins from the browser by default, the Browser_Leg rings only while a Web_App page is open, and ringing the verified phone is a later opt-in not built yet.
   - The error 21216 line is replaced by the business-profile approval of 24 Nov 2026 (calls to +1 allowed), keeping the 21216 link. The Silence_Gate replaces the silence, music and speech check; Web Push (VAPID) is dropped; Cap counters are in memory and a restart resets them. No "Open decisions" section, at most 50 lines, a link kept for every outside fact still stated.

@@ -5,6 +5,7 @@ import {
   DEMO_COMPANY_ID,
   DEMO_COMPANY_NAME,
   DEMO_JOIN_WINDOW_SECONDS,
+  DEMO_NOTICE,
   FIRST_RECORDING,
   parseCallEvent,
   toCallPath,
@@ -94,12 +95,24 @@ describe.each(RECORDINGS)('%s', (_name, recording) => {
       return (
         event.type === 'transcript_line' &&
         event.speaker === 'assistant' &&
+        event.text === DEMO_NOTICE &&
         /automated assistant/i.test(event.text) &&
         /for a customer/i.test(event.text) &&
-        /may have been transcribed/i.test(event.text)
+        /is being transcribed until the customer joins/i.test(event.text)
       );
     });
     expect(notices).toHaveLength(1);
+  });
+
+  it('quotes the Notice with the DEMO_NOTICE constant (call-engine Req 1.7)', () => {
+    expect(DEMO_NOTICE).toBe(
+      "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer " +
+        'joins, and no audio is kept. The customer will join in a moment. Is that OK?',
+    );
+    const quoted = [...recording.main, ...recording.joined, ...recording.missed].filter(
+      (entry) => entry.event.type === 'transcript_line' && /automated assistant/i.test(entry.event.text),
+    );
+    expect(quoted.map((entry) => entry.event)).toEqual([{ type: 'transcript_line', speaker: 'assistant', text: DEMO_NOTICE }]);
   });
 
   it.each(ENDINGS)('merges the %s call into an empty tree with no Limit_Report or collision (Req 3.4)', (ending) => {

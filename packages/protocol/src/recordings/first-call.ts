@@ -13,10 +13,11 @@ import {
   DEMO_QUEUE_INTRO,
 } from './demo-company.ts';
 
-// The honesty notice to the person who answered (safety.md, Req 3.6).
+// The honesty notice to the person who answered (safety.md; pwa Req 3.6; call-engine Req 1.7).
 export const DEMO_NOTICE =
-  'Hello, this is an automated assistant. I placed this call for a customer, ' +
-  'and the call up to this point may have been transcribed. The customer will join in a moment.';
+  "Hello, I'm an automated assistant calling for a customer. " +
+  'This call is being transcribed until the customer joins, and no audio is kept. ' +
+  'The customer will join in a moment. Is that OK?';
 
 export const DEMO_APOLOGY =
   "I'm sorry, the customer couldn't join in time, so I'll end the call now. Thank you for waiting, and goodbye.";

@@ -22,7 +22,7 @@ import { EventLog } from './calls/event-log.ts';
 import { engineUrls } from './calls/http.ts';
 import { anonymousId } from './calls/identity.ts';
 import { CallRunner } from './calls/runner.ts';
-import type { CallRecord } from './calls/state.ts';
+import { MemoryCallRecords } from './calls/records.ts';
 import { ENGINE_CLIP_TEXT } from './demo-helpline/clips.ts';
 import { anthropicModels } from './providers/anthropic.ts';
 import type { SpeechToText } from './providers/ports.ts';
@@ -126,7 +126,15 @@ function start(): void {
   const store = new FileMenuStore();
   for (const name of store.unreadable) log.warn('a stored menu tree could not be read and is left out', { file: name });
   const events = new EventLog({ log, now: Date.now, runDir: REAL_CALL_RUN ? RUN_DIR : null });
-  const records: CallRecord[] = [];
+  const records = new MemoryCallRecords();
+  // Transcript lines go when their Retention_Period ends (Req 10.10, safety.md).
+  const sweep = (): void => {
+    const swept = records.sweep(Date.now());
+    const removed = events.sweepRunFiles();
+    if (swept + removed > 0) log.info('retention sweep', { records: swept, runFiles: removed });
+  };
+  sweep();
+  setInterval(sweep, 60 * 60 * 1000).unref();
   const runner = new CallRunner({
     ctx: { assistantNumber: config.assistantNumber, allowList: allowList({ demoNumber: config.demoNumber }) },
     control: REAL_CALL_RUN
@@ -137,8 +145,9 @@ function start(): void {
     store,
     records: {
       write: (record) => {
-        records.push(record);
-        control.forget(record.callId);
+        records.write(record);
+        // Twilio's last callbacks (stream-stopped, completed) come just after the record.
+        setTimeout(() => control.forget(record.callId), 60_000).unref();
         log.info('call record', { callId: record.callId, status: record.status, holdSeconds: record.holdSeconds });
       },
     },

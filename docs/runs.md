@@ -126,3 +126,17 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
 - **Cost per call:** outbound leg $0.0280 (91 s and 94 s), helpline's inbound leg $0.0170, from Twilio's prices on each call; the stream's $0.0080 is an estimate, since the Call resource carries no stream price. Outside Twilio: batch STT of 59.5 s and 93.6 s of audio, not priced here.
 - **Real_Call_Run so far:** 2 of 10 calls, $0.1060 of the $1.00 cap.
 - **Fixtures:** call 2's text and timings are `DEMO_HELPLINE_CALL` in `packages/protocol`. Five clips cut from its audio are in `apps/server/test/fixtures/calls/` (whole call 749 KB; hold music, announcement, agent greeting, silence 40–100 KB each). The untrimmed recordings were deleted.
+## 30 Nov 2026: the engine's first call, on a saved route (`call-engine` task 7)
+- **Target:** the demo helpline (Cobweb Lane Power and Light, fictional), from the assistant's line, through the server's own call engine. No real helpline was called.
+- **Server:** the laptop in India behind the same Cloudflare quick tunnel, restarted on port 8787 with the engine's code; the demo number's voice URL pointed at it.
+- **How:** `POST /api/calls` on the server with `{"companyId":"demo-helpline","reason":"I was charged twice for my electricity bill and need a refund"}`. The browser's demo tree was saved first from task 3's recorded call (`seed-demo-tree.ts`), so the engine took the saved route. STT and the menu model were not wired in yet (task 8), so the call could only follow the route and listen.
+- **Calls:** 1 (task 7's one). Spend gate before placing: $0.106 priced plus $0.57 worst case for this call, $0.676 of $1.00.
+- **What happened** (seconds after the helpline answered):
+  - Goal label from the Planning_Model before dialling: `refunds`, in about 1.2 s (the same model took 0.9–1.4 s on two hand-run asks).
+  - `SendDigits` `WWW2WWW1`. The stream started 8.2 s after the answer, after the last digit, as call 1 of task 3 showed it would.
+  - The first Segment was 2.92 s long: the queue line ("Thank you. Please hold…", 2.1 s, plus 0.6 s of silence and 0.1 s of pre-roll). So both keys landed. Then 15 s, 15 s and 5.56 s Segments over the hold music, its announcement and the agent's greeting, about 43 s after the answer.
+  - The stream carried 2,858 media messages (57.2 s, no gap) and stopped when the helpline hung up at 65.4 s. The engine ended the call `cut_off` and wrote a summary built from the path ("Pressed 2, then 1. The call was cut off.").
+  - Every webhook and the media WebSocket passed the `X-Twilio-Signature` check; none was refused.
+- **Not shown on this call:** a key pressed with `<Play digits>` (it needs STT and the Fast_Model to choose a key; task 8's call works the menu with it).
+- **Cost:** outbound 66 s and inbound 66 s, not priced by Twilio at the time of writing; counted at the $0.57 worst case until then.
+- **Real_Call_Run so far:** 3 of 10 calls; $0.106 priced plus one call not yet priced.

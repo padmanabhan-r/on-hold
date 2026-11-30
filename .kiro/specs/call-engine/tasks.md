@@ -65,7 +65,7 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Read the staged diff, commit "Add replay hook and stop gate" and push to `origin main`.
   - _Requirements: 12.3, 12.4, 12.5_
 
-- [ ] 7. The Twilio side: placing the call, the stream, `<Play digits>`, `SendDigits` for a saved route, signature checks.
+- [x] 7. The Twilio side: placing the call, the stream, `<Play digits>`, `SendDigits` for a saved route, signature checks.
   - `config.ts` is the only reader of env and refuses to start on a missing or malformed variable, printing its name only. `index.ts` is the one Node process serving HTTP, webhooks and the media WebSocket.
   - `providers/twilio.ts`: create-call with `From` the Assistant_Line, `To` from the Allow_List (`demo-helpline` only) at send time, `TimeLimit` 240; `<Start><Stream track="inbound_track">` for the Listen_Stream; Key_Press_Update with `<Play digits>` and Clip_Update with `<Play>`, both leaving the stream running; `SendDigits` built from a trusted keys-only Saved_Route with `W` pauses (demo: `WWWWWWWWWWWW2WWWW1`, at most 32 chars); a Twilio refusal ends the call `cut_off` and logs the error code.
   - Start request validation: exactly `companyId` and `reason` (1 to 200 characters trimmed), else 400 naming the field; the Planning_Model returns one Goal_Label before dialling; a prompt that does not match the route's next Heard_Item drops to working the menu.

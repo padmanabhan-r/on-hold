@@ -2,11 +2,12 @@
 // can send them to the Anonymous_Id that started the call and resend from a
 // sequence number after a reconnect. A call's events are dropped an hour
 // after it ends. Logs carry each event's type and sequence number only.
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CallEvent } from '@on-hold/protocol';
 import type { Logger } from '../log.ts';
 import type { EventSink } from '../providers/ports.ts';
+import { RETENTION_MS } from './state.ts';
 
 const KEEP_AFTER_END_MS = 60 * 60 * 1000;
 
@@ -27,6 +28,8 @@ export class EventLog implements EventSink {
 
   // `runDir`: during the Real_Call_Run, each demo call's events are also
   // written there (git-ignored) so the run can be logged; null otherwise.
+  // Those files hold transcript lines, so each is deleted when the
+  // Retention_Period has passed since it was last written (sweepRunFiles).
   constructor(opts: { log: Logger; now: () => number; runDir?: string | null }) {
     this.log = opts.log;
     this.now = opts.now;
@@ -49,6 +52,21 @@ export class EventLog implements EventSink {
       appendFileSync(join(this.runDir, `events-${event.callId}.jsonl`), `${JSON.stringify(event)}\n`);
     }
     for (const listener of this.listeners.get(anonId) ?? []) listener(event);
+  }
+
+  // Deletes run event files last written more than the Retention_Period ago.
+  sweepRunFiles(): number {
+    if (this.runDir === null || !existsSync(this.runDir)) return 0;
+    let removed = 0;
+    for (const name of readdirSync(this.runDir)) {
+      if (!/^events-[a-z0-9-]+\.jsonl$/.test(name)) continue;
+      const path = join(this.runDir, name);
+      if (this.now() - statSync(path).mtimeMs > RETENTION_MS) {
+        rmSync(path);
+        removed += 1;
+      }
+    }
+    return removed;
   }
 
   // The call's events after `afterSeq`, in order, for its own Anonymous_Id only.

@@ -1,4 +1,4 @@
-// The app's routes on the History API. Three screens need no router library.
+// The app's routes on the History API. A handful of screens need no router library.
 import { useSyncExternalStore, type MouseEvent } from 'react';
 
 export type Route =
@@ -7,6 +7,7 @@ export type Route =
   | { readonly name: 'saved' }
   | { readonly name: 'saved-company'; readonly companyId: string }
   | { readonly name: 'privacy' }
+  | { readonly name: 'plans' }
   | { readonly name: 'not-found' };
 
 // The characters a Company_Id may hold; menu-map's loader checks the rest.
@@ -18,6 +19,7 @@ export function parseRoute(pathname: string): Route {
   if (path === '/call') return { name: 'call' };
   if (path === '/saved') return { name: 'saved' };
   if (path === '/privacy') return { name: 'privacy' };
+  if (path === '/plans') return { name: 'plans' };
   const saved = /^\/saved\/([^/]+)$/.exec(path);
   if (saved?.[1] !== undefined && COMPANY_ID.test(saved[1])) return { name: 'saved-company', companyId: saved[1] };
   return { name: 'not-found' };
@@ -35,6 +37,8 @@ export function routePath(route: Exclude<Route, { name: 'not-found' }>): string 
       return `/saved/${route.companyId}`;
     case 'privacy':
       return '/privacy';
+    case 'plans':
+      return '/plans';
   }
 }
 

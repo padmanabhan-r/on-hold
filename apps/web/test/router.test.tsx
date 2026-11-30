@@ -19,7 +19,8 @@ describe('parseRoute and routePath', () => {
     expect(parseRoute('/call/')).toEqual({ name: 'call' });
     expect(parseRoute('/saved')).toEqual({ name: 'saved' });
     expect(parseRoute('/saved/demo-helpline')).toEqual({ name: 'saved-company', companyId: 'demo-helpline' });
-    for (const path of ['/', '/call', '/saved', '/saved/demo-helpline']) {
+    expect(parseRoute('/plans')).toEqual({ name: 'plans' });
+    for (const path of ['/', '/call', '/saved', '/saved/demo-helpline', '/plans']) {
       const route = parseRoute(path);
       if (route.name === 'not-found') throw new Error(path);
       expect(routePath(route)).toBe(path);
@@ -40,6 +41,7 @@ describe('App', () => {
       '/call': NO_CALL,
       '/saved': 'Saved menus and past calls',
       '/saved/demo-helpline': 'Saved menus and past calls',
+      '/plans': 'Plans',
     };
     for (const [path, heading] of Object.entries(headings)) {
       const { unmount } = renderApp({ path });

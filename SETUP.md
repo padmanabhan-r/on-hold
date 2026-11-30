@@ -37,8 +37,8 @@ You should see pnpm finish with a list of packages added and no errors. It takes
 pnpm test
 ```
 
-You should see `Test Files  42 passed (42)` and `Tests  313 passed (313)`. The menu map's property-based tests run
-here too. Optional, the same checks CI runs:
+You should see `Test Files  82 passed (82)` and `Tests  613 passed (613)`. The menu map's property-based tests, the
+call engine's safety properties and the replays of recorded demo calls run here too, with no keys and no network. Optional, the same checks CI runs:
 
 ```bash
 pnpm lint
@@ -78,8 +78,13 @@ While the tunnel runs, anyone with the address can load your dev server. Stop it
 
 ## 6. Live calls
 
-The live call engine, the demo helpline and its deploy are being built. They read these from `.env`, which you make
-from the example (never commit it):
+A live call is real: the server places it from your Twilio number to the demo helpline, works the menu, waits on hold,
+and rings the page when the simulated agent answers. Each one costs a few US cents of Twilio time, plus a little
+speech-to-text and model use.
+
+### Keys
+
+The server reads them from `.env`, which you make from the example (never commit it):
 
 ```bash
 cp .env.example .env
@@ -88,13 +93,50 @@ cp .env.example .env
 | Variable | Where to get it |
 |---|---|
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | [Twilio Console](https://console.twilio.com/) → Account info, on the home page |
-| `ASSISTANT_PHONE_NUMBER`, `DEMO_HELPLINE_PHONE_NUMBER` | Twilio Console → Phone Numbers → Buy a number: two US numbers with voice, one for the assistant and one for the demo helpline (a number can't call itself) |
-| `ELEVENLABS_API_KEY` | [ElevenLabs](https://elevenlabs.io/app/settings/api-keys) → Settings → API keys. A plan with Eleven Music, for the demo helpline's hold music |
+| `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` | Twilio Console → Account → API keys & tokens → Create API key (Standard). The page uses it to take the call in the browser |
+| `ASSISTANT_PHONE_NUMBER`, `DEMO_HELPLINE_PHONE_NUMBER` | Twilio Console → Phone Numbers → Buy a number: two US numbers with voice, one for the assistant and one for the demo helpline (a number can't call itself). E.164, like `+1…` |
+| `ELEVENLABS_API_KEY` | [ElevenLabs](https://elevenlabs.io/app/settings/api-keys) → Settings → API keys |
+| `ELEVENLABS_VOICE_ID` | The voice the demo helpline speaks in. The clips in the repository are made in `6WwXjDDEMyNmFG95zycZ`; another voice needs `node apps/server/scripts/generate-clips.ts` first (a plan with Eleven Music) |
 | `ANTHROPIC_API_KEY` | [Claude Console](https://platform.claude.com/settings/keys) → API keys |
-| `PUBLIC_BASE_URL` | The HTTPS address Twilio reaches: the tunnel address from step 5 in development |
-| `AWS_REGION` | `us-east-1` |
+| `PUBLIC_BASE_URL` | The HTTPS address Twilio and your phone reach: the tunnel address below, with no trailing slash |
+| `ON_HOLD_OFF` | Optional. `on` refuses every new call |
 
-This section grows with the steps to run a live call once the engine lands.
+### Run it
+
+1. Start a tunnel to the server's port, and put the address it prints into `PUBLIC_BASE_URL`:
+
+   ```bash
+   cloudflared tunnel --url http://127.0.0.1:8787
+   ```
+
+2. In a second terminal, build the live web app and start the server:
+
+   ```bash
+   pnpm --filter @on-hold/web build:live
+   pnpm --filter @on-hold/server start
+   ```
+
+   You should see `server listening on http://127.0.0.1:8787, public at https://….trycloudflare.com`. If a variable
+   is missing or malformed, it refuses to start and names it.
+
+3. Point the demo number's calls at the server (it finds the number by exact match and keeps its old setting):
+
+   ```bash
+   node apps/server/scripts/point-voice-url.ts point
+   ```
+
+4. Open the tunnel address on your phone or laptop and tap **Call Cobweb Lane**. While the call waits on hold, tap
+   **Allow the microphone**. When the simulated agent answers, the page turns green and rings: tap **Join** and talk.
+   Keep the page open until then; the call rings there and nowhere else.
+
+5. When you're done, give the demo number back its old setting:
+
+   ```bash
+   node apps/server/scripts/point-voice-url.ts restore
+   ```
+
+The server counts every call against a spend gate (at most 10 calls and $1.00 of Twilio cost, counted from the calls
+it has placed, in `apps/server/.run/`). `node apps/server/scripts/price-run.ts` shows what Twilio has billed so far.
 
 ## Troubleshooting
 
@@ -106,3 +148,8 @@ This section grows with the steps to run a live call once the engine lands.
 | `Blocked request. This host is not allowed` | The address isn't `localhost` or a `trycloudflare.com` tunnel | Open `http://localhost:5173`, or use the tunnel from step 5 |
 | The tunnel address doesn't load at first | Cloudflare takes a few seconds to route a new tunnel | Wait ten seconds and reload |
 | The phone shows an old version of the app | The service worker kept the earlier one | Reload once more, or clear the site's data in the browser |
+| `Refusing to start: … is missing` | A variable isn't in `.env` | Add it (section 6), then start the server again |
+| The call shows Cut off at once, and Twilio says `busy` | The tunnel stopped, so Twilio can't reach the server | Start a new tunnel, put its address in `PUBLIC_BASE_URL`, restart the server and point the number again |
+| "This page couldn't get ready to ring" | The page couldn't get a token or reach Twilio | Check `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET`, then tap Join to try again |
+| "The microphone is blocked" | The browser was told not to allow it | Allow the microphone for the site in the browser's settings, then reload |
+| A start is refused, naming a cap | A daily cap or a rate limit was reached | It says when it resets; the daily caps reset at 00:00 UTC |

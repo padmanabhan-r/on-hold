@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.test.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.test.json",
+    "lint": "eslint --max-warnings 0 .",
+    "test": "vitest run --root ../.. --project web"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "5.3.0",

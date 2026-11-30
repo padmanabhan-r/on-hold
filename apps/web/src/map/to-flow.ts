@@ -26,7 +26,7 @@ export type KeyEdgeData = {
   readonly action: MapViewAction;
   readonly superseded: boolean;
   readonly active: boolean;
-  readonly latest: boolean; // the edge into the node the call is at now
+  readonly latest: boolean; // the edge into the node the call is at now, with no key pressed since
   readonly signal: Signal;
 };
 export type KeyFlowEdge = Edge<KeyEdgeData, 'key'>;
@@ -90,7 +90,8 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
         action: edge.action,
         superseded: edge.status === 'superseded',
         active: edge.active,
-        latest: here.has(edge.childId),
+        // Once a key is pressed the signal moves on to the option being taken.
+        latest: here.has(edge.childId) && (options.pendingKey ?? null) === null,
         signal,
       },
     }),

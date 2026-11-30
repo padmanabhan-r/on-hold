@@ -16,8 +16,8 @@ import { NotifyControl } from '../components/NotifyControl.tsx';
 import { StatusPanel } from '../components/StatusPanel.tsx';
 import { TranscriptLine } from '../components/TranscriptLine.tsx';
 import type { Layout } from '../map/grid-layout.ts';
-import type { RingMode } from '../map/to-flow.ts';
 import { nodeNames } from '../map/node-names.ts';
+import { pendingKey, ringFor, signalFor } from '../map/signal.ts';
 import { followLink, navigate } from '../router.ts';
 
 export const MAP_ERROR_TEXT = "The map couldn't be updated";
@@ -25,24 +25,6 @@ export const CONNECTION_LOST_TEXT = 'Connection lost, reconnecting';
 export const SAVE_FAILED_TEXT = "Couldn't save this call on this device";
 export const TREE_CLEARED_TEXT = "A saved menu couldn't be read and was cleared";
 export const DEMO_NOTE = 'Recorded demo. No phone call is placed.';
-
-function ringMode(status: CallStatus | null): RingMode {
-  switch (status) {
-    case null:
-    case 'dialling':
-    case 'in_menu':
-      return 'steady';
-    case 'on_hold':
-      return 'chase';
-    case 'person_answered':
-    case 'joined':
-      return 'lit';
-    case 'missed':
-    case 'ended':
-    case 'cut_off':
-      return 'off';
-  }
-}
 
 function lightTone(status: CallStatus | null, ended: boolean): LightTone {
   if (ended) return 'idle';
@@ -146,7 +128,11 @@ export function LiveCallScreen() {
   const showHead = status === 'in_menu' || status === 'on_hold' || status === 'person_answered';
 
   return (
-    <div className={answered ? 'screen live live--compact' : 'screen live'} data-status={status ?? 'connecting'}>
+    <div
+      className={answered ? 'screen live live--compact' : 'screen live'}
+      data-status={status ?? 'connecting'}
+      data-signal={signalFor(status)}
+    >
       <AppBar light={lightTone(status, ended)} homeLink>
         {!ended && <EndCallButton ref={endButton} expanded={confirming} onClick={() => setConfirming(true)} />}
       </AppBar>
@@ -190,7 +176,9 @@ export function LiveCallScreen() {
           <LiveMap
             view={call.view}
             layout={layout}
-            ring={ringMode(status)}
+            ring={ringFor(status)}
+            signal={signalFor(status)}
+            pendingKey={pendingKey(call.events)}
             label={`Menu map of ${companyName(session.companyId)}. The same path is listed under The path so far.`}
           />
         </section>

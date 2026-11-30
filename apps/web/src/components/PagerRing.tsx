@@ -1,12 +1,12 @@
 // The pager ring: twelve lights around the node the call is at now. Steady
-// amber in the menu, a slow amber chase on hold, every light green when a
-// person answers, unlit once the call is over. Under reduced motion nothing
+// amber in the menu, a slow amber chase on hold, every light green and
+// flashing when a person answers, unlit once the call is over. Under reduced motion nothing
 // moves: the chase is shown as a fixed pattern of lit and dim lights (Req 9.4).
 import type { CSSProperties } from 'react';
 import type { RingMode } from '../map/to-flow.ts';
 
 export const RING_DOTS = 12;
-const GAP = 9; // from the node's edge to the centre line of the lights
+const GAP = 10; // from the node's edge to the centre line of the lights
 const DOT_RADIUS = 3.6;
 const PAD = GAP + DOT_RADIUS + 1;
 
@@ -61,7 +61,7 @@ export interface PagerRingProps {
 
 export function PagerRing({ mode, width, height, radius, reducedMotion }: PagerRingProps) {
   const points = perimeterPoints(width + 2 * GAP, height + 2 * GAP, radius + GAP, RING_DOTS);
-  const moving = mode === 'chase' && !reducedMotion;
+  const moving = (mode === 'chase' || mode === 'lit') && !reducedMotion;
   return (
     <svg
       className="pager-ring"

@@ -1,6 +1,7 @@
-// Shown when a person answers (Req 6.1, 6.2, 6.4): it replaces the footer,
-// and its Join button is the largest control on the screen. Join says
-// nothing about how the user joins (tech.md, open decision 2).
+// Shown when a person answers (Req 6.1, 6.2, 6.4): the screen's green moment.
+// It replaces the footer, fills with green, and its Join button is by far the
+// largest control on the screen. Join says nothing about how the user joins
+// (tech.md, open decision 2).
 import { useEffect, useRef } from 'react';
 
 export interface JoinPanelProps {
@@ -26,6 +27,7 @@ export function JoinPanel({ secondsLeft, requested, onJoin }: JoinPanelProps) {
           {requested ? 'Joining…' : <>Join within <span className="join-panel__count">{secondsLeft}</span> s</>}
         </p>
       </div>
+      <p className="join-panel__note">The assistant tells them it is an automated assistant calling for you, then hands over.</p>
       <button
         ref={button}
         type="button"

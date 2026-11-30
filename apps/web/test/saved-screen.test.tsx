@@ -66,6 +66,16 @@ describe('Saved menus and past calls', () => {
     expect(oldest?.textContent).toContain('Nobody joined.');
   });
 
+  it('shows each saved company as a card with its map in miniature and when each branch was last confirmed', () => {
+    renderApp({ path: '/saved', storage: filledStorage() });
+    const card = document.querySelector('.company-card') as HTMLElement;
+    expect(card.querySelector('svg.mini-map')).toBeTruthy();
+    const dates = [...card.querySelectorAll('.company-card__date')].map((date) => date.textContent);
+    const tree = demoTree();
+    const keyed = tree.edges.filter((edge) => edge.action.kind !== 'connect');
+    expect(dates).toEqual(keyed.map((edge) => `Confirmed ${formatDate(edge.lastConfirmed)}`));
+  });
+
   it('opens a saved menu read-only, with each branch’s last confirmed date', async () => {
     const user = userEvent.setup();
     const tree = demoTree();

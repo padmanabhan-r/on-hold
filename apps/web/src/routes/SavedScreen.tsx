@@ -11,8 +11,10 @@ import { companyName, findCompany } from '../companies.ts';
 import { AppBar } from '../components/AppBar.tsx';
 import { Banner } from '../components/Banner.tsx';
 import { LiveMap } from '../components/LiveMap.tsx';
+import { MapMiniature } from '../components/MapMiniature.tsx';
 import { formatDate, formatDateTime } from '../format.ts';
 import { placeNew } from '../map/grid-layout.ts';
+import { nodeNames } from '../map/node-names.ts';
 import { actionWords, OUTCOME_WORDS } from '../map/words.ts';
 import { followLink, navigate } from '../router.ts';
 import type { PastCall } from '../store/past-calls.ts';
@@ -94,10 +96,58 @@ function SavedMap({ tree }: { readonly tree: MenuTree }) {
       </h2>
       <p className="saved-map__note">The saved menu, read-only. Each branch shows when a call last confirmed it.</p>
       <div className="saved-map__canvas">
-        <LiveMap view={view} layout={layout} ring={null} showConfirmed label={`Saved menu map of ${companyName(tree.companyId)}`} />
+        <LiveMap
+          view={view}
+          layout={layout}
+          ring={null}
+          showConfirmed
+          label={`Saved menu map of ${companyName(tree.companyId)}`}
+        />
       </div>
       <BranchList view={view} />
     </section>
+  );
+}
+
+// A card per company: its saved map in miniature and when each branch was
+// last confirmed. The company's name is the link; the card around it is
+// clickable too.
+function CompanyCard({ tree, current }: { readonly tree: MenuTree; readonly current: boolean }) {
+  const view = useMemo(() => viewOf(tree), [tree]);
+  const names = useMemo(() => nodeNames(view), [view]);
+  const path = `/saved/${tree.companyId}`;
+  return (
+    <li className="company-card" data-current={current ? 'yes' : 'no'}>
+      <h3 className="company-card__name">
+        <a
+          className="saved__company"
+          href={path}
+          aria-current={current ? 'page' : undefined}
+          onClick={followLink(path)}
+        >
+          <CompanyName id={tree.companyId} />
+        </a>
+      </h3>
+      <div className="company-card__map">
+        <MapMiniature view={view} />
+      </div>
+      <ul className="company-card__branches">
+        {view.edges
+          .filter((edge) => edge.action.kind !== 'connect')
+          .map((edge) => (
+            <li key={edge.childId} className="company-card__branch">
+              <span className="company-card__route">
+                {actionWords(edge.action)} <span aria-hidden="true">→</span>
+                <span className="sr-only">to</span> {names.get(edge.childId) ?? ''}
+              </span>
+              <span className="company-card__date">
+                {edge.status === 'superseded' ? 'Replaced; last confirmed ' : 'Confirmed '}
+                {formatDate(edge.lastConfirmed)}
+              </span>
+            </li>
+          ))}
+      </ul>
+    </li>
   );
 }
 
@@ -142,9 +192,13 @@ export function SavedScreen({ companyId }: SavedScreenProps) {
 
   return (
     <div className="screen saved">
-      <AppBar light="idle" homeLink />
+      <AppBar light="idle" homeLink nav />
       <main className="page saved__main" id="main">
         <h1 className="page-title">Saved menus and past calls</h1>
+        <p className="lede">
+          Every menu On Hold works through is kept on this device, so the next call to that company goes straight to the
+          right department.
+        </p>
         {cleared.tree && <Banner tone="info">{TREE_UNREADABLE_TEXT}</Banner>}
         {cleared.call && <Banner tone="info">{CALL_UNREADABLE_TEXT}</Banner>}
         {loaded !== null && (
@@ -158,16 +212,7 @@ export function SavedScreen({ companyId }: SavedScreenProps) {
               ) : (
                 <ul className="saved__companies">
                   {loaded.trees.map((tree) => (
-                    <li key={tree.companyId}>
-                      <a
-                        className="saved__company"
-                        href={`/saved/${tree.companyId}`}
-                        aria-current={tree.companyId === companyId ? 'page' : undefined}
-                        onClick={followLink(`/saved/${tree.companyId}`)}
-                      >
-                        <CompanyName id={tree.companyId} />
-                      </a>
-                    </li>
+                    <CompanyCard key={tree.companyId} tree={tree} current={tree.companyId === companyId} />
                   ))}
                 </ul>
               )}

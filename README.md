@@ -206,11 +206,16 @@ deploy on AWS, sign-up and the phone ring.
 
 ## Next steps
 
-- **Live calls:** the engine works through the demo helpline, then real US helplines.
-- **The call server on AWS:** one always-on server behind the live web app, free for judges to try.
-- **Accounts:** sign up with a phone code, and your phone rings when a person answers.
-- **Android app** on Google Play.
-- **Paid plans:** pay per call, or a monthly plan for people who call often.
+Being built now: live calls through the call engine, the call server on AWS, sign-up with a phone code, and the native
+Android app on Google Play. After the hackathon:
+
+- **The iOS app** on the App Store.
+- **Paid plans,** through RevenueCat on the web, Android and iOS: the first call free, then pay per call (one call
+  $2.99, five for $9.99) or Plus at $5.99 a month for people who call often. Calls are prepaid, and a credit covers up
+  to 60 minutes on hold. The numbers behind the prices are in [`docs/business-model.md`](docs/business-model.md).
+- **Family and Business plans:** one account calling for parents or relatives, and small businesses that wait on
+  suppliers, insurers and carriers every week.
+- **The menu maps themselves:** every call adds to a map of a company's phone menu that the company doesn't publish.
 
 ## Repository
 

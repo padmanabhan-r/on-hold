@@ -37,11 +37,31 @@
 
 </div>
 
-People in the US who call customer service say they wait 17.4 minutes on hold on average. On Hold takes that call
-for you. You pick the company and say why you're calling. It dials from its own number, listens to the phone menu,
-presses the right keys, sits through the hold music, and brings you in the moment a real person answers. While it
-works, the screen draws the company's phone menu as a branching map, and every menu is saved, so the next call to
-that company goes straight to the right queue.
+**Companies make you wait through phone menus and hold music before a person picks up. On Hold works the menu and
+waits on hold for you, then rings you only when a real person answers.**
+
+You call your electricity company about a double charge. You press 2 for billing, 1 for refunds, and the hold music
+starts. Americans say that wait averages 17.4 minutes, and 23% have waited half an hour or more
+([TCN consumer survey, 2021](https://www.businesswire.com/news/home/20210727005281/en/TCN-Consumer-Survey-Finds-Americans-Overwhelmingly-Prefer-to-Interact-with-a-Live-Person-When-Dealing-with-Customer-Service-Reps)). Not reaching a live person ties for the top customer-service irritant: 75% of
+Americans are highly annoyed by it, 66% by long holds and 66% by phone menus with too many steps
+([Consumer Reports National Research Center, 2015](https://www.consumerreports.org/cro/magazine/2015/07/the-problem-with-customer-service/index.html)). In 2024 the White House made reaching a human a goal of its
+"Time Is Money" initiative: "press a button, zero, and get to a human quickly" ([NPR, 2024](https://www.npr.org/2024/08/12/nx-s1-5072208/tired-of-long-customer-service-calls-the-white-house-is-working-to-change-that)). At 17.4 minutes a
+call, one call a month is 3.5 hours a year with a phone at your ear, listening for the one minute that matters.
+
+Companies put a robot between you and their people. On Hold sends a robot of its own to deal with theirs, and hands
+you the person.
+
+On Hold is a web app for your phone or laptop. You pick the company and say in one line why you're calling. It dials
+from its own US number, presses the right keys, sits through the hold music, and rings you the moment a real person
+answers: in the browser, or on your phone. While it waits, the screen draws the company's phone menu as a map, and
+every menu is saved, so the next call skips straight to the right queue.
+
+It never pretends to be you. The person who answers first hears that an automated assistant is connecting a customer,
+and On Hold stops listening the moment you join. Both are rules in code, checked by property-based tests on every
+change.
+
+Measured on real calls: keys pressed mid-call landed 5 of 5 times, in 0.5 to 1.2 s, with no gap in listening, and
+listening stopped at the hand-over on 7 of 7 calls.
 
 An entry for **Kiroween 2026**, in the Frankenstein category: 1980s touch-tone phone menus, a live phone line, AI that
 listens, and a web page that draws the map, stitched into one app. Built in Kiro, spec by spec.
@@ -51,19 +71,21 @@ fictional helpline with a spooky phone menu, with no sign-up and no phone number
 
 ## The problem
 
-| What people report | |
-|---|---|
-| The wait they expect on hold | about 6 minutes |
-| The average wait they actually report | **17.4 minutes** |
-| Have waited longer than 10 minutes | 62% |
-| Have waited 30 minutes or more | 23% |
+| What annoys people most about customer service | Highly annoyed | What On Hold does |
+|---|---|---|
+| Can't get a live person on the phone | **75%** | Rings you only when a real person answers |
+| Long wait on hold | **66%** | Waits for you, so you can put your phone down |
+| Many phone-menu steps | **66%** | Presses the keys for you, and skips the menu next time on the saved route |
+| Unsure whether on hold or disconnected | **62%** | Shows the hold timer and the call's status live |
 
-Source: [a survey of 1,000 US adults for TCN, May 2021](https://www.businesswire.com/news/home/20210727005281/en/TCN-Consumer-Survey-Finds-Americans-Overwhelmingly-Prefer-to-Interact-with-a-Live-Person-When-Dealing-with-Customer-Service-Reps).
+Source: [Consumer Reports National Research Center, a survey of 1,016 US adults, 2015](https://www.consumerreports.org/cro/magazine/2015/07/the-problem-with-customer-service/index.html).
 
-The wait is not the only cost. You have to listen to every menu, press the right key at the right moment, and stay
-by the phone, because the one minute you step away is the minute a person picks up.
+The wait itself is long: people expect about 6 minutes on hold, report 17.4 on average, and 62% have waited longer
+than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.businesswire.com/news/home/20210727005281/en/TCN-Consumer-Survey-Finds-Americans-Overwhelmingly-Prefer-to-Interact-with-a-Live-Person-When-Dealing-with-Customer-Service-Reps)).
 
 ## Stitched from parts never meant to meet
+
+<img src="assets/frankenstein-puppeteer.jpg" width="100%" alt="A stitched-together Frankenstein creature in a dark laboratory works marionette bars in both hands. Hanging from the strings are puppets of the Twilio, ElevenLabs, Claude, AWS and React logos and an old touch-tone telephone; the Kiro ghost is stitched onto its chest.">
 
 <img src="assets/frankenstein.svg" width="100%" alt="Animated: six parts of On Hold's stack fly in as patches and are stitched together: touch-tone phone menus, Twilio Voice, ElevenLabs, Claude Haiku 5.5, React with React Flow, and AWS. Lightning from Kiro brings it to life, the keypad presses 2 then 1, and a green badge says a person answered.">
 

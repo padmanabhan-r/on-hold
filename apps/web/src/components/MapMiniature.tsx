@@ -101,7 +101,7 @@ export function MapMiniature({ view }: { readonly view: MapView }) {
         box.name === '' ? null : (
           <text
             key={`${box.id}:name`}
-            className={box.kind === 'start' ? 'mini-map__label mini-map__label--start' : 'mini-map__label'}
+            className={`mini-map__label${box.kind === 'start' ? ' mini-map__label--start' : box.kind === 'outcome' ? ' mini-map__label--outcome' : ''}`}
             x={box.x + box.width / 2}
             y={box.y + box.height / 2}
             textAnchor="middle"

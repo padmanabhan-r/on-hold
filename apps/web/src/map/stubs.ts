@@ -5,7 +5,7 @@ import type { Edge, Node } from '@xyflow/react';
 import type { MapView } from '@on-hold/menu-map';
 import { parseMenuOptions } from '@on-hold/protocol';
 import { CELL_HEIGHT, CELL_WIDTH, NODE_HEIGHT, NODE_WIDTH, freeCol, slotOffset, type Layout } from './grid-layout.ts';
-import { fixedHandles } from './handles.ts';
+import { fixedHandles, handleFor } from './handles.ts';
 import { shortLabel } from './node-names.ts';
 import type { Signal } from './signal.ts';
 
@@ -90,6 +90,7 @@ export function stubsFor(
       edges.push({
         id: `${id}:edge`,
         source: prompt.id,
+        sourceHandle: handleFor(options.length, index),
         target: id,
         type: 'stub',
         className: 'stub-edge-wrap',

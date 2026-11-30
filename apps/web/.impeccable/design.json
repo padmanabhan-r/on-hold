@@ -1,0 +1,760 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T12:00:00Z",
+  "title": "Design System: On Hold",
+  "extensions": {
+    "colorMeta": {
+      "green": {
+        "role": "primary",
+        "displayName": "Live Wire Green",
+        "tonalRamp": [
+          "#0a2a15",
+          "#123f24",
+          "#1a6a37",
+          "#239a4f",
+          "#2fd16a",
+          "#4ddc80",
+          "#8ce8ad",
+          "#d2f6df"
+        ]
+      },
+      "green-hover": {
+        "role": "primary",
+        "displayName": "Live Wire Green, hover",
+        "tonalRamp": [
+          "#0a2a15",
+          "#123f24",
+          "#1a6a37",
+          "#239a4f",
+          "#2fd16a",
+          "#4ddc80",
+          "#8ce8ad",
+          "#d2f6df"
+        ]
+      },
+      "on-green-2": {
+        "role": "primary",
+        "displayName": "Deep Circuit Green",
+        "tonalRamp": [
+          "#0a2a15",
+          "#123f24",
+          "#1a6a37",
+          "#239a4f",
+          "#2fd16a",
+          "#4ddc80",
+          "#8ce8ad",
+          "#d2f6df"
+        ]
+      },
+      "green-soft": {
+        "role": "primary",
+        "displayName": "Green Halo (16%)",
+        "canonical": "rgb(47 209 106 / 0.16)"
+      },
+      "green-glow": {
+        "role": "primary",
+        "displayName": "Green Glow (38%)",
+        "canonical": "rgb(47 209 106 / 0.38)"
+      },
+      "green-edge": {
+        "role": "primary",
+        "displayName": "Green Edge (55%)",
+        "canonical": "rgb(47 209 106 / 0.55)"
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Holding Amber",
+        "tonalRamp": [
+          "#3a2504",
+          "#5e3c07",
+          "#8c5a0d",
+          "#c07f16",
+          "#f5a524",
+          "#f8bb57",
+          "#fbd48f",
+          "#fdeccb"
+        ]
+      },
+      "amber-soft": {
+        "role": "secondary",
+        "displayName": "Amber Halo (16%)",
+        "canonical": "rgb(245 165 36 / 0.16)"
+      },
+      "amber-glow": {
+        "role": "secondary",
+        "displayName": "Amber Glow (55%)",
+        "canonical": "rgb(245 165 36 / 0.55)"
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "Signal Red",
+        "tonalRamp": [
+          "#3d0f0a",
+          "#6a1d15",
+          "#a8352a",
+          "#c43f31",
+          "#e85c4c",
+          "#ff7a6b",
+          "#ffa89d",
+          "#ffdcd7"
+        ]
+      },
+      "red-deep": {
+        "role": "tertiary",
+        "displayName": "Deep Red",
+        "tonalRamp": [
+          "#3d0f0a",
+          "#6a1d15",
+          "#a8352a",
+          "#c43f31",
+          "#e85c4c",
+          "#ff7a6b",
+          "#ffa89d",
+          "#ffdcd7"
+        ]
+      },
+      "red-deep-hover": {
+        "role": "tertiary",
+        "displayName": "Deep Red, hover",
+        "tonalRamp": [
+          "#3d0f0a",
+          "#6a1d15",
+          "#a8352a",
+          "#c43f31",
+          "#e85c4c",
+          "#ff7a6b",
+          "#ffa89d",
+          "#ffdcd7"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Graphite Bench",
+        "tonalRamp": [
+          "#1c1e21",
+          "#26292d",
+          "#2a2d31",
+          "#3d4147",
+          "#50555c",
+          "#6c7178",
+          "#b4b8bd",
+          "#eceeec"
+        ]
+      },
+      "grid": {
+        "role": "neutral",
+        "displayName": "Bench Grid",
+        "tonalRamp": [
+          "#1c1e21",
+          "#26292d",
+          "#2a2d31",
+          "#3d4147",
+          "#50555c",
+          "#6c7178",
+          "#b4b8bd",
+          "#eceeec"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "tonalRamp": [
+          "#1c1e21",
+          "#26292d",
+          "#2a2d31",
+          "#3d4147",
+          "#50555c",
+          "#6c7178",
+          "#b4b8bd",
+          "#eceeec"
+        ]
+      },
+      "panel-2": {
+        "role": "neutral",
+        "displayName": "Panel, raised",
+        "tonalRamp": [
+          "#1c1e21",
+          "#26292d",
+          "#2a2d31",
+          "#3d4147",
+          "#50555c",
+          "#6c7178",
+          "#b4b8bd",
+          "#eceeec"
+        ]
+      },
+      "panel-3": {
+        "role": "neutral",
+        "displayName": "Panel, highest",
+        "tonalRamp": [
+          "#1c1e21",
+          "#26292d",
+          "#2a2d31",
+          "#3d4147",
+          "#50555c",
+          "#6c7178",
+          "#b4b8bd",
+          "#eceeec"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "tonalRamp": [
+          "#1c1e21",
+          "#26292d",
+          "#2a2d31",
+          "#3d4147",
+          "#50555c",
+          "#6c7178",
+          "#b4b8bd",
+          "#eceeec"
+        ]
+      },
+      "line-2": {
+        "role": "neutral",
+        "displayName": "Decorative Line",
+        "tonalRamp": [
+          "#1c1e21",
+          "#26292d",
+          "#2a2d31",
+          "#3d4147",
+          "#50555c",
+          "#6c7178",
+          "#b4b8bd",
+          "#eceeec"
+        ]
+      },
+      "stitch": {
+        "role": "neutral",
+        "displayName": "Suture",
+        "tonalRamp": [
+          "#1c1e21",
+          "#26292d",
+          "#2a2d31",
+          "#3d4147",
+          "#50555c",
+          "#6c7178",
+          "#b4b8bd",
+          "#eceeec"
+        ]
+      },
+      "line-3": {
+        "role": "neutral",
+        "displayName": "Visible Boundary",
+        "tonalRamp": [
+          "#1c1e21",
+          "#26292d",
+          "#2a2d31",
+          "#3d4147",
+          "#50555c",
+          "#6c7178",
+          "#b4b8bd",
+          "#eceeec"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Bench Text",
+        "tonalRamp": [
+          "#1c1e21",
+          "#26292d",
+          "#2a2d31",
+          "#3d4147",
+          "#50555c",
+          "#6c7178",
+          "#b4b8bd",
+          "#eceeec"
+        ]
+      },
+      "text-2": {
+        "role": "neutral",
+        "displayName": "Secondary Text",
+        "tonalRamp": [
+          "#1c1e21",
+          "#26292d",
+          "#2a2d31",
+          "#3d4147",
+          "#50555c",
+          "#6c7178",
+          "#b4b8bd",
+          "#eceeec"
+        ]
+      },
+      "text-3": {
+        "role": "neutral",
+        "displayName": "Tertiary Text",
+        "tonalRamp": [
+          "#1c1e21",
+          "#26292d",
+          "#2a2d31",
+          "#3d4147",
+          "#50555c",
+          "#6c7178",
+          "#b4b8bd",
+          "#eceeec"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Lit Paper",
+        "tonalRamp": [
+          "#1c1e21",
+          "#474b51",
+          "#959aa1",
+          "#b4b8bd",
+          "#d6d8d4",
+          "#eceeec",
+          "#f4f5f1",
+          "#ffffff"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "tonalRamp": [
+          "#1c1e21",
+          "#474b51",
+          "#959aa1",
+          "#b4b8bd",
+          "#d6d8d4",
+          "#eceeec",
+          "#f4f5f1",
+          "#ffffff"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink, secondary",
+        "tonalRamp": [
+          "#1c1e21",
+          "#474b51",
+          "#959aa1",
+          "#b4b8bd",
+          "#d6d8d4",
+          "#eceeec",
+          "#f4f5f1",
+          "#ffffff"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "tonalRamp": [
+          "#1c1e21",
+          "#474b51",
+          "#959aa1",
+          "#b4b8bd",
+          "#d6d8d4",
+          "#eceeec",
+          "#f4f5f1",
+          "#ffffff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The start screen headline only; its second sentence in green."
+      },
+      "timer": {
+        "displayName": "Timer",
+        "purpose": "The hold time on phones; 60 px on short phones, 40 px and dim before the hold starts."
+      },
+      "timer-wide": {
+        "displayName": "Timer, laptop",
+        "purpose": "The hold time from 960 px wide."
+      },
+      "join-title": {
+        "displayName": "Join title",
+        "purpose": "\"A person answered\" on the green panel."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles on Saved menus, Plans and Privacy."
+      },
+      "section-head": {
+        "displayName": "Section head",
+        "purpose": "Section heads such as \"Your own call\"."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Step titles, plan names, company names, document headings (18 to 22 px)."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "One-paragraph introductions in text-2, 46 to 62ch."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All running copy, tabular figures on."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Button labels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase section headings in lists."
+      },
+      "tag": {
+        "displayName": "Tag",
+        "purpose": "Outlined uppercase honesty labels: Fictional, Coming soon."
+      },
+      "map-node": {
+        "displayName": "Map node",
+        "purpose": "Prompt text on map nodes, two lines at most."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-on-bench",
+        "value": "0 8px 18px -8px rgb(0 0 0 / 0.7)",
+        "purpose": "Lit paper map nodes lifted off the graphite."
+      },
+      {
+        "name": "floating-tool",
+        "value": "0 6px 16px -8px rgb(0 0 0 / 0.7)",
+        "purpose": "The map's zoom controls."
+      },
+      {
+        "name": "press-ready",
+        "value": "0 8px 20px -10px rgb(0 0 0 / 0.6)",
+        "purpose": "The green demo call button, with a lower lip."
+      },
+      {
+        "name": "join-lift",
+        "value": "0 14px 28px -12px rgb(0 0 0 / 0.55)",
+        "purpose": "The Join button on green."
+      },
+      {
+        "name": "live-glow",
+        "value": "0 22px 48px -22px color-mix(in srgb, var(--green) 45%, transparent)",
+        "purpose": "The demo card at rest; a breathing ring of 0 0 0 1px green 25% and 0 10px 42px -6px green 42% sits over it."
+      },
+      {
+        "name": "ring-amber",
+        "value": "0 0 0 4px var(--amber-soft), 0 10px 24px -10px color-mix(in srgb, var(--amber) 60%, transparent)",
+        "purpose": "The current node in the menu and on hold."
+      },
+      {
+        "name": "ring-green",
+        "value": "0 0 0 5px var(--green-soft), 0 12px 28px -8px var(--green-glow)",
+        "purpose": "The current node once a person answers."
+      },
+      {
+        "name": "map-answered",
+        "value": "0 0 0 3px var(--green-soft)",
+        "purpose": "The live map's frame once a person answers, with a green border."
+      },
+      {
+        "name": "alert-frame",
+        "value": "inset 0 0 60px color-mix(in srgb, var(--green) 35%, transparent)",
+        "purpose": "The fixed 6 px green window border when a person answers."
+      },
+      {
+        "name": "brand-light-amber",
+        "value": "0 0 10px 1px var(--amber-glow)",
+        "purpose": "The brand light while a call runs."
+      },
+      {
+        "name": "brand-light-green",
+        "value": "0 0 12px 2px var(--green-glow)",
+        "purpose": "The brand light when a person answers."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The one easing for state changes and one-shot entrances."
+      },
+      {
+        "name": "control",
+        "value": "160ms ease-out",
+        "purpose": "Button background, transform and field border changes; buttons sink 1 px on press."
+      },
+      {
+        "name": "card-border",
+        "value": "200ms ease-out",
+        "purpose": "Company card border on hover; the demo arrow slides 4 px."
+      },
+      {
+        "name": "map-frame",
+        "value": "400ms ease-out",
+        "purpose": "The live map's border and halo changing with the call's signal."
+      },
+      {
+        "name": "signal-menu",
+        "value": "64 px/s, amber",
+        "purpose": "Arrows on the newest line after a key press. Arrows are 30 px apart, fade in over 12% and out over the last 15% of their run."
+      },
+      {
+        "name": "signal-hold",
+        "value": "34 px/s, amber",
+        "purpose": "A steady stream down the whole path on hold."
+      },
+      {
+        "name": "signal-answered",
+        "value": "120 px/s, green",
+        "purpose": "A person answered."
+      },
+      {
+        "name": "signal-joined",
+        "value": "40 px/s, green",
+        "purpose": "The user has joined."
+      },
+      {
+        "name": "ring-chase",
+        "value": "3.2s linear infinite, 12 lights, 0.2667s apart",
+        "purpose": "The pager ring on hold."
+      },
+      {
+        "name": "ring-flash",
+        "value": "0.42s ease-in-out x6 alternate",
+        "purpose": "The pager ring, all green, when a person answers."
+      },
+      {
+        "name": "key-flash",
+        "value": "900ms ease-out, amber, scale 1.3 to 1",
+        "purpose": "A key badge when its key is pressed."
+      },
+      {
+        "name": "key-ripple",
+        "value": "1.1s ease-out, scale 1 to 2.8",
+        "purpose": "One amber ripple from a pressed key."
+      },
+      {
+        "name": "node-light",
+        "value": "760ms ease-out, opacity 0, scale 0.9, brightness 1.7 to rest",
+        "purpose": "A node appearing for the first time."
+      },
+      {
+        "name": "edge-draw",
+        "value": "640ms ease-out stroke draw",
+        "purpose": "A line appearing for the first time; then it stays drawn."
+      },
+      {
+        "name": "stub-fan",
+        "value": "560ms ease-out, 120ms stagger after 180ms",
+        "purpose": "Options heard but not taken fanning in."
+      },
+      {
+        "name": "dial-pulse",
+        "value": "2.4s ease-out infinite, two rings 1.2s apart",
+        "purpose": "Dialling, from the Call start node, with a dotted amber reach."
+      },
+      {
+        "name": "wave",
+        "value": "1.7s ease-in-out infinite alternate, scaleY 0.25 to 1",
+        "purpose": "The hold waveform while hold music plays."
+      },
+      {
+        "name": "join-rise",
+        "value": "520ms ease-out, from translateY(24px)",
+        "purpose": "The green join panel arriving."
+      },
+      {
+        "name": "answer-flash",
+        "value": "1.3s ease-out, green 80% to 0",
+        "purpose": "The window flashes green once when a person answers."
+      },
+      {
+        "name": "card-glow",
+        "value": "4.8s ease-in-out x4 alternate",
+        "purpose": "The demo card's glow breathing, then stopping."
+      },
+      {
+        "name": "light-ping",
+        "value": "2.4s ease-out x4, scale 1 to 2.6",
+        "purpose": "The demo button's light pinging, then stopping."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation and transition 0.01ms, one iteration",
+        "purpose": "Every loop shows its designed still frame; signal arrows are not drawn."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone-narrow",
+        "value": "max-width: 420px"
+      },
+      {
+        "name": "wide-phone",
+        "value": "720px"
+      },
+      {
+        "name": "laptop",
+        "value": "960px"
+      },
+      {
+        "name": "short-phone",
+        "value": "max-width: 959px and max-height: 700px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Demo Call Button",
+      "kind": "button",
+      "refersTo": "demo-call",
+      "description": "The main action: a green slab inside the glowing demo card.",
+      "html": "<div class=\"ds-demo-card\"><button class=\"ds-demo-call\"><span class=\"ds-demo-light\"></span>Call Cobweb Lane<svg class=\"ds-demo-arrow\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></button><div class=\"ds-demo-company\">Cobweb Lane Power and Light <span class=\"ds-tag\">Fictional</span></div><div class=\"ds-demo-facts\">Recorded demo · Fictional company · Simulated agent · About a minute · No sign-up</div></div>",
+      "css": ".ds-demo-card { display: flex; flex-direction: column; gap: 8px; max-width: 560px; padding: 16px; border: 1.5px solid var(--green-edge); border-radius: 20px; background: var(--panel); color: var(--text); font-family: var(--font); box-shadow: 0 22px 48px -22px color-mix(in srgb, var(--green) 45%, transparent); } .ds-demo-call { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; margin-bottom: 8px; padding: 0 20px; border: 0; border-radius: 14px; background: var(--green); color: var(--ink); font: 850 25px/1 var(--font); letter-spacing: -0.025em; text-align: left; cursor: pointer; box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.6); transition: background 160ms var(--ease-out), transform 160ms var(--ease-out); } .ds-demo-call:hover { background: var(--green-hover); } .ds-demo-call:active { transform: translateY(1px); } .ds-demo-call:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; } .ds-demo-light { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); } .ds-demo-arrow { margin-left: auto; stroke: var(--ink); transition: transform 200ms var(--ease-out); } .ds-demo-call:hover .ds-demo-arrow { transform: translateX(4px); } .ds-demo-company { font-size: 18px; font-weight: 750; letter-spacing: -0.015em; } .ds-demo-facts { color: var(--text-2); font-size: 14px; font-weight: 600; } .ds-tag { display: inline-block; padding: 2px 6px; border: 1.5px solid currentColor; border-radius: 4px; color: var(--amber); font-size: 11px; font-weight: 750; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; vertical-align: 0.2em; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Lit paper with ink; the main action outside the demo card.",
+      "html": "<button class=\"ds-btn-primary\">Start my call</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 1px solid transparent; border-radius: 10px; background: var(--paper); color: var(--ink); font: 750 16px/1 var(--font); cursor: pointer; transition: background 160ms var(--ease-out), transform 160ms var(--ease-out); } .ds-btn-primary:hover { background: var(--white); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; } .ds-btn-primary:disabled { background: var(--panel-3); color: var(--text-3); cursor: not-allowed; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Outlined secondary action.",
+      "html": "<button class=\"ds-btn-quiet\">Keep waiting</button>",
+      "css": ".ds-btn-quiet { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 1px solid var(--line-2); border-radius: 10px; background: transparent; color: var(--text); font: 750 16px/1 var(--font); cursor: pointer; transition: background 160ms var(--ease-out), transform 160ms var(--ease-out); } .ds-btn-quiet:hover { border-color: var(--text-3); background: var(--panel-2); } .ds-btn-quiet:active { transform: translateY(1px); } .ds-btn-quiet:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Ending a call or forgetting data, behind a confirmation. White on red-deep is 5.1:1.",
+      "html": "<button class=\"ds-btn-danger\">End the call</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 1px solid transparent; border-radius: 10px; background: var(--red-deep); color: var(--white); font: 750 16px/1 var(--font); cursor: pointer; transition: background 160ms var(--ease-out), transform 160ms var(--ease-out); } .ds-btn-danger:hover { background: var(--red-deep-hover); } .ds-btn-danger:active { transform: translateY(1px); } .ds-btn-danger:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Canvas-filled field with a visible 3.4:1 border; green on focus.",
+      "html": "<label class=\"ds-field-label\">What it’s about, in one line<input class=\"ds-field\" placeholder=\"I was charged twice and need a refund\"></label>",
+      "css": ".ds-field-label { display: flex; flex-direction: column; gap: 8px; color: var(--text); font: 700 14px/1.3 var(--font); } .ds-field { width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid var(--line-3); border-radius: 10px; background: var(--canvas); color: var(--text); font: 500 16px/1.3 var(--font); transition: border-color 160ms var(--ease-out); } .ds-field::placeholder { color: var(--text-3); } .ds-field:hover { border-color: var(--text-3); } .ds-field:focus { border-color: var(--green); outline: none; } .ds-field:focus-visible { outline: 3px solid var(--green-soft); outline-offset: 0; } .ds-field[aria-invalid=\"true\"] { border-color: var(--red); }"
+    },
+    {
+      "name": "Company Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pick a company from the allow-list; selected turns green.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"false\">Cobweb Lane Power and Light <span class=\"ds-chip-tag\">Fictional</span></button> <button class=\"ds-chip\" aria-pressed=\"true\">Selected</button>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line-2); border-radius: 999px; background: var(--panel-2); color: var(--text); font: 650 14px/1 var(--font); cursor: pointer; } .ds-chip:hover { border-color: var(--text-3); } .ds-chip:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; } .ds-chip[aria-pressed=\"true\"] { border-color: var(--green); background: var(--green-soft); } .ds-chip-tag { padding: 2px 6px; border: 1.5px solid currentColor; border-radius: 4px; color: var(--text-2); font-size: 11px; font-weight: 750; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; }"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "The bench top edge: brand with its status light, text links, a seam below.",
+      "html": "<nav class=\"ds-bar\"><a class=\"ds-brand\" href=\"#\"><span class=\"ds-brand-light\" data-tone=\"working\"></span>On Hold</a><a class=\"ds-bar-link\" href=\"#\" aria-current=\"page\">Saved menus</a><a class=\"ds-bar-link\" href=\"#\">Plans</a></nav>",
+      "css": ".ds-bar { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; background: var(--canvas); color: var(--text); font-family: var(--font); } .ds-bar::after { content: \"\"; position: absolute; left: 0; right: 0; bottom: -7px; height: 14px; background: var(--seam) repeat-x left center; } .ds-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-right: auto; color: inherit; font-size: 18px; font-weight: 850; letter-spacing: -0.02em; text-decoration: none; } .ds-brand-light { width: 11px; height: 11px; border-radius: 50%; background: var(--line-2); } .ds-brand-light[data-tone=\"working\"] { background: var(--amber); box-shadow: 0 0 10px 1px var(--amber-glow); } .ds-bar-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--text-2); font-size: 14px; font-weight: 650; text-decoration: none; } .ds-bar-link:hover { color: var(--text); background: var(--panel-2); } .ds-bar-link:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; } .ds-bar-link[aria-current=\"page\"] { color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }"
+    },
+    {
+      "name": "Map Path",
+      "kind": "custom",
+      "refersTo": "map-node-lit",
+      "description": "The signal on the wire: a dark known node, a lit wire with a key badge and amber arrows, and the lit current node.",
+      "html": "<div class=\"ds-map\"><div class=\"ds-node\">Main menu: billing, outages, other</div><div class=\"ds-wire\"><span class=\"ds-key\">2</span><span class=\"ds-arrow\"></span></div><div class=\"ds-node ds-node--here\">Billing: press 1 for a refund</div></div>",
+      "css": ".ds-map { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--canvas); font-family: var(--font); } .ds-node { width: 180px; padding: 6px 9px; border: 1.5px solid var(--line-2); border-radius: 10px; background: var(--panel-2); color: var(--text-2); font-size: 12px; font-weight: 650; line-height: 1.25; } .ds-node--here { border-color: var(--amber); background: var(--paper); color: var(--ink); box-shadow: 0 0 0 4px var(--amber-soft), 0 10px 24px -10px color-mix(in srgb, var(--amber) 60%, transparent); } .ds-wire { position: relative; display: grid; place-items: center; width: 2.25px; height: 64px; background: var(--text); } .ds-key { position: absolute; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border: 1.5px solid var(--text); border-radius: 12px; background: var(--canvas); color: var(--text); font-size: 12px; font-weight: 800; } .ds-arrow { position: absolute; top: 0; left: -4px; width: 7px; height: 7px; border-right: 2.4px solid var(--amber); border-bottom: 2.4px solid var(--amber); transform: rotate(45deg); animation: ds-flow 1.9s linear infinite; } .ds-key:hover { border-color: var(--amber); } @keyframes ds-flow { 0% { top: 0; opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { top: 58px; opacity: 0; } } @media (prefers-reduced-motion: reduce) { .ds-arrow { display: none; } }"
+    },
+    {
+      "name": "Join Panel",
+      "kind": "custom",
+      "refersTo": "join-panel",
+      "description": "The green moment: a person answered, Join is the largest control by far.",
+      "html": "<section class=\"ds-join\"><div class=\"ds-join-head\"><span class=\"ds-join-title\">A person answered</span><span class=\"ds-join-left\"><b class=\"ds-join-count\">24</b> s to join</span></div><p class=\"ds-join-note\">The assistant told them an automated assistant called for you.</p><button class=\"ds-join-button\">Join</button></section>",
+      "css": ".ds-join { display: flex; flex-direction: column; gap: 12px; padding: 20px 16px 16px; background: var(--green); color: var(--ink); font-family: var(--font); } .ds-join-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; } .ds-join-title { font-size: 40px; font-weight: 900; line-height: 0.95; letter-spacing: -0.04em; } .ds-join-left { color: var(--on-green-2); font-size: 16px; font-weight: 700; } .ds-join-count { color: var(--ink); font-size: 30px; font-weight: 900; letter-spacing: -0.03em; } .ds-join-note { margin: 0; color: var(--on-green-2); font-size: 14px; font-weight: 600; } .ds-join-button { width: 100%; min-height: 88px; border: 0; border-radius: 18px; background: var(--ink); color: var(--green); font: 900 36px/1 var(--font); letter-spacing: -0.03em; cursor: pointer; box-shadow: 0 14px 28px -12px rgb(0 0 0 / 0.55); transition: transform 160ms var(--ease-out); } .ds-join-button:hover { transform: translateY(-1px); } .ds-join-button:active { transform: translateY(1px); } .ds-join-button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Stitched Seam",
+      "kind": "custom",
+      "refersTo": "seam",
+      "description": "The divider between bands: a dashed line crossed by short diagonal sutures.",
+      "html": "<div class=\"ds-seam-demo\"><p>It works the menu.</p><p class=\"ds-seam\">It waits on hold.</p></div>",
+      "css": ".ds-seam-demo { padding: 16px; background: var(--canvas); color: var(--text-2); font: 400 15px/1.45 var(--font); } .ds-seam-demo p { margin: 0; padding: 16px 0; } .ds-seam { background: var(--seam) repeat-x left top; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The lab at night",
+    "overview": "The call is a live circuit you can watch. Every screen sits on one graphite bench (the canvas) ruled with a faint 40 px grid, and the company's phone menu wires itself up on it: lit paper cards for the menu options on the path taken, dark cards for the rest, and a lit wire between them that carries the signal. Panels are divided by stitched seams, a dashed line crossed by short diagonal sutures, never by plain rules. The stitches are the one nod to the Frankenstein theme in the chrome; the Halloween content belongs to the fictional demo helpline, and the app itself stays clear enough for a first try.\n\nColour carries meaning, not decoration. Electric green means live and, above all, \"a person answered\". Amber means working and holding. Red appears only for ending a call and for errors. Everything else is graphite and paper. Type is one family, Archivo, set heavy and tight at display sizes, with tabular figures everywhere so the hold timer never jitters.\n\nThe screen is glanced at, not watched, so it must say from across a room whether you can walk away. On hold, the map leads, the timer is huge and paper-white, and amber arrows stream slowly down the wire. When a person answers, green fills the bottom of the frame, a green border rings the whole window and Join becomes the largest control on the page by far.",
+    "keyCharacteristics": [
+      "Dark by default: graphite canvas with a faint 40 px grid on every screen.",
+      "Lit paper cards for the path taken; dark cards and dashed outlines for options heard but not taken.",
+      "Stitched seams divide panels and list rows.",
+      "Three signal colours with fixed meanings: green live and answered, amber working and holding, red ending and errors.",
+      "One heavy, tight sans with tabular figures.",
+      "The signature move: the signal on the wire.",
+      "Every moving part has a designed still frame under reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The Three Signals Rule",
+        "body": "Green, amber and red each mean one thing. Green is live and answered, amber is working and holding, red is ending and errors. No signal colour is used for decoration or brand flavour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paper Is the Path Rule",
+        "body": "A map card is lit paper only when the call went through it (or, on a saved map, when a call confirmed it). Everything not taken stays dark or dashed.",
+        "section": "colors"
+      },
+      {
+        "name": "The Visible Boundary Rule",
+        "body": "Anything a person must find (a field edge, a line not taken) uses `line-3` or stronger. `line-2` and below are decoration only.",
+        "section": "colors"
+      },
+      {
+        "name": "The Steady Digits Rule",
+        "body": "Tabular figures stay on everywhere. A counting timer must never shift its width.",
+        "section": "typography"
+      },
+      {
+        "name": "The Honest Tag Rule",
+        "body": "Anything fictional, simulated or not yet available carries an outlined uppercase tag next to its name, wherever the name appears.",
+        "section": "typography"
+      },
+      {
+        "name": "The Map Leads Rule",
+        "body": "On the live call the map gets the most room. Other panels give up space before the map does, except while a person is answering, when Join gets the room it needs.",
+        "section": "layout"
+      },
+      {
+        "name": "The Bench Everywhere Rule",
+        "body": "The 40 px grid runs on every screen, including the reading pages. It is the world's surface, not a map-only effect.",
+        "section": "layout"
+      },
+      {
+        "name": "The Glow Means Live Rule",
+        "body": "Only green and amber glow, and only on the element that is live right now. Nothing glows at rest.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Stitch, Not the Rule Rule",
+        "body": "Bands and panels are divided by a seam. Plain 1 px lines are kept for rows inside a list (path steps, document rows, saved branches).",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do set every screen on the graphite canvas (#1c1e21) with its 40 px grid, and raise surfaces only through the panel ladder.",
+      "Do divide bands and panels with the stitched seam tile; keep 1 px `line` hairlines for rows inside lists.",
+      "Do keep green for live and answered, amber for working and holding, red for ending and errors (The Three Signals Rule).",
+      "Do light a map card in paper only when the call went through it (The Paper Is the Path Rule).",
+      "Do keep the map the largest thing on the live call, and make Join the largest control by far when a person answers.",
+      "Do use Archivo at 850 to 900 with negative tracking for display sizes, and keep tabular figures on.",
+      "Do give every looping animation a still frame that reads on its own under reduced motion, and animate only transform, opacity and stroke offsets.",
+      "Do ease state changes with `cubic-bezier(0.16, 1, 0.3, 1)` at 160 ms for controls and 400 ms for the map frame.",
+      "Do use `line-3` or stronger for any boundary a person must find, and keep every touch target at least 44 px.",
+      "Do put an outlined uppercase tag beside anything fictional, simulated or not yet available."
+    ],
+    "donts": [
+      "Don't use a signal colour for decoration, brand flavour or a section accent.",
+      "Don't let anything glow at rest; glow belongs to the element that is live now.",
+      "Don't let a pulse loop forever on the start screen: the demo card's glow and ping run four times and stop, and the preview can be paused.",
+      "Don't show any other company's logo; companies appear as plain text.",
+      "Don't dress the app chrome in Halloween costume; spooky content belongs to the fictional demo helpline.",
+      "Don't re-animate a node, line or stub that has already drawn when the map refits or the timer ticks.",
+      "Don't use `line-2` or the seam colours for field borders or anything that must be found."
+    ]
+  }
+}

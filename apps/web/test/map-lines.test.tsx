@@ -43,18 +43,43 @@ function heldView() {
 }
 
 describe('Map lines', () => {
-  it('gives every drawn node its size and both handles, so no edge waits for a measurement', () => {
+  it('gives every drawn node its size and its handles, so no edge waits for a measurement', () => {
     const view = heldView();
     const flow = toFlow(view, placeNew(new Map(), view), { ring: 'chase', showConfirmed: false, signal: 'hold' });
     for (const node of [...flow.nodes, ...flow.stubNodes]) {
       expect(node.measured, node.id).toEqual({ width: node.width, height: node.height });
-      expect(node.handles?.map((handle) => [handle.type, handle.position])).toEqual([
-        ['target', 'top'],
-        ['source', 'bottom'],
-      ]);
-      const [target, source] = node.handles ?? [];
-      expect(target?.y).toBe(0);
-      expect((source?.y ?? 0) + (source?.height ?? 0)).toBe(node.height);
+      const [target, ...sources] = node.handles ?? [];
+      expect([target?.type, target?.position, target?.y]).toEqual(['target', 'top', 0]);
+      expect(sources.length).toBeGreaterThan(0);
+      for (const source of sources) {
+        expect([source.type, source.position]).toEqual(['source', 'bottom']);
+        expect(source.y + (source.height ?? 0)).toBe(node.height);
+      }
+    }
+  });
+
+  it('starts each option’s line from its own point under the menu, in the menu’s order', () => {
+    const view = heldView();
+    const flow = toFlow(view, placeNew(new Map(), view), { ring: 'chase', showConfirmed: false, signal: 'hold' });
+    const byId = new Map([...flow.nodes, ...flow.stubNodes].map((node) => [node.id, node]));
+    const lines = [...flow.edges, ...flow.stubEdges];
+    for (const line of lines) {
+      const handles = byId.get(line.source)?.handles ?? [];
+      expect(handles.some((handle) => handle.id === line.sourceHandle), line.id).toBe(true);
+    }
+    // Under each three-option menu, keys 1, 2 and 3 leave from left to right.
+    for (const menu of flow.nodes.filter((node) => node.data.sources === 3)) {
+      const keyOf = (line: (typeof lines)[number]): string => {
+        const data = line.data;
+        if (data === undefined) return '';
+        if ('action' in data) return data.action.kind === 'key' ? data.action.keys : '';
+        return data.key;
+      };
+      const out = lines.filter((line) => line.source === menu.id).sort((a, b) => keyOf(a).localeCompare(keyOf(b)));
+      const xs = out.map((line) => menu.handles?.find((handle) => handle.id === line.sourceHandle)?.x ?? NaN);
+      expect(out.map(keyOf)).toEqual(['1', '2', '3']);
+      expect([...xs].sort((a, b) => a - b)).toEqual(xs);
+      expect(new Set(xs).size).toBe(3);
     }
   });
 

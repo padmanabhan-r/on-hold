@@ -208,7 +208,15 @@ export function SavedScreen({ companyId }: SavedScreenProps) {
                 Saved menus
               </h2>
               {loaded.trees.length === 0 ? (
-                <p className="empty">{NO_MENUS_TEXT}</p>
+                <div className="empty-state">
+                  <p className="empty">{NO_MENUS_TEXT}</p>
+                  <p className="empty-state__next">
+                    Each menu a call works through is saved here.{' '}
+                    <a className="text-link" href="/" onClick={followLink('/')}>
+                      Try the Cobweb Lane demo
+                    </a>
+                  </p>
+                </div>
               ) : (
                 <ul className="saved__companies">
                   {loaded.trees.map((tree) => (

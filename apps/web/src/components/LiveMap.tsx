@@ -34,25 +34,26 @@ const edgeTypes: EdgeTypes = { key: KeyEdge, stub: StubEdge } as EdgeTypes;
 
 // A unitless padding is in pixels in React Flow 13.
 const EDGE_PAD = 8;
-const CONTROLS_BAR = 60; // a 44 px button plus its margin: along the bottom on phones, down the right on laptops
+const CONTROLS_BAR = 60; // a 44 px button plus its margin, down the map's right edge
 const FIT_MAX_ZOOM = 1.35;
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 1.4;
 const RING_MARGIN = 10; // the pager ring reaches this far outside a node
-const FOCUS_HEADROOM = 22; // a key badge sits this far above a menu's card
-// The zoom buttons are a bar along the map's bottom edge on phones and down
-// its right edge on laptops, so the fit leaves that strip free of nodes.
-const LAPTOP = '(min-width: 960px)';
+const FOCUS_HEADROOM = 17; // room for the key badge above a menu's card, short of the card above it
+// The zoom buttons sit along the map's longer side, so the fit leaves that
+// strip free of nodes and takes it from the side that can spare it: down the
+// right edge of a wide box, along the bottom of a tall one.
 // The map is read-only: nothing on it can be selected, moved or deleted.
 const READ_ONLY_LABELS = {
   'node.a11yDescription.default': 'The menu map is read-only. The same path is listed as text beside it.',
   'node.a11yDescription.keyboardDisabled': 'The menu map is read-only. The same path is listed as text beside it.',
   'edge.a11yDescription.default': 'The menu map is read-only.',
 } as const;
-function fitOptions(controls = true) {
-  const laptop = typeof window.matchMedia !== 'function' || window.matchMedia(LAPTOP).matches;
-  const right = controls && laptop ? CONTROLS_BAR : EDGE_PAD;
-  const bottom = controls && !laptop ? CONTROLS_BAR : EDGE_PAD;
+type ControlsSide = 'right' | 'bottom';
+const controlsSide = (width: number, height: number): ControlsSide => (height > width ? 'bottom' : 'right');
+function fitOptions(controls = true, side: ControlsSide = 'right') {
+  const right = controls && side === 'right' ? CONTROLS_BAR : EDGE_PAD;
+  const bottom = controls && side === 'bottom' ? CONTROLS_BAR : EDGE_PAD;
   return {
     padding: { top: EDGE_PAD, left: EDGE_PAD, right, bottom },
     maxZoom: FIT_MAX_ZOOM,
@@ -138,10 +139,16 @@ function MapCanvas({
       const width = box.current?.clientWidth ?? 0;
       const height = box.current?.clientHeight ?? 0;
       if (width === 0 || height === 0) return;
-      const { padding } = fitOptions(interactive);
-      void setViewport(getViewportForBounds(bounds, width, height, MIN_ZOOM, FIT_MAX_ZOOM, padding), { duration });
+      const side = controlsSide(width, height);
+      if (box.current !== null) box.current.dataset.controls = side;
+      const { padding } = fitOptions(interactive, side);
+      const viewport = getViewportForBounds(bounds, width, height, MIN_ZOOM, FIT_MAX_ZOOM, padding);
+      // A focused view starts at the top of the box, so the crop falls between
+      // two rows of the map, never through a card.
+      const y = focus === 'here' ? -bounds.y * viewport.zoom : viewport.y;
+      void setViewport({ ...viewport, y }, { duration });
     },
-    [setViewport, box, bounds, interactive],
+    [setViewport, box, bounds, interactive, focus],
   );
   const count = flow.nodes.length + flow.stubNodes.length;
 

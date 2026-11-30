@@ -4,8 +4,9 @@
 // stubs for options not taken, kept apart in stubNodes and stubEdges.
 import type { Edge, Node } from '@xyflow/react';
 import type { MapView, MapViewAction, MapViewNode, TimeValue } from '@on-hold/menu-map';
+import { parseMenuOptions } from '@on-hold/protocol';
 import { nodePosition, nodeSize, type Layout } from './grid-layout.ts';
-import { fixedHandles } from './handles.ts';
+import { fixedHandles, handleFor } from './handles.ts';
 import { nodeNames } from './node-names.ts';
 import type { Signal } from './signal.ts';
 import { stubsFor, type StubFlowEdge, type StubFlowNode } from './stubs.ts';
@@ -19,6 +20,7 @@ export type MenuNodeData = {
   readonly ring: RingMode | null; // set on the Node the call is at now
   readonly confirmed: TimeValue | null; // its Branch's Last_Confirmed, on the Saved map
   readonly signal: Signal;
+  readonly sources: number; // source handles along its bottom: one per option of a menu
 };
 export type MenuFlowNode = Node<MenuNodeData, 'menu'>;
 
@@ -50,6 +52,13 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
   const names = nodeNames(view);
   const signal = options.signal ?? 'still';
   const here = new Set(view.nodes.filter((node) => node.here).map((node) => node.id));
+  // Each menu's options, in the menu's order, for one handle per option.
+  const menuOptions = new Map(
+    view.nodes.map((node) => [node.id, node.kind === 'prompt' && node.text !== null ? parseMenuOptions(node.text) : []]),
+  );
+  const sourcesOf = (id: string) => Math.max(1, menuOptions.get(id)?.length ?? 0);
+  const optionIndex = (parentId: string, action: MapViewAction) =>
+    action.kind === 'key' ? (menuOptions.get(parentId) ?? []).findIndex((option) => option.key === action.keys) : null;
   const nodes = view.nodes.map((node): MenuFlowNode => {
     const cell = layout.get(node.id);
     if (cell === undefined) throw new Error(`No grid cell for node ${node.id}`);
@@ -62,7 +71,7 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
       width: size.width,
       height: size.height,
       measured: size,
-      handles: fixedHandles(size.width, size.height),
+      handles: fixedHandles(size.width, size.height, sourcesOf(node.id)),
       style: { width: size.width, height: size.height },
       draggable: false,
       selectable: false,
@@ -75,6 +84,7 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
         ring: node.here ? options.ring : null,
         confirmed: options.showConfirmed ? (confirmed.get(node.id) ?? null) : null,
         signal,
+        sources: sourcesOf(node.id),
       },
     };
   });
@@ -82,6 +92,7 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
     (edge): KeyFlowEdge => ({
       id: edge.childId,
       source: edge.parentId,
+      sourceHandle: handleFor(sourcesOf(edge.parentId), optionIndex(edge.parentId, edge.action)),
       target: edge.childId,
       type: 'key',
       selectable: false,

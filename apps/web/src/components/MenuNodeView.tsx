@@ -6,6 +6,7 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { formatDate } from '../format.ts';
 import { nodeSize } from '../map/grid-layout.ts';
+import { sourceFraction, sourceHandleId } from '../map/handles.ts';
 import type { MenuFlowNode } from '../map/to-flow.ts';
 import { useFirstDraw } from './first-draw.ts';
 import { PagerRing } from './PagerRing.tsx';
@@ -14,7 +15,7 @@ import { useReducedMotion } from './use-reduced-motion.ts';
 const RADIUS = { start: 16, prompt: 10, outcome: 34 } as const;
 
 export function MenuNodeView({ data }: NodeProps<MenuFlowNode>) {
-  const { node, name, ring, confirmed, signal } = data;
+  const { node, name, ring, confirmed, signal, sources } = data;
   const reducedMotion = useReducedMotion();
   const first = useFirstDraw(`node:${node.id}`);
   const size = nodeSize(node.kind);
@@ -58,7 +59,17 @@ export function MenuNodeView({ data }: NodeProps<MenuFlowNode>) {
           </span>
         )}
       </span>
-      <Handle type="source" position={Position.Bottom} isConnectable={false} className="mnode__handle" />
+      {Array.from({ length: sources }, (_, i) => (
+        <Handle
+          key={i}
+          id={sourceHandleId(i)}
+          type="source"
+          position={Position.Bottom}
+          isConnectable={false}
+          className="mnode__handle"
+          style={{ left: `${String(sourceFraction(i, sources) * 100)}%` }}
+        />
+      ))}
     </div>
   );
 }

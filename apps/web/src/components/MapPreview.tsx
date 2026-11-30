@@ -106,16 +106,20 @@ export function MapPreview() {
       return undefined;
     }
     if (!running) return undefined;
-    setState(startState(tree));
-    const timers = EVENTS.map((event) =>
+    // The first loop opens on the main menu already heard, so the first
+    // viewport never shows an empty map; later loops dial from the start.
+    const skip = loop === 0 ? (EVENTS[1]?.at ?? 0) - T0 : 0;
+    const opening = EVENTS.filter((event) => event.at - T0 <= skip);
+    setState(opening.reduce((current, event) => reduceCall(current, { kind: 'event', event }), startState(tree)));
+    const timers = EVENTS.filter((event) => event.at - T0 > skip).map((event) =>
       window.setTimeout(() => {
         setState((current) => reduceCall(current, { kind: 'event', event }));
-      }, event.at - T0),
+      }, event.at - T0 - skip),
     );
     timers.push(
       window.setTimeout(() => {
         setLoop((n) => n + 1);
-      }, LOOP_MS),
+      }, LOOP_MS - skip),
     );
     return () => {
       for (const timer of timers) window.clearTimeout(timer);

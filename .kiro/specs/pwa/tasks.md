@@ -51,25 +51,29 @@ Each task other than the checkpoints leaves `pnpm lint`, `pnpm typecheck`, `pnpm
 
 ### Batch 2: return call, critique, audit, polish
 
-- [ ] 6. A second recorded call to the same company that follows the saved route (`findRoute`) and skips the menu, so "Call again" shows the payoff.
+- [x] 6. A second recorded call to the same company that follows the saved route (`findRoute`) and skips the menu, so "Call again" shows the payoff.
+  - **Replaced, not built here:** the call-engine spec's saved route took this task's place. Its task 10 puts the app on the live WebSocket with "Call again" dialling the saved route by `SendDigits`, so no second recording was made.
   - `packages/protocol/src/recordings/return-call.ts`: the same prompts and keys pressed straight away, a shorter hold, `person_detected` at least 20 s sooner, both endings and the notice line.
   - `apps/web/src/calls/plan-call.ts`: Call again runs `findRoute` on the loaded tree with the Past_Call's Goal_Label and the browser clock, calls `useReturnRoute(true)` only for a keys-and-waits Saved_Route, and otherwise plays the First_Recording. The Live call screen shows "Following the saved route" with Last_Confirmed as a date.
   - Example tests: the Return_Recording parses, is at least 20 s sooner, and merged after the First_Recording adds no Node; Call again picks each Recording in the cases of Req 8.9 and 8.10.
   - Read the staged diff, commit "Add return call on the saved route" and push to `origin main`.
   - _Requirements: 1.6, 3.3, 3.5, 3.6, 8.8, 8.9, 8.10, 8.11_
 
-- [ ] 7. `/impeccable critique` and `/impeccable audit` at phone and laptop widths, then fix what they find.
+- [x] 7. `/impeccable critique` and `/impeccable audit` at phone and laptop widths, then fix what they find.
+  - Done in the lab-at-night redesign: critique (two isolated assessments) and audit at 390 × 844 and 1280 × 800, fixed in "Fix critique and audit findings".
   - Run both at 390 × 844 and at 1280 px, then fix the findings. Read `craft-floor.md` before the fixes.
   - Keep every existing test passing; a fix that changes behaviour updates its test without weakening it.
   - Read the staged diff, commit "Fix critique and audit findings" and push to `origin main`.
   - _Requirements: 9.1, 9.2, 9.5, 9.6, 9.7_
 
-- [ ] 8. `/impeccable polish`, then the finish review and `DESIGN.md`, as the brief's FINISH line asks.
+- [x] 8. `/impeccable polish`, then the finish review and `DESIGN.md`, as the brief's FINISH line asks.
+  - Done in "Polish the web app and add DESIGN.md": polish, the finish review with two verdict passes, `apps/web/DESIGN.md` and both icons carrying their origin.
   - The FINISH line in `src.md`: the finish review, the verdict, `apps/web/DESIGN.md`, and every shipping raster (the two icons) carrying its provenance.
   - Read the staged diff, commit "Polish the web app and add DESIGN.md" and push to `origin main`.
   - _Requirements: 3.7, 6.4, 9.1, 9.4_
 
-- [ ] 9. Checkpoint: stop for review.
+- [x] 9. Checkpoint: stop for review.
+  - Web lint, typecheck, test and build pass; results and the deploy check are in `docs/runs.md`.
   - Ensure all tests pass, ask the user if questions arise.
   - Locally: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:phones` and the web build pass, and the CI run for the last push passed.
   - Stop for review.

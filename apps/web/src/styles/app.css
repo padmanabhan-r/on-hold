@@ -652,15 +652,15 @@ li {
 }
 .mnode[data-kind='prompt'] {
   justify-content: flex-start;
-  padding: var(--space-2) 10px;
+  padding: 6px var(--space-2);
   border-radius: var(--radius);
   text-align: left;
 }
 .mnode[data-kind='outcome'] {
   border-radius: 50%;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 .mnode[data-kind='start'] {
@@ -691,15 +691,15 @@ li {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-}
-.mnode__body:has(.mnode__date) .mnode__text {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
+.mnode__body:has(.mnode__date) .mnode__text {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
 .mnode__date {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -811,14 +811,14 @@ li {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) 6px;
   border: var(--hairline) dashed var(--rule);
   border-radius: var(--radius);
   background: transparent;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1.2;
   text-align: center;
 }
 .stub__label {
@@ -877,6 +877,22 @@ li {
   width: 14px;
   height: 14px;
   fill: currentColor;
+}
+/* On phones the buttons are one bar along the bottom edge, never over nodes;
+   the map's fit keeps that strip free. */
+@media (max-width: 959px) {
+  .live-map .react-flow__controls {
+    display: flex;
+    flex-direction: row;
+    margin: 0 var(--space-2) var(--space-2) 0;
+  }
+  .live-map .react-flow__controls-button {
+    border-bottom: 0;
+    border-right: var(--hairline) solid var(--rule);
+  }
+  .live-map .react-flow__controls-button:last-child {
+    border-right: 0;
+  }
 }
 
 /* Saved menus and past calls */

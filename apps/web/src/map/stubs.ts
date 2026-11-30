@@ -4,11 +4,11 @@
 import type { Edge, Node } from '@xyflow/react';
 import type { MapView } from '@on-hold/menu-map';
 import { parseMenuOptions } from '@on-hold/protocol';
-import { CELL_HEIGHT, CELL_WIDTH, NODE_HEIGHT, NODE_WIDTH, type Layout } from './grid-layout.ts';
+import { CELL_HEIGHT, CELL_WIDTH, NODE_HEIGHT, NODE_WIDTH, freeCol, slotOffset, type Layout } from './grid-layout.ts';
 
 // A Node_Id is 32 hex characters, so this prefix can never clash with one.
 export const STUB_PREFIX = 'stub:';
-export const STUB_SIZE = { width: NODE_WIDTH, height: 44 } as const;
+export const STUB_SIZE = { width: NODE_WIDTH, height: 40 } as const;
 
 export type StubNodeData = { readonly key: string; readonly label: string };
 export type StubFlowNode = Node<StubNodeData, 'stub'>;
@@ -16,8 +16,10 @@ export type StubFlowEdge = Edge<StubNodeData, 'stub'>;
 
 const HIDDEN = { 'aria-hidden': true } as const;
 
-// Each stub sits in the row under its prompt, in the first free column from
-// the prompt's own, so no stub overlaps a real node or another stub.
+// Each stub sits in its own key's slot in the row under its prompt, where a
+// real node later taking that key will land. A cell a real node or another
+// stub holds moves it to the nearest free one; stubs are drawing only, so
+// they may move as the map grows, real nodes never do.
 export function stubsFor(view: MapView, layout: Layout): { nodes: StubFlowNode[]; edges: StubFlowEdge[] } {
   const used = new Set<string>();
   for (const cell of layout.values()) used.add(`${String(cell.row)}:${String(cell.col)}`);
@@ -31,10 +33,11 @@ export function stubsFor(view: MapView, layout: Layout): { nodes: StubFlowNode[]
       if (edge.parentId === prompt.id && edge.action.kind === 'key') taken.add(edge.action.keys);
     }
     const row = cell.row + 1;
-    let col = cell.col;
-    for (const option of parseMenuOptions(prompt.text)) {
+    const options = parseMenuOptions(prompt.text);
+    for (const [index, option] of options.entries()) {
       if (taken.has(option.key)) continue;
-      while (used.has(`${String(row)}:${String(col)}`)) col += 1;
+      const offset = slotOffset(index, options.length);
+      const col = freeCol(used, row, cell.col + offset, offset < 0 ? -1 : 1);
       used.add(`${String(row)}:${String(col)}`);
       const id = `${STUB_PREFIX}${prompt.id}:${option.key}`;
       const data = { key: option.key, label: option.label };

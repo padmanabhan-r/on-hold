@@ -42,17 +42,101 @@ function growingViews(): MapView[] {
   return views;
 }
 
+// The grid cell a stub was drawn in, read back from its position.
+function stubCells(view: MapView, layout: Layout): Map<string, { row: number; col: number }> {
+  const flow = toFlow(view, layout, { ring: null, showConfirmed: false });
+  return new Map(
+    flow.stubNodes.map((stub) => [stub.id, { row: Math.floor(stub.position.y / CELL_HEIGHT), col: stub.position.x / CELL_WIDTH }]),
+  );
+}
+// The first view that has the queue: the Cobweb Lane hold state.
+function holdView(): MapView {
+  const view = growingViews().find((candidate) => candidate.nodes.some((node) => node.kind === 'outcome'));
+  if (view === undefined) throw new Error('no hold view');
+  return view;
+}
 describe('placeNew', () => {
-  it('puts each node in the row of its depth, a chain in one column', () => {
-    const views = growingViews();
-    const last = views.at(-1);
-    if (last === undefined) throw new Error('no views');
-    const layout = placeNew(new Map(), last);
-    for (const node of last.nodes) {
-      expect(layout.get(node.id)).toEqual({ row: node.depth, col: 0 });
+  it('fans each menu\'s options out in one row under it, in the menu\'s own order', () => {
+    const view = holdView();
+    const layout = placeNew(new Map(), view);
+    const cells = view.nodes.map((node) => [node.kind, layout.get(node.id)]);
+    expect(cells).toEqual([
+      ['start', { row: 0, col: 0 }],
+      ['prompt', { row: 1, col: 0 }], // the main menu
+      ['prompt', { row: 2, col: 0 }], // billing, key 2: the middle slot
+      ['outcome', { row: 3, col: -1 }], // the queue, key 1: the first slot
+    ]);
+    const stubs = [...stubCells(view, layout)].map(([id, cell]) => [id.split(':')[2], cell.row, cell.col]);
+    expect(stubs).toEqual([
+      ['1', 2, -1],
+      ['3', 2, 1],
+      ['2', 3, 0],
+      ['3', 3, 1],
+    ]);
+  });
+  it('puts a stub and the real node that later takes its key in the same cell', () => {
+    let layout: Layout = new Map();
+    const stubAt = new Map<string, { row: number; col: number }>();
+    const checked: string[] = [];
+    for (const view of growingViews()) {
+      layout = placeNew(layout, view);
+      for (const edge of view.edges) {
+        if (edge.action.kind !== 'key') continue;
+        const before = stubAt.get(`stub:${edge.parentId}:${edge.action.keys}`);
+        if (before !== undefined) {
+          expect(layout.get(edge.childId)).toEqual(before);
+          checked.push(edge.childId);
+        }
+      }
+      for (const [id, cell] of stubCells(view, layout)) stubAt.set(id, cell);
+    }
+    expect(checked.length).toBeGreaterThanOrEqual(2); // billing took stub 2, the queue took stub 1
+  });
+  it('never puts two nodes or stubs in one cell as the map grows', () => {
+    let layout: Layout = new Map();
+    for (const view of growingViews()) {
+      layout = placeNew(layout, view);
+      const cells = [...layout.values(), ...stubCells(view, layout).values()].map((c) => `${String(c.row)}:${String(c.col)}`);
+      expect(new Set(cells).size).toBe(cells.length);
     }
   });
-
+  it('moves a node that finds its slot taken to the nearest free cell', () => {
+    const view = holdView();
+    const layout = placeNew(new Map(), view);
+    const queue = view.nodes.find((node) => node.kind === 'outcome');
+    if (queue === undefined) throw new Error('no queue');
+    const slot = layout.get(queue.id);
+    const squatter = new Map([...layout].filter(([id]) => id !== queue.id));
+    // A real node already holds the queue's slot, so the queue takes the next cell out.
+    const other = view.nodes.find((node) => node.kind === 'start');
+    if (other === undefined || slot === undefined) throw new Error('setup');
+    squatter.set(other.id, slot);
+    const next = placeNew(squatter, view);
+    expect(next.get(queue.id)).toEqual({ row: slot.row, col: slot.col - 1 });
+  });
+  it('falls back to the next free column when the menu text names no such key', () => {
+    const events = recordingEvents(FIRST_RECORDING, null, 'call-1', T0);
+    const first = toCallPath(events.slice(0, (events.findIndex((e) => e.type === 'menu_heard') ?? 0) + 1));
+    if (first === null) throw new Error('no path');
+    const main = first.steps[0];
+    if (main === undefined || main.heard.kind !== 'prompt') throw new Error('no menu');
+    const odd = (key: string, at: number) => ({
+      companyId: DEMO_COMPANY_ID,
+      steps: [
+        { ...main, heard: { ...main.heard, text: 'Please hold while we find you a ghoul.' } },
+        { action: { kind: 'key' as const, keys: key }, at, heard: { kind: 'outcome' as const, outcome: 'queue' as const, heardAt: at + 1, confidence: 0.9, goalLabels: [] } },
+      ],
+    });
+    const one = merge(start(), odd('1', main.heard.heardAt + 1000));
+    if (!one.ok) throw new Error(`merge failed ${one.error.code}`);
+    const two = merge(one.value.tree, odd('2', main.heard.heardAt + 2000));
+    if (!two.ok) throw new Error(`merge failed ${two.error.code}`);
+    const view = viewFor(two.value.tree, odd('2', main.heard.heardAt + 2000));
+    const layout = placeNew(new Map(), view);
+    const rows = view.nodes.filter((node) => node.depth === 2).map((node) => layout.get(node.id)?.col);
+    expect(rows.slice().sort()).toEqual([0, 1]);
+    expect(stubCells(view, layout).size).toBe(0);
+  });
   it('keeps every drawn node in its cell, and at its position, as the map grows', () => {
     let layout: Layout = new Map();
     let previous: MapView | null = null;

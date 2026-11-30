@@ -26,8 +26,20 @@ const nodeTypes: NodeTypes = { menu: MenuNodeView, stub: StubNodeView } as NodeT
 const edgeTypes: EdgeTypes = { key: KeyEdge, stub: StubEdge } as EdgeTypes;
 
 // A unitless padding is in pixels in React Flow 13.
-const FIT = { padding: 24, maxZoom: 1.1 } as const;
-const RING_MARGIN = 14; // the pager ring reaches this far outside a node
+const EDGE_PAD = 8;
+const CONTROLS_BAR = 60; // a 44 px button plus its margin, along the bottom on phones
+const FIT_MAX_ZOOM = 1.1;
+const RING_MARGIN = 10; // the pager ring reaches this far outside a node
+// Below the laptop breakpoint the zoom buttons are a bar along the map's
+// bottom edge, so the fit leaves that strip free of nodes.
+const LAPTOP = '(min-width: 960px)';
+function fitOptions() {
+  const laptop = typeof window.matchMedia !== 'function' || window.matchMedia(LAPTOP).matches;
+  return {
+    padding: { top: EDGE_PAD, left: EDGE_PAD, right: EDGE_PAD, bottom: laptop ? EDGE_PAD : CONTROLS_BAR },
+    maxZoom: FIT_MAX_ZOOM,
+  };
+}
 
 function gridBounds(nodes: readonly (MenuFlowNode | StubFlowNode)[]): Rect {
   let left = Infinity;
@@ -70,7 +82,7 @@ function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved
   // anything, so a refit right after the map grows takes in every node.
   const bounds = useMemo(() => gridBounds([...flow.nodes, ...flow.stubNodes]), [flow.nodes, flow.stubNodes]);
   const fit = useCallback(
-    (duration: number) => void fitBounds(bounds, { padding: FIT.padding, duration }),
+    (duration: number) => void fitBounds(bounds, { ...fitOptions(), duration }),
     [fitBounds, bounds],
   );
   const count = flow.nodes.length + flow.stubNodes.length;
@@ -95,7 +107,7 @@ function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
       fitView
-      fitViewOptions={FIT}
+      fitViewOptions={fitOptions()}
       minZoom={0.3}
       maxZoom={1.4}
       nodesDraggable={false}
@@ -113,7 +125,7 @@ function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved
       <Controls
         showInteractive={false}
         position="bottom-right"
-        fitViewOptions={FIT}
+        fitViewOptions={fitOptions()}
         aria-label="Map zoom"
         onFitView={() => {
           userMoved.current = false;

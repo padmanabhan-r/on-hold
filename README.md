@@ -4,12 +4,14 @@
 
 # On Hold
 
+[![Try it live](https://img.shields.io/badge/Try_it_live-onhold.hammerlimbo.site-2fd16a?style=for-the-badge)](https://onhold.hammerlimbo.site)
 [![Set up and run](https://img.shields.io/badge/Set_up_and_run-SETUP.md-1c1e21?style=for-the-badge)](SETUP.md)
 [![How Kiro built it](https://img.shields.io/badge/How_Kiro_built_it-.kiro-9046FF?style=for-the-badge)](.kiro/)
 [![Real runs](https://img.shields.io/badge/Real_runs-measured-f5a524?style=for-the-badge)](docs/runs.md)
 
 [![Kiroween 2026](https://img.shields.io/badge/Kiroween-2026-f5a524?style=flat-square&labelColor=1c1e21)](https://kiroween.devpost.com/)
 [![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#kiroween-2026)
+[![Live](https://img.shields.io/badge/live-onhold.hammerlimbo.site-2fd16a?style=flat-square&labelColor=1c1e21)](https://onhold.hammerlimbo.site)
 [![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
 [![Tests](https://img.shields.io/badge/tests-313_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
 [![Licence](https://img.shields.io/badge/licence-MIT-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
@@ -62,7 +64,8 @@ change.
 Measured on real calls: keys pressed mid-call landed 5 of 5 times, in 0.5 to 1.2 s, with no gap in listening, and
 listening stopped at the hand-over on 7 of 7 calls.
 
-**For the judges:** tap **Try it** on the start screen. It runs a whole call to Cobweb Lane Power and Light, our
+**For the judges:** open [onhold.hammerlimbo.site](https://onhold.hammerlimbo.site) on a phone or laptop and tap
+**Try it**. It runs a whole call to Cobweb Lane Power and Light, our
 fictional helpline with a spooky phone menu, with no sign-up and no phone number.
 
 ## The problem
@@ -190,7 +193,7 @@ Live calls need these in `.env` (copy `.env.example`):
 
 ## Status and limits
 
-Working today: the web app plays a whole recorded call to the demo helpline, with the map drawing itself, the hold
+Working today: the web app, live at [onhold.hammerlimbo.site](https://onhold.hammerlimbo.site), plays a whole recorded call to the demo helpline, with the map drawing itself, the hold
 timer, the person-answered alert and saved menus; the menu-map library with its 14 properties; pressing keys and
 bringing the user in, proven on real calls. Being built now: the live call engine and the demo helpline, then the
 deploy on AWS, sign-up and the phone ring.
@@ -204,7 +207,7 @@ deploy on AWS, sign-up and the phone ring.
 ## Next steps
 
 - **Live calls:** the engine works through the demo helpline, then real US helplines.
-- **Deploy:** one always-on server on AWS, free for judges to try.
+- **The call server on AWS:** one always-on server behind the live web app, free for judges to try.
 - **Accounts:** sign up with a phone code, and your phone rings when a person answers.
 - **Android app** on Google Play.
 - **Paid plans:** pay per call, or a monthly plan for people who call often.

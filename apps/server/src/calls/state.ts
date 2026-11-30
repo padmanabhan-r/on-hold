@@ -3,7 +3,7 @@
 // pure: it takes an EngineInput and returns the next EngineState and the
 // Effects for a runner to carry out. Every time it uses comes in on an input.
 import type { Action, CallPath, MenuTree, PathStep, TimeValue } from '@on-hold/menu-map';
-import type { CallEvent, FinalCallStatus, Speaker } from '@on-hold/protocol';
+import type { CallEvent, DialRule, FinalCallStatus, Speaker } from '@on-hold/protocol';
 import type { Segmenter } from '../audio/segment.ts';
 
 // Chosen values (design.md table).
@@ -125,11 +125,11 @@ export type EngineInput =
   | { readonly kind: 'appMessage'; readonly nowMs: TimeValue; readonly callId: string; readonly anonId: string; readonly message: 'end' }
   | { readonly kind: 'tick'; readonly nowMs: TimeValue };
 
-export type StartRefusalReason = 'not_on_allow_list' | 'one_call_per_user' | 'company_concurrency' | 'duplicate_call_id';
+export type StartRefusalReason = 'not_on_allow_list' | 'dial_rule' | 'one_call_per_user' | 'company_concurrency' | 'duplicate_call_id';
 
 export type Effect =
   | { readonly kind: 'startAccepted'; readonly callId: string }
-  | { readonly kind: 'startRefused'; readonly callId: string; readonly reason: StartRefusalReason }
+  | { readonly kind: 'startRefused'; readonly callId: string; readonly reason: StartRefusalReason; readonly rule: DialRule | null }
   | { readonly kind: 'createCall'; readonly callId: string; readonly to: string; readonly from: string; readonly timeLimit: number; readonly sendDigits: string | null }
   | { readonly kind: 'hangUp'; readonly callId: string }
   | { readonly kind: 'keyUpdate'; readonly callId: string; readonly keys: string }

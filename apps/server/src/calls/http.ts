@@ -5,7 +5,8 @@
 // checked against X-Twilio-Signature first; a bad or missing one gets 403 (or
 // the socket is closed) and nothing in it is acted on.
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { StartCap } from '@on-hold/protocol';
+import type { DialRule, ListedCompany, StartCap } from '@on-hold/protocol';
+import { checkTypedNumber } from './dial-rules.ts';
 import type { WebSocket } from 'ws';
 import type { DailyCaps } from '../limits/caps.ts';
 import type { RateLimiter } from '../limits/rate-limit.ts';
@@ -15,7 +16,7 @@ import type { EventLog } from './event-log.ts';
 import { browserIdentity } from './reduce.ts';
 import type { CallRunner } from './runner.ts';
 import { checkStartRequest } from './start-request.ts';
-import type { AfterClip, CallLegStatus } from './state.ts';
+import { DEMO_COMPANY, type AfterClip, type CallLegStatus } from './state.ts';
 import { dialTwiml, emptyTwiml, hangUpTwiml, waitTwiml, type EngineUrls } from './twiml.ts';
 
 export const MEDIA_PATH = '/twilio/media';
@@ -59,6 +60,11 @@ export interface EngineHttpDeps {
   // The App_Socket (app-socket.ts): each page's Call_Events, from the origins allowed to open it.
   readonly events: Pick<EventLog, 'since' | 'subscribe'>;
   readonly allowedOrigins: readonly string[];
+  // The company list (allow-list.ts): a typed number's Company_Id, and what the screens may show.
+  readonly companies: {
+    readonly byNumber: (number: string) => string | null;
+    readonly listed: () => readonly ListedCompany[];
+  };
 }
 
 // The Caps, rate limits and Off_Switch (Req 10.2 to 10.4; limits/).
@@ -86,7 +92,7 @@ function reply(res: ServerResponse, status: number, body: string, type: string):
 const json = (res: ServerResponse, status: number, value: unknown): void => reply(res, status, JSON.stringify(value), 'application/json; charset=utf-8');
 const xml = (res: ServerResponse, body: string): void => reply(res, 200, body, 'text/xml; charset=utf-8');
 
-// Handles /api/calls, /api/token and /twilio/calls/...; returns false for any other path.
+// Handles /api/calls, /api/companies, /api/token and /twilio/calls/...; returns false for any other path.
 export async function handleEngine(
   deps: EngineHttpDeps,
   req: IncomingMessage,
@@ -97,6 +103,11 @@ export async function handleEngine(
   if (url.pathname === '/api/calls') {
     if (req.method !== 'POST') return (json(res, 405, { error: 'method_not_allowed' }), true);
     await startCall(deps, req, res, body);
+    return true;
+  }
+  if (url.pathname === '/api/companies') {
+    if (req.method !== 'GET') return (json(res, 405, { error: 'method_not_allowed' }), true);
+    json(res, 200, { companies: deps.companies.listed() });
     return true;
   }
   if (url.pathname === '/api/token') {
@@ -135,6 +146,11 @@ function refuse(res: ServerResponse, status: number, cap: StartCap, resetsAt: nu
   json(res, status, { ok: false, refusal: { cap, resetsAt } });
 }
 
+// A number the dial rules refuse, or one that is not on the list (task 12).
+function refuseNumber(res: ServerResponse, rule: DialRule): void {
+  json(res, 403, { ok: false, dialRule: rule });
+}
+
 async function startCall(deps: EngineHttpDeps, req: IncomingMessage, res: ServerResponse, body: () => Promise<string | null>): Promise<void> {
   const anonId = deps.anonymousId(req, res);
   const ip = deps.limits.clientIp(req);
@@ -151,9 +167,21 @@ async function startCall(deps: EngineHttpDeps, req: IncomingMessage, res: Server
   }
   const check = checkStartRequest(parsed);
   if (!check.ok) return json(res, 400, { error: 'invalid_request', field: check.field });
+  let companyId: string;
+  if (check.target.kind === 'number') {
+    // A typed number: the dial rules and toll-free only, then only a lookup on the list.
+    const typed = checkTypedNumber(check.target.text);
+    if (!typed.ok) return refuseNumber(res, typed.rule);
+    const listed = deps.companies.byNumber(typed.number);
+    if (listed === null) return refuseNumber(res, 'not_on_list');
+    companyId = listed;
+  } else companyId = check.target.companyId;
+  if (!deps.companies.listed().some((c) => c.id === companyId)) return json(res, 403, { ok: false, error: 'not_on_allow_list' });
+  // Real helplines need an account; the demo needs none (product.md).
+  if (companyId !== DEMO_COMPANY) return json(res, 401, { ok: false, error: 'sign_in_required' });
   const capped = deps.limits.caps.check(anonId, ip);
   if (capped !== null) return refuse(res, 429, capped.cap, capped.resetsAt);
-  const outcome = deps.runner.start({ callId: deps.newCallId(), anonId, companyId: check.companyId, reason: check.reason });
+  const outcome = deps.runner.start({ callId: deps.newCallId(), anonId, companyId, reason: check.reason });
   if (outcome.ok) {
     deps.limits.caps.started(outcome.callId, anonId, ip);
     return json(res, 201, { ok: true, callId: outcome.callId });
@@ -161,6 +189,8 @@ async function startCall(deps: EngineHttpDeps, req: IncomingMessage, res: Server
   switch (outcome.reason) {
     case 'not_on_allow_list':
       return json(res, 403, { ok: false, error: 'not_on_allow_list' });
+    case 'dial_rule':
+      return refuseNumber(res, outcome.rule ?? 'not_on_list');
     case 'one_call_per_user':
     case 'company_concurrency':
       // Lifts when a live call ends, so no reset time.

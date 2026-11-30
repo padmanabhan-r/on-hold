@@ -14,6 +14,8 @@ export type {
 export { toCallPath } from './call-path.ts';
 export { CALL_EVENT_TYPES } from './events.ts';
 export type { CallEvent, CallEventBody, CallEventMeta, CallEventType, FinalCallStatus, Speaker } from './events.ts';
+export { DIAL_RULE_TEXT, DIAL_RULES } from './dial.ts';
+export type { DialRule, ListedCompany, StartByNumberRequest } from './dial.ts';
 export { parseMenuOptions } from './menu-options.ts';
 export type { MenuOption } from './menu-options.ts';
 export { parseCallEvent } from './parse.ts';

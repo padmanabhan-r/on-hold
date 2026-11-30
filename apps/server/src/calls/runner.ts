@@ -5,6 +5,7 @@
 // input at a time in arrival order. The same runner serves live calls and
 // the replays, which give it fakes that play a fixture back.
 import { Buffer } from 'node:buffer';
+import type { DialRule } from '@on-hold/protocol';
 import { FrameSplitter } from '../audio/frames.ts';
 import { isSilentFrame } from '../audio/silence-gate.ts';
 import type { Logger } from '../log.ts';
@@ -40,7 +41,9 @@ export interface StartRequestFor {
   readonly reason: string;
 }
 
-export type StartOutcome = { readonly ok: true; readonly callId: string } | { readonly ok: false; readonly reason: StartRefusalReason };
+export type StartOutcome =
+  | { readonly ok: true; readonly callId: string }
+  | { readonly ok: false; readonly reason: StartRefusalReason; readonly rule: DialRule | null };
 
 type InputWithoutTime = EngineInput extends infer I ? (I extends EngineInput ? Omit<I, 'nowMs'> : never) : never;
 
@@ -76,7 +79,7 @@ export class CallRunner {
     const tree = this.deps.store.get(storeKeyFor(req.companyId, req.anonId));
     this.lastStart = null;
     this.dispatch({ kind: 'start', ...req, tree });
-    return this.lastStart ?? { ok: false, reason: 'duplicate_call_id' };
+    return this.lastStart ?? { ok: false, reason: 'duplicate_call_id', rule: null };
   }
 
   callStatus(callId: string, status: CallLegStatus): void {
@@ -144,7 +147,7 @@ export class CallRunner {
         this.lastStart = { ok: true, callId: e.callId };
         return;
       case 'startRefused':
-        this.lastStart = { ok: false, reason: e.reason };
+        this.lastStart = { ok: false, reason: e.reason, rule: e.rule };
         return;
       case 'createCall':
         control

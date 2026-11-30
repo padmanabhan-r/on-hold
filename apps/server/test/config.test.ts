@@ -1,7 +1,10 @@
 // Config refuses to start without its variables and names them, never their
 // values (call-engine Req 4.2, 4.3). Values are built here at run time.
 import { describe, expect, it } from 'vitest';
-import { ConfigError, loadCallScriptConfig, loadClipConfig, loadServerConfig, type Env } from '../src/config.ts';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ConfigError, loadCallScriptConfig, loadClipConfig, loadCompanyList, loadServerConfig, type Env } from '../src/config.ts';
 
 const number = (lastDigit: string): string => `+1${'2'}${'0'.repeat(2)}${'5'}${'5'.repeat(5)}${lastDigit}`;
 
@@ -98,5 +101,28 @@ describe('config', () => {
     walk(join(root, 'scripts'));
     const readers = files.filter((f) => /process\.env\b/.test(readFileSync(f, 'utf8'))).map((f) => f.slice(root.length));
     expect(readers).toEqual(['src/config.ts']);
+  });
+});
+
+describe('the company list (task 12)', () => {
+  const tollFree = `+1${'8'.repeat(3)}${'5'.repeat(3)}${'0'.repeat(4)}`;
+  const list = JSON.stringify([{ id: 'example-airline', name: 'Example Airline', number: tollFree }]);
+
+  it('reads the list from COMPANY_LIST, or from the file COMPANY_LIST_FILE names', () => {
+    expect(loadCompanyList({ COMPANY_LIST: list })).toEqual([{ id: 'example-airline', name: 'Example Airline', number: tollFree, category: null }]);
+    const file = join(mkdtempSync(join(tmpdir(), 'on-hold-list-')), 'companies.json');
+    writeFileSync(file, list);
+    expect(loadCompanyList({ COMPANY_LIST_FILE: file })).toHaveLength(1);
+    expect(problemsOf(loadCompanyList, { COMPANY_LIST_FILE: `${file}.missing.json` })).toEqual(['COMPANY_LIST_FILE malformed']);
+  });
+
+  it('stops on a listed number the dial rules refuse, naming the entry and not the number', () => {
+    const premium = JSON.stringify([{ id: 'example-line', name: 'Example Line', number: `+1900${'5'.repeat(3)}${'0'.repeat(4)}` }]);
+    expect(() => loadCompanyList({ COMPANY_LIST: premium })).toThrow(/entry "example-line" has a number the dial rules refuse \(premium\)/);
+  });
+
+  it('refuses a demo helpline number the dial rules refuse', () => {
+    const caribbean = `+1876${'5'.repeat(3)}${'0'.repeat(4)}`;
+    expect(problemsOf(loadServerConfig, { ...validEnv(), DEMO_HELPLINE_PHONE_NUMBER: caribbean })).toEqual(['DEMO_HELPLINE_PHONE_NUMBER malformed']);
   });
 });

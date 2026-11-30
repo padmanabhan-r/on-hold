@@ -15,10 +15,11 @@
 // 5. One live call per Anonymous_Id, at most Company_Concurrency_Cap per company.
 // 6. Every text in a log, Call_Event or Call_Record goes through the masker.
 import { normalForm, sameText, type Action, type CallPath, type HeardItem, type PathStep } from '@on-hold/menu-map';
-import { DEMO_APOLOGY, DEMO_NOTICE, parseMenuOptions, type CallEventBody, type FinalCallStatus, type Speaker } from '@on-hold/protocol';
+import { DEMO_APOLOGY, DEMO_NOTICE, parseMenuOptions, type CallEventBody, type DialRule, type FinalCallStatus, type Speaker } from '@on-hold/protocol';
 import { CLOSED, stepSegment } from '../audio/segment.ts';
 import { maskPhoneNumbers } from '../log.ts';
 import { costLines } from './cost.ts';
+import { checkDialNumber } from './dial-rules.ts';
 import { planRoute, shiftSteps } from './route.ts';
 import {
   CALL_LENGTH_CAP_MS,
@@ -257,12 +258,15 @@ function finish(state: Record<string, CallState>, c: CallState, summaryText: str
 function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extract<EngineInput, { kind: 'start' }>, fx: Fx): void {
   const { callId, anonId, companyId, nowMs } = input;
   const live = Object.values(calls).filter(isLive);
-  const refuse = (reason: Extract<Effect, { kind: 'startRefused' }>['reason']): void => {
-    fx.push({ kind: 'startRefused', callId, reason });
-    log(fx, 'info', 'start refused', { reason, companyId });
+  const refuse = (reason: Extract<Effect, { kind: 'startRefused' }>['reason'], rule: DialRule | null = null): void => {
+    fx.push({ kind: 'startRefused', callId, reason, rule });
+    log(fx, 'info', 'start refused', { reason, rule, companyId });
   };
   if (calls[callId] !== undefined) return refuse('duplicate_call_id');
-  if (ctx.allowList(companyId) === null) return refuse('not_on_allow_list');
+  const number = ctx.allowList(companyId);
+  if (number === null) return refuse('not_on_allow_list');
+  const check = checkDialNumber(number);
+  if (!check.ok) return refuse('dial_rule', check.rule);
   if (live.some((c) => c.anonId === anonId)) return refuse('one_call_per_user');
   if (live.filter((c) => c.companyId === companyId).length >= COMPANY_CONCURRENCY_CAP) return refuse('company_concurrency');
   const c: CallState = {
@@ -333,6 +337,12 @@ function dial(ctx: EngineContext, c: CallState, goal: string | null, now: number
   const to = ctx.allowList(c.companyId);
   if (to === null) {
     log(fx, 'warn', 'company left the allow-list before dialling', { callId: c.callId, companyId: c.companyId });
+    return endCall(next, 'cut_off', now, fx, false);
+  }
+  // The dial rules, on the number about to be dialled (task 12; safety.md).
+  const check = checkDialNumber(to);
+  if (!check.ok) {
+    log(fx, 'warn', 'the dial rules refused the number before dialling', { callId: c.callId, companyId: c.companyId, rule: check.rule });
     return endCall(next, 'cut_off', now, fx, false);
   }
   fx.push({

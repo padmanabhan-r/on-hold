@@ -24,12 +24,18 @@ export const ASSISTANT = plusOne('2'.repeat(3), '5'.repeat(3) + '0'.repeat(4));
 export const DEMO_NUMBER = plusOne('3'.repeat(3), '5'.repeat(3) + '1'.repeat(4));
 export const OTHER_NUMBER = plusOne('4'.repeat(3), '5'.repeat(3) + '2'.repeat(4));
 export const STRANGER_NUMBER = plusOne('8'.repeat(3), '6'.repeat(3) + '7'.repeat(4));
-export const ALL_NUMBERS = [ASSISTANT, DEMO_NUMBER, OTHER_NUMBER, STRANGER_NUMBER];
+// A premium-rate number, put on the list by mistake: the dial rules must still refuse it.
+export const PREMIUM_NUMBER = plusOne('9' + '0'.repeat(2), '5'.repeat(3) + '3'.repeat(4));
+export const ALL_NUMBERS = [ASSISTANT, DEMO_NUMBER, OTHER_NUMBER, STRANGER_NUMBER, PREMIUM_NUMBER];
 
 // demo-helpline and one made-up real company are on the test Allow_List;
 // the others never are.
-export const COMPANIES = ['demo-helpline', 'company-a', 'not-listed', 'emergency'] as const;
-const LISTED: Record<string, string> = { 'demo-helpline': DEMO_NUMBER, 'company-a': OTHER_NUMBER };
+// company-premium is on the list with a number the dial rules refuse.
+export const COMPANIES = ['demo-helpline', 'company-a', 'not-listed', 'emergency', 'company-premium'] as const;
+const LISTED: Record<string, string> = { 'demo-helpline': DEMO_NUMBER, 'company-a': OTHER_NUMBER, 'company-premium': PREMIUM_NUMBER };
+// The last one swaps company-a's number for the premium one while its calls
+// may still be planning, so the dial rules must catch it at the create-call.
+const ALLOW_TOGGLED = ['demo-helpline', 'company-a', 'company-premium', 'company-a-premium'] as const;
 export const ANONS = ['anon-a', 'anon-b', 'anon-c'] as const;
 
 const MUSIC_TAG = '[music]';
@@ -95,7 +101,7 @@ export type Command =
 const nat = (max: number) => fc.integer({ min: 0, max });
 
 export const commandArb: fc.Arbitrary<Command> = fc.oneof(
-  { weight: 3, arbitrary: fc.record({ k: fc.constant('start' as const), anon: nat(2), company: nat(3), reason: nat(REASONS.length - 1), saved: fc.boolean() }) },
+  { weight: 3, arbitrary: fc.record({ k: fc.constant('start' as const), anon: nat(2), company: nat(COMPANIES.length - 1), reason: nat(REASONS.length - 1), saved: fc.boolean() }) },
   { weight: 2, arbitrary: fc.record({ k: fc.constant('advance' as const), ms: fc.oneof({ weight: 6, arbitrary: nat(1_500) }, { weight: 2, arbitrary: nat(20_000) }, { weight: 1, arbitrary: fc.constant(181_000) }) }) },
   { weight: 24, arbitrary: fc.record({ k: fc.constant('auto' as const), call: nat(3), variant: nat(1_000) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant('status' as const), call: nat(3), status: nat(STATUSES.length - 1) }) },
@@ -105,7 +111,7 @@ export const commandArb: fc.Arbitrary<Command> = fc.oneof(
   { weight: 2, arbitrary: fc.record({ k: fc.constant('answer' as const), call: nat(3), variant: nat(1_000) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant('clip' as const), call: nat(3), which: nat(3) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant('end' as const), call: nat(3), own: fc.boolean() }) },
-  { weight: 1, arbitrary: fc.record({ k: fc.constant('allow' as const), company: nat(1), on: fc.boolean() }) },
+  { weight: 2, arbitrary: fc.record({ k: fc.constant('allow' as const), company: nat(ALLOW_TOGGLED.length - 1), on: fc.boolean() }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant('stray' as const), variant: nat(1_000) }) },
 );
 
@@ -201,8 +207,9 @@ export class EngineDriver {
         this.tick(cmd.ms);
         return;
       case 'allow': {
-        const company = cmd.company === 0 ? 'demo-helpline' : 'company-a';
-        if (cmd.on) this.allow[company] = LISTED[company] ?? DEMO_NUMBER;
+        const company = ALLOW_TOGGLED[cmd.company] ?? 'company-a';
+        if (company === 'company-a-premium') this.allow['company-a'] = cmd.on ? PREMIUM_NUMBER : OTHER_NUMBER;
+        else if (cmd.on) this.allow[company] = LISTED[company] ?? DEMO_NUMBER;
         else Reflect.deleteProperty(this.allow, company);
         return;
       }

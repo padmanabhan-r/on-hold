@@ -100,6 +100,29 @@ cp .env.example .env
 | `ANTHROPIC_API_KEY` | [Claude Console](https://platform.claude.com/settings/keys) → API keys |
 | `PUBLIC_BASE_URL` | The HTTPS address Twilio and your phone reach: the tunnel address below, with no trailing slash |
 | `ON_HOLD_OFF` | Optional. `on` refuses every new call |
+| `COMPANY_LIST`, `COMPANY_LIST_FILE` | Optional. The real companies On Hold may call; see "Add a company" below |
+
+### Add a company
+
+On Hold calls only the demo helpline and the companies on its list. The list holds each company's published
+customer-service line, so it never goes in the repository: put it in `apps/server/companies.json` (git ignores that
+file), or in `COMPANY_LIST` as one line of JSON, or point `COMPANY_LIST_FILE` at another `.json` file.
+
+```json
+[
+  { "id": "example-airline", "name": "Example Airline", "number": "+1XXXXXXXXXX", "category": "airline" }
+]
+```
+
+- `id`: lowercase letters, digits and dashes. `name`: what the app shows. `number`: E.164, from the company's own
+  website. `category`: optional, one lowercase word.
+- The server checks the list when it starts and refuses to start on a bad entry, naming its `id`, never its number.
+  It refuses numbers outside the US and Canada, emergency and three-digit service numbers, premium-rate and other
+  special numbers, and tax, benefits and bank lines (by `category` or by name). It checks every number again at the
+  moment it dials.
+- A real company needs a signed-in account; the demo helpline needs none. A number a user types is called only when
+  it is toll-free and on this list, and then the list's number is dialled, never the typed one.
+- Restart the server after you change the list.
 
 ### Run it
 

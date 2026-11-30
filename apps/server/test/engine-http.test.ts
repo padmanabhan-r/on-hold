@@ -13,7 +13,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { createApp } from '../src/app.ts';
 import { ACCESS_TOKEN_TTL_S, voiceAccessToken } from '../src/calls/access-token.ts';
-import { allowList } from '../src/calls/allow-list.ts';
+import { allowList, companyByNumber, listedCompanies } from '../src/calls/allow-list.ts';
+import type { CompanyEntry } from '../src/calls/company-list.ts';
 import { EventLog } from '../src/calls/event-log.ts';
 import { APP_SOCKET_PATH, MEDIA_PATH, type EngineLimits, type WebhookControl } from '../src/calls/http.ts';
 import { anonymousId } from '../src/calls/identity.ts';
@@ -74,7 +75,13 @@ let server: Server | null = null;
 interface StartOptions {
   readonly limits?: Partial<EngineLimits>;
   readonly webDir?: string | null;
+  readonly companies?: readonly CompanyEntry[];
 }
+
+// A made-up toll-free line on the test list, built so no number sits in the source.
+const LISTED_TOLL_FREE = `+1${'8'.repeat(3)}${'5'.repeat(3)}${'3'.repeat(4)}`;
+const LISTED: CompanyEntry = { id: 'example-airline', name: 'Example Airline', number: LISTED_TOLL_FREE, category: 'airline' };
+const spaced = (n: string): string => `(${n.slice(2, 5)}) ${n.slice(5, 8)}-${n.slice(8)}`;
 
 async function start(options: StartOptions = {}) {
   const twilioFake = new FakeTwilio();
@@ -85,8 +92,9 @@ async function start(options: StartOptions = {}) {
   let ids = 0;
   const events = new EventLog({ log, now: Date.now });
   const store = new FileMenuStore(mkdtempSync(join(tmpdir(), 'on-hold-store-')));
+  const listSource = { demoNumber: DEMO_NUMBER, companies: options.companies ?? [] };
   const runner = new CallRunner({
-    ctx: { assistantNumber: ASSISTANT, allowList: allowList({ demoNumber: DEMO_NUMBER }) },
+    ctx: { assistantNumber: ASSISTANT, allowList: allowList(listSource) },
     control: twilioFake,
     stt,
     models: { ask: async (model, ask) => ({ answer: ask.purpose === 'goal' ? { purpose: 'goal', goalLabel: 'refunds' } : null, usage: null }) },
@@ -131,6 +139,7 @@ async function start(options: StartOptions = {}) {
       },
       events,
       allowedOrigins: [TEST_BASE_URL],
+      companies: { byNumber: companyByNumber(listSource), listed: () => listedCompanies(listSource) },
     },
   });
   await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve));
@@ -215,6 +224,57 @@ async function placed() {
   return ctx;
 }
 const answered = { CallSid: SID, CallStatus: 'in-progress' };
+
+describe('numbers a user types, and the company list (task 12)', () => {
+  it.each([
+    ['letters', 'call the bank', 'not_a_number'],
+    ['an emergency number', '9 1 1', 'emergency_or_n11'],
+    ['a number outside +1', `+44 ${'2'.repeat(10)}`, 'outside_us_canada'],
+    ['a premium number', `1-900-${'5'.repeat(3)}-${'0'.repeat(4)}`, 'premium'],
+    ['a number that is not toll-free', `${'2'.repeat(3)} ${'5'.repeat(3)} ${'0'.repeat(4)}`, 'not_toll_free'],
+    ['a toll-free number that is not on the list', `${'8'.repeat(3)}-${'6'.repeat(3)}-${'7'.repeat(4)}`, 'not_on_list'],
+  ])('refuses %s with 403 naming the rule, and places no call', async (_, number, rule) => {
+    const { origin, twilioFake } = await start({ companies: [LISTED] });
+    const res = await startCall(origin, { number, reason: 'refund' });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ ok: false, dialRule: rule });
+    await settle();
+    expect(twilioFake.creates).toEqual([]);
+  });
+
+  it('takes a typed number on the list to its company, which needs an account, and places no call', async () => {
+    const { origin, twilioFake } = await start({ companies: [LISTED] });
+    const res = await startCall(origin, { number: spaced(LISTED_TOLL_FREE), reason: 'refund' });
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ ok: false, error: 'sign_in_required' });
+    const byId = await startCall(origin, { companyId: 'example-airline', reason: 'refund' });
+    expect(byId.status).toBe(401);
+    await settle();
+    expect(twilioFake.creates).toEqual([]);
+  });
+
+  it('refuses a start that mixes a number with a Company_Id', async () => {
+    const { origin } = await start({ companies: [LISTED] });
+    const res = await startCall(origin, { number: spaced(LISTED_TOLL_FREE), companyId: 'demo-helpline', reason: 'refund' });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'invalid_request', field: 'companyId' });
+  });
+
+  it('lists the companies by name and Company_Id, never by number', async () => {
+    const { origin } = await start({ companies: [LISTED] });
+    const res = await fetch(`${origin}/api/companies`);
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).not.toContain(LISTED_TOLL_FREE.slice(2));
+    expect(text).not.toContain(DEMO_NUMBER.slice(2));
+    expect(JSON.parse(text)).toEqual({
+      companies: [
+        { id: 'demo-helpline', name: 'Cobweb Lane Power and Light', fictional: true, signInRequired: false },
+        { id: 'example-airline', name: 'Example Airline', fictional: false, signInRequired: true },
+      ],
+    });
+  });
+});
 
 describe('Twilio webhooks for a Live_Call', () => {
   it.each([

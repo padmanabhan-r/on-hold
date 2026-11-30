@@ -2,7 +2,9 @@
 // environment variables. Each entry point loads the repository's `.env` (if
 // there is one) and then asks for exactly the variables it needs. A missing or
 // malformed variable stops it with the variable's name, never its value.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { parseCompanyList, type CompanyEntry } from './calls/company-list.ts';
+import { checkDialNumber } from './calls/dial-rules.ts';
 import { fileURLToPath } from 'node:url';
 
 export const SERVER_ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -20,7 +22,8 @@ const rules = {
   TWILIO_API_KEY_SID: (v: string) => /^SK[0-9a-f]{32}$/.test(v),
   TWILIO_API_KEY_SECRET: (v: string) => /^[0-9A-Za-z]{32}$/.test(v),
   ASSISTANT_PHONE_NUMBER: (v: string) => NANP.test(v),
-  DEMO_HELPLINE_PHONE_NUMBER: (v: string) => NANP.test(v),
+  // The demo helpline is dialled like any company, so it must pass the dial rules too.
+  DEMO_HELPLINE_PHONE_NUMBER: (v: string) => NANP.test(v) && checkDialNumber(v).ok,
   ELEVENLABS_API_KEY: (v: string) => /^\S{20,}$/.test(v),
   ELEVENLABS_VOICE_ID: (v: string) => /^[A-Za-z0-9]{20}$/.test(v),
   ANTHROPIC_API_KEY: (v: string) => /^sk-ant-\S{20,}$/.test(v),
@@ -28,6 +31,11 @@ const rules = {
   PORT: (v: string) => /^\d{2,5}$/.test(v) && Number(v) >= 1024 && Number(v) <= 65535,
   // The Off_Switch (call-engine Req 10.4): on refuses every new call.
   ON_HOLD_OFF: (v: string) => /^(on|off|true|false|1|0)$/i.test(v),
+  // The real companies on the Allow_List (task 12): a JSON list in the
+  // variable itself (the deployed task, from Secrets Manager), or a path to
+  // a JSON file. Checked by company-list.ts; never logged.
+  COMPANY_LIST: (v: string) => v.trim().startsWith('['),
+  COMPANY_LIST_FILE: (v: string) => /^[^\0]{1,500}\.json$/.test(v),
 } as const;
 
 export type VarName = keyof typeof rules;
@@ -95,6 +103,23 @@ export function processEnv(): Env {
 }
 
 export const DEFAULT_PORT = 8787;
+// The company list when neither variable is set: git-ignored, so its
+// numbers never reach the repository (structure.md).
+export const DEFAULT_COMPANY_LIST_FILE = `${SERVER_ROOT}companies.json`;
+
+// The real companies on the Allow_List: COMPANY_LIST, else the file at
+// COMPANY_LIST_FILE, else apps/server/companies.json if it exists, else none.
+// Throws CompanyListError (naming an entry's id, never its number) on a bad list.
+export function loadCompanyList(env: Env = processEnv()): readonly CompanyEntry[] {
+  const v = read(env, [], ['COMPANY_LIST', 'COMPANY_LIST_FILE']);
+  if (v.COMPANY_LIST !== undefined) return parseCompanyList(v.COMPANY_LIST);
+  const path = v.COMPANY_LIST_FILE ?? DEFAULT_COMPANY_LIST_FILE;
+  if (!existsSync(path)) {
+    if (v.COMPANY_LIST_FILE !== undefined) throw new ConfigError([{ name: 'COMPANY_LIST_FILE', problem: 'malformed' }]);
+    return [];
+  }
+  return parseCompanyList(readFileSync(path, 'utf8'));
+}
 
 export interface ServerConfig {
   readonly twilioAccountSid: string;

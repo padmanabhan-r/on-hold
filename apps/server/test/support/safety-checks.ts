@@ -2,6 +2,7 @@
 // Properties"; Req 11.2 to 11.7), each over one EngineDriver run. The
 // properties run them on generated runs; the regressions on kept ones.
 import { expect } from 'vitest';
+import { checkDialNumber } from '../../src/calls/dial-rules.ts';
 import { maskPhoneNumbers } from '../../src/log.ts';
 import { CALL_LENGTH_CAP_MS, CALL_LENGTH_CAP_S, COMPANY_CONCURRENCY_CAP, HOLD_CAP_MS, isLive, type Effect } from '../../src/calls/state.ts';
 import { ALL_NUMBERS, ASSISTANT, type EngineDriver } from './engine-driver.ts';
@@ -31,6 +32,7 @@ export function allowListOnly(driver: EngineDriver): void {
       const company = driver.companyOf.get(e.callId) ?? '';
       expect(step.allowAtStep[company], `${e.callId} to ${company}`).toBeDefined();
       expect(e.to).toBe(step.allowAtStep[company]);
+      expect(checkDialNumber(e.to), `${e.callId} dialled a number the dial rules refuse`).toEqual({ ok: true });
       expect(e.from).toBe(ASSISTANT);
     }
   }

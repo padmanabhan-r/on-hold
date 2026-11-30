@@ -115,13 +115,16 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
 
 Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own plan and are not repeated here; task 26 quotes `docs/kiro.md` and `pnpm kiro:counts`. Task 23, the one real helpline call, runs right after task 18's deploy, before task 22.
 
-- [ ] 12. Which numbers can be called: US and Canadian customer-service lines only, checked by the server at the moment of dialling.
+- [x] 12. Which numbers can be called: US and Canadian customer-service lines only, checked by the server at the moment of dialling.
   - Three kinds of target: the demo helpline; a short list of US and Canadian companies' published customer-service lines to pick from; and, for a signed-in user, a number they type, which must be a US or Canadian toll-free number (800, 833, 844, 855, 866, 877, 888), so the app can't be used to ring a private person.
   - `calls/dial-rules.ts`: anything outside +1, emergency and N11 numbers, premium numbers, and tax, benefits and bank lines are refused, each with a plain one-line reason. The engine runs the rules on the number the Allow_List returns at the moment of the create-call request (Req 5.5), so a number that breaks a rule is never dialled, whatever the list holds. An example test for each refusal; Property 1 covers a list that holds refused numbers.
   - The real companies' names and numbers come from a git-ignored data file or from env, loaded and checked at startup, never from source, fixtures or docs (`structure.md`). The mechanism ships with no real company in it; `SETUP.md` says how one is added. The browser gets names and Company_Ids only, never a number.
   - The start screen says "Customer-service lines in the US and Canada" next to the number field, and a refused number gets its one-line reason.
   - Read the staged diff, commit "Check every number against the dial rules" and push to `origin main`.
   - _Requirements: 5.3, 5.4, 5.5, 11.2_
+  - Note: `safety.md` outranks the first bullet: "a number typed by a user is never dialled unless it is on the list". So a typed number must pass the dial rules, be toll-free, and match a company on the list; the server then dials the list's number for that company, never the typed text. A typed toll-free number off the list is refused (`not_on_list`). Opening every toll-free number would need `safety.md` changed first.
+  - Note: real companies need a signed-in account (`sign_in_required`) until task 15 adds accounts. `GET /api/companies` gives the screens names and Company_Ids only. The demo helpline's own number must pass the dial rules too, or the server refuses to start. Property 1 now runs with a listed premium number and a listed number swapped for a premium one while its call is planning; a plant that skipped the dial-time check failed it, and was reverted.
+  - Note: the start screen's wording and the refused number's line wait for the web app's new shell; the reasons are `DIAL_RULE_TEXT` in `packages/protocol`, ready for it.
 
 - [ ] 13. Caps with real numbers, replacing the demo values in design.md, and a daily dollar limit.
   - Demo calls: 3 a day per browser (Anonymous_Id) and 6 a day per IP address. The whole service: 60 minutes of calls a day, with the Off_Switch an admin can flip.

@@ -12,7 +12,8 @@ import {
   TTS_OUTPUT_FORMAT,
 } from './demo-helpline/clips.ts';
 import { createApp } from './app.ts';
-import { ConfigError, loadEnvFile, loadServerConfig, REPO_ROOT, type ServerConfig } from './config.ts';
+import { ConfigError, loadCompanyList, loadEnvFile, loadServerConfig, REPO_ROOT, type ServerConfig } from './config.ts';
+import { CompanyListError, type CompanyEntry } from './calls/company-list.ts';
 import { createLogger } from './log.ts';
 import { anthropicFastModel } from './providers/anthropic.ts';
 import { textToSpeech } from './providers/elevenlabs.ts';
@@ -23,7 +24,7 @@ import { DailyCaps } from './limits/caps.ts';
 import { clientIp } from './limits/client-ip.ts';
 import { RateLimiter, START_PER_MINUTE_PER_IP, TOKEN_PER_MINUTE_PER_IP, WEBHOOKS_PER_MINUTE } from './limits/rate-limit.ts';
 import { ACCESS_TOKEN_TTL_S, voiceAccessToken } from './calls/access-token.ts';
-import { allowList } from './calls/allow-list.ts';
+import { allowList, companyByNumber, listedCompanies } from './calls/allow-list.ts';
 import { EventLog } from './calls/event-log.ts';
 import { engineUrls } from './calls/http.ts';
 import { anonymousId } from './calls/identity.ts';
@@ -49,11 +50,13 @@ const REAL_CALL_RUN = true;
 function start(): void {
   const log = createLogger();
   let config: ServerConfig;
+  let companies: readonly CompanyEntry[];
   try {
     loadEnvFile();
     config = loadServerConfig();
+    companies = loadCompanyList();
   } catch (error) {
-    if (error instanceof ConfigError) {
+    if (error instanceof ConfigError || error instanceof CompanyListError) {
       console.error(error.message);
       process.exit(1);
     }
@@ -111,6 +114,9 @@ function start(): void {
         ? clips.ensure(clip.text).then((file) => `${config.publicBaseUrl}/clips/${file}`)
         : `${config.publicBaseUrl}/clips/${clips.fileName(ENGINE_CLIP_TEXT[clip.name])}`,
   });
+  // The Allow_List: the demo helpline and the company list (task 12).
+  const listSource = { demoNumber: config.demoNumber, companies };
+  if (companies.length > 0) log.info('company list loaded', { companies: companies.length });
   const store = new FileMenuStore();
   for (const name of store.unreadable) log.warn('a stored menu tree could not be read and is left out', { file: name });
   const events = new EventLog({ log, now: Date.now, runDir: REAL_CALL_RUN ? RUN_DIR : null });
@@ -127,7 +133,7 @@ function start(): void {
   sweep();
   setInterval(sweep, 60 * 60 * 1000).unref();
   const runner = new CallRunner({
-    ctx: { assistantNumber: config.assistantNumber, allowList: allowList({ demoNumber: config.demoNumber }) },
+    ctx: { assistantNumber: config.assistantNumber, allowList: allowList(listSource) },
     control: REAL_CALL_RUN
       ? gatedCallControl(control, { api: callApi, log, now: Date.now })
       : control,
@@ -190,6 +196,7 @@ function start(): void {
       },
       events,
       allowedOrigins: [config.publicBaseUrl],
+      companies: { byNumber: companyByNumber(listSource), listed: () => listedCompanies(listSource) },
     },
     authToken: config.twilioAuthToken,
     publicBaseUrl: config.publicBaseUrl,

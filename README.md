@@ -237,8 +237,9 @@ timer, the person-answered alert and saved menus; the menu-map library with its 
 bringing the user in, proven on real calls. Being built now: the live call engine and the demo helpline, then the
 deploy on AWS, sign-up and the phone ring.
 
-- On Hold calls customer-service lines in the US and Canada (+1). Typed numbers are US and Canadian toll-free
-  numbers, so it can't be used to ring a private person.
+- On Hold calls customer-service lines in the US and Canada (+1), checked by the server at the moment it dials:
+  never emergency, premium-rate, tax, benefits or bank lines. A typed number must be toll-free and on On Hold's
+  list of customer-service lines, so it can't be used to ring a private person.
 - English menus only.
 - The browser can ring only while the page is open, so real calls ring your phone instead.
 - One live call per account at a time.

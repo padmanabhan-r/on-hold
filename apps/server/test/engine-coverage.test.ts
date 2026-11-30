@@ -24,7 +24,7 @@ function tally(driver: EngineDriver, seen: Seen): void {
       if (e.kind === 'dialBrowser') found.add('browser rung');
       if (e.kind === 'sttSend') found.add('frame to STT');
       if (e.kind === 'writeRecord') found.add('record written');
-      if (e.kind === 'log' && /cap reached/.test(e.message)) found.add(e.message);
+      if (e.kind === 'log' && /cap reached|dial rules refused/.test(e.message)) found.add(e.message);
       if (e.kind === 'emit') found.add(e.event.type === 'call_ended' ? `ended ${e.event.status}` : e.event.type);
     }
   }
@@ -41,6 +41,8 @@ describe('engine driver coverage', () => {
       'refused one_call_per_user',
       'refused not_on_allow_list',
       'refused company_concurrency',
+      'refused dial_rule',
+      'the dial rules refused the number before dialling',
       'frame to STT',
       'menu_heard',
       'key_pressed',

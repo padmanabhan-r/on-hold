@@ -46,3 +46,5 @@ Thumbs.db
 
 # The Menu_Store until deploy: one tree per file (call-engine Req 9.1)
 apps/server/data/
+# The real companies' names and numbers (numbers never go in the repository)
+apps/server/companies.json

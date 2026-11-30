@@ -44,7 +44,7 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - [x] 1.8 Commit step: "Add native Android project and theme"
     - _Requirements: 1.5, 1.6_
 
-- [ ] 2. The demo export script and the replay
+- [x] 2. The demo export script and the replay
   - [x] 2.1 Write `scripts/export-android-demo.ts`
     - Import by relative path, read only: `../packages/protocol/src/index.ts`, `../packages/menu-map/src/index.ts`, `../apps/web/src/calls/call-state.ts` and `./phone-patterns.ts`. The root `package.json`, the lockfile and `scripts/test/` stay untouched: no devDependency, no package script, no tsx.
     - Run it with plain `node scripts/export-android-demo.ts` from the repo root (Node 24 type stripping). The script's own relative imports use `.ts` extensions, and it uses only erasable TypeScript, like the rest of the repo.
@@ -90,12 +90,12 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
     - _Requirements: 3.2, 3.6, 3.7_
   - [x] 2.10 Implement `CallViewModel` hosting the engine, with a virtual-time test
     - _Requirements: 3.1, 3.6, 3.7_
-  - [-] 2.11 Commit step: "Add demo export and replay engine"
+  - [x] 2.11 Commit step: "Add demo export and replay engine"
     - Stage `scripts/export-android-demo.ts` as well.
     - _Requirements: 1.6_
 
 - [ ] 3. The start screen, with the animated preview
-  - [~] 3.1 Run `/impeccable shape` for the start screen
+  - [-] 3.1 Run `/impeccable shape` for the start screen
     - It covers the headline, the animated preview, the "Call Cobweb Lane" card and the wide column.
     - _Requirements: 4.1, 4.3, 9.2_
   - [~] 3.2 Build `MapLayout` and `MapPreview` with Impeccable

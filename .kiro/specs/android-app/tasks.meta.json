@@ -1,0 +1,560 @@
+{
+  "pbtResults": {
+    "2.2 Check Property 1 in the exporter": {
+      "status": "passed",
+      "lastRunTimestamp": 1796043970371
+    },
+    "2.5 Write the property test for delivery offsets": {
+      "status": "passed",
+      "lastRunTimestamp": 1796044816819
+    },
+    "2.6 Write the property test for the join-window outcome": {
+      "status": "passed",
+      "lastRunTimestamp": 1796045056069
+    },
+    "2.8 Write the property test for End": {
+      "status": "passed",
+      "lastRunTimestamp": 1796045792295
+    }
+  },
+  "executionHistory": {
+    "1.1 Run `/impeccable init` for platform android in `apps/android-native`": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040978815
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040987224
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796041245165
+      }
+    ],
+    "1.2 Create the Gradle build": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040978837
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796041250223
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796041540253
+      }
+    ],
+    "1.3 Add release signing, copied from `apps/android/app/build.gradle`": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040978857
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796041540761
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796041645239
+      }
+    ],
+    "1.4 Build the theme": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040978874
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796041649080
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796041851543
+      }
+    ],
+    "1.5 Write the contrast unit test": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040978893
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796041856846
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796042174843
+      }
+    ],
+    "1.6 Write `apps/android-native/README.md`": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040978909
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796042411216
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796042608093
+      }
+    ],
+    "1.7 Check the release build": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040978926
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796042611994
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796042721516
+      }
+    ],
+    "1.8 Commit step: \"Add native Android project and theme\"": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040978942
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796042725619
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796042793407
+      }
+    ],
+    "2.1 Write `scripts/export-android-demo.ts`": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040978967
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796042798074
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796043819375
+      }
+    ],
+    "2.2 Check Property 1 in the exporter": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040978983
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796043823357
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796043991412
+      }
+    ],
+    "2.3 Write the Kotlin models and the asset loader": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040978998
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796043995378
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796044230183
+      }
+    ],
+    "2.4 Implement `ReplayEngine`, pure Kotlin with an injected `Clock` and `CoroutineScope`": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979013
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796044236157
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796044651128
+      }
+    ],
+    "2.5 Write the property test for delivery offsets": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979032
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796044657386
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796044840852
+      }
+    ],
+    "2.6 Write the property test for the join-window outcome": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979050
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796044844960
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796045076597
+      }
+    ],
+    "2.7 Write the property test for ending order": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979067
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796045080322
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796045329427
+      }
+    ],
+    "2.8 Write the property test for End": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979082
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796045333369
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796045817512
+      }
+    ],
+    "2.9 Write the replay unit tests": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979098
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796045821485
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796046219293
+      }
+    ],
+    "2.10 Implement `CallViewModel` hosting the engine, with a virtual-time test": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979113
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796046223825
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796046603239
+      }
+    ],
+    "2.11 Commit step: \"Add demo export and replay engine\"": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979133
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796046603406
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796046870358
+      }
+    ],
+    "3.1 Run `/impeccable shape` for the start screen": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979162
+      },
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796046874884
+      }
+    ],
+    "3.2 Build `MapLayout` and `MapPreview` with Impeccable": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979180
+      }
+    ],
+    "3.3 Build `StartScreen` and the navigation with Impeccable": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979197
+      }
+    ],
+    "3.5 Run `/impeccable critique` and `/impeccable audit` on the start screen, and fix what they find": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979214
+      }
+    ],
+    "3.6 Run `/impeccable polish` on the start screen": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979243
+      }
+    ],
+    "3.7 Commit step: \"Add start screen with map preview\"": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979267
+      }
+    ],
+    "4.1 Run `/impeccable shape` for the live call screen": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979294
+      }
+    ],
+    "4.2 Build `MapCanvas` with Impeccable": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979325
+      }
+    ],
+    "4.3 Build `LiveCallScreen` (compact) with Impeccable": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979349
+      }
+    ],
+    "4.4 Add the Wide_Window side panel": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979373
+      }
+    ],
+    "4.5 Run the call in the background": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979404
+      }
+    ],
+    "4.6 Write the background notification test (Robolectric)": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979436
+      }
+    ],
+    "4.8 Run `/impeccable critique` and `/impeccable audit` on the live call screen, and fix what they find": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979451
+      }
+    ],
+    "4.9 Run `/impeccable polish` on the live call screen": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979469
+      }
+    ],
+    "4.10 Commit step: \"Add live call screen and background alert\"": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979484
+      }
+    ],
+    "5.1 Run `/impeccable shape` for the Saved and Plans screens": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979501
+      }
+    ],
+    "5.2 Implement `SavedStore` on DataStore with kotlinx JSON": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979516
+      }
+    ],
+    "5.3 Write the property test for the store round trip": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979539
+      }
+    ],
+    "5.4 Save on `call_ended`": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979564
+      }
+    ],
+    "5.5 Build `SavedScreen` and `PlansScreen` with Impeccable": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979588
+      }
+    ],
+    "5.7 Run `/impeccable critique` and `/impeccable audit` on the Saved and Plans screens, and fix what they find": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979611
+      }
+    ],
+    "5.8 Run `/impeccable polish` on the Saved and Plans screens": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979633
+      }
+    ],
+    "5.9 Commit step: \"Add saved menus, past calls and plans\"": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979654
+      }
+    ],
+    "6.1 Set up Roborazzi and Robolectric": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979686
+      }
+    ],
+    "6.2 Write the screenshot tests": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979710
+      }
+    ],
+    "6.3 Write a test that checks each PNG in `store/` has its exact pixel size": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979739
+      }
+    ],
+    "6.4 Record and commit the screenshots": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979756
+      }
+    ],
+    "7. Checkpoint: signed release bundle": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796040979775
+      }
+    ],
+    "1. The project: Gradle, Compose, theme, signing, release build and README": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796042793427
+      }
+    ],
+    "2. The demo export script and the replay": [
+      {
+        "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796046870385
+      }
+    ]
+  }
+}

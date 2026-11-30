@@ -228,6 +228,16 @@ pnpm check:phones  # no phone numbers in tracked files
 pnpm build         # the web app
 ```
 
+## Deploy
+
+The web app is served by Cloudflare Pages (project `on-hold`) at `https://onhold.hammerlimbo.site`. With Wrangler signed in:
+
+```sh
+pnpm deploy:web
+```
+
+It builds `apps/web` and uploads `apps/web/dist`. `apps/web/public/_headers` keeps `sw.js` uncached and serves `/.well-known/assetlinks.json` as JSON. CI does not deploy.
+
 ## Credits
 
 The menu map is drawn with [React Flow](https://reactflow.dev) (`@xyflow/react`, MIT licence). Its attribution badge

@@ -12,7 +12,8 @@
     "typecheck": "tsc -p tsconfig.json && pnpm -r run typecheck",
     "build": "pnpm --filter @on-hold/web build",
     "test": "vitest run",
-    "check:phones": "node scripts/check-phone-numbers.ts"
+    "check:phones": "node scripts/check-phone-numbers.ts",
+    "deploy:web": "pnpm --filter @on-hold/web build && npx --yes wrangler@4.169.1 pages deploy apps/web/dist --project-name on-hold --branch main"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

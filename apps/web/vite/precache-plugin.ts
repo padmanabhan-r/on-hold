@@ -9,9 +9,11 @@ import type { Plugin } from 'vite';
 
 export const PRECACHE_FILE = 'precache.json';
 
-// Public files the worker must not cache: itself, and notes for developers.
-function isPrecachedPublicFile(path: string): boolean {
-  return path !== 'sw.js' && !path.endsWith('.md');
+// Public files the worker must not cache: itself, notes for developers, the
+// host's _headers and _redirects rules, and the files crawlers fetch.
+const NOT_PRECACHED = new Set(['sw.js', '_headers', '_redirects']);
+export function isPrecachedPublicFile(path: string): boolean {
+  return !NOT_PRECACHED.has(path) && !path.endsWith('.md') && !path.startsWith('.well-known/');
 }
 
 function listFiles(dir: string, root = dir): string[] {

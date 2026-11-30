@@ -50,8 +50,8 @@ call, one call a month is 3.5 hours a year with a phone at your ear, listening f
 
 On Hold doesn't replace the person on the other end of the line. It gets you to them without the wait.
 
-On Hold is a web app for your phone or laptop. You pick the company and say in one line why you're calling. It dials
-from its own US number, presses the right keys, sits through the hold music, and rings you the moment a real person
+On Hold is a web app for your phone or laptop, for customer-service lines in the US and Canada. You pick the company,
+or type its customer-service number, and describe the issue in one line. It dials from its own US number, presses the right keys, sits through the hold music, and rings you the moment a real person
 answers: in the browser, or on your phone. While it waits, the screen draws the company's phone menu as a map, and
 every menu is saved, so the next call skips straight to the right queue.
 
@@ -94,8 +94,8 @@ the others.
 
 ## How it works
 
-1. **Pick the company and say why you're calling.** One line, such as "I was charged twice for my October bill and
-   need a refund."
+1. **Pick the company, or type its number, and say why you're calling.** Any customer-service line in the US or
+   Canada. One line of why, such as "I was charged twice for my October bill and need a refund."
 2. **It dials and works the menu.** On Hold calls from its own US number, listens to each prompt, and presses the key
    that matches your reason. Keys are pressed mid-call without a gap in what it hears.
 3. **The map draws itself.** Each menu becomes a node, each option heard a branch, and the key pressed sits on the
@@ -193,8 +193,8 @@ timer, the person-answered alert and saved menus; the menu-map library with its 
 bringing the user in, proven on real calls. Being built now: the live call engine and the demo helpline, then the
 deploy on AWS, sign-up and the phone ring.
 
-- Calls go to US and Canadian numbers only. The assistant's line is a US number, and toll-free numbers in some
-  countries, India among them, can't be reached from abroad.
+- On Hold calls customer-service lines in the US and Canada (+1). Typed numbers are US and Canadian toll-free
+  numbers, so it can't be used to ring a private person.
 - English menus only.
 - The browser can ring only while the page is open, so real calls ring your phone instead.
 - One live call per account at a time.

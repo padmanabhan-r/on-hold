@@ -52,7 +52,8 @@ call, one call a month is 3.5 hours a year with a phone at your ear, listening f
 
 On Hold doesn't replace the person on the other end of the line. It gets you to them without the wait.
 
-On Hold is a web app for your phone or laptop, for customer-service lines in the US and Canada. You pick the company,
+On Hold is an app for customer-service lines in the US and Canada. It runs in your browser at
+[onhold.hammerlimbo.site](https://onhold.hammerlimbo.site) and on Android, and the iOS app is next. You pick the company,
 or type its customer-service number, and describe the issue in one line. It dials from its own US number, presses the right keys, sits through the hold music, and rings you the moment a real person
 answers: in the browser, or on your phone. While it waits, the screen draws the company's phone menu as a map, and
 every menu is saved, so the next call skips straight to the right queue.

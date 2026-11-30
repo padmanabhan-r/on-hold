@@ -94,7 +94,7 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
     - Stage `scripts/export-android-demo.ts` as well.
     - _Requirements: 1.6_
 
-- [ ] 3. The start screen, with the animated preview
+- [x] 3. The start screen, with the animated preview
   - [x] 3.1 Run `/impeccable shape` for the start screen
     - It covers the headline, the animated preview, the "Call Cobweb Lane" card and the wide column.
     - _Requirements: 4.1, 4.3, 9.2_
@@ -114,56 +114,56 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
     - _Requirements: 4.1, 8.3, 8.4_
   - [x] 3.6 Run `/impeccable polish` on the start screen
     - _Requirements: 4.1_
-  - [-] 3.7 Commit step: "Add start screen with map preview"
+  - [x] 3.7 Commit step: "Add start screen with map preview"
     - _Requirements: 1.6_
 
 - [ ] 4. The live call screen
-  - [ ] 4.2 Build `MapCanvas` to match the web
+  - [x] 4.2 Build `MapCanvas` to match the web
     - Follow `apps/web/DESIGN.md` and the web's map components in `apps/web/src/components/`.
     - A Compose `Canvas` laid out with `MapLayout`.
     - The motions: dialling rings, the lit node with its options fanning out, the key flash and ripple with arrows, the hold arrow stream, the green race to the person, and the settle to a solid line.
     - Under Reduced_Motion each motion becomes a still frame of the same state. A semantics overlay gives each node a TalkBack label.
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 8.3, 8.5_
-  - [ ] 4.3 Build `LiveCallScreen` (compact) to match the web
+  - [-] 4.3 Build `LiveCallScreen` (compact) to match the web
     - Follow `apps/web/DESIGN.md` and the web's live-call components in `apps/web/src/components/`.
     - The hold timer, the waveform, the amber pager ring, the transcript, "The path so far", Join and End.
     - Cobweb Lane is labelled fictional, the agent simulated, and Join a simulated join with no audio connection.
     - The green moment with a large Join, a sound and a haptic. A haptic on each key press.
     - _Requirements: 5.1, 5.5, 5.6, 5.8, 6.3, 8.2, 8.3_
-  - [ ] 4.4 Add the Wide_Window side panel
+  - [~] 4.4 Add the Wide_Window side panel
     - `WindowSizeClass` medium or expanded keeps the map large and moves the timer, waveform, transcript, path and Join into a side panel.
     - _Requirements: 9.1_
-  - [ ] 4.5 Run the call in the background
+  - [~] 4.5 Run the call in the background
     - A `CallService` foreground service of type `shortService` runs the engine's session while a call is live. It is started when the user taps the demo card, while the app is visible, with `ServiceCompat.startForeground` (type `FOREGROUND_SERVICE_TYPE_SHORT_SERVICE` on API 34 and later).
     - The longest demo call is about 87 s (person at 50 s, 30 s window, 6.5 s ending), inside the roughly 3-minute limit. It stops itself on `call_ended`. `onTimeout` calls the engine's `end()`, so the call ends and is saved, then calls `stopSelf()` at once.
     - On `person_detected` while backgrounded, it posts a notification with sound and vibration on its own channel.
     - `POST_NOTIFICATIONS` is requested before the first demo call on Android 13 and later. If it is denied, the replay and the green moment still run.
     - _Requirements: 6.1, 6.2, 6.4, 6.5_
-  - [ ] 4.6 Write the background notification test (Robolectric)
+  - [~] 4.6 Write the background notification test (Robolectric)
     - `person_detected` while backgrounded posts on the channel. A denied permission still lets the replay finish.
     - Calling `onTimeout` on the service delivers one `call_ended{ended}` and stops the service.
     - _Requirements: 6.1, 6.2, 6.5_
   - [ ]* 4.7 Write the live call screen Compose tests
     - Every node and control has a TalkBack label. Under reduced motion the final state draws still.
     - _Requirements: 8.3, 8.5_
-  - [ ] 4.8 Run one `/impeccable critique` of the live call screen at phone size (540×1080 dp) and fix what it finds
+  - [~] 4.8 Run one `/impeccable critique` of the live call screen at phone size (540×1080 dp) and fix what it finds
     - _Requirements: 5.1, 8.3, 8.4, 8.5_
-  - [ ] 4.10 Commit step: "Add live call screen and background alert"
+  - [~] 4.10 Commit step: "Add live call screen and background alert"
     - _Requirements: 1.6_
 
 - [ ] 5. Saved menus, past calls and the Plans page
-  - [ ] 5.2 Implement `SavedStore` on DataStore with kotlinx JSON
+  - [~] 5.2 Implement `SavedStore` on DataStore with kotlinx JSON
     - Saved menus are keyed by `companyId`, and call records are appended to a list. A corrupt file falls back to an empty state.
     - _Requirements: 7.1, 7.2_
-  - [ ] 5.3 Write the property test for the store round trip
+  - [~] 5.3 Write the property test for the store round trip
     - **Property 6: Saved state round-trips and is idempotent**
     - Save, reopen the store, and get equal values back. Saving the same `companyId` twice leaves one menu.
     - **Validates: Requirements 7.1, 7.2**
-  - [ ] 5.4 Save on `call_ended`
+  - [~] 5.4 Save on `call_ended`
     - The session stores the last `MapView` and a `CallRecord`, also when the app is in the background.
     - A test replays a call and checks that one menu and one record are stored.
     - _Requirements: 7.1_
-  - [ ] 5.5 Build `SavedScreen` and `PlansScreen` to match the web
+  - [~] 5.5 Build `SavedScreen` and `PlansScreen` to match the web
     - Follow `apps/web/DESIGN.md` and the web's components in `apps/web/src/components/`.
     - The stored menus and past calls, with Cobweb Lane labelled fictional.
     - Plans: First call free, One call $2.99, 5 calls $9.99 and Plus $5.99 a month, each marked "Coming soon", with no payment button.
@@ -172,27 +172,27 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - [ ]* 5.6 Write the Plans Compose test
     - Four plans, each "Coming soon", and no payment button.
     - _Requirements: 7.3_
-  - [ ] 5.7 Run one `/impeccable critique` of the Saved and Plans screens at phone size (540×1080 dp) and fix what it finds
+  - [~] 5.7 Run one `/impeccable critique` of the Saved and Plans screens at phone size (540×1080 dp) and fix what it finds
     - _Requirements: 7.2, 7.3, 8.3, 8.4_
-  - [ ] 5.9 Commit step: "Add saved menus, past calls and plans"
+  - [~] 5.9 Commit step: "Add saved menus, past calls and plans"
     - _Requirements: 1.6_
 
 - [ ] 6. Store screenshots with Roborazzi
-  - [ ] 6.1 Set up Roborazzi and Robolectric
+  - [~] 6.1 Set up Roborazzi and Robolectric
     - `isIncludeAndroidResources`, with output to `apps/android-native/store/`.
     - Fixed states from the exported assets, with a frozen clock and motion still: start, live holding, person answered, saved and plans.
     - _Requirements: 10.1_
-  - [ ] 6.2 Write the screenshot tests
+  - [~] 6.2 Write the screenshot tests
     - Each state at `w540dp-h1080dp-xhdpi` (1080×2160), `w612dp-h1088dp-xhdpi` (1224×2176) and `w801dp-h1424dp-xhdpi` (1602×2848). The tablet images show the side panel and the wide columns.
     - _Requirements: 9.1, 9.2, 10.1, 10.2_
-  - [ ] 6.3 Write a test that checks each PNG in `store/` has its exact pixel size
+  - [~] 6.3 Write a test that checks each PNG in `store/` has its exact pixel size
     - _Requirements: 10.1_
-  - [ ] 6.4 Record and commit the screenshots
+  - [~] 6.4 Record and commit the screenshots
     - Run `./gradlew recordRoborazziDebug` and look at every image.
     - Commit step: "Add store screenshots".
     - _Requirements: 10.1, 10.2, 1.6_
 
-- [ ] 7. Checkpoint: signed release bundle
+- [~] 7. Checkpoint: signed release bundle
   - Run `./gradlew lint test bundleRelease` with `JAVA_HOME` set as above.
   - `apksigner` works only on APKs (Android's docs: bundles are signed with `jarsigner`), so the signature is checked in three parts, each reported as its own result:
     - `"$JAVA_HOME/bin/jarsigner" -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab` verifies the bundle and shows its certificate.

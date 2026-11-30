@@ -28,9 +28,10 @@ import site.hammerlimbo.onhold.core.ReplayEngine
  * `delay` time base (see ReplayEngine).
  */
 class CallSession(
-    assets: DemoAssets,
+    /** The Recording and its Map_Views, which the map canvas draws from. */
+    val assets: DemoAssets,
     scope: CoroutineScope,
-    clock: Clock,
+    private val clock: Clock,
     tickMs: Long? = ReplayEngine.TICK_MS,
 ) {
     private val engine = ReplayEngine(assets, scope, clock, tickMs)
@@ -40,6 +41,12 @@ class CallSession(
 
     /** Each event as it is delivered. */
     val events: SharedFlow<DeliveredEvent> = engine.events
+
+    /** Every event delivered on the current (or last) call, in order. Changes only when [state] does. */
+    val delivered: List<DeliveredEvent> get() = engine.delivered
+
+    /** Now on the clock every [DeliveredEvent.at] is read from, for drawing the map's motion. */
+    fun now(): Long = clock.millis()
 
     private val _liveCallId = MutableStateFlow<String?>(null)
 

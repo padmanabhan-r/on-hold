@@ -441,6 +441,11 @@
         "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796052729932
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052859277
       }
     ],
     "4.1 Run `/impeccable shape` for the live call screen": [
@@ -469,6 +474,11 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796040979373
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052864993
       }
     ],
     "4.5 Run the call in the background": [
@@ -476,6 +486,11 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796040979404
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865016
       }
     ],
     "4.6 Write the background notification test (Robolectric)": [
@@ -483,6 +498,11 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796040979436
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865031
       }
     ],
     "4.8 Run `/impeccable critique` and `/impeccable audit` on the live call screen, and fix what they find": [
@@ -504,6 +524,11 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796040979484
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865065
       }
     ],
     "5.1 Run `/impeccable shape` for the Saved and Plans screens": [
@@ -518,6 +543,11 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796040979516
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865090
       }
     ],
     "5.3 Write the property test for the store round trip": [
@@ -525,6 +555,11 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796040979539
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865117
       }
     ],
     "5.4 Save on `call_ended`": [
@@ -532,6 +567,11 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796040979564
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865133
       }
     ],
     "5.5 Build `SavedScreen` and `PlansScreen` with Impeccable": [
@@ -560,6 +600,11 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796040979654
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865193
       }
     ],
     "6.1 Set up Roborazzi and Robolectric": [
@@ -567,6 +612,11 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796040979686
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865218
       }
     ],
     "6.2 Write the screenshot tests": [
@@ -574,6 +624,11 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796040979710
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865238
       }
     ],
     "6.3 Write a test that checks each PNG in `store/` has its exact pixel size": [
@@ -581,6 +636,11 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796040979739
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865256
       }
     ],
     "6.4 Record and commit the screenshots": [
@@ -588,6 +648,11 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796040979756
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865274
       }
     ],
     "7. Checkpoint: signed release bundle": [
@@ -595,6 +660,11 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796040979775
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865300
       }
     ],
     "1. The project: Gradle, Compose, theme, signing, release build and README": [
@@ -609,6 +679,63 @@
         "executionId": "da171ee7-7c22-43f7-af42-e99dc8e70fe5",
         "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
         "timestamp": 1796046870385
+      }
+    ],
+    "3. The start screen, with the animated preview": [
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052859305
+      }
+    ],
+    "4.2 Build `MapCanvas` to match the web": [
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052864946
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052872191
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796053329469
+      }
+    ],
+    "4.3 Build `LiveCallScreen` (compact) to match the web": [
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052864967
+      },
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796053330071
+      }
+    ],
+    "4.8 Run one `/impeccable critique` of the live call screen at phone size (540×1080 dp) and fix what it finds": [
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865048
+      }
+    ],
+    "5.5 Build `SavedScreen` and `PlansScreen` to match the web": [
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865151
+      }
+    ],
+    "5.7 Run one `/impeccable critique` of the Saved and Plans screens at phone size (540×1080 dp) and fix what it finds": [
+      {
+        "executionId": "2a696680-4108-42d4-bd8f-35277323ef5e",
+        "chatSessionId": "sess_dfe0615a-7de3-4dbe-bbf6-280a54a7396c",
+        "timestamp": 1796052865174
       }
     ]
   }

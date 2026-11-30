@@ -11,6 +11,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.StateFlow
 import site.hammerlimbo.onhold.OnHoldApplication
 import site.hammerlimbo.onhold.core.CallScreenState
+import site.hammerlimbo.onhold.core.DeliveredEvent
+import site.hammerlimbo.onhold.core.DemoAssets
 
 class CallViewModel(private val session: CallSession) : ViewModel() {
     /** The call on screen. */
@@ -18,6 +20,15 @@ class CallViewModel(private val session: CallSession) : ViewModel() {
 
     /** The live call's ID, or null when no call is live. */
     val liveCallId: StateFlow<String?> = session.liveCallId
+
+    /** Every event delivered on the current (or last) call, in order; read it when [state] changes. */
+    val delivered: List<DeliveredEvent> get() = session.delivered
+
+    /** The Recording and its Map_Views. */
+    val assets: DemoAssets get() = session.assets
+
+    /** Now on the clock the delivered events are timed by. */
+    fun now(): Long = session.now()
 
     /** Starts the demo call; null while a call is already live. */
     fun start(): String? = session.start()

@@ -5,17 +5,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import site.hammerlimbo.onhold.call.CallViewModel
+import site.hammerlimbo.onhold.ui.OnHoldApp
+import site.hammerlimbo.onhold.ui.appWindow
 import site.hammerlimbo.onhold.ui.theme.OnHoldTheme
-import site.hammerlimbo.onhold.ui.theme.benchGrid
 
 class MainActivity : ComponentActivity() {
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         // Dark only: light status and navigation bar icons on the bench.
@@ -25,16 +25,12 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            // The call screens (tasks 3 and 4) read this ViewModel. Created
-            // now so the app-scoped session and its demo assets load at launch.
-            viewModel<CallViewModel>(factory = CallViewModel.Factory)
-            OnHoldTheme { Bench() }
+            // Activity-scoped: a thin reader of the app's CallSession, which owns the call.
+            val callViewModel = viewModel<CallViewModel>(factory = CallViewModel.Factory)
+            val sizeClass = calculateWindowSizeClass(this)
+            OnHoldTheme {
+                OnHoldApp(appWindow(sizeClass.widthSizeClass, sizeClass.heightSizeClass), callViewModel)
+            }
         }
     }
-}
-
-/** Placeholder surface: the bench and its grid drawn edge to edge, under the system bars. */
-@Composable
-private fun Bench() {
-    Box(Modifier.fillMaxSize().benchGrid())
 }

@@ -21,4 +21,43 @@
     <string name="status_ended">Call ended</string>
     <string name="status_cut_off">The call was cut off</string>
     <string name="status_pressed_key">Pressed %1$s</string>
+
+    <!-- Honest tags: shown in uppercase, read in lowercase -->
+    <string name="tag_fictional">Fictional</string>
+    <string name="tag_simulated">Simulated</string>
+
+    <!-- The start screen -->
+    <string name="brand">On Hold</string>
+    <string name="headline_problem">Companies put a robot between you and their people.</string>
+    <string name="headline_turn">On Hold hands you the person.</string>
+    <string name="demo_call">Call Cobweb Lane</string>
+    <string name="demo_back_to_call">Back to your call</string>
+    <string name="demo_company">Cobweb Lane Power and Light</string>
+    <string name="demo_fact_recorded">Recorded demo</string>
+    <string name="demo_fact_agent">Agent</string>
+    <string name="demo_fact_minute">About a minute</string>
+    <string name="demo_fact_no_signup">No sign-up</string>
+    <string name="demo_card_description">Call Cobweb Lane. Cobweb Lane Power and Light, fictional company. Recorded demo with a simulated agent. About a minute. No sign-up.</string>
+    <string name="demo_card_live_description">Back to your call with Cobweb Lane, fictional company.</string>
+    <string name="notify_will_ask">We\'ll ask to notify you when a person answers, so you can lock your phone.</string>
+    <string name="notify_off">Notifications are off. Keep On Hold open to see the person answer.</string>
+    <string name="notify_turn_on">Turn on</string>
+    <string name="notify_turn_on_description">Turn on notifications in settings</string>
+
+    <!-- Navigation -->
+    <string name="nav_call">Call</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_plans">Plans</string>
+
+    <!-- Placeholders, replaced by tasks 4 and 5 -->
+    <string name="live_placeholder_note">The full live call screen is not built yet. This screen shows the replay\'s status.</string>
+    <string name="live_hold_time">On hold %1$s</string>
+    <string name="live_join_simulated">Join (simulated, no audio)</string>
+    <string name="live_join_note">Join in this version is simulated: it plays the recording\'s ending and connects no audio.</string>
+    <string name="live_end">End call</string>
+    <string name="live_back_to_start">Back to start</string>
+    <string name="saved_title">Saved</string>
+    <string name="saved_placeholder">Saved menus and past calls will appear here. This screen is not built yet.</string>
+    <string name="plans_title">Plans</string>
+    <string name="plans_placeholder">Plans will appear here. This screen is not built yet.</string>
 </resources>

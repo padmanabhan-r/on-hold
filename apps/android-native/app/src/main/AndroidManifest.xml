@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- No INTERNET permission: this version makes no network calls. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 13+: asked on the first tap of the demo card, so a person answering can be announced with the screen off. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
+        android:enableOnBackInvokedCallback="true"
         android:name=".OnHoldApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

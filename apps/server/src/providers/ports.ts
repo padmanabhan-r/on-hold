@@ -24,6 +24,7 @@ export interface CallControl {
   playClip(callId: string, clipId: number, clip: ClipRef, then: AfterClip): Promise<void>; // a Clip_Update
   stopStream(callId: string): Promise<void>;
   dialBrowser(callId: string, identity: string, dialId: number): Promise<void>;
+  dialPhone(callId: string, to: string, dialId: number): Promise<void>; // the user's verified phone only
   hangUp(callId: string): Promise<void>;
 }
 

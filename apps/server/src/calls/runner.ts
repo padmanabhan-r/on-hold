@@ -19,6 +19,7 @@ import {
   type EngineContext,
   type EngineInput,
   type EngineState,
+  type JoinBy,
   type StartRefusalReason,
 } from './state.ts';
 
@@ -39,6 +40,8 @@ export interface StartRequestFor {
   readonly anonId: string;
   readonly companyId: string;
   readonly reason: string;
+  readonly accountId?: string | null;
+  readonly joinBy?: JoinBy;
 }
 
 export type StartOutcome =
@@ -177,6 +180,9 @@ export class CallRunner {
         return;
       case 'dialBrowser':
         control.dialBrowser(e.callId, e.identity, e.dialId).catch((error: unknown) => this.warn('browser dial failed', error, e.callId));
+        return;
+      case 'dialPhone':
+        control.dialPhone(e.callId, e.to, e.dialId).catch((error: unknown) => this.warn('phone dial failed', error, e.callId));
         return;
       case 'sttSend':
         this.session(e.callId).send(e.ulaw);

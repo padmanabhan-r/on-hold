@@ -8,6 +8,8 @@ export const WEBHOOKS_PER_MINUTE = 60;
 export const API_PER_MINUTE_PER_IP = 30;
 // Every request of any kind, per IP: pages, clips and webhooks included.
 export const REQUESTS_PER_MINUTE_PER_IP = 600;
+// Sign-in codes sent to one number (Twilio Verify has its own limit too).
+export const CODES_PER_MINUTE_PER_NUMBER = 1;
 const WINDOW_MS = 60_000;
 
 export type RateResult = { readonly ok: true } | { readonly ok: false; readonly resetsAt: number };

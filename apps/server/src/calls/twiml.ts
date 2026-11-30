@@ -11,6 +11,10 @@
 //   clip-done webhook, which tells the engine the clip has finished.
 // - The Browser_Leg is <Dial><Client> with its status callbacks.
 //   https://www.twilio.com/docs/voice/twiml/client
+// - The phone ring (task 15) is <Dial><Number> to the user's verified phone.
+//   Its `url` runs on the user's leg once they answer: a one-key <Gather>
+//   says "press 1 to join", as in the ring-back spike; only a 1 bridges them.
+//   https://www.twilio.com/docs/voice/twiml/number
 import twilio from 'twilio';
 import { REAL_CALL_LENGTH_CAP_S } from './state.ts';
 
@@ -26,7 +30,12 @@ export interface EngineUrls {
   readonly dialStatus: (callId: string, dialId: number) => string;
   readonly dialDone: (callId: string, dialId: number) => string;
   readonly whisper: (callId: string, dialId: number) => string;
+  readonly phoneWhisper: (callId: string, dialId: number) => string;
+  readonly joinKey: (callId: string, dialId: number) => string;
 }
+
+// How long the user has to press 1 once their phone is answered.
+export const JOIN_KEY_SECONDS = 8;
 
 function hold(response: InstanceType<typeof VoiceResponse>): void {
   // The call waits here; Twilio's TimeLimit ends it at Call_Length_Cap at the latest.
@@ -84,6 +93,32 @@ export function dialTwiml(urls: EngineUrls, callId: string, dialId: number, iden
     },
     identity,
   );
+  return response.toString();
+}
+
+// Rings the user's verified phone from the Assistant_Line.
+export function phoneDialTwiml(urls: EngineUrls, callId: string, dialId: number, to: string, callerId: string): string {
+  const response = new VoiceResponse();
+  const dial = response.dial({ timeout: JOIN_RING_SECONDS, action: urls.dialDone(callId, dialId), method: 'POST', callerId });
+  dial.number(
+    {
+      statusCallback: urls.dialStatus(callId, dialId),
+      statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
+      statusCallbackMethod: 'POST',
+      url: urls.phoneWhisper(callId, dialId),
+      method: 'POST',
+    },
+    to,
+  );
+  return response.toString();
+}
+
+// On the user's own leg once they answer: "press 1 to join", or hang up.
+export function phoneWhisperTwiml(urls: EngineUrls, callId: string, dialId: number, promptUrl: string): string {
+  const response = new VoiceResponse();
+  const gather = response.gather({ input: ['dtmf'], numDigits: 1, timeout: JOIN_KEY_SECONDS, action: urls.joinKey(callId, dialId), method: 'POST' });
+  gather.play(promptUrl);
+  response.hangup();
   return response.toString();
 }
 

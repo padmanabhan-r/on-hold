@@ -144,7 +144,7 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - Read the staged diff, commit "Check the judges' path logged out" and push to `origin main`.
   - _Requirements: 4.9, 10.1_
 
-- [ ] 15. Sign-up and the phone ring, for real calls.
+- [x] 15. Sign-up and the phone ring, for real calls.
   - Sign up and sign in with a phone number confirmed by a one-time code from Twilio Verify ([docs](https://www.twilio.com/docs/verify/api)). No passwords; a signed, HTTP-only session cookie. The code is sent by SMS only and is never read out on a voice call (`safety.md`). Say what a verification costs.
   - Joining a real call: the default is a call to the user's verified phone, answered with "press 1 to join", as in the ring-back spike. The browser join is the other choice and stays the default for the demo. The choice is kept per user.
   - The ring only ever goes to the verified number of the user who placed the call: a property in the engine's tests.
@@ -154,6 +154,10 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - Built and tested with fakes; no code is sent and no call placed until the owner proves it by hand.
   - Read the staged diff, commit "Add sign-up and the phone ring" and push to `origin main`.
   - _Requirements: 8.1, 8.2, 8.7, 8.8, 8.9, 10.1, 11.3_
+  - Note: `src/accounts/` holds the sign-in (`/api/auth/code`, `/api/auth/verify`, `/api/auth/sign-out`, `/api/me`), the HMAC-signed session cookie and the accounts (in memory, or `providers/dynamo-accounts.ts` with `ACCOUNTS_TABLE`, tested against a fake). `providers/twilio-verify.ts` sends codes by SMS only. Twilio's India SMS guidelines say messages sent over the international route need no DLT registration, so Indian numbers get SMS like any other; `safety.md` forbids a spoken code in any case. A verification costs $0.05 when it succeeds plus each SMS ($0.0083 to a US number), from Twilio's Verify pricing page.
+  - Note: the engine rings the verified phone with `<Dial><Number>` from the Assistant_Line; the user's leg hears "press 1 to join" (`phone-whisper`), and only a 1 (`join-key`) stops the Listen_Stream and bridges them. The number is looked up at the moment of the ring (`EngineContext.verifiedNumber`). Property 7 in `safety.property.test.ts` checks that every phone ring goes to the verified number of the account that placed the call, only when it chose the phone; a plant that ignored the choice failed it, and was reverted. Properties 2 and 5 now count the phone ring and one live call per account.
+  - Note: the "press 1" clip is made only with `generate-clips.ts --phone-join`, and the server refuses to start with sign-in on and that clip missing, so a server without `SESSION_SECRET` runs exactly as before. Nothing was sent and no call was placed; the owner proves it by hand.
+  - Note: the web app's new shell still needs the sign-in screen (number, code, signed-in state), the join choice (phone or browser) for real calls, and the refusals `sign_in_required`, `demo_only` and `free_call_used`.
 
 - [ ] 16. Listen in.
   - A "Listen in" button on the live call, from dialling until the user joins: the server passes the call audio it already receives on the Listen_Stream to the page over the App_Socket, and the page plays it (8 kHz μ-law decoded in the browser, about half a second behind). Receive-only: the user's microphone is never opened for it, and nothing extra is placed with Twilio.

@@ -44,8 +44,14 @@ export function costLines(c: CallState): CostLine[] {
   if (c.companyId === DEMO_COMPANY) {
     lines.push({ category: 'twilio_demo_inbound', quantity: talk, unit: 'min', priceUsd: round(talk * PRICES.demoInboundPerMin), estimate: true });
   }
-  const browser = minutes(c.joinedAtMs, end);
-  if (browser > 0) lines.push({ category: 'twilio_browser_leg', quantity: browser, unit: 'min', priceUsd: round(browser * PRICES.browserLegPerMin), estimate: true });
+  const joined = minutes(c.joinedAtMs, end);
+  // The user's own leg: the browser, or their phone at the outbound rate (a US
+  // estimate; Twilio's price for another country replaces it).
+  if (joined > 0 && c.joinBy === 'phone') {
+    lines.push({ category: 'twilio_phone_leg', quantity: joined, unit: 'min', priceUsd: round(joined * PRICES.outboundPerMin), estimate: true });
+  } else if (joined > 0) {
+    lines.push({ category: 'twilio_browser_leg', quantity: joined, unit: 'min', priceUsd: round(joined * PRICES.browserLegPerMin), estimate: true });
+  }
   const sttSeconds = (c.usage.sttFrames * 20) / 1000;
   lines.push(
     { category: 'stt', quantity: sttSeconds, unit: 's', priceUsd: round((sttSeconds / 3600) * PRICES.sttPerHour), estimate: false },

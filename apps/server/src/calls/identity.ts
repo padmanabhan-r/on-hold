@@ -3,6 +3,7 @@
 // A missing or malformed cookie gets a new id.
 import { randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { appendCookie } from '../accounts/session.ts';
 
 export const ANON_COOKIE = 'onhold_anon';
 const ANON_ID = /^[0-9a-f]{32}$/;
@@ -20,6 +21,6 @@ export function anonymousId(req: IncomingMessage, res: ServerResponse): string {
   const known = readAnonymousId(req);
   if (known !== null) return known;
   const id = randomBytes(16).toString('hex');
-  res.setHeader('Set-Cookie', `${ANON_COOKIE}=${id}; Max-Age=${ONE_YEAR_S}; Path=/; HttpOnly; Secure; SameSite=Strict`);
+  appendCookie(res, `${ANON_COOKIE}=${id}; Max-Age=${ONE_YEAR_S}; Path=/; HttpOnly; Secure; SameSite=Strict`);
   return id;
 }

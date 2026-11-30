@@ -85,6 +85,12 @@ export const FIXED_CLIPS: Readonly<Record<string, string>> = {
   'engine-apology': DEMO_APOLOGY,
 };
 
+// The phone ring's "press 1 to join" (task 15), said to the user on their own
+// phone. Made only when sign-in is set up:
+//   node apps/server/scripts/generate-clips.ts --phone-join
+export const JOIN_PROMPT_TEXT = 'This is On Hold. A person has answered your call. Press 1 to join.';
+export const PHONE_JOIN_CLIPS: Readonly<Record<string, string>> = { 'join-prompt': JOIN_PROMPT_TEXT };
+
 // The text of each clip the Call_Engine plays to a person.
 export const ENGINE_CLIP_TEXT: Readonly<Record<FixedClip, string>> = {
   confirmation: CONFIRMATION_TEXT,

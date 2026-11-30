@@ -13,6 +13,7 @@ import {
   noticeBeforeConnect,
   nothingTranscribedAfterJoin,
   oneLiveCallPerUser,
+  phoneRingOnlyToVerified,
 } from './support/safety-checks.ts';
 
 function check(property: (driver: EngineDriver) => void): void {
@@ -53,5 +54,10 @@ describe('call-engine Safety_Properties', () => {
   // **Validates: Requirements 4.10, 10.8, 11.7**
   it('Feature: call-engine, Property 6: No full phone number in a log', () => {
     check(noFullNumberInALog);
+  });
+
+  // Task 15; safety.md, "Whose phone can be rung"
+  it("Feature: call-engine, Property 7: The phone ring goes only to the caller's verified number", () => {
+    check(phoneRingOnlyToVerified);
   });
 });

@@ -8,7 +8,7 @@
 // - the Live_Call's own outbound leg;
 // - for the demo helpline, its inbound leg of the same call, found by time:
 //   the demo helpline notes each call it answers from the Assistant_Line;
-// - every Browser_Leg the call rang, from its status callbacks.
+// - every Browser_Leg or phone ring the call made, from its status callbacks.
 // The Media Stream has no price on the Call resource (Twilio bills stream
 // minutes only in its account-wide usage totals), so that line stays an
 // estimate and says so.
@@ -50,7 +50,7 @@ export async function pricedCostLines(record: CallRecord, legs: CallLegs, fetchL
     let sids: readonly string[] | null = null;
     if (line.category === 'twilio_outbound') sids = legs.outbound === null ? [] : [legs.outbound];
     else if (line.category === 'twilio_demo_inbound') sids = legs.inbound;
-    else if (line.category === 'twilio_browser_leg') sids = legs.browser;
+    else if (line.category === 'twilio_browser_leg' || line.category === 'twilio_phone_leg') sids = legs.browser;
     if (sids === null || !line.estimate) {
       lines.push(line);
       continue;
@@ -65,7 +65,7 @@ export async function pricedCostLines(record: CallRecord, legs: CallLegs, fetchL
     lines.push(priced);
   }
   // A Browser_Leg that rang but was never joined has no estimate line; add its price.
-  if (legs.browser.length > 0 && !record.costLines.some((l) => l.category === 'twilio_browser_leg')) {
+  if (legs.browser.length > 0 && !record.costLines.some((l) => l.category === 'twilio_browser_leg' || l.category === 'twilio_phone_leg')) {
     const priced = await pricedLine('twilio_browser_leg', legs.browser, fetchLeg);
     if (priced === null) return null;
     lines.push(priced);

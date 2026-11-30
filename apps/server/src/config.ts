@@ -45,6 +45,16 @@ const rules = {
   TRUSTED_PROXY: (v: string) => v === 'cloudflare' || v === 'alb',
   // The deployed task's DynamoDB table for the Cap counters, and its region.
   COUNTERS_TABLE: (v: string) => /^[A-Za-z0-9_.-]{3,255}$/.test(v),
+  // Sign-in (task 15). SESSION_SECRET turns it on and signs the session cookie.
+  SESSION_SECRET: (v: string) => /^\S{32,}$/.test(v),
+  TWILIO_VERIFY_SERVICE_SID: (v: string) => /^VA[0-9a-f]{32}$/.test(v),
+  // The Google Play reviewer's sign-in: a test number and a fixed code that skip Twilio Verify; demo calls only.
+  REVIEWER_PHONE_NUMBER: (v: string) => /^\+[1-9]\d{7,14}$/.test(v),
+  REVIEWER_CODE: (v: string) => /^\d{6,10}$/.test(v),
+  // The owner's account, exempt from the free-call cap for testing.
+  OWNER_PHONE_NUMBER: (v: string) => /^\+[1-9]\d{7,14}$/.test(v),
+  // The deployed task's DynamoDB table for accounts; unset keeps them in memory.
+  ACCOUNTS_TABLE: (v: string) => /^[A-Za-z0-9_.-]{3,255}$/.test(v),
   AWS_REGION: (v: string) => /^[a-z]{2}(-[a-z]+)+-\d$/.test(v),
 } as const;
 
@@ -149,6 +159,14 @@ export interface ServerConfig {
   readonly trustedProxy: 'cloudflare' | 'alb';
   // DynamoDB for the Cap counters, or null to keep them in memory (until deploy).
   readonly counters: { readonly table: string; readonly region: string } | null;
+  // Sign-in, or null when SESSION_SECRET is not set (then only the demo can be called).
+  readonly accounts: {
+    readonly secret: string;
+    readonly verifyServiceSid: string | null;
+    readonly reviewer: { readonly phone: string; readonly code: string } | null;
+    readonly ownerPhone: string | null;
+    readonly table: { readonly name: string; readonly region: string } | null;
+  } | null;
 }
 
 // The server: the Call_Engine, the demo helpline, its clips, the simulated
@@ -168,10 +186,26 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
       'ANTHROPIC_API_KEY',
       'PUBLIC_BASE_URL',
     ],
-    ['PORT', 'ON_HOLD_OFF', 'DAILY_TWILIO_LIMIT_USD', 'SERVICE_MINUTES_PER_DAY', 'TRUSTED_PROXY', 'COUNTERS_TABLE'],
+    [
+      'PORT',
+      'ON_HOLD_OFF',
+      'DAILY_TWILIO_LIMIT_USD',
+      'SERVICE_MINUTES_PER_DAY',
+      'TRUSTED_PROXY',
+      'COUNTERS_TABLE',
+      'SESSION_SECRET',
+      'TWILIO_VERIFY_SERVICE_SID',
+      'REVIEWER_PHONE_NUMBER',
+      'REVIEWER_CODE',
+      'OWNER_PHONE_NUMBER',
+      'ACCOUNTS_TABLE',
+    ],
   );
   // AWS_REGION is read only for DynamoDB, so a laptop's unused value never stops the server.
-  const aws = v.COUNTERS_TABLE === undefined ? null : read(env, ['AWS_REGION']);
+  const aws = v.COUNTERS_TABLE === undefined && v.ACCOUNTS_TABLE === undefined ? null : read(env, ['AWS_REGION']);
+  if ((v.REVIEWER_PHONE_NUMBER === undefined) !== (v.REVIEWER_CODE === undefined)) {
+    throw new ConfigError([{ name: v.REVIEWER_CODE === undefined ? 'REVIEWER_CODE' : 'REVIEWER_PHONE_NUMBER', problem: 'missing' }]);
+  }
   checkTwoNumbersDiffer(v.ASSISTANT_PHONE_NUMBER, v.DEMO_HELPLINE_PHONE_NUMBER);
   return {
     twilioAccountSid: v.TWILIO_ACCOUNT_SID,
@@ -190,6 +224,16 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
     serviceMinutesPerDay: v.SERVICE_MINUTES_PER_DAY === undefined ? SERVICE_MINUTES_PER_DAY : Number(v.SERVICE_MINUTES_PER_DAY),
     trustedProxy: v.TRUSTED_PROXY === 'alb' ? 'alb' : 'cloudflare',
     counters: v.COUNTERS_TABLE === undefined || aws === null ? null : { table: v.COUNTERS_TABLE, region: aws.AWS_REGION },
+    accounts:
+      v.SESSION_SECRET === undefined
+        ? null
+        : {
+            secret: v.SESSION_SECRET,
+            verifyServiceSid: v.TWILIO_VERIFY_SERVICE_SID ?? null,
+            reviewer: v.REVIEWER_PHONE_NUMBER === undefined || v.REVIEWER_CODE === undefined ? null : { phone: v.REVIEWER_PHONE_NUMBER, code: v.REVIEWER_CODE },
+            ownerPhone: v.OWNER_PHONE_NUMBER ?? null,
+            table: v.ACCOUNTS_TABLE === undefined || aws === null ? null : { name: v.ACCOUNTS_TABLE, region: aws.AWS_REGION },
+          },
   };
 }
 

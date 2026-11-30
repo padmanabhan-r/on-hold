@@ -15,6 +15,8 @@ import { createApp } from '../src/app.ts';
 import { ACCESS_TOKEN_TTL_S, voiceAccessToken } from '../src/calls/access-token.ts';
 import { allowList, companyByNumber, listedCompanies } from '../src/calls/allow-list.ts';
 import type { CompanyEntry } from '../src/calls/company-list.ts';
+import { Accounts } from '../src/accounts/accounts.ts';
+import { MemoryAccountStore } from '../src/accounts/store.ts';
 import { EventLog } from '../src/calls/event-log.ts';
 import { APP_SOCKET_PATH, MEDIA_PATH, type EngineLimits, type WebhookControl } from '../src/calls/http.ts';
 import { anonymousId } from '../src/calls/identity.ts';
@@ -48,6 +50,8 @@ class FakeTwilio implements CallControl, WebhookControl {
   playClip = async (_c: string, _id: number, _clip: ClipRef, _then: AfterClip): Promise<void> => undefined;
   stopStream = async (): Promise<void> => undefined;
   dialBrowser = async (): Promise<void> => undefined;
+  readonly phoneDials: [string, string, number][] = [];
+  dialPhone = async (callId: string, to: string, dialId: number): Promise<void> => void this.phoneDials.push([callId, to, dialId]);
   hangUp = async (): Promise<void> => undefined;
   hasCall(callId: string, sid: string): boolean {
     return this.sids.get(callId) === sid;
@@ -77,6 +81,7 @@ interface StartOptions {
   readonly limits?: Partial<EngineLimits>;
   readonly webDir?: string | null;
   readonly companies?: readonly CompanyEntry[];
+  readonly accounts?: Accounts;
 }
 
 // A made-up toll-free line on the test list, built so no number sits in the source.
@@ -95,7 +100,7 @@ async function start(options: StartOptions = {}) {
   const store = new FileMenuStore(mkdtempSync(join(tmpdir(), 'on-hold-store-')));
   const listSource = { demoNumber: DEMO_NUMBER, companies: options.companies ?? [] };
   const runner = new CallRunner({
-    ctx: { assistantNumber: ASSISTANT, allowList: allowList(listSource) },
+    ctx: { assistantNumber: ASSISTANT, allowList: allowList(listSource), verifiedNumber: (id) => options.accounts?.verifiedNumber(id) ?? null },
     control: twilioFake,
     stt,
     models: { ask: async (model, ask) => ({ answer: ask.purpose === 'goal' ? { purpose: 'goal', goalLabel: 'refunds' } : null, usage: null }) },
@@ -142,6 +147,17 @@ async function start(options: StartOptions = {}) {
       events,
       allowedOrigins: [TEST_BASE_URL],
       companies: { byNumber: companyByNumber(listSource), listed: () => listedCompanies(listSource) },
+      phoneJoin: options.accounts === undefined ? null : { callerId: ASSISTANT, promptUrl: `${TEST_BASE_URL}/clips/join.mp3` },
+      accounts:
+        options.accounts === undefined
+          ? null
+          : {
+              accounts: options.accounts,
+              rate: new RateLimiter(100, Date.now),
+              codeRate: new RateLimiter(100, Date.now),
+              clientIp: () => '203.0.113.7',
+              allowedOrigins: [TEST_BASE_URL],
+            },
     },
   });
   await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve));
@@ -275,6 +291,84 @@ describe('numbers a user types, and the company list (task 12)', () => {
         { id: 'example-airline', name: 'Example Airline', fictional: false, signInRequired: true },
       ],
     });
+  });
+});
+
+describe('sign-in and real calls (task 15)', () => {
+  const USER = `+1${'6'.repeat(3)}${'4'.repeat(3)}${'1'.repeat(4)}`;
+  const REVIEWER = `+1${'2'.repeat(3)}${'5'.repeat(3)}${'0'.repeat(3)}9`;
+  const verify = { sent: [] as string[], send: async (p: string) => (verify.sent.push(p), 'sent' as const), check: async (_p: string, code: string) => code === '424242' };
+  const makeAccounts = (): Accounts =>
+    new Accounts(new MemoryAccountStore(), { secret: 'k'.repeat(40), verify, reviewer: { phone: REVIEWER, code: '73914625' }, ownerPhone: null }, Date.now, createLogger(() => undefined));
+  const post = (origin: string, path: string, body: unknown, headers: Record<string, string> = {}): Promise<Response> =>
+    fetch(`${origin}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: TEST_BASE_URL, ...headers }, body: JSON.stringify(body) });
+  const sessionOf = (res: Response): string => /onhold_session=[^;]+/.exec(res.headers.get('set-cookie') ?? '')?.[0] ?? '';
+
+  it('sends a code, signs in with it, and shows the account with its number masked', async () => {
+    const { origin } = await start({ accounts: makeAccounts() });
+    expect((await post(origin, '/api/auth/code', { phone: USER })).status).toBe(202);
+    expect((await post(origin, '/api/auth/verify', { phone: USER, code: '000000' })).status).toBe(401);
+    const signedIn = await post(origin, '/api/auth/verify', { phone: USER, code: '424242' });
+    expect(signedIn.status).toBe(200);
+    const cookie = signedIn.headers.get('set-cookie') ?? '';
+    expect(cookie).toMatch(/^onhold_session=[0-9a-f]{32}\.\d+\.[\w-]+; Max-Age=2592000; Path=\/; HttpOnly; Secure; SameSite=Strict$/);
+    const me = await fetch(`${origin}/api/me`, { headers: { Cookie: sessionOf(signedIn) } });
+    const text = await me.text();
+    expect(text).not.toContain(USER.slice(2));
+    expect(JSON.parse(text)).toEqual({ signedIn: true, account: { phone: '+*********11', joinBy: 'phone', reviewer: false } });
+    const browser = await post(origin, '/api/me', { joinBy: 'browser' }, { Cookie: sessionOf(signedIn) });
+    expect(((await browser.json()) as { account: { joinBy: string } }).account.joinBy).toBe('browser');
+    expect(await (await fetch(`${origin}/api/me`)).json()).toEqual({ signedIn: false });
+  });
+
+  it('refuses a sign-in post from another origin', async () => {
+    const { origin } = await start({ accounts: makeAccounts() });
+    const res = await post(origin, '/api/auth/code', { phone: USER }, { Origin: 'https://elsewhere.example.test' });
+    expect(res.status).toBe(403);
+  });
+
+  it('places a signed-in real call to a listed company, then refuses the second as the free call used', async () => {
+    const accounts = makeAccounts();
+    const { origin, twilioFake, runner } = await start({ accounts, companies: [LISTED] });
+    const session = sessionOf(await post(origin, '/api/auth/verify', { phone: USER, code: '424242' }));
+    const anon = 'a1'.repeat(16);
+    const first = await startCall(origin, { companyId: 'example-airline', reason: 'refund for a cancelled flight' }, `${session}; onhold_anon=${anon}`);
+    expect(first.status).toBe(201);
+    await settle();
+    expect(twilioFake.creates).toEqual([{ callId: 'call-0', to: LISTED_TOLL_FREE, from: ASSISTANT, timeLimit: 2700, sendDigits: null }]);
+    // One live call per account, even from another browser.
+    const other = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, `${session}; onhold_anon=${'9'.repeat(32)}`);
+    expect(other.status).toBe(409);
+    runner.endByUser('call-0', anon);
+    await settle();
+    const second = await startCall(origin, { companyId: 'example-airline', reason: 'another refund' }, `${session}; onhold_anon=${anon}`);
+    expect(second.status).toBe(429);
+    expect(await second.json()).toEqual({ ok: false, refusal: { cap: 'free_call_used', resetsAt: null } });
+    expect(twilioFake.creates).toHaveLength(1);
+  });
+
+  it('lets the reviewer place demo calls only', async () => {
+    const { origin, twilioFake } = await start({ accounts: makeAccounts(), companies: [LISTED] });
+    const session = sessionOf(await post(origin, '/api/auth/verify', { phone: REVIEWER, code: '73914625' }));
+    expect(verify.sent).not.toContain(REVIEWER);
+    const real = await startCall(origin, { companyId: 'example-airline', reason: 'refund' }, session);
+    expect(real.status).toBe(403);
+    expect(await real.json()).toEqual({ ok: false, error: 'demo_only' });
+    expect((await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, session)).status).toBe(201);
+    await settle();
+    expect(twilioFake.creates.map((c) => c.to)).toEqual([DEMO_NUMBER]);
+  });
+
+  it("asks the user's answered phone for a 1, and joins them only on a 1", async () => {
+    const { origin } = await start({ accounts: makeAccounts() });
+    await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' });
+    await settle();
+    const whisper = await postSigned(origin, '/twilio/calls/call-0/phone-whisper?dial=3', { CallSid: OTHER_SID, ParentCallSid: SID });
+    expect(await whisper.text()).toContain('<Gather input="dtmf" numDigits="1" timeout="8" action="https://demo.example.test/twilio/calls/call-0/join-key?dial=3"');
+    const wrong = await postSigned(origin, '/twilio/calls/call-0/join-key?dial=3', { CallSid: OTHER_SID, ParentCallSid: SID, Digits: '2' });
+    expect(await wrong.text()).toContain('<Hangup/>');
+    const one = await postSigned(origin, '/twilio/calls/call-0/join-key?dial=3', { CallSid: OTHER_SID, ParentCallSid: SID, Digits: '1' });
+    expect(await one.text()).toBe('<?xml version="1.0" encoding="UTF-8"?><Response/>');
   });
 });
 

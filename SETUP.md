@@ -101,6 +101,24 @@ cp .env.example .env
 | `PUBLIC_BASE_URL` | The HTTPS address Twilio and your phone reach: the tunnel address below, with no trailing slash |
 | `ON_HOLD_OFF` | Optional. `on` refuses every new call |
 | `COMPANY_LIST`, `COMPANY_LIST_FILE` | Optional. The real companies On Hold may call; see "Add a company" below |
+| `DAILY_TWILIO_LIMIT_USD`, `SERVICE_MINUTES_PER_DAY` | Optional. No new call once the day's Twilio cost reaches the limit (default `1.00`); the whole service's call minutes a day (default `60`) |
+| `SESSION_SECRET` | Optional. Turns on sign-in for real helplines: 32 or more random characters, e.g. from `openssl rand -base64 48` |
+| `TWILIO_VERIFY_SERVICE_SID` | Twilio Console → Verify → Services → Create new (SMS on): the `VA…` SID. Sends the sign-in codes |
+| `REVIEWER_PHONE_NUMBER`, `REVIEWER_CODE` | Optional. A test number and a fixed 6 to 10 digit code that sign in without a text, for an app store's reviewers; demo calls only |
+| `OWNER_PHONE_NUMBER` | Optional. Your own number, so your account isn't held to one free call |
+
+### Sign-in and the phone ring
+
+Real helplines need an account: the user types their phone number, gets a code by text, and is signed in. When a
+person answers a real call, On Hold rings that phone and asks them to press 1 to join (they can choose the browser
+instead). To turn it on, set `SESSION_SECRET` and `TWILIO_VERIFY_SERVICE_SID`, then make the "press 1" clip once:
+
+```bash
+node apps/server/scripts/generate-clips.ts --phone-join
+```
+
+The server refuses to start with sign-in on and that clip missing. Each sign-in costs $0.05 for a successful
+verification plus the text message ($0.0083 to a US number), from Twilio's Verify pricing.
 
 ### Add a company
 

@@ -7,8 +7,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AnyStartCap, DialRule, ListedCompany } from '@on-hold/protocol';
 import { checkTypedNumber } from './dial-rules.ts';
+import { handleAccounts, type AccountsHttpDeps } from '../accounts/http.ts';
 import type { WebSocket } from 'ws';
-import type { Caps } from '../limits/caps.ts';
+import type { Caps, CapSubject } from '../limits/caps.ts';
 import type { RateLimiter } from '../limits/rate-limit.ts';
 import type { Logger } from '../log.ts';
 import { isValidTwilioSignature } from '../providers/twilio.ts';
@@ -17,7 +18,7 @@ import { browserIdentity } from './reduce.ts';
 import type { CallRunner } from './runner.ts';
 import { checkStartRequest } from './start-request.ts';
 import { callLengthCapMs, DEMO_COMPANY, type AfterClip, type CallLegStatus } from './state.ts';
-import { dialTwiml, emptyTwiml, hangUpTwiml, waitTwiml, type EngineUrls } from './twiml.ts';
+import { dialTwiml, emptyTwiml, hangUpTwiml, phoneDialTwiml, phoneWhisperTwiml, waitTwiml, type EngineUrls } from './twiml.ts';
 
 export const MEDIA_PATH = '/twilio/media';
 export const APP_SOCKET_PATH = '/api/socket';
@@ -32,6 +33,8 @@ export function engineUrls(publicBaseUrl: string): EngineUrls & { status: (callI
     dialStatus: (callId, dialId) => `${base}/${callId}/dial-status?dial=${dialId}`,
     dialDone: (callId, dialId) => `${base}/${callId}/dial-done?dial=${dialId}`,
     whisper: (callId, dialId) => `${base}/${callId}/whisper?dial=${dialId}`,
+    phoneWhisper: (callId, dialId) => `${base}/${callId}/phone-whisper?dial=${dialId}`,
+    joinKey: (callId, dialId) => `${base}/${callId}/join-key?dial=${dialId}`,
   };
 }
 
@@ -60,6 +63,10 @@ export interface EngineHttpDeps {
   // The App_Socket (app-socket.ts): each page's Call_Events, from the origins allowed to open it.
   readonly events: Pick<EventLog, 'since' | 'subscribe'>;
   readonly allowedOrigins: readonly string[];
+  // The phone ring (task 15): the Assistant_Line as caller ID and the "press 1" clip; null until sign-in is set up.
+  readonly phoneJoin: { readonly callerId: string; readonly promptUrl: string } | null;
+  // Sign-in (task 15); null until SESSION_SECRET is set, and then real helplines can't be called.
+  readonly accounts: AccountsHttpDeps | null;
   // The company list (allow-list.ts): a typed number's Company_Id, and what the screens may show.
   readonly companies: {
     readonly byNumber: (number: string) => string | null;
@@ -101,6 +108,7 @@ export async function handleEngine(
   body: () => Promise<string | null>,
 ): Promise<boolean> {
   const url = new URL(req.url ?? '/', 'http://localhost');
+  if (deps.accounts !== null && (await handleAccounts(deps.accounts, req, res, body))) return true;
   if (url.pathname === '/api/calls') {
     if (req.method !== 'POST') return (json(res, 405, { error: 'method_not_allowed' }), true);
     await startCall(deps, req, res, body);
@@ -123,7 +131,7 @@ export async function handleEngine(
     json(res, 200, { identity, ...deps.accessToken(identity) });
     return true;
   }
-  const match = /^\/twilio\/calls\/([^/]+)\/(status|stream|clip-done|dial-status|dial-done|whisper)$/.exec(url.pathname);
+  const match = /^\/twilio\/calls\/([^/]+)\/(status|stream|clip-done|dial-status|dial-done|whisper|phone-whisper|join-key)$/.exec(url.pathname);
   if (match === null) return false;
   if (req.method !== 'POST') return (reply(res, 405, '', 'text/plain'), true);
   const raw = await body();
@@ -180,16 +188,29 @@ async function startCall(deps: EngineHttpDeps, req: IncomingMessage, res: Server
     companyId = listed;
   } else companyId = check.target.companyId;
   if (!deps.companies.listed().some((c) => c.id === companyId)) return json(res, 403, { ok: false, error: 'not_on_allow_list' });
-  // Real helplines need an account; the demo needs none (product.md).
-  if (companyId !== DEMO_COMPANY) return json(res, 401, { ok: false, error: 'sign_in_required' });
+  const account = deps.accounts === null ? null : await deps.accounts.accounts.current(req);
+  const demo = companyId === DEMO_COMPANY;
+  // Real helplines need an account; the demo needs none (product.md). The
+  // reviewer's account may place demo calls only (task 15).
+  if (!demo && (account === null || deps.accounts === null)) return json(res, 401, { ok: false, error: 'sign_in_required' });
+  if (!demo && account !== null && deps.accounts?.accounts.isReviewer(account) === true) return json(res, 403, { ok: false, error: 'demo_only' });
   // The Caps (task 13): counted before the call is placed, given back if the engine refuses it.
-  const subject = { kind: 'demo', anonId, ip } as const;
+  const subject: CapSubject =
+    demo || account === null ? { kind: 'demo', anonId, ip } : { kind: 'real', accountId: account.accountId, exempt: deps.accounts?.accounts.isOwner(account) === true };
   const minutes = Math.ceil(callLengthCapMs(companyId) / 60_000);
   const capped = await deps.limits.caps.check(subject, minutes);
   if (capped !== null) return refuse(res, capped.cap === 'off_switch' ? 503 : 429, capped.cap, capped.resetsAt);
   const callId = deps.newCallId();
   await deps.limits.caps.started(callId, subject, minutes);
-  const outcome = deps.runner.start({ callId, anonId, companyId, reason: check.reason });
+  // A real call rings the user the way they chose; the demo rings the browser.
+  const outcome = deps.runner.start({
+    callId,
+    anonId,
+    companyId,
+    reason: check.reason,
+    accountId: account?.accountId ?? null,
+    joinBy: demo || account === null ? 'browser' : account.joinBy,
+  });
   if (outcome.ok) return json(res, 201, { ok: true, callId: outcome.callId });
   await deps.limits.caps.released(callId);
   switch (outcome.reason) {
@@ -229,6 +250,10 @@ function twilioWebhook(deps: EngineHttpDeps, res: ServerResponse, callId: string
       const twiml = control.answerWebhook(callId, () => runner.clipFinished(callId, id));
       if (twiml !== null) return xml(res, twiml);
       if (then?.kind === 'dial') return xml(res, dialTwiml(engineUrls(deps.publicBaseUrl), callId, then.dialId, then.identity));
+      if (then?.kind === 'dial_phone') {
+        if (deps.phoneJoin !== null) return xml(res, phoneDialTwiml(engineUrls(deps.publicBaseUrl), callId, then.dialId, then.to, deps.phoneJoin.callerId));
+        deps.log.warn('a phone ring with no phone join set up', { callId });
+      }
       if (then?.kind === 'hang_up') return xml(res, hangUpTwiml());
       return xml(res, waitTwiml());
     }
@@ -245,6 +270,21 @@ function twilioWebhook(deps: EngineHttpDeps, res: ServerResponse, callId: string
         if (status !== null) runner.browserLeg(callId, id, status);
       });
       return xml(res, twiml ?? hangUpTwiml());
+    }
+    case 'phone-whisper': {
+      // The user's phone answered: ask for a 1 before anything is bridged.
+      if (deps.phoneJoin === null) return xml(res, hangUpTwiml());
+      return xml(res, phoneWhisperTwiml(engineUrls(deps.publicBaseUrl), callId, id, deps.phoneJoin.promptUrl));
+    }
+    case 'join-key': {
+      // Anything but a 1 hangs the user's leg up; the Dial then ends and the Join_Window decides.
+      if (params.Digits !== '1') return xml(res, hangUpTwiml());
+      runner.browserLeg(callId, id, 'in-progress');
+      control
+        .stopped(callId)
+        .catch((error: unknown) => deps.log.warn('stream stop before the bridge failed', { callId, error: String(error) }))
+        .finally(() => xml(res, emptyTwiml()));
+      return;
     }
     case 'whisper': {
       // The user's browser answered: stop listening before the two are bridged (Req 8.8).

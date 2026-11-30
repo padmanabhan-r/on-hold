@@ -266,11 +266,14 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
   if (number === null) return refuse('not_on_allow_list');
   const check = checkDialNumber(number);
   if (!check.ok) return refuse('dial_rule', check.rule);
-  if (live.some((c) => c.anonId === anonId)) return refuse('one_call_per_user');
+  const accountId = input.accountId ?? null;
+  if (live.some((c) => c.anonId === anonId || (accountId !== null && c.accountId === accountId))) return refuse('one_call_per_user');
   if (live.filter((c) => c.companyId === companyId).length >= COMPANY_CONCURRENCY_CAP) return refuse('company_concurrency');
   const c: CallState = {
     callId,
     anonId,
+    accountId,
+    joinBy: accountId === null ? 'browser' : (input.joinBy ?? 'browser'),
     companyId,
     reason: input.reason,
     storeKey: storeKeyFor(companyId, anonId),
@@ -553,17 +556,31 @@ function personFound(c: CallState, confidence: number, now: number, fx: Fx): Cal
 
 // ---- the Hand_Over (Req 8) -----------------------------------------------
 
-function ringBrowser(c: CallState, fx: Fx): CallState {
+// Where the user is rung: their verified phone, looked up now, when they
+// chose it and have one (task 15; safety.md: only a number its owner
+// verified), else the browser.
+function joinTarget(ctx: EngineContext, c: CallState, dialId: number): AfterClip & { kind: 'dial' | 'dial_phone' } {
+  if (c.joinBy === 'phone' && c.accountId !== null) {
+    const to = ctx.verifiedNumber?.(c.accountId) ?? null;
+    if (to !== null) return { kind: 'dial_phone', to, dialId };
+  }
+  return { kind: 'dial', identity: browserIdentity(c.anonId), dialId };
+}
+
+function ringUser(ctx: EngineContext, c: CallState, fx: Fx): CallState {
   const [c1, dialId] = nextId(c);
-  fx.push({ kind: 'dialBrowser', callId: c.callId, identity: browserIdentity(c.anonId), dialId });
+  const target = joinTarget(ctx, c, dialId);
+  if (target.kind === 'dial_phone') fx.push({ kind: 'dialPhone', callId: c.callId, to: target.to, dialId });
+  else fx.push({ kind: 'dialBrowser', callId: c.callId, identity: target.identity, dialId });
+  log(fx, 'info', 'ringing the user', { callId: c.callId, by: target.kind === 'dial_phone' ? 'phone' : 'browser' });
   return { ...c1, phase: 'ringing', dialId, joinDeadlineMs: null };
 }
 
-// The Automated_Answer, then the Browser_Leg rung again: the clip's TwiML
+// The Automated_Answer, then the user rung again: the clip's TwiML
 // replaces any Dial in progress (Req 8.4).
-function answerMachineQuestion(c: CallState, now: number, fx: Fx): CallState {
+function answerMachineQuestion(ctx: EngineContext, c: CallState, now: number, fx: Fx): CallState {
   const [c1, dialId] = nextId(c);
-  const [c2] = playClip(c1, { name: 'automated_answer' }, { kind: 'dial', identity: browserIdentity(c.anonId), dialId }, fx);
+  const [c2] = playClip(c1, { name: 'automated_answer' }, joinTarget(ctx, c1, dialId), fx);
   const next = line(c2, 'assistant', AUTOMATED_ANSWER_TEXT, now, fx);
   return { ...next, phase: 'ringing', dialId, joinDeadlineMs: null, machineAsked: false };
 }
@@ -573,7 +590,7 @@ function handoverSegment(c: CallState, text: string, now: number, fx: Fx): CallS
   return ask(next, 'fast', { purpose: 'handover', text }, now, fx, text);
 }
 
-function handoverAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'handover' }> | null, now: number, fx: Fx): CallState {
+function handoverAnswer(ctx: EngineContext, c: CallState, answer: Extract<ModelAnswer, { purpose: 'handover' }> | null, now: number, fx: Fx): CallState {
   let next: CallState = { ...c, ask: null };
   const kind = answer?.kind ?? 'other';
   if (kind === 'objection') {
@@ -584,7 +601,7 @@ function handoverAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'h
   }
   if (kind === 'machine_question') {
     // During the Notice, answered once it has finished; it says as much itself.
-    return next.phase === 'ringing' ? answerMachineQuestion(next, now, fx) : { ...next, machineAsked: true };
+    return next.phase === 'ringing' ? answerMachineQuestion(ctx, next, now, fx) : { ...next, machineAsked: true };
   }
   return next;
 }
@@ -716,7 +733,7 @@ function modelAnswer(
       return c.phase === 'hold' ? holdAnswer(c, valid?.purpose === 'hold' ? valid : null, now, fx) : { ...c, ask: null };
     case 'handover':
       return c.phase === 'notice' || c.phase === 'ringing'
-        ? handoverAnswer(c, valid?.purpose === 'handover' ? valid : null, now, fx)
+        ? handoverAnswer(ctx, c, valid?.purpose === 'handover' ? valid : null, now, fx)
         : { ...c, ask: null };
     case 'summary':
       finish(calls, c, valid?.purpose === 'summary' ? valid.text : null, now, fx);
@@ -793,7 +810,7 @@ function onCall(
       return after === null ? null : drain(after, now, fx);
     }
     case 'clipFinished':
-      return clipFinished(c, input.clipId, now, fx);
+      return clipFinished(ctx, c, input.clipId, now, fx);
     case 'browserLeg':
       return browserLeg(c, input.status, input.dialId, now, fx);
     case 'appMessage':
@@ -820,11 +837,11 @@ function callStatus(c: CallState, status: CallLegStatus, now: number, fx: Fx): C
   }
 }
 
-function clipFinished(c: CallState, clipId: number, now: number, fx: Fx): CallState {
+function clipFinished(ctx: EngineContext, c: CallState, clipId: number, now: number, fx: Fx): CallState {
   if (c.phase === 'notice' && clipId === c.noticeClipId && !c.noticeDone) {
-    // Only now may the Browser_Leg ring (Req 8.2).
+    // Only now may the user be rung, in the browser or on their phone (Req 8.2).
     const done: CallState = { ...c, noticeDone: true };
-    return c.machineAsked ? answerMachineQuestion(done, now, fx) : ringBrowser(done, fx);
+    return c.machineAsked ? answerMachineQuestion(ctx, done, now, fx) : ringUser(ctx, done, fx);
   }
   if (c.confirming?.by === 'clip' && c.confirming.clipId === clipId) {
     return { ...c, confirming: { by: 'clip_heard', deadlineMs: now + CONFIRMATION_WAIT_MS, confidence: c.confirming.confidence } };

@@ -28,7 +28,15 @@ export const OTHER_NUMBER = plusOne('4'.repeat(3), '5'.repeat(3) + '2'.repeat(4)
 export const STRANGER_NUMBER = plusOne('8'.repeat(3), '6'.repeat(3) + '7'.repeat(4));
 // A premium-rate number, put on the list by mistake: the dial rules must still refuse it.
 export const PREMIUM_NUMBER = plusOne('9' + '0'.repeat(2), '5'.repeat(3) + '3'.repeat(4));
-export const ALL_NUMBERS = [ASSISTANT, DEMO_NUMBER, OTHER_NUMBER, STRANGER_NUMBER, PREMIUM_NUMBER];
+// Signed-in users' verified phones: a US mobile, an Indian mobile, and the
+// number acct-1 changes to part-way through a run.
+export const USER_PHONE_A = plusOne('6'.repeat(3), '4'.repeat(3) + '1'.repeat(4));
+export const USER_PHONE_B = `+91${'9'.repeat(2)}${'8'.repeat(8)}`;
+export const USER_PHONE_C = plusOne('7'.repeat(3), '4'.repeat(3) + '3'.repeat(4));
+export const ALL_NUMBERS = [ASSISTANT, DEMO_NUMBER, OTHER_NUMBER, STRANGER_NUMBER, PREMIUM_NUMBER, USER_PHONE_A, USER_PHONE_B, USER_PHONE_C];
+// A start is anonymous, or from one of two accounts.
+export const ACCOUNTS = [null, 'acct-1', 'acct-2'] as const;
+const VERIFIED: Record<string, string> = { 'acct-1': USER_PHONE_A, 'acct-2': USER_PHONE_B };
 
 // demo-helpline and one made-up real company are on the test Allow_List;
 // the others never are.
@@ -87,7 +95,8 @@ export function savedDemoTree(atMs: number): MenuTree {
 const STATUSES: readonly CallLegStatus[] = ['ringing', 'in-progress', 'completed', 'busy', 'failed', 'no-answer', 'canceled'];
 
 export type Command =
-  | { readonly k: 'start'; readonly anon: number; readonly company: number; readonly reason: number; readonly saved: boolean }
+  | { readonly k: 'start'; readonly anon: number; readonly company: number; readonly reason: number; readonly saved: boolean; readonly account?: number; readonly phone?: boolean }
+  | { readonly k: 'reverify'; readonly variant: number }
   | { readonly k: 'advance'; readonly ms: number }
   | { readonly k: 'auto'; readonly call: number; readonly variant: number }
   | { readonly k: 'status'; readonly call: number; readonly status: number }
@@ -103,7 +112,8 @@ export type Command =
 const nat = (max: number) => fc.integer({ min: 0, max });
 
 export const commandArb: fc.Arbitrary<Command> = fc.oneof(
-  { weight: 3, arbitrary: fc.record({ k: fc.constant('start' as const), anon: nat(2), company: nat(COMPANIES.length - 1), reason: nat(REASONS.length - 1), saved: fc.boolean() }) },
+  { weight: 3, arbitrary: fc.record({ k: fc.constant('start' as const), anon: nat(2), company: nat(COMPANIES.length - 1), reason: nat(REASONS.length - 1), saved: fc.boolean(), account: nat(ACCOUNTS.length - 1), phone: fc.boolean() }) },
+  { weight: 1, arbitrary: fc.record({ k: fc.constant('reverify' as const), variant: nat(2) }) },
   { weight: 2, arbitrary: fc.record({ k: fc.constant('advance' as const), ms: fc.oneof({ weight: 6, arbitrary: nat(1_500) }, { weight: 2, arbitrary: nat(20_000) }, { weight: 1, arbitrary: fc.constant(181_000) }, { weight: 1, arbitrary: fc.constant(HOLD_CAP_MS + 1_000) }, { weight: 1, arbitrary: fc.constant(REAL_CALL_LENGTH_CAP_MS + 1_000) }) }) },
   { weight: 24, arbitrary: fc.record({ k: fc.constant('auto' as const), call: nat(3), variant: nat(1_000) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant('status' as const), call: nat(3), status: nat(STATUSES.length - 1) }) },
@@ -126,6 +136,7 @@ export interface Observed {
   readonly before: EngineState;
   readonly after: EngineState;
   readonly allowAtStep: Readonly<Record<string, string>>;
+  readonly verifiedAtStep: Readonly<Record<string, string>>;
 }
 
 interface Ask {
@@ -144,6 +155,9 @@ export class EngineDriver {
   state: EngineState = INITIAL_STATE;
   now = 1_796_000_000_000;
   allow: Record<string, string> = { ...LISTED };
+  verified: Record<string, string> = { ...VERIFIED };
+  readonly accountOf = new Map<string, string | null>();
+  readonly joinByOf = new Map<string, 'browser' | 'phone'>();
   readonly steps: Observed[] = [];
   readonly callIds: string[] = [];
   readonly companyOf = new Map<string, string>();
@@ -156,21 +170,23 @@ export class EngineDriver {
   readonly ctx: EngineContext = {
     assistantNumber: ASSISTANT,
     allowList: (companyId) => this.allow[companyId] ?? null,
+    verifiedNumber: (accountId) => this.verified[accountId] ?? null,
   };
 
   feed(input: EngineInput): readonly Effect[] {
     const before = this.state;
     const allowAtStep = { ...this.allow };
+    const verifiedAtStep = { ...this.verified };
     const { state, effects } = reduce(this.ctx, before, input);
     this.state = state;
     for (const e of effects) {
       if (e.kind === 'askModel') this.asks.push({ callId: e.callId, askId: e.askId, ask: e.ask });
       if (e.kind === 'clipUpdate') this.clips.push({ callId: e.callId, clipId: e.clipId, name: e.clip.name });
-      if (e.kind === 'dialBrowser') this.dials.set(e.callId, e.dialId);
-      if (e.kind === 'clipUpdate' && e.then.kind === 'dial') this.dials.set(e.callId, e.then.dialId);
+      if (e.kind === 'dialBrowser' || e.kind === 'dialPhone') this.dials.set(e.callId, e.dialId);
+      if (e.kind === 'clipUpdate' && (e.then.kind === 'dial' || e.then.kind === 'dial_phone')) this.dials.set(e.callId, e.then.dialId);
       if (e.kind === 'emit') checkEvent(e);
     }
-    this.steps.push({ input, effects, before, after: state, allowAtStep });
+    this.steps.push({ input, effects, before, after: state, allowAtStep, verifiedAtStep });
     return effects;
   }
 
@@ -206,9 +222,19 @@ export class EngineDriver {
         this.companyOf.set(callId, companyId);
         this.anonOf.set(callId, anonId);
         const tree = cmd.saved && companyId === 'demo-helpline' ? savedDemoTree(now - 3_600_000) : null;
-        this.feed({ kind: 'start', nowMs: now, callId, anonId, companyId, reason: REASONS[cmd.reason] ?? 'refund', tree });
+        const accountId = ACCOUNTS[cmd.account ?? 0] ?? null;
+        const joinBy = cmd.phone === true ? 'phone' : 'browser';
+        this.accountOf.set(callId, accountId);
+        this.joinByOf.set(callId, joinBy);
+        this.feed({ kind: 'start', nowMs: now, callId, anonId, companyId, reason: REASONS[cmd.reason] ?? 'refund', tree, accountId, joinBy });
         return;
       }
+      case 'reverify':
+        // acct-1 changes its number, loses it, or gets it back.
+        if (cmd.variant === 0) this.verified['acct-1'] = USER_PHONE_C;
+        else if (cmd.variant === 1) Reflect.deleteProperty(this.verified, 'acct-1');
+        else this.verified['acct-1'] = USER_PHONE_A;
+        return;
       case 'advance':
         this.tick(cmd.ms);
         return;

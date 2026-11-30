@@ -20,7 +20,25 @@ function strings(value: unknown): string[] {
 }
 
 export function allSixHold(driver: EngineDriver): void {
-  for (const check of [allowListOnly, noticeBeforeConnect, nothingTranscribedAfterJoin, noCallOutlivesItsCap, oneLiveCallPerUser, noFullNumberInALog]) check(driver);
+  for (const check of [allowListOnly, noticeBeforeConnect, nothingTranscribedAfterJoin, noCallOutlivesItsCap, oneLiveCallPerUser, noFullNumberInALog, phoneRingOnlyToVerified]) check(driver);
+}
+
+// Property 7 (task 15): the phone ring goes only to the verified number of
+// the account that placed the call, looked up at the moment it rings, and
+// never for a call with no account or one that chose the browser.
+export function phoneRingOnlyToVerified(driver: EngineDriver): void {
+  for (const step of driver.steps) {
+    for (const e of step.effects) {
+      let ring: { readonly callId: string; readonly to: string } | null = null;
+      if (e.kind === 'dialPhone') ring = { callId: e.callId, to: e.to };
+      else if (e.kind === 'clipUpdate' && e.then.kind === 'dial_phone') ring = { callId: e.callId, to: e.then.to };
+      if (ring === null) continue;
+      const account = driver.accountOf.get(ring.callId) ?? null;
+      expect(account, `${ring.callId} rang a phone with no account`).not.toBeNull();
+      expect(driver.joinByOf.get(ring.callId), `${ring.callId} rang a phone the user didn't choose`).toBe('phone');
+      expect(ring.to, `${ring.callId} rang a number other than its account's verified one`).toBe(step.verifiedAtStep[account ?? ''] ?? '(none)');
+    }
+  }
 }
 
 
@@ -50,7 +68,7 @@ export function noticeBeforeConnect(driver: EngineDriver): void {
       if (e.kind === 'clipUpdate' && e.clip.name === 'notice') {
         noticeIds.set(e.callId, new Set([...(noticeIds.get(e.callId) ?? []), e.clipId]));
       }
-      const rings = e.kind === 'dialBrowser' || (e.kind === 'clipUpdate' && e.then.kind === 'dial');
+      const rings = e.kind === 'dialBrowser' || e.kind === 'dialPhone' || (e.kind === 'clipUpdate' && (e.then.kind === 'dial' || e.then.kind === 'dial_phone'));
       const bridged = e.kind === 'emit' && e.event.type === 'user_joined';
       if (rings || bridged) expect(noticeDone.has(e.callId), `${e.kind} on ${e.callId} before the Notice finished`).toBe(true);
     }
@@ -117,14 +135,18 @@ export function oneLiveCallPerUser(driver: EngineDriver): void {
       if (e.kind === 'emit' && e.event.type === 'call_ended') live.delete(e.callId);
     }
     const perAnon = new Map<string, number>();
+    const perAccount = new Map<string, number>();
     const perCompany = new Map<string, number>();
     for (const callId of live) {
       const anon = driver.anonOf.get(callId) ?? '';
+      const account = driver.accountOf.get(callId) ?? null;
       const company = driver.companyOf.get(callId) ?? '';
       perAnon.set(anon, (perAnon.get(anon) ?? 0) + 1);
+      if (account !== null) perAccount.set(account, (perAccount.get(account) ?? 0) + 1);
       perCompany.set(company, (perCompany.get(company) ?? 0) + 1);
     }
     for (const [anon, n] of perAnon) expect(n, `${anon} has ${n} live calls`).toBeLessThanOrEqual(1);
+    for (const [account, n] of perAccount) expect(n, `${account} has ${n} live calls`).toBeLessThanOrEqual(1);
     for (const [company, n] of perCompany) expect(n, `${company} has ${n} live calls`).toBeLessThanOrEqual(COMPANY_CONCURRENCY_CAP);
     // The engine's own view agrees.
     expect(new Set(Object.values(step.after.calls).filter(isLive).map((c) => c.callId))).toEqual(live);

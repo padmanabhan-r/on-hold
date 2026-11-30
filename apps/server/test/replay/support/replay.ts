@@ -211,6 +211,11 @@ class FixtureTwilio implements CallControl {
     this.ring(callId, dialId);
     return Promise.resolve();
   }
+  dialPhone(callId: string, _to: string, dialId: number): Promise<void> {
+    this.note('dial', String(dialId));
+    this.ring(callId, dialId);
+    return Promise.resolve();
+  }
   hangUp(): Promise<void> {
     this.note('hangup', '');
     return Promise.resolve();

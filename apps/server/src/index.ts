@@ -25,6 +25,7 @@ import { clientIpFor } from './limits/client-ip.ts';
 import { MemoryCounterStore, type CounterStore } from './limits/counters.ts';
 import {
   API_PER_MINUTE_PER_IP,
+  CODES_PER_MINUTE_PER_NUMBER,
   RateLimiter,
   REQUESTS_PER_MINUTE_PER_IP,
   START_PER_MINUTE_PER_IP,
@@ -32,6 +33,10 @@ import {
   WEBHOOKS_PER_MINUTE,
 } from './limits/rate-limit.ts';
 import { twilioUsd } from './calls/cost.ts';
+import { Accounts } from './accounts/accounts.ts';
+import { MemoryAccountStore, type AccountStore } from './accounts/store.ts';
+import { twilioVerify } from './providers/twilio-verify.ts';
+import { JOIN_PROMPT_TEXT } from './demo-helpline/clips.ts';
 import { ACCESS_TOKEN_TTL_S, voiceAccessToken } from './calls/access-token.ts';
 import { allowList, companyByNumber, listedCompanies } from './calls/allow-list.ts';
 import { EventLog } from './calls/event-log.ts';
@@ -63,6 +68,14 @@ async function counterStore(counters: ServerConfig['counters']): Promise<Counter
   const { DynamoDBClient } = await import('@aws-sdk/client-dynamodb');
   const { DynamoCounterStore } = await import('./providers/dynamo-counters.ts');
   return new DynamoCounterStore(new DynamoDBClient({ region: counters.region }), counters.table, Date.now);
+}
+
+// Accounts: DynamoDB once deployed (ACCOUNTS_TABLE), else in memory.
+async function accountStore(table: { readonly name: string; readonly region: string } | null): Promise<AccountStore> {
+  if (table === null) return new MemoryAccountStore();
+  const { DynamoDBClient } = await import('@aws-sdk/client-dynamodb');
+  const { DynamoAccountStore } = await import('./providers/dynamo-accounts.ts');
+  return new DynamoAccountStore(new DynamoDBClient({ region: table.region }), table.name);
 }
 
 async function start(): Promise<void> {
@@ -119,6 +132,27 @@ async function start(): Promise<void> {
     process.exit(1);
   }
 
+  // Sign-in and the phone ring (task 15), when SESSION_SECRET is set. The
+  // phone ring says its "press 1" in the Voice, so that clip must be stored.
+  if (config.accounts !== null && !clips.has(JOIN_PROMPT_TEXT)) {
+    console.error('Refusing to start: sign-in is set up but the phone ring\'s clip is not stored. Run `node apps/server/scripts/generate-clips.ts --phone-join` first.');
+    process.exit(1);
+  }
+  const accounts =
+    config.accounts === null
+      ? null
+      : new Accounts(
+          await accountStore(config.accounts.table),
+          {
+            secret: config.accounts.secret,
+            verify: config.accounts.verifyServiceSid === null ? null : twilioVerify(config.twilioAccountSid, config.twilioAuthToken, config.accounts.verifyServiceSid),
+            reviewer: config.accounts.reviewer,
+            ownerPhone: config.accounts.ownerPhone,
+          },
+          Date.now,
+          log,
+        );
+
   const agent = new SimulatedAgent({ model: anthropicFastModel(config.anthropicApiKey), clips, now: Date.now });
   // The Call_Engine.
   const urls = engineUrls(config.publicBaseUrl);
@@ -127,6 +161,7 @@ async function start(): Promise<void> {
     authToken: config.twilioAuthToken,
     urls,
     statusCallback: urls.status,
+    callerId: config.assistantNumber,
     clipUrl: (clip) =>
       clip.name === 'phrase'
         ? clips.ensure(clip.text).then((file) => `${config.publicBaseUrl}/clips/${file}`)
@@ -157,7 +192,11 @@ async function start(): Promise<void> {
   sweep();
   setInterval(sweep, 60 * 60 * 1000).unref();
   const runner = new CallRunner({
-    ctx: { assistantNumber: config.assistantNumber, allowList: allowList(listSource) },
+    ctx: {
+      assistantNumber: config.assistantNumber,
+      allowList: allowList(listSource),
+      verifiedNumber: (accountId) => accounts?.verifiedNumber(accountId) ?? null,
+    },
     control: REAL_CALL_RUN
       ? gatedCallControl(control, { api: callApi, log, now: Date.now })
       : control,
@@ -228,6 +267,17 @@ async function start(): Promise<void> {
       events,
       allowedOrigins: [config.publicBaseUrl],
       companies: { byNumber: companyByNumber(listSource), listed: () => listedCompanies(listSource) },
+      phoneJoin: accounts === null ? null : { callerId: config.assistantNumber, promptUrl: `${config.publicBaseUrl}/clips/${clips.fileName(JOIN_PROMPT_TEXT)}` },
+      accounts:
+        accounts === null
+          ? null
+          : {
+              accounts,
+              rate: new RateLimiter(API_PER_MINUTE_PER_IP, Date.now),
+              codeRate: new RateLimiter(CODES_PER_MINUTE_PER_NUMBER, Date.now),
+              clientIp,
+              allowedOrigins: [config.publicBaseUrl],
+            },
     },
     authToken: config.twilioAuthToken,
     publicBaseUrl: config.publicBaseUrl,

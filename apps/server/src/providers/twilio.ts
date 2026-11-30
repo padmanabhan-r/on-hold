@@ -6,7 +6,7 @@
 // numbers. The one number query here filters by the exact number.
 import twilio from 'twilio';
 import type { AfterClip, ClipRef } from '../calls/state.ts';
-import { clipTwiml, dialTwiml, hangUpTwiml, keysTwiml, LISTEN_STREAM_NAME, listenTwiml, type EngineUrls } from '../calls/twiml.ts';
+import { clipTwiml, dialTwiml, hangUpTwiml, keysTwiml, LISTEN_STREAM_NAME, listenTwiml, phoneDialTwiml, type EngineUrls } from '../calls/twiml.ts';
 import type { CallControl, CreateCallRequest, CreateCallResult } from './ports.ts';
 
 // X-Twilio-Signature check (call-engine Req 4.4, 4.5), with twilio's own
@@ -133,6 +133,8 @@ export interface EngineTwilioDeps {
   // The public URL of a clip's MP3. A stored clip's URL comes back at once; a
   // phrase not stored yet is made first.
   readonly clipUrl: (clip: ClipRef) => string | Promise<string>;
+  // The caller ID on the phone ring: the Assistant_Line.
+  readonly callerId: string;
 }
 
 interface RestError {
@@ -260,6 +262,10 @@ export class TwilioCallControl implements CallControl {
 
   dialBrowser(callId: string, identity: string, dialId: number): Promise<void> {
     return this.send(callId, dialTwiml(this.deps.urls, callId, dialId, identity));
+  }
+
+  dialPhone(callId: string, to: string, dialId: number): Promise<void> {
+    return this.send(callId, phoneDialTwiml(this.deps.urls, callId, dialId, to, this.deps.callerId));
   }
 
   async hangUp(callId: string): Promise<void> {

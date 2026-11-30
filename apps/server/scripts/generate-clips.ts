@@ -1,6 +1,7 @@
 // Hand-run, never in CI: makes the demo helpline's clips and hold track.
 //
 //   node apps/server/scripts/generate-clips.ts
+//   node apps/server/scripts/generate-clips.ts --phone-join   also the phone ring's "press 1 to join"
 //
 // Needs ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID (from .env or the shell).
 // Calls only ElevenLabs. Each line is spoken in the Voice as MP3
@@ -21,6 +22,7 @@ import {
   FIXED_CLIP_DIR,
   FIXED_CLIPS,
   HOLD_ANNOUNCEMENT,
+  PHONE_JOIN_CLIPS,
   HOLD_BUDGET_BYTES,
   HOLD_FILE,
   MANIFEST_FILE,
@@ -96,7 +98,8 @@ async function main(): Promise<number> {
 
   console.log(`Speech clips (voice ${config.voiceId}, ${TTS_MODEL_ID}, ${TTS_OUTPUT_FORMAT}):`);
   const clips: Record<string, ClipManifest['clips'][string]> = {};
-  for (const [name, text] of [...Object.entries(FIXED_CLIPS), ['hold-announcement', HOLD_ANNOUNCEMENT] as const]) {
+  const phoneJoin = process.argv.includes('--phone-join') ? Object.entries(PHONE_JOIN_CLIPS) : [];
+  for (const [name, text] of [...Object.entries(FIXED_CLIPS), ['hold-announcement', HOLD_ANNOUNCEMENT] as const, ...phoneJoin]) {
     const had = store.has(text);
     const file = await store.ensure(text);
     const path = join(FIXED_CLIP_DIR, file);

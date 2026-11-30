@@ -48,9 +48,16 @@ export const RECORDING_PHRASES: readonly string[] = [
 // create-call request is made (Req 5.3 to 5.5). Null for any other id.
 export type AllowList = (companyId: string) => string | null;
 
+// How the user joins once a person answers (task 15): in the browser (the
+// demo's way), or by a call to their verified phone, answered with "press 1".
+export type JoinBy = 'browser' | 'phone';
+
 export interface EngineContext {
   readonly assistantNumber: string; // From on every create-call (Req 5.6)
   readonly allowList: AllowList;
+  // The verified number of a signed-in account, looked up at the moment its
+  // phone is rung; null when there is none (the browser is rung instead).
+  readonly verifiedNumber?: (accountId: string) => string | null;
 }
 
 // The Confirmation_Clip and the Automated_Answer (requirements glossary).
@@ -66,6 +73,7 @@ export type ClipRef = { readonly name: FixedClip } | { readonly name: 'phrase'; 
 export type AfterClip =
   | { readonly kind: 'listen' }
   | { readonly kind: 'dial'; readonly identity: string; readonly dialId: number }
+  | { readonly kind: 'dial_phone'; readonly to: string; readonly dialId: number }
   | { readonly kind: 'hang_up' };
 
 export type ModelAsk =
@@ -121,7 +129,17 @@ export type ModelAnswer =
 export type CallLegStatus = 'ringing' | 'in-progress' | 'completed' | 'busy' | 'failed' | 'no-answer' | 'canceled';
 
 export type EngineInput =
-  | { readonly kind: 'start'; readonly nowMs: TimeValue; readonly callId: string; readonly anonId: string; readonly companyId: string; readonly reason: string; readonly tree: MenuTree | null }
+  | {
+      readonly kind: 'start';
+      readonly nowMs: TimeValue;
+      readonly callId: string;
+      readonly anonId: string;
+      readonly companyId: string;
+      readonly reason: string;
+      readonly tree: MenuTree | null;
+      readonly accountId?: string | null; // a signed-in account; one live call each
+      readonly joinBy?: JoinBy; // 'phone' needs an account
+    }
   | { readonly kind: 'created'; readonly nowMs: TimeValue; readonly callId: string }
   | { readonly kind: 'createFailed'; readonly nowMs: TimeValue; readonly callId: string; readonly code: number | null }
   | { readonly kind: 'callStatus'; readonly nowMs: TimeValue; readonly callId: string; readonly status: CallLegStatus }
@@ -149,6 +167,7 @@ export type Effect =
   | { readonly kind: 'sttClose'; readonly callId: string }
   | { readonly kind: 'askModel'; readonly callId: string; readonly askId: number; readonly model: 'fast' | 'planning'; readonly ask: ModelAsk }
   | { readonly kind: 'dialBrowser'; readonly callId: string; readonly identity: string; readonly dialId: number }
+  | { readonly kind: 'dialPhone'; readonly callId: string; readonly to: string; readonly dialId: number }
   | { readonly kind: 'emit'; readonly callId: string; readonly anonId: string; readonly event: CallEvent }
   | { readonly kind: 'merge'; readonly callId: string; readonly storeKey: string; readonly path: CallPath }
   | { readonly kind: 'writeRecord'; readonly record: CallRecord }
@@ -241,6 +260,8 @@ export interface QueuedText {
 export interface CallState {
   readonly callId: string;
   readonly anonId: string;
+  readonly accountId: string | null;
+  readonly joinBy: JoinBy;
   readonly companyId: string;
   readonly reason: string; // as the user typed it; masked wherever it is written down
   readonly storeKey: string; // the Menu_Store key: `demo-helpline#<anonId>` or the Company_Id

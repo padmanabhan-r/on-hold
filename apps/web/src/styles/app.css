@@ -2235,6 +2235,28 @@ li {
   .live:not(.live--compact) {
     --map-height: max(270px, calc(100dvh - 370px));
   }
+  /* A person answering on a short phone: Join, the countdown and the hold
+     timer all stay in view. The reason quote and the panel's note give way;
+     the status line and Join still say what is happening. */
+  .live--compact .call-head__reason,
+  .live--compact .join-panel__note {
+    display: none;
+  }
+  .live--compact .join-panel {
+    gap: var(--space-2);
+    padding-top: 14px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  .live--compact .join-panel__title {
+    font-size: 27px;
+  }
+  .live--compact .join-panel__count {
+    font-size: 24px;
+  }
+  .live--compact .join-button {
+    min-height: 72px;
+    font-size: 32px;
+  }
   /* The map itself shows where the call is; its words give way to the timer. */
   .head-line {
     display: none;

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "on-hold-calls": {
+      "command": "node",
+      "args": ["tools/mcp-on-hold-calls/src/server.ts"],
+      "env": {},
+      "disabled": false,
+      "autoApprove": ["list_calls", "call_events", "menu_tree", "saved_route"]
+    }
+  }
+}

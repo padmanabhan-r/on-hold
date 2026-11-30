@@ -13,7 +13,7 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
 
 ## Tasks
 
-- [ ] 1. The project: Gradle, Compose, theme, signing, release build and README
+- [x] 1. The project: Gradle, Compose, theme, signing, release build and README
   - [x] 1.1 Run `/impeccable init` for platform android in `apps/android-native`
     - Seed it from `apps/web/PRODUCT.md` and `apps/web/src/styles/tokens.css`. It writes `apps/android-native/PRODUCT.md` and `DESIGN.md`. No screen is designed before this.
     - _Requirements: 8.1, 8.4_
@@ -41,56 +41,56 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
     - `./gradlew bundleRelease` produces a signed `.aab`.
     - With `ONHOLD_SIGNING` set to a missing path, the build fails and the message names only that path.
     - _Requirements: 1.2, 1.3, 1.5_
-  - [-] 1.8 Commit step: "Add native Android project and theme"
+  - [x] 1.8 Commit step: "Add native Android project and theme"
     - _Requirements: 1.5, 1.6_
 
 - [ ] 2. The demo export script and the replay
-  - [~] 2.1 Write `scripts/export-android-demo.ts`
+  - [x] 2.1 Write `scripts/export-android-demo.ts`
     - Import by relative path, read only: `../packages/protocol/src/index.ts`, `../packages/menu-map/src/index.ts`, `../apps/web/src/calls/call-state.ts` and `./phone-patterns.ts`. The root `package.json`, the lockfile and `scripts/test/` stay untouched: no devDependency, no package script, no tsx.
     - Run it with plain `node scripts/export-android-demo.ts` from the repo root (Node 24 type stripping). The script's own relative imports use `.ts` extensions, and it uses only erasable TypeScript, like the rest of the repo.
     - Fold `FIRST_RECORDING.main` from `emptyTree(DEMO_COMPANY_ID)` with the web's `createCallState` and `reduceCall`, wrapping each entry as a `CallEvent` with a fixed `callId`, rising `seq` and `at = offsetMs`. Then fork the end-of-main state for `joined` and `missed`.
     - Write `app/src/main/assets/demo/recording.json`, and `map-views.json` with the `main`, `joined` and `missed` views index-aligned to the recording.
     - Scan every output line with `phoneMatchesInLine` and for secret-shaped tokens, and fail on any match.
     - _Requirements: 1.6, 2.1, 2.3_
-  - [~] 2.2 Check Property 1 in the exporter
+  - [x] 2.2 Check Property 1 in the exporter
     - **Property 1: Exported Map_View matches menu-map**
     - For every index of `main`, `joined` and `missed`, rebuild the view on its own as `buildMapView(merge(startTree, toCallPath(prefix))).value` and compare it deeply with the reducer's view. The reducer's `mapError` must be false at every step. Any difference exits non-zero and writes nothing.
     - Run the exporter and commit its assets. Running it twice gives byte-identical files.
     - **Validates: Requirements 2.1, 2.2**
-  - [~] 2.3 Write the Kotlin models and the asset loader
+  - [x] 2.3 Write the Kotlin models and the asset loader
     - `@Serializable` `CallEventBody` (discriminator `type`), `RecordingEntry`, `Recording`, `MapView`, `MapViewNode`, `MapViewEdge`, `MapViewAction` and `CallScreenState`.
     - `DemoAssets` parses both files once. A parse error names the asset, not its contents.
     - A unit test checks that both assets parse and that the view arrays are index-aligned with the recording.
     - _Requirements: 2.1, 2.2_
-  - [~] 2.4 Implement `ReplayEngine`, pure Kotlin with an injected `Clock` and `CoroutineScope`
+  - [x] 2.4 Implement `ReplayEngine`, pure Kotlin with an injected `Clock` and `CoroutineScope`
     - Delivers each `main` entry at its offset. `person_detected` opens a 30 s join window.
     - `join()` inside the window plays `joined`; letting the window pass plays `missed`. An ending starts only after the last `main` entry, with its offsets counted from that moment.
     - `end()` sends one `call_ended{ended}`. `start()` replays the same recording.
     - Each state carries the exported `MapView` for its branch and index, and the same derivations as `call-state.ts`.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
-  - [~] 2.5 Write the property test for delivery offsets
+  - [x] 2.5 Write the property test for delivery offsets
     - **Property 2: Main entries are delivered at their offsets**
     - Under `runTest` virtual time, with seeded random recordings plus the real one.
     - **Validates: Requirements 3.1**
-  - [~] 2.6 Write the property test for the join-window outcome
+  - [x] 2.6 Write the property test for the join-window outcome
     - **Property 3: Join-window outcome**
     - Seeded join delays on both sides of 30 s, including exactly 30 s.
     - **Validates: Requirements 3.2, 3.3, 3.4**
-  - [~] 2.7 Write the property test for ending order
+  - [x] 2.7 Write the property test for ending order
     - **Property 4: An ending never starts before the last main entry**
     - **Validates: Requirements 3.5**
-  - [~] 2.8 Write the property test for End
+  - [x] 2.8 Write the property test for End
     - **Property 5: End terminates the call**
     - `end()` at seeded moments delivers exactly one `call_ended{ended}` and nothing after it.
     - **Validates: Requirements 3.6**
-  - [~] 2.9 Write the replay unit tests
+  - [x] 2.9 Write the replay unit tests
     - A restart replays the same recording.
     - `join()` outside the window is ignored, and `end()` after the call has ended does nothing.
     - `holdSeconds` and `joinSecondsLeft` match `call-state.ts` at fixed times.
     - _Requirements: 3.2, 3.6, 3.7_
-  - [~] 2.10 Implement `CallViewModel` hosting the engine, with a virtual-time test
+  - [x] 2.10 Implement `CallViewModel` hosting the engine, with a virtual-time test
     - _Requirements: 3.1, 3.6, 3.7_
-  - [~] 2.11 Commit step: "Add demo export and replay engine"
+  - [-] 2.11 Commit step: "Add demo export and replay engine"
     - Stage `scripts/export-android-demo.ts` as well.
     - _Requirements: 1.6_
 

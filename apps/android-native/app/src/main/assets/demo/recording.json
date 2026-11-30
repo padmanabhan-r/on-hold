@@ -1,0 +1,168 @@
+{
+  "companyId": "demo-helpline",
+  "joined": [
+    {
+      "event": {
+        "type": "user_joined"
+      },
+      "offsetMs": 0
+    },
+    {
+      "event": {
+        "type": "call_ended",
+        "status": "ended"
+      },
+      "offsetMs": 6000
+    },
+    {
+      "event": {
+        "type": "summary",
+        "text": "Pressed 2 for billing and refunds, then 1 for a refund, and waited on hold until Morgan from the refunds team answered. You joined the call."
+      },
+      "offsetMs": 6500
+    }
+  ],
+  "main": [
+    {
+      "event": {
+        "type": "call_started",
+        "companyId": "demo-helpline",
+        "goalLabel": "refunds"
+      },
+      "offsetMs": 0
+    },
+    {
+      "event": {
+        "type": "transcript_line",
+        "speaker": "menu",
+        "text": "Thank you for calling Cobweb Lane Power and Light. We keep the lights on, even after midnight."
+      },
+      "offsetMs": 800
+    },
+    {
+      "event": {
+        "type": "transcript_line",
+        "speaker": "menu",
+        "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+      },
+      "offsetMs": 2000
+    },
+    {
+      "event": {
+        "type": "menu_heard",
+        "confidence": 0.94,
+        "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+      },
+      "offsetMs": 2000
+    },
+    {
+      "event": {
+        "type": "key_pressed",
+        "keys": "2",
+        "reason": "The caller wants a refund, and 2 is billing and refunds."
+      },
+      "offsetMs": 3500
+    },
+    {
+      "event": {
+        "type": "transcript_line",
+        "speaker": "menu",
+        "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+      },
+      "offsetMs": 6000
+    },
+    {
+      "event": {
+        "type": "menu_heard",
+        "confidence": 0.91,
+        "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+      },
+      "offsetMs": 6000
+    },
+    {
+      "event": {
+        "type": "key_pressed",
+        "keys": "1",
+        "reason": "1 is a refund, which is what the caller asked for."
+      },
+      "offsetMs": 7500
+    },
+    {
+      "event": {
+        "type": "transcript_line",
+        "speaker": "menu",
+        "text": "Thank you. Please hold for the refunds team."
+      },
+      "offsetMs": 9500
+    },
+    {
+      "event": {
+        "type": "on_hold"
+      },
+      "offsetMs": 14000
+    },
+    {
+      "event": {
+        "type": "transcript_line",
+        "speaker": "menu",
+        "text": "All our agents are out checking the street lanterns. Please stay on the line."
+      },
+      "offsetMs": 16000
+    },
+    {
+      "event": {
+        "type": "transcript_line",
+        "speaker": "menu",
+        "text": "While you wait: a light that flickers in threes is usually loose wiring, not a spirit."
+      },
+      "offsetMs": 32000
+    },
+    {
+      "event": {
+        "type": "transcript_line",
+        "speaker": "agent",
+        "text": "Hello, refunds team, this is Morgan. How can I help you tonight?"
+      },
+      "offsetMs": 49500
+    },
+    {
+      "event": {
+        "type": "person_detected",
+        "confidence": 0.97
+      },
+      "offsetMs": 50000
+    },
+    {
+      "event": {
+        "type": "transcript_line",
+        "speaker": "assistant",
+        "text": "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer joins, and no audio is kept. The customer will join in a moment. Is that OK?"
+      },
+      "offsetMs": 51000
+    }
+  ],
+  "missed": [
+    {
+      "event": {
+        "type": "transcript_line",
+        "speaker": "assistant",
+        "text": "I'm sorry, the customer couldn't join in time, so I'll end the call now. Thank you for waiting, and goodbye."
+      },
+      "offsetMs": 0
+    },
+    {
+      "event": {
+        "type": "call_ended",
+        "status": "missed"
+      },
+      "offsetMs": 4000
+    },
+    {
+      "event": {
+        "type": "summary",
+        "text": "Pressed 2 for billing and refunds, then 1 for a refund, and waited on hold until Morgan from the refunds team answered. You didn't join in time, so the assistant apologised and ended the call."
+      },
+      "offsetMs": 4500
+    }
+  ]
+}

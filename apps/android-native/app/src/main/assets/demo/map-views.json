@@ -1,0 +1,1490 @@
+{
+  "joined": [
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "1",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "645a5175a67840ded933fe938b04bbb3",
+          "firstHeard": 7500,
+          "lastConfirmed": 7500,
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": false,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        },
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 3,
+          "here": true,
+          "id": "645a5175a67840ded933fe938b04bbb3",
+          "kind": "outcome",
+          "labels": [
+            "refunds"
+          ],
+          "outcome": "person",
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "text": null
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "1",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "645a5175a67840ded933fe938b04bbb3",
+          "firstHeard": 7500,
+          "lastConfirmed": 7500,
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": false,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        },
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 3,
+          "here": true,
+          "id": "645a5175a67840ded933fe938b04bbb3",
+          "kind": "outcome",
+          "labels": [
+            "refunds"
+          ],
+          "outcome": "person",
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "text": null
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "1",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "645a5175a67840ded933fe938b04bbb3",
+          "firstHeard": 7500,
+          "lastConfirmed": 7500,
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": false,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        },
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 3,
+          "here": true,
+          "id": "645a5175a67840ded933fe938b04bbb3",
+          "kind": "outcome",
+          "labels": [
+            "refunds"
+          ],
+          "outcome": "person",
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "text": null
+        }
+      ]
+    }
+  ],
+  "main": [
+    {
+      "companyId": "demo-helpline",
+      "edges": [],
+      "nodes": [
+        {
+          "active": false,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [],
+      "nodes": [
+        {
+          "active": false,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [],
+      "nodes": [
+        {
+          "active": false,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": true,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": true,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": true,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": true,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": true,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": true,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "1",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "dc73369983925d760e1bfb584ab13476",
+          "firstHeard": 7500,
+          "lastConfirmed": 7500,
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": false,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        },
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 3,
+          "here": true,
+          "id": "dc73369983925d760e1bfb584ab13476",
+          "kind": "outcome",
+          "labels": [
+            "refunds"
+          ],
+          "outcome": "queue",
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "text": null
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "1",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "dc73369983925d760e1bfb584ab13476",
+          "firstHeard": 7500,
+          "lastConfirmed": 7500,
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": false,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        },
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 3,
+          "here": true,
+          "id": "dc73369983925d760e1bfb584ab13476",
+          "kind": "outcome",
+          "labels": [
+            "refunds"
+          ],
+          "outcome": "queue",
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "text": null
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "1",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "dc73369983925d760e1bfb584ab13476",
+          "firstHeard": 7500,
+          "lastConfirmed": 7500,
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": false,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        },
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 3,
+          "here": true,
+          "id": "dc73369983925d760e1bfb584ab13476",
+          "kind": "outcome",
+          "labels": [
+            "refunds"
+          ],
+          "outcome": "queue",
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "text": null
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "1",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "dc73369983925d760e1bfb584ab13476",
+          "firstHeard": 7500,
+          "lastConfirmed": 7500,
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": false,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        },
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 3,
+          "here": true,
+          "id": "dc73369983925d760e1bfb584ab13476",
+          "kind": "outcome",
+          "labels": [
+            "refunds"
+          ],
+          "outcome": "queue",
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "text": null
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "1",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "645a5175a67840ded933fe938b04bbb3",
+          "firstHeard": 7500,
+          "lastConfirmed": 7500,
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": false,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        },
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 3,
+          "here": true,
+          "id": "645a5175a67840ded933fe938b04bbb3",
+          "kind": "outcome",
+          "labels": [
+            "refunds"
+          ],
+          "outcome": "person",
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "text": null
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "1",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "645a5175a67840ded933fe938b04bbb3",
+          "firstHeard": 7500,
+          "lastConfirmed": 7500,
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": false,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        },
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 3,
+          "here": true,
+          "id": "645a5175a67840ded933fe938b04bbb3",
+          "kind": "outcome",
+          "labels": [
+            "refunds"
+          ],
+          "outcome": "person",
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "text": null
+        }
+      ]
+    }
+  ],
+  "missed": [
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "1",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "645a5175a67840ded933fe938b04bbb3",
+          "firstHeard": 7500,
+          "lastConfirmed": 7500,
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": false,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        },
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 3,
+          "here": true,
+          "id": "645a5175a67840ded933fe938b04bbb3",
+          "kind": "outcome",
+          "labels": [
+            "refunds"
+          ],
+          "outcome": "person",
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "text": null
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "1",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "645a5175a67840ded933fe938b04bbb3",
+          "firstHeard": 7500,
+          "lastConfirmed": 7500,
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": false,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        },
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 3,
+          "here": true,
+          "id": "645a5175a67840ded933fe938b04bbb3",
+          "kind": "outcome",
+          "labels": [
+            "refunds"
+          ],
+          "outcome": "person",
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "text": null
+        }
+      ]
+    },
+    {
+      "companyId": "demo-helpline",
+      "edges": [
+        {
+          "action": {
+            "kind": "connect"
+          },
+          "active": true,
+          "childId": "0f932eca982375913df3ddb17210b6a3",
+          "firstHeard": 0,
+          "lastConfirmed": 0,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "2",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "a3ef68a1b2efe21979a7a78cec599782",
+          "firstHeard": 3500,
+          "lastConfirmed": 3500,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "status": "current"
+        },
+        {
+          "action": {
+            "keys": "1",
+            "kind": "key"
+          },
+          "active": true,
+          "childId": "645a5175a67840ded933fe938b04bbb3",
+          "firstHeard": 7500,
+          "lastConfirmed": 7500,
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "status": "current"
+        }
+      ],
+      "nodes": [
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 0,
+          "here": false,
+          "id": "783f5240bb800a0cca81fab5318a7175",
+          "kind": "start",
+          "labels": [],
+          "outcome": null,
+          "parentId": null,
+          "text": null
+        },
+        {
+          "active": true,
+          "confidence": 0.94,
+          "depth": 1,
+          "here": false,
+          "id": "0f932eca982375913df3ddb17210b6a3",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "783f5240bb800a0cca81fab5318a7175",
+          "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3."
+        },
+        {
+          "active": true,
+          "confidence": 0.91,
+          "depth": 2,
+          "here": false,
+          "id": "a3ef68a1b2efe21979a7a78cec599782",
+          "kind": "prompt",
+          "labels": [],
+          "outcome": null,
+          "parentId": "0f932eca982375913df3ddb17210b6a3",
+          "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3."
+        },
+        {
+          "active": true,
+          "confidence": null,
+          "depth": 3,
+          "here": true,
+          "id": "645a5175a67840ded933fe938b04bbb3",
+          "kind": "outcome",
+          "labels": [
+            "refunds"
+          ],
+          "outcome": "person",
+          "parentId": "a3ef68a1b2efe21979a7a78cec599782",
+          "text": null
+        }
+      ]
+    }
+  ]
+}

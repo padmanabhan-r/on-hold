@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.viewmodel.compose.viewModel
+import site.hammerlimbo.onhold.call.CallViewModel
 import site.hammerlimbo.onhold.ui.theme.OnHoldTheme
 import site.hammerlimbo.onhold.ui.theme.benchGrid
 
@@ -23,6 +25,9 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent {
+            // The call screens (tasks 3 and 4) read this ViewModel. Created
+            // now so the app-scoped session and its demo assets load at launch.
+            viewModel<CallViewModel>(factory = CallViewModel.Factory)
             OnHoldTheme { Bench() }
         }
     }

@@ -1,5 +1,6 @@
 import { CallProvider } from './calls/CallProvider.tsx';
 import { AnswerAlert } from './components/AnswerAlert.tsx';
+import { Splash } from './components/Splash.tsx';
 import type { EventSource } from './calls/event-source.ts';
 import type { NotifyEnv } from './pwa/notify.ts';
 import { followLink, useRoute } from './router.ts';
@@ -51,6 +52,7 @@ export function App({ source, store, notifyEnv, secureContext, clock }: AppProps
   return (
     <CallProvider source={source} store={store} notifyEnv={notifyEnv} clock={clock}>
       <AnswerAlert />
+      <Splash />
       <Screen secureContext={secureContext} />
     </CallProvider>
   );

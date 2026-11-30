@@ -10,6 +10,7 @@ import { navigate } from './router.ts';
 import { browserStorage, LocalStore } from './store/local-store.ts';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/splash.css';
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('index.html has no #root element');

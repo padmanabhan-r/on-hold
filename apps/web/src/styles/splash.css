@@ -1,0 +1,444 @@
+/* The opening splash: one 1.2 s motion over the bench, then a 200 ms fade.
+   Base styles are the final frame, which is also what reduced motion shows;
+   the keyframes (fill: both) start each part from its first state. Percentages
+   are of 1200 ms: 1% = 12 ms. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background-color: var(--canvas);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: -1px -1px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.splash[data-motion='on'] {
+  animation: sp-fade 1.2s linear both;
+}
+@keyframes sp-fade {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.splash[data-leaving='yes'] {
+  pointer-events: none;
+}
+/* The scene leaves first, so it never prints over the start screen. */
+.splash[data-motion='on'] .splash__stage {
+  animation: sp-stage 1.2s linear both;
+}
+@keyframes sp-stage {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  93%,
+  100% {
+    opacity: 0;
+  }
+}
+.splash__scene {
+  width: min(92vw, 620px);
+  height: auto;
+  overflow: visible;
+}
+.splash__scene * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Your phone */
+.sp-phone rect:first-child {
+  fill: var(--panel-2);
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+.sp-phone__screen {
+  fill: var(--panel-3);
+}
+.sp-phone path {
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* The wire: drawn to their robot, then live and green through to the person */
+.sp-wire,
+.sp-live,
+.sp-racer {
+  fill: none;
+  stroke-linecap: round;
+}
+.sp-wire {
+  stroke: var(--text-2);
+  stroke-width: 3;
+  stroke-dasharray: 166;
+  stroke-dashoffset: 0;
+  opacity: 0;
+}
+.sp-live {
+  stroke: var(--green);
+  stroke-width: 3.5;
+  stroke-dasharray: 280;
+  stroke-dashoffset: 0;
+}
+.sp-racer {
+  stroke: var(--paper);
+  stroke-width: 4;
+  stroke-dasharray: 26 400;
+  stroke-dashoffset: -280;
+  opacity: 0;
+}
+.splash[data-motion='on'] .sp-wire {
+  animation: sp-wire 1.2s linear both;
+}
+@keyframes sp-wire {
+  0% {
+    stroke-dashoffset: 166;
+    opacity: 1;
+  }
+  29% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  74% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  76%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.splash[data-motion='on'] .sp-live {
+  animation: sp-live 1.2s linear both;
+}
+@keyframes sp-live {
+  0%,
+  66.7% {
+    stroke-dashoffset: 280;
+    opacity: 0;
+  }
+  67% {
+    stroke-dashoffset: 280;
+    opacity: 1;
+  }
+  73.3%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+.splash[data-motion='on'] .sp-racer {
+  animation: sp-racer 1.2s linear both;
+}
+@keyframes sp-racer {
+  0%,
+  66.7% {
+    stroke-dashoffset: 26;
+    opacity: 0;
+  }
+  68% {
+    opacity: 1;
+  }
+  73.3% {
+    stroke-dashoffset: -254;
+    opacity: 1;
+  }
+  76%,
+  100% {
+    stroke-dashoffset: -280;
+    opacity: 0;
+  }
+}
+
+/* Their robot: a boxy face, a dim keypad */
+.sp-theirs__head {
+  fill: var(--panel);
+  stroke: var(--text-3);
+  stroke-width: 2.5;
+}
+.sp-theirs__aerial,
+.sp-theirs__grille {
+  stroke: var(--text-3);
+  stroke-width: 2.5;
+  stroke-linecap: square;
+}
+.sp-theirs__eye {
+  fill: var(--text-3);
+}
+.sp-key {
+  fill: var(--panel-2);
+  stroke: var(--line-3);
+  stroke-width: 1.2;
+}
+.splash[data-motion='on'] .sp-theirs {
+  animation: sp-appear 1.2s var(--ease-out) both;
+}
+@keyframes sp-appear {
+  0% {
+    opacity: 0;
+  }
+  18%,
+  100% {
+    opacity: 1;
+  }
+}
+/* The keys pressed stay lit: in the still frame too, the menu was worked. */
+.sp-key--1,
+.sp-key--2 {
+  fill: var(--amber);
+  stroke: var(--amber);
+}
+.splash[data-motion='on'] .sp-key--2 {
+  animation: sp-key-2 1.2s linear both;
+}
+.splash[data-motion='on'] .sp-key--1 {
+  animation: sp-key-1 1.2s linear both;
+}
+@keyframes sp-key-2 {
+  0%,
+  44% {
+    fill: var(--panel-2);
+    stroke: var(--line-3);
+  }
+  45%,
+  100% {
+    fill: var(--amber);
+    stroke: var(--amber);
+  }
+}
+@keyframes sp-key-1 {
+  0%,
+  52% {
+    fill: var(--panel-2);
+    stroke: var(--line-3);
+  }
+  53%,
+  100% {
+    fill: var(--amber);
+    stroke: var(--amber);
+  }
+}
+
+/* The amber hold ring, turning once */
+.sp-ring circle {
+  fill: var(--amber);
+  stroke: var(--canvas);
+  stroke-width: 1.2;
+}
+.sp-ring {
+  opacity: 0;
+}
+.splash[data-motion='on'] .sp-ring {
+  animation: sp-ring 1.2s linear both;
+}
+@keyframes sp-ring {
+  0%,
+  44% {
+    opacity: 0;
+  }
+  46%,
+  64% {
+    opacity: 1;
+  }
+  67%,
+  100% {
+    opacity: 0;
+  }
+}
+/* One light runs once around, the way the pager ring chases on hold. */
+.splash[data-motion='on'] .sp-ring circle {
+  opacity: 0.25;
+  animation: sp-chase 1.2s linear both;
+  animation-delay: calc(var(--i) * 15ms);
+}
+@keyframes sp-chase {
+  0%,
+  46% {
+    opacity: 0.25;
+  }
+  47% {
+    opacity: 1;
+  }
+  52%,
+  100% {
+    opacity: 0.25;
+  }
+}
+
+/* Key ticks flying down the line */
+.sp-tick {
+  opacity: 0;
+}
+.sp-tick circle {
+  fill: var(--amber);
+}
+.sp-tick text {
+  fill: var(--ink);
+  font: 800 9.5px var(--font);
+}
+.splash[data-motion='on'] .sp-tick--2 {
+  animation: sp-tick-2 1.2s cubic-bezier(0.5, 0, 0.7, 1) both;
+}
+.splash[data-motion='on'] .sp-tick--1 {
+  animation: sp-tick-1 1.2s cubic-bezier(0.5, 0, 0.7, 1) both;
+}
+/* Along the line, then down onto the key: (178, 98) to key 2 at (250, 122.5). */
+@keyframes sp-tick-2 {
+  0%,
+  35% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  37% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  44% {
+    opacity: 1;
+    transform: translate(72px, 24.5px) scale(0.75);
+  }
+  46%,
+  100% {
+    opacity: 0;
+    transform: translate(72px, 24.5px) scale(0.5);
+  }
+}
+@keyframes sp-tick-1 {
+  0%,
+  43% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  52% {
+    opacity: 1;
+    transform: translate(60px, 24.5px) scale(0.75);
+  }
+  54%,
+  100% {
+    opacity: 0;
+    transform: translate(60px, 24.5px) scale(0.5);
+  }
+}
+
+/* On Hold's robot, green-eyed, pops in between */
+.sp-ours__head {
+  fill: var(--panel-3);
+  stroke: var(--text);
+  stroke-width: 3;
+}
+.sp-ours__aerial,
+.sp-ours__mouth {
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.sp-ours__tip,
+.sp-ours__eye {
+  fill: var(--green);
+}
+.splash[data-motion='on'] .sp-ours {
+  animation: sp-pop 1.2s var(--ease-out) both;
+}
+@keyframes sp-pop {
+  0%,
+  29% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  34% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  39%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* The person: a headset silhouette in green */
+.sp-person__body {
+  fill: var(--green);
+}
+.sp-person__band {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.sp-person__cup {
+  fill: var(--paper);
+}
+.splash[data-motion='on'] .sp-person {
+  animation: sp-person 1.2s var(--ease-out) both;
+}
+@keyframes sp-person {
+  0%,
+  70% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  73.3% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  75%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* The wordmark settles */
+.splash__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 2vw, 18px);
+}
+.splash__word {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32em;
+  margin: 0;
+  color: var(--text);
+  font: 880 clamp(30px, 4.5vw, 46px) / 1 var(--font);
+  letter-spacing: -0.035em;
+}
+.splash__light {
+  width: 0.3em;
+  height: 0.3em;
+  border-radius: 50%;
+  background: var(--green);
+}
+.splash[data-motion='on'] .splash__word {
+  animation: sp-word 1.2s var(--ease-out) both;
+}
+@keyframes sp-word {
+  0%,
+  68% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  76.7%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

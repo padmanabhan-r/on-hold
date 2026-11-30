@@ -1,6 +1,8 @@
 # On Hold for Android (native)
 
-A Kotlin and Jetpack Compose app that replays the recorded demo call to Cobweb Lane Power and Light, a fictional company, and draws its menu map as the call goes. The agent is simulated, and Join is a simulated join with no audio connection. The app makes no network calls and declares no `INTERNET` permission. Saved menus and past calls stay on the phone.
+A Kotlin and Jetpack Compose app that replays the recorded demo call to Cobweb Lane Power and Light, a fictional company, and draws its menu map as the call goes. The agent is simulated, and Join is a simulated join with no audio connection. The app makes no network calls and declares no `INTERNET` permission. Saved menus and past calls stay on the phone, out of backups.
+
+It has four tabs (Call, Saved menus, Past calls and Plans), with the live call full screen above them. When a person answers, an alert with a Join action reaches the lock screen whether the app is open or not. Every launch opens with the web app's 2.8-second splash: a line from your phone to their robot, On Hold's robot working the menu, and the line turning green through to a person. A tap skips it, and with the system's animations removed its final frame shows at once.
 
 It ships as an update to the Play listing `site.hammerlimbo.onhold`, replacing the trusted web activity in `apps/android`. Version 0.2.0 (versionCode 2), minSdk 26, targetSdk 36, compileSdk 37.2. This folder is not a pnpm workspace package. CI doesn't build it, so everything below is run and checked locally.
 

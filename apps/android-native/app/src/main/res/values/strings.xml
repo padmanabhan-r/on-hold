@@ -28,6 +28,8 @@
 
     <!-- The start screen -->
     <string name="brand">On Hold</string>
+    <!-- The opening splash, as TalkBack reads it (Splash.tsx SPLASH_TEXT) -->
+    <string name="splash_description">On Hold: its robot deals with theirs and hands you the person</string>
     <string name="headline_problem">Companies put a robot between you and their people.</string>
     <string name="headline_turn">On Hold hands you the person.</string>
     <string name="demo_call">Call Cobweb Lane</string>

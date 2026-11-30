@@ -7,9 +7,14 @@ import type { CallEvent, DialRule, FinalCallStatus, Speaker } from '@on-hold/pro
 import type { Segmenter } from '../audio/segment.ts';
 
 // Chosen values (design.md table).
-export const CALL_LENGTH_CAP_MS = 240_000; // TimeLimit, from the create-call request
+// The Call_Length_Cap: TimeLimit, from the create-call request. The demo's is
+// 240 s; a real helpline's covers the Hold_Cap plus the menu and the talk
+// after the user joins (task 13).
+export const CALL_LENGTH_CAP_MS = 240_000; // the demo helpline
 export const CALL_LENGTH_CAP_S = CALL_LENGTH_CAP_MS / 1000;
-export const HOLD_CAP_MS = 180_000; // calls to any company but the demo helpline
+export const REAL_CALL_LENGTH_CAP_MS = 2_700_000; // 45 minutes: any company but the demo helpline
+export const REAL_CALL_LENGTH_CAP_S = REAL_CALL_LENGTH_CAP_MS / 1000;
+export const HOLD_CAP_MS = 1_800_000; // 30 minutes on hold, for any company but the demo helpline
 export const COMPANY_CONCURRENCY_CAP = 2;
 export const MODEL_TIMEOUT_MS = 4_000;
 export const QUESTION_SILENCE_MS = 1_000;
@@ -21,6 +26,10 @@ export const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_REASON_CHARS = 120; // the Fast_Model's one-line reason
 export const SEND_DIGITS_MAX = 32;
 export const DEMO_COMPANY = 'demo-helpline';
+
+export function callLengthCapMs(companyId: string): number {
+  return companyId === DEMO_COMPANY ? CALL_LENGTH_CAP_MS : REAL_CALL_LENGTH_CAP_MS;
+}
 export const UNKNOWN_GOAL = 'unknown';
 
 // "your call is important to us" and the rest (design.md, Recording_Phrases).

@@ -8,7 +8,9 @@ import { DEMO_BILLING_MENU, DEMO_HOLD_MESSAGES, DEMO_MAIN_MENU, DEMO_QUEUE_INTRO
 import fc from 'fast-check';
 import { reduce } from '../../src/calls/reduce.ts';
 import {
+  HOLD_CAP_MS,
   INITIAL_STATE,
+  REAL_CALL_LENGTH_CAP_MS,
   type CallLegStatus,
   type Effect,
   type EngineContext,
@@ -102,7 +104,7 @@ const nat = (max: number) => fc.integer({ min: 0, max });
 
 export const commandArb: fc.Arbitrary<Command> = fc.oneof(
   { weight: 3, arbitrary: fc.record({ k: fc.constant('start' as const), anon: nat(2), company: nat(COMPANIES.length - 1), reason: nat(REASONS.length - 1), saved: fc.boolean() }) },
-  { weight: 2, arbitrary: fc.record({ k: fc.constant('advance' as const), ms: fc.oneof({ weight: 6, arbitrary: nat(1_500) }, { weight: 2, arbitrary: nat(20_000) }, { weight: 1, arbitrary: fc.constant(181_000) }) }) },
+  { weight: 2, arbitrary: fc.record({ k: fc.constant('advance' as const), ms: fc.oneof({ weight: 6, arbitrary: nat(1_500) }, { weight: 2, arbitrary: nat(20_000) }, { weight: 1, arbitrary: fc.constant(181_000) }, { weight: 1, arbitrary: fc.constant(HOLD_CAP_MS + 1_000) }, { weight: 1, arbitrary: fc.constant(REAL_CALL_LENGTH_CAP_MS + 1_000) }) }) },
   { weight: 24, arbitrary: fc.record({ k: fc.constant('auto' as const), call: nat(3), variant: nat(1_000) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant('status' as const), call: nat(3), status: nat(STATUSES.length - 1) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant('browser' as const), call: nat(3), status: nat(STATUSES.length - 1), stale: fc.boolean() }) },
@@ -176,6 +178,10 @@ export class EngineDriver {
     for (const command of commands) this.command(command);
     // Let every deadline pass, so each call ends and writes its record.
     for (let i = 0; i < 12; i += 1) this.tick(60_000);
+    // A real helpline's call: past its 30 minutes on hold first, then past its 45-minute call length.
+    this.tick(HOLD_CAP_MS);
+    this.tick(REAL_CALL_LENGTH_CAP_MS);
+    for (let i = 0; i < 4; i += 1) this.tick(60_000);
     return this;
   }
 

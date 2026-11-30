@@ -25,12 +25,13 @@ describe("the Live_Call's TwiML", () => {
     const twiml = listenTwiml(urls, 'call-1');
     expect(twiml).toContain('<Start><Stream name="listen" url="wss://engine.example.test/twilio/media" track="inbound_track"');
     expect(twiml).toContain('<Parameter name="callId" value="call-1"/>');
-    expect(twiml).toContain('<Pause length="240"/>');
+    // The wait outlasts a real call's 45-minute Call_Length_Cap; TimeLimit ends each call at its own cap.
+    expect(twiml).toContain('<Pause length="2700"/>');
     expect(twiml).not.toContain('<Connect>');
   });
 
   it('presses keys with <Play digits> and goes on waiting', () => {
-    expect(keysTwiml('2')).toBe('<?xml version="1.0" encoding="UTF-8"?><Response><Play digits="2"/><Pause length="240"/></Response>');
+    expect(keysTwiml('2')).toBe('<?xml version="1.0" encoding="UTF-8"?><Response><Play digits="2"/><Pause length="2700"/></Response>');
     expect(() => keysTwiml('2; <Hangup/>')).toThrow();
   });
 

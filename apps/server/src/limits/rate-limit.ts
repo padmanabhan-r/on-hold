@@ -1,9 +1,13 @@
-// Endpoint rate limits (call-engine Req 10.3; design.md, "Chosen values"):
-// a fixed one-minute window per key. A request over the limit is refused
+// Endpoint rate limits (call-engine Req 10.3; design.md, "Chosen values";
+// task 13: a rate limit on every endpoint): a fixed one-minute window per key. A request over the limit is refused
 // with the time the window resets.
 export const START_PER_MINUTE_PER_IP = 5;
 export const TOKEN_PER_MINUTE_PER_IP = 10;
 export const WEBHOOKS_PER_MINUTE = 60;
+// The company list, App_Socket upgrades and sign-in, per IP.
+export const API_PER_MINUTE_PER_IP = 30;
+// Every request of any kind, per IP: pages, clips and webhooks included.
+export const REQUESTS_PER_MINUTE_PER_IP = 600;
 const WINDOW_MS = 60_000;
 
 export type RateResult = { readonly ok: true } | { readonly ok: false; readonly resetsAt: number };

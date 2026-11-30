@@ -10,7 +10,7 @@
 //    create-call request is made, From is always the Assistant_Line.
 // 2. The Browser_Leg is rung only after the Notice has finished playing.
 // 3. No Frame reaches STT once the user joined or the person objected.
-// 4. TimeLimit is Call_Length_Cap, the call is ended when the cap passes,
+// 4. TimeLimit is the company's Call_Length_Cap, the call is ended when it passes,
 //    and a call to a real company is ended after Hold_Cap on hold.
 // 5. One live call per Anonymous_Id, at most Company_Concurrency_Cap per company.
 // 6. Every text in a log, Call_Event or Call_Record goes through the masker.
@@ -22,8 +22,7 @@ import { costLines } from './cost.ts';
 import { checkDialNumber } from './dial-rules.ts';
 import { planRoute, shiftSteps } from './route.ts';
 import {
-  CALL_LENGTH_CAP_MS,
-  CALL_LENGTH_CAP_S,
+  callLengthCapMs,
   COMPANY_CONCURRENCY_CAP,
   CONFIRMATION_LIMIT,
   CONFIRMATION_WAIT_MS,
@@ -350,7 +349,7 @@ function dial(ctx: EngineContext, c: CallState, goal: string | null, now: number
     callId: c.callId,
     to,
     from: ctx.assistantNumber,
-    timeLimit: CALL_LENGTH_CAP_S,
+    timeLimit: callLengthCapMs(c.companyId) / 1000,
     sendDigits: route?.sendDigits ?? null,
   });
   log(fx, 'info', 'call placed', { callId: c.callId, companyId: c.companyId, savedRoute: route !== null });
@@ -737,7 +736,7 @@ function expire(ctx: EngineContext, calls: Record<string, CallState>, c: CallSta
   }
   if (next.phase === 'ended') return next;
   // The Call_Length_Cap, counted from the create-call request (Req 5.6, 11.5).
-  if (next.createdAtMs !== null && now >= next.createdAtMs + CALL_LENGTH_CAP_MS) {
+  if (next.createdAtMs !== null && now >= next.createdAtMs + callLengthCapMs(next.companyId)) {
     log(fx, 'info', 'call length cap reached', { callId: c.callId });
     return endCall(next, 'ended', now, fx, true);
   }

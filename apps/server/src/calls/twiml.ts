@@ -12,7 +12,7 @@
 // - The Browser_Leg is <Dial><Client> with its status callbacks.
 //   https://www.twilio.com/docs/voice/twiml/client
 import twilio from 'twilio';
-import { CALL_LENGTH_CAP_S } from './state.ts';
+import { REAL_CALL_LENGTH_CAP_S } from './state.ts';
 
 const { VoiceResponse } = twilio.twiml;
 
@@ -30,7 +30,7 @@ export interface EngineUrls {
 
 function hold(response: InstanceType<typeof VoiceResponse>): void {
   // The call waits here; Twilio's TimeLimit ends it at Call_Length_Cap at the latest.
-  response.pause({ length: CALL_LENGTH_CAP_S });
+  response.pause({ length: REAL_CALL_LENGTH_CAP_S });
 }
 
 // The create-call TwiML: start listening, then wait.

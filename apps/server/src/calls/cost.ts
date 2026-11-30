@@ -29,6 +29,11 @@ function round(usd: number): number {
   return Math.round(usd * 1e6) / 1e6;
 }
 
+// Twilio's share of a call's Cost_Lines, priced or estimated (the daily dollar limit).
+export function twilioUsd(lines: readonly CostLine[]): number {
+  return round(lines.filter((l) => l.category.startsWith('twilio_')).reduce((sum, l) => sum + l.priceUsd, 0));
+}
+
 export function costLines(c: CallState): CostLine[] {
   const end = c.endedAtMs;
   const talk = minutes(c.answeredAtMs, end);

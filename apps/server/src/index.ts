@@ -20,9 +20,18 @@ import { textToSpeech } from './providers/elevenlabs.ts';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { DailyCaps } from './limits/caps.ts';
-import { clientIp } from './limits/client-ip.ts';
-import { RateLimiter, START_PER_MINUTE_PER_IP, TOKEN_PER_MINUTE_PER_IP, WEBHOOKS_PER_MINUTE } from './limits/rate-limit.ts';
+import { Caps, DEFAULT_CAPS } from './limits/caps.ts';
+import { clientIpFor } from './limits/client-ip.ts';
+import { MemoryCounterStore, type CounterStore } from './limits/counters.ts';
+import {
+  API_PER_MINUTE_PER_IP,
+  RateLimiter,
+  REQUESTS_PER_MINUTE_PER_IP,
+  START_PER_MINUTE_PER_IP,
+  TOKEN_PER_MINUTE_PER_IP,
+  WEBHOOKS_PER_MINUTE,
+} from './limits/rate-limit.ts';
+import { twilioUsd } from './calls/cost.ts';
 import { ACCESS_TOKEN_TTL_S, voiceAccessToken } from './calls/access-token.ts';
 import { allowList, companyByNumber, listedCompanies } from './calls/allow-list.ts';
 import { EventLog } from './calls/event-log.ts';
@@ -47,7 +56,16 @@ const TICK_MS = 200;
 // the Real_Call_Run: it goes through the run's spend gate, and its Call_Events
 // are written to the git-ignored run folder so the run can be logged.
 const REAL_CALL_RUN = true;
-function start(): void {
+// The Cap counters: DynamoDB once deployed (COUNTERS_TABLE), else in memory.
+// The AWS SDK is loaded only when it is used.
+async function counterStore(counters: ServerConfig['counters']): Promise<CounterStore> {
+  if (counters === null) return new MemoryCounterStore(Date.now);
+  const { DynamoDBClient } = await import('@aws-sdk/client-dynamodb');
+  const { DynamoCounterStore } = await import('./providers/dynamo-counters.ts');
+  return new DynamoCounterStore(new DynamoDBClient({ region: counters.region }), counters.table, Date.now);
+}
+
+async function start(): Promise<void> {
   const log = createLogger();
   let config: ServerConfig;
   let companies: readonly CompanyEntry[];
@@ -121,7 +139,13 @@ function start(): void {
   for (const name of store.unreadable) log.warn('a stored menu tree could not be read and is left out', { file: name });
   const events = new EventLog({ log, now: Date.now, runDir: REAL_CALL_RUN ? RUN_DIR : null });
   const records = new MemoryCallRecords();
-  const caps = new DailyCaps(Date.now);
+  const caps = new Caps(await counterStore(config.counters), Date.now, {
+    ...DEFAULT_CAPS,
+    dailyTwilioLimitUsd: config.dailyTwilioLimitUsd,
+    serviceMinutesPerDay: config.serviceMinutesPerDay,
+  });
+  const clientIp = clientIpFor(config.trustedProxy);
+  const capFailed = (error: unknown): void => log.warn('a cap counter could not be updated', { error: String(error) });
   const callApi = twilioApis(config.twilioAccountSid, config.twilioAuthToken);
   const inboundLegs = new InboundLegs();
   // Transcript lines go when their Retention_Period ends (Req 10.10, safety.md).
@@ -144,7 +168,10 @@ function start(): void {
       write: (record) => {
         records.write(record);
         // The call's minutes count toward the day's Service_Minutes_Cap.
-        caps.ended(record.callId, record.endedAtMs - record.createdAtMs);
+        caps.ended(record.callId, record.endedAtMs - record.createdAtMs).catch(capFailed);
+        // The daily dollar limit counts the estimate now and Twilio's price once it comes (task 13).
+        const estimateUsd = twilioUsd(record.costLines);
+        caps.addTwilioCost(record.createdAtMs, estimateUsd).catch(capFailed);
         // Twilio prices the legs later; the record's estimates are replaced then (Req 10.9).
         const legs = {
           outbound: control.sidOf(record.callId),
@@ -154,7 +181,10 @@ function start(): void {
         watchPrice(record, legs, {
           fetchLeg: (sid) => callApi.fetchCall(sid).catch(() => null),
           update: (callId, costLines) => records.updateCostLines(callId, costLines),
-          onPriced: (callId, totalUsd) => log.info('call record priced by Twilio', { callId, twilioUsd: totalUsd }),
+          onPriced: (callId, totalUsd) => {
+            log.info('call record priced by Twilio', { callId, twilioUsd: totalUsd });
+            caps.addTwilioCost(record.createdAtMs, totalUsd - estimateUsd).catch(capFailed);
+          },
         });
         // Twilio's last callbacks (stream-stopped, completed) come just after the record.
         setTimeout(() => control.forget(record.callId), 60_000).unref();
@@ -192,6 +222,7 @@ function start(): void {
         startRate: new RateLimiter(START_PER_MINUTE_PER_IP, Date.now),
         tokenRate: new RateLimiter(TOKEN_PER_MINUTE_PER_IP, Date.now),
         webhookRate: new RateLimiter(WEBHOOKS_PER_MINUTE, Date.now),
+        apiRate: new RateLimiter(API_PER_MINUTE_PER_IP, Date.now),
         clientIp,
       },
       events,
@@ -207,6 +238,7 @@ function start(): void {
     now: Date.now,
     // The web app's live build (`pnpm --filter @on-hold/web build:live`), when there is one.
     webDir: existsSync(WEB_LIVE_DIR) ? WEB_LIVE_DIR : null,
+    requestRate: { limiter: new RateLimiter(REQUESTS_PER_MINUTE_PER_IP, Date.now), clientIp },
     isRunCall: (sid) => isRunCall(sid),
     onAnswer: (callSid, from) => {
       log.info('demo helpline answered a call', { callSid });
@@ -228,4 +260,7 @@ function start(): void {
   process.on('SIGTERM', stop);
 }
 
-start();
+start().catch((error: unknown) => {
+  console.error('the server failed to start', error instanceof Error ? error.message : String(error));
+  process.exit(1);
+});

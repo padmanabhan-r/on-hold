@@ -24,7 +24,8 @@ import { SimulatedAgent } from '../src/demo-helpline/agent.ts';
 import { createLogger } from '../src/log.ts';
 import type { CallControl, CreateCallRequest, CreateCallResult, SpeechToText } from '../src/providers/ports.ts';
 import { FileMenuStore } from '../src/providers/store.ts';
-import { DailyCaps } from '../src/limits/caps.ts';
+import { Caps, DEFAULT_CAPS, type CapSubject } from '../src/limits/caps.ts';
+import { MemoryCounterStore } from '../src/limits/counters.ts';
 import { RateLimiter } from '../src/limits/rate-limit.ts';
 import { ASSISTANT, DEMO_NUMBER, savedDemoTree } from './support/engine-driver.ts';
 import { clipStore, storedClipDir, TEST_BASE_URL } from './support/helpline.ts';
@@ -130,7 +131,8 @@ async function start(options: StartOptions = {}) {
       }),
       limits: {
         offSwitch: () => false,
-        caps: new DailyCaps(Date.now),
+        caps: new Caps(new MemoryCounterStore(Date.now), Date.now),
+        apiRate: new RateLimiter(100, Date.now),
         startRate: new RateLimiter(100, Date.now),
         tokenRate: new RateLimiter(100, Date.now),
         webhookRate: new RateLimiter(100, Date.now),
@@ -363,7 +365,7 @@ describe('Caps, rate limits and the Off_Switch on the start request (Req 10.2 to
   it('refuses a start a daily Cap would pass, naming the Cap and 00:00 UTC', async () => {
     const midnight = Date.UTC(2026, 11, 3);
     const { origin, twilioFake } = await start({
-      limits: { caps: { check: () => ({ cap: 'calls_per_ip_per_day', resetsAt: midnight }), started: () => undefined } },
+      limits: { caps: { check: async () => ({ cap: 'calls_per_ip_per_day', resetsAt: midnight }), started: async () => undefined, released: async () => undefined } },
     });
     const res = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' });
     expect(res.status).toBe(429);
@@ -372,12 +374,61 @@ describe('Caps, rate limits and the Off_Switch on the start request (Req 10.2 to
     expect(twilioFake.creates).toEqual([]);
   });
 
-  it('counts an accepted start against the Caps of its Anonymous_Id and IP', async () => {
-    const counted: [string, string, string][] = [];
-    const { origin } = await start({ limits: { caps: { check: () => null, started: (callId, anonId, ip) => counted.push([callId, anonId, ip]) } } });
+  it('counts an accepted start against the Caps of its Anonymous_Id and IP, with the demo call length', async () => {
+    const counted: [string, CapSubject, number][] = [];
+    const caps = { check: async () => null, started: async (callId: string, subject: CapSubject, minutes: number) => void counted.push([callId, subject, minutes]), released: async () => undefined };
+    const { origin } = await start({ limits: { caps } });
     const res = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' });
     const anonId = (res.headers.get('set-cookie') ?? '').slice('onhold_anon='.length, 'onhold_anon='.length + 32);
-    expect(counted).toEqual([['call-0', anonId, '203.0.113.7']]);
+    expect(counted).toEqual([['call-0', { kind: 'demo', anonId, ip: '203.0.113.7' }, 4]]);
+  });
+
+  it('stops a call once a lowered cap is reached: 1 demo call a day per browser', async () => {
+    const caps = new Caps(new MemoryCounterStore(Date.now), Date.now, { ...DEFAULT_CAPS, demoPerBrowserPerDay: 1 });
+    const { origin, twilioFake, runner } = await start({ limits: { caps } });
+    const cookie = `onhold_anon=${'c'.repeat(32)}`;
+    expect((await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, cookie)).status).toBe(201);
+    await settle();
+    runner.endByUser('call-0', 'c'.repeat(32));
+    await settle();
+    const res = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, cookie);
+    expect(res.status).toBe(429);
+    const midnight = new Date();
+    expect(await res.json()).toEqual({
+      ok: false,
+      refusal: { cap: 'calls_per_user_per_day', resetsAt: Date.UTC(midnight.getUTCFullYear(), midnight.getUTCMonth(), midnight.getUTCDate() + 1) },
+    });
+    expect(twilioFake.creates).toHaveLength(1);
+  });
+
+  it('turns calls off once the day\'s Twilio cost reaches the daily dollar limit', async () => {
+    const caps = new Caps(new MemoryCounterStore(Date.now), Date.now, { ...DEFAULT_CAPS, dailyTwilioLimitUsd: 0.05 });
+    const { origin, twilioFake } = await start({ limits: { caps } });
+    await caps.addTwilioCost(Date.now(), 0.0499);
+    expect((await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, `onhold_anon=${'d'.repeat(32)}`)).status).toBe(201);
+    await caps.addTwilioCost(Date.now(), 0.0001);
+    const res = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, `onhold_anon=${'e'.repeat(32)}`);
+    expect(res.status).toBe(429);
+    expect(((await res.json()) as { refusal: { cap: string } }).refusal.cap).toBe('daily_cost_limit');
+    await settle();
+    expect(twilioFake.creates).toHaveLength(1);
+  });
+
+  it('gives back the counted minutes when the engine refuses the start', async () => {
+    const caps = new Caps(new MemoryCounterStore(Date.now), Date.now);
+    const { origin } = await start({ limits: { caps } });
+    const cookie = `onhold_anon=${'f'.repeat(32)}`;
+    await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, cookie);
+    expect(await caps.minutesToday()).toBe(4);
+    // A second call from the same browser while the first is live: the engine refuses it.
+    expect((await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, cookie)).status).toBe(409);
+    expect(await caps.minutesToday()).toBe(4);
+  });
+
+  it('refuses the company list over its rate limit', async () => {
+    const { origin } = await start({ limits: { apiRate: new RateLimiter(1, () => 1_800_000_000_000) } });
+    expect((await fetch(`${origin}/api/companies`)).status).toBe(200);
+    expect((await fetch(`${origin}/api/companies`)).status).toBe(429);
   });
 
   it('refuses a token over its rate limit', async () => {

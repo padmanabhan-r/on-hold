@@ -4,7 +4,7 @@
 import { expect } from 'vitest';
 import { checkDialNumber } from '../../src/calls/dial-rules.ts';
 import { maskPhoneNumbers } from '../../src/log.ts';
-import { CALL_LENGTH_CAP_MS, CALL_LENGTH_CAP_S, COMPANY_CONCURRENCY_CAP, HOLD_CAP_MS, isLive, type Effect } from '../../src/calls/state.ts';
+import { callLengthCapMs, COMPANY_CONCURRENCY_CAP, HOLD_CAP_MS, isLive, type Effect } from '../../src/calls/state.ts';
 import { ALL_NUMBERS, ASSISTANT, type EngineDriver } from './engine-driver.ts';
 
 function callIdOf(effect: Effect): string | null {
@@ -88,7 +88,7 @@ export function noCallOutlivesItsCap(driver: EngineDriver): void {
   for (const step of driver.steps) {
     for (const e of step.effects) {
       if (e.kind === 'createCall') {
-        expect(e.timeLimit).toBeLessThanOrEqual(CALL_LENGTH_CAP_S);
+        expect(e.timeLimit).toBeLessThanOrEqual(callLengthCapMs(driver.companyOf.get(e.callId) ?? '') / 1000);
         createdAt.set(e.callId, step.after.nowMs);
       }
       // The hold runs from the first on hold until a person answers.
@@ -98,7 +98,7 @@ export function noCallOutlivesItsCap(driver: EngineDriver): void {
     for (const call of Object.values(step.after.calls)) {
       if (!isLive(call)) continue;
       const created = createdAt.get(call.callId);
-      if (created !== undefined) expect(step.after.nowMs, `${call.callId} live past Call_Length_Cap`).toBeLessThan(created + CALL_LENGTH_CAP_MS);
+      if (created !== undefined) expect(step.after.nowMs, `${call.callId} live past Call_Length_Cap`).toBeLessThan(created + callLengthCapMs(call.companyId));
       const held = holdAt.get(call.callId);
       if (call.companyId !== 'demo-helpline' && held !== undefined) {
         expect(step.after.nowMs, `${call.callId} live past Hold_Cap`).toBeLessThan(held + HOLD_CAP_MS);

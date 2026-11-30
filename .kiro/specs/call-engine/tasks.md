@@ -126,7 +126,7 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - Note: real companies need a signed-in account (`sign_in_required`) until task 15 adds accounts. `GET /api/companies` gives the screens names and Company_Ids only. The demo helpline's own number must pass the dial rules too, or the server refuses to start. Property 1 now runs with a listed premium number and a listed number swapped for a premium one while its call is planning; a plant that skipped the dial-time check failed it, and was reverted.
   - Note: the start screen's wording and the refused number's line wait for the web app's new shell; the reasons are `DIAL_RULE_TEXT` in `packages/protocol`, ready for it.
 
-- [ ] 13. Caps with real numbers, replacing the demo values in design.md, and a daily dollar limit.
+- [x] 13. Caps with real numbers, replacing the demo values in design.md, and a daily dollar limit.
   - Demo calls: 3 a day per browser (Anonymous_Id) and 6 a day per IP address. The whole service: 60 minutes of calls a day, with the Off_Switch an admin can flip.
   - Real helplines: one free call per verified phone number, up to 30 minutes on hold (Hold_Cap), and one live call per account at a time. A real call's `TimeLimit` covers the 30 minutes on hold plus the menu and the talk after the join; the demo keeps 240 s.
   - A rate limit on every endpoint.
@@ -134,6 +134,9 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - Counters stay in memory behind an interface until deploy (`tech.md`); a DynamoDB adapter of the same interface is tested against a fake. A refusal says which cap was hit and when it resets, in one plain line. A lowered cap stops a call in a test.
   - Read the staged diff, commit "Set the caps and a daily dollar limit" and push to `origin main`.
   - _Requirements: 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 11.5, 11.6_
+  - Note: the values now in code, in place of design.md's demo ones: demo 3 calls a day per Anonymous_Id and 6 per IP; Service_Minutes_Cap 60 a day (`SERVICE_MINUTES_PER_DAY` can change it); Hold_Cap 30 minutes; Call_Length_Cap 240 s for the demo and 45 minutes (2,700 s) for a real helpline; one free real call per verified number; the daily dollar limit $1.00 by default (`DAILY_TWILIO_LIMIT_USD`); rate limits on every request (600 a minute per IP), the company list and App_Socket upgrades (30), the start (5), the token (10) and each call's webhooks (60).
+  - Note: `limits/caps.ts` counts through `CounterStore`: in memory by default, `providers/dynamo-counters.ts` once `COUNTERS_TABLE` is set (one atomic UpdateItem with ADD per count, TTL in seconds), tested against a fake DynamoDB in `limits.test.ts`. The admin's off switch is the `switch#off` counter, set with one `aws dynamodb put-item` once deployed; `ON_HOLD_OFF` still works. The per-IP caps trust only the proxy's own header (`TRUSTED_PROXY`: the tunnel's CF-Connecting-IP, or the last X-Forwarded-For entry behind the ALB), so a caller can't pick the address counted. Property 4 now checks each company's own Call_Length_Cap.
+  - Note: the new refusals (`daily_cost_limit`, `free_call_used`) are `LiveStartCap` in `packages/protocol` with `startRefusalText`, kept out of `StartCap` so today's web build still compiles; the web app's new shell shows them.
 
 - [ ] 14. The judges' path: no sign-up and no phone number for the demo call.
   - "Try it" calls the demo helpline and the browser rings; real helplines are open to signed-in users under task 13's caps.

@@ -5,10 +5,10 @@
 // checked against X-Twilio-Signature first; a bad or missing one gets 403 (or
 // the socket is closed) and nothing in it is acted on.
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { DialRule, ListedCompany, StartCap } from '@on-hold/protocol';
+import type { AnyStartCap, DialRule, ListedCompany } from '@on-hold/protocol';
 import { checkTypedNumber } from './dial-rules.ts';
 import type { WebSocket } from 'ws';
-import type { DailyCaps } from '../limits/caps.ts';
+import type { Caps } from '../limits/caps.ts';
 import type { RateLimiter } from '../limits/rate-limit.ts';
 import type { Logger } from '../log.ts';
 import { isValidTwilioSignature } from '../providers/twilio.ts';
@@ -16,7 +16,7 @@ import type { EventLog } from './event-log.ts';
 import { browserIdentity } from './reduce.ts';
 import type { CallRunner } from './runner.ts';
 import { checkStartRequest } from './start-request.ts';
-import { DEMO_COMPANY, type AfterClip, type CallLegStatus } from './state.ts';
+import { callLengthCapMs, DEMO_COMPANY, type AfterClip, type CallLegStatus } from './state.ts';
 import { dialTwiml, emptyTwiml, hangUpTwiml, waitTwiml, type EngineUrls } from './twiml.ts';
 
 export const MEDIA_PATH = '/twilio/media';
@@ -70,7 +70,8 @@ export interface EngineHttpDeps {
 // The Caps, rate limits and Off_Switch (Req 10.2 to 10.4; limits/).
 export interface EngineLimits {
   readonly offSwitch: () => boolean;
-  readonly caps: Pick<DailyCaps, 'check' | 'started'>;
+  readonly caps: Pick<Caps, 'check' | 'started' | 'released'>;
+  readonly apiRate: Pick<RateLimiter, 'hit'>; // per IP: the company list and App_Socket upgrades
   readonly startRate: Pick<RateLimiter, 'hit'>; // per IP
   readonly tokenRate: Pick<RateLimiter, 'hit'>; // per IP
   readonly webhookRate: Pick<RateLimiter, 'hit'>; // per call, after the signature check
@@ -107,6 +108,8 @@ export async function handleEngine(
   }
   if (url.pathname === '/api/companies') {
     if (req.method !== 'GET') return (json(res, 405, { error: 'method_not_allowed' }), true);
+    const rate = deps.limits.apiRate.hit(deps.limits.clientIp(req));
+    if (!rate.ok) return (json(res, 429, { error: 'rate_limit', resetsAt: rate.resetsAt }), true);
     json(res, 200, { companies: deps.companies.listed() });
     return true;
   }
@@ -142,7 +145,7 @@ export async function handleEngine(
   return true;
 }
 
-function refuse(res: ServerResponse, status: number, cap: StartCap, resetsAt: number | null): void {
+function refuse(res: ServerResponse, status: number, cap: AnyStartCap, resetsAt: number | null): void {
   json(res, status, { ok: false, refusal: { cap, resetsAt } });
 }
 
@@ -179,13 +182,16 @@ async function startCall(deps: EngineHttpDeps, req: IncomingMessage, res: Server
   if (!deps.companies.listed().some((c) => c.id === companyId)) return json(res, 403, { ok: false, error: 'not_on_allow_list' });
   // Real helplines need an account; the demo needs none (product.md).
   if (companyId !== DEMO_COMPANY) return json(res, 401, { ok: false, error: 'sign_in_required' });
-  const capped = deps.limits.caps.check(anonId, ip);
-  if (capped !== null) return refuse(res, 429, capped.cap, capped.resetsAt);
-  const outcome = deps.runner.start({ callId: deps.newCallId(), anonId, companyId, reason: check.reason });
-  if (outcome.ok) {
-    deps.limits.caps.started(outcome.callId, anonId, ip);
-    return json(res, 201, { ok: true, callId: outcome.callId });
-  }
+  // The Caps (task 13): counted before the call is placed, given back if the engine refuses it.
+  const subject = { kind: 'demo', anonId, ip } as const;
+  const minutes = Math.ceil(callLengthCapMs(companyId) / 60_000);
+  const capped = await deps.limits.caps.check(subject, minutes);
+  if (capped !== null) return refuse(res, capped.cap === 'off_switch' ? 503 : 429, capped.cap, capped.resetsAt);
+  const callId = deps.newCallId();
+  await deps.limits.caps.started(callId, subject, minutes);
+  const outcome = deps.runner.start({ callId, anonId, companyId, reason: check.reason });
+  if (outcome.ok) return json(res, 201, { ok: true, callId: outcome.callId });
+  await deps.limits.caps.released(callId);
   switch (outcome.reason) {
     case 'not_on_allow_list':
       return json(res, 403, { ok: false, error: 'not_on_allow_list' });

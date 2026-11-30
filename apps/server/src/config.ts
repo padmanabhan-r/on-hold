@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { parseCompanyList, type CompanyEntry } from './calls/company-list.ts';
 import { checkDialNumber } from './calls/dial-rules.ts';
+import { DAILY_TWILIO_LIMIT_USD, SERVICE_MINUTES_PER_DAY } from './limits/caps.ts';
 import { fileURLToPath } from 'node:url';
 
 export const SERVER_ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -36,6 +37,15 @@ const rules = {
   // a JSON file. Checked by company-list.ts; never logged.
   COMPANY_LIST: (v: string) => v.trim().startsWith('['),
   COMPANY_LIST_FILE: (v: string) => /^[^\0]{1,500}\.json$/.test(v),
+  // The daily dollar limit (task 13): no new call once the day's Twilio cost reaches it.
+  DAILY_TWILIO_LIMIT_USD: (v: string) => /^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) > 0,
+  // The whole service's call minutes a day (task 13).
+  SERVICE_MINUTES_PER_DAY: (v: string) => /^\d{1,4}$/.test(v) && Number(v) >= 4,
+  // The one proxy whose client-address header is trusted (limits/client-ip.ts).
+  TRUSTED_PROXY: (v: string) => v === 'cloudflare' || v === 'alb',
+  // The deployed task's DynamoDB table for the Cap counters, and its region.
+  COUNTERS_TABLE: (v: string) => /^[A-Za-z0-9_.-]{3,255}$/.test(v),
+  AWS_REGION: (v: string) => /^[a-z]{2}(-[a-z]+)+-\d$/.test(v),
 } as const;
 
 export type VarName = keyof typeof rules;
@@ -134,6 +144,11 @@ export interface ServerConfig {
   readonly publicBaseUrl: string;
   readonly port: number;
   readonly offSwitch: boolean;
+  readonly dailyTwilioLimitUsd: number;
+  readonly serviceMinutesPerDay: number;
+  readonly trustedProxy: 'cloudflare' | 'alb';
+  // DynamoDB for the Cap counters, or null to keep them in memory (until deploy).
+  readonly counters: { readonly table: string; readonly region: string } | null;
 }
 
 // The server: the Call_Engine, the demo helpline, its clips, the simulated
@@ -153,8 +168,10 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
       'ANTHROPIC_API_KEY',
       'PUBLIC_BASE_URL',
     ],
-    ['PORT', 'ON_HOLD_OFF'],
+    ['PORT', 'ON_HOLD_OFF', 'DAILY_TWILIO_LIMIT_USD', 'SERVICE_MINUTES_PER_DAY', 'TRUSTED_PROXY', 'COUNTERS_TABLE'],
   );
+  // AWS_REGION is read only for DynamoDB, so a laptop's unused value never stops the server.
+  const aws = v.COUNTERS_TABLE === undefined ? null : read(env, ['AWS_REGION']);
   checkTwoNumbersDiffer(v.ASSISTANT_PHONE_NUMBER, v.DEMO_HELPLINE_PHONE_NUMBER);
   return {
     twilioAccountSid: v.TWILIO_ACCOUNT_SID,
@@ -169,6 +186,10 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
     publicBaseUrl: v.PUBLIC_BASE_URL,
     port: v.PORT === undefined ? DEFAULT_PORT : Number(v.PORT),
     offSwitch: /^(on|true|1)$/i.test(v.ON_HOLD_OFF ?? 'off'),
+    dailyTwilioLimitUsd: v.DAILY_TWILIO_LIMIT_USD === undefined ? DAILY_TWILIO_LIMIT_USD : Number(v.DAILY_TWILIO_LIMIT_USD),
+    serviceMinutesPerDay: v.SERVICE_MINUTES_PER_DAY === undefined ? SERVICE_MINUTES_PER_DAY : Number(v.SERVICE_MINUTES_PER_DAY),
+    trustedProxy: v.TRUSTED_PROXY === 'alb' ? 'alb' : 'cloudflare',
+    counters: v.COUNTERS_TABLE === undefined || aws === null ? null : { table: v.COUNTERS_TABLE, region: aws.AWS_REGION },
   };
 }
 

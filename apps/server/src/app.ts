@@ -42,6 +42,8 @@ export interface AppDeps {
   readonly engine?: EngineHttpDeps;
   // The web app's built files (apps/web/dist-live), served for any other GET; null serves none.
   readonly webDir?: string | null;
+  // A rate limit on every request, per IP address (task 13), before any route runs.
+  readonly requestRate?: { readonly limiter: { hit(key: string): { readonly ok: boolean } }; readonly clientIp: (req: IncomingMessage) => string };
 }
 
 const WEB_TYPES: Readonly<Record<string, string>> = {
@@ -131,6 +133,9 @@ function serveClip(deps: AppDeps, name: string, req: IncomingMessage, res: Serve
 
 async function handle(deps: AppDeps, ctx: HelplineContext, req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');
+  if (deps.requestRate !== undefined && !deps.requestRate.limiter.hit(deps.requestRate.clientIp(req)).ok) {
+    return send(res, 429, 'too many requests');
+  }
   if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/health') return send(res, 200, 'ok');
   if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/clips/')) {
     return serveClip(deps, url.pathname.slice('/clips/'.length), req, res);
@@ -187,6 +192,10 @@ export function createApp(deps: AppDeps): Server {
       if (typeof origin !== 'string' || !engineDeps.allowedOrigins.includes(origin) || anonId === null) {
         deps.log.warn('refused an App_Socket upgrade', { path });
         socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+        return;
+      }
+      if (!engineDeps.limits.apiRate.hit(engineDeps.limits.clientIp(req)).ok) {
+        socket.end('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');
         return;
       }
       sockets.handleUpgrade(req, socket, head, (ws) => handleAppSocket({ events: engineDeps.events, runner: engineDeps.runner }, ws, anonId));

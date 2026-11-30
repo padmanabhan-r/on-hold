@@ -50,8 +50,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.isActive
 import site.hammerlimbo.onhold.R
@@ -101,11 +104,16 @@ private class PreviewClock(playback: PreviewPlayback) {
  * The animated preview of a menu map drawing itself. Give it a height: the
  * map is fitted to what the caption leaves (never zoomed past 1.35x), and
  * the map and its caption are centred together in the space given.
+ *
+ * [captionToColumn] keeps the caption as wide as the space given, so it
+ * lines up with the headline and the card in a shared column; otherwise, on
+ * a wide window, the caption takes the map's width.
  */
 @Composable
 fun MapPreview(
     script: PreviewScript,
     modifier: Modifier = Modifier,
+    captionToColumn: Boolean = false,
     reducedMotion: Boolean = rememberReducedMotion(),
 ) {
     val clock = remember(script) { PreviewClock(PreviewPlayback.visit(script)) }
@@ -147,7 +155,7 @@ fun MapPreview(
         val mapWidth = bounds.width.dp * MAX_ZOOM
         val mapHeight = bounds.height.dp * MAX_ZOOM
         val fitWidth = minOf(maxWidth, mapWidth, (maxHeight - captionRoom) * (bounds.width / bounds.height))
-        val columnWidth = if (maxWidth < 480.dp) maxWidth else fitWidth.coerceIn(320.dp, maxWidth)
+        val columnWidth = if (captionToColumn || maxWidth < 480.dp) maxWidth else fitWidth.coerceIn(320.dp, maxWidth)
         Column(Modifier.align(Alignment.Center).width(columnWidth)) {
             Canvas(
                 Modifier
@@ -164,15 +172,36 @@ fun MapPreview(
                 drawMap(scene, now, fitMap(script.bounds, size, density, MAX_ZOOM), paint)
             }
             Spacer(Modifier.height(12.dp))
-            Caption(showing, still, reducedMotion, clock, paused, onPausedChange = { paused = it })
+            Caption(
+                showing = showing,
+                still = still,
+                reducedMotion = reducedMotion,
+                clock = clock,
+                paused = paused,
+                narrow = columnWidth < NARROW_CAPTION,
+                onPausedChange = { paused = it },
+            )
         }
     }
 }
 
 /** The map's largest zoom, as the web's fit. */
-private const val MAX_ZOOM = 1.35f
+internal const val MAX_ZOOM = 1.35f
 
-/** The status line and the note, one TalkBack stop, then the pause button. */
+/**
+ * Below this width (a phone in landscape gives the preview about 150 dp),
+ * the button moves under the words, so the words get the whole width.
+ */
+private val NARROW_CAPTION = 240.dp
+
+/** The note under the status line: balanced, so a two-line note never ends on one word. */
+internal val PreviewNoteStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Heading)
+
+/**
+ * The status line and the note, one TalkBack stop, then the pause button:
+ * beside them, or under them when [narrow].
+ */
 @Composable
 private fun Caption(
     showing: PreviewBeat,
@@ -180,10 +209,11 @@ private fun Caption(
     reducedMotion: Boolean,
     clock: PreviewClock,
     paused: Boolean,
+    narrow: Boolean,
     onPausedChange: (Boolean) -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }) {
+    val words: @Composable (Modifier) -> Unit = { wordsModifier ->
+        Column(wordsModifier.semantics(mergeDescendants = true) { }) {
             StatusLine(
                 status = showing.status,
                 pendingKey = if (still) null else showing.pendingKey,
@@ -192,25 +222,41 @@ private fun Caption(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = stringResource(R.string.preview_note),
-                style = MaterialTheme.typography.bodySmall,
+                style = PreviewNoteStyle,
                 color = OnHoldColors.Text3,
             )
         }
-        if (!reducedMotion) {
-            Spacer(Modifier.width(8.dp))
-            PreviewControl(
-                resting = clock.resting,
-                paused = paused,
-                onClick = {
-                    when {
-                        clock.resting -> {
-                            clock.set(PreviewPlayback.replay())
-                            onPausedChange(false)
-                        }
-                        else -> onPausedChange(!paused)
+    }
+    val control: @Composable () -> Unit = {
+        PreviewControl(
+            resting = clock.resting,
+            paused = paused,
+            onClick = {
+                when {
+                    clock.resting -> {
+                        clock.set(PreviewPlayback.replay())
+                        onPausedChange(false)
                     }
-                },
-            )
+                    else -> onPausedChange(!paused)
+                }
+            },
+        )
+    }
+    if (narrow) {
+        Column {
+            words(Modifier.fillMaxWidth())
+            if (!reducedMotion) {
+                Spacer(Modifier.height(8.dp))
+                control()
+            }
+        }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            words(Modifier.weight(1f))
+            if (!reducedMotion) {
+                Spacer(Modifier.width(8.dp))
+                control()
+            }
         }
     }
 }
@@ -226,9 +272,14 @@ private fun StatusLine(status: CallStatus, pendingKey: String?, live: Boolean) {
     }
     // Only a live person-answered moment glows; the resting map doesn't.
     val glow = if (live && status == CallStatus.PersonAnswered) signals.greenGlow else Color.Transparent
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val style = MaterialTheme.typography.titleSmall
+    // The light sits on the first line, so it stays put when the words wrap.
+    // The type scale sets line heights in em.
+    val firstLine = with(LocalDensity.current) { (style.fontSize.value * style.lineHeight.value).sp.toDp() }
+    Row(verticalAlignment = Alignment.Top) {
         Box(
             Modifier
+                .padding(top = ((firstLine - 9.dp) / 2).coerceAtLeast(0.dp))
                 .size(9.dp)
                 .drawBehind {
                     if (glow.alpha > 0f) {
@@ -247,7 +298,7 @@ private fun StatusLine(status: CallStatus, pendingKey: String?, live: Boolean) {
             } else {
                 stringResource(statusTextRes(status))
             },
-            style = MaterialTheme.typography.titleSmall,
+            style = style,
             color = OnHoldColors.Text,
         )
     }

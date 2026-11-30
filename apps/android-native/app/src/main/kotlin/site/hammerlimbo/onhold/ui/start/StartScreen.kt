@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.material3.ripple
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -73,6 +76,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
@@ -167,7 +171,7 @@ fun StartScreen(
     Box(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         when (layout) {
             StartLayout.Phone -> PhoneStart(fit, preview, demo)
-            StartLayout.WideColumn -> WideColumnStart(preview, demo)
+            StartLayout.WideColumn -> WideColumnStart(script, demo)
             StartLayout.TwoColumns -> TwoColumnStart(fit, preview, demo)
         }
     }
@@ -188,6 +192,7 @@ private class HeaderFit(
     private val headline: AnnotatedString,
     private val status: String,
     private val note: String,
+    private val noteStyle: TextStyle,
 ) {
     fun style(sizeSp: Int): TextStyle = headlineStyle(type, sizeSp)
 
@@ -210,7 +215,7 @@ private class HeaderFit(
             type.titleSmall,
             constraints = Constraints(maxWidth = (textWidth - 17.dp.roundToPx()).coerceAtLeast(1)),
         ).size.height
-        val noteHeight = measurer.measure(note, type.bodySmall, constraints = Constraints(maxWidth = textWidth)).size.height
+        val noteHeight = measurer.measure(note, noteStyle, constraints = Constraints(maxWidth = textWidth)).size.height
         12.dp.roundToPx() + maxOf(48.dp.roundToPx(), statusHeight + 2.dp.roundToPx() + noteHeight)
     }
 
@@ -227,8 +232,9 @@ private fun rememberHeaderFit(): HeaderFit {
     // The longest of the preview's status words, so the caption's room never runs short.
     val status = stringResource(R.string.status_on_hold)
     val note = stringResource(R.string.preview_note)
-    return remember(measurer, type, brand, headline, status, note) {
-        HeaderFit(measurer, type, brand, headline, status, note)
+    val noteStyle = PreviewNoteStyle
+    return remember(measurer, type, brand, headline, status, note, noteStyle) {
+        HeaderFit(measurer, type, brand, headline, status, note, noteStyle)
     }
 }
 
@@ -351,10 +357,12 @@ private fun PhoneStart(
 /**
  * 7- and 10-inch portrait: one centred column up to 600 dp, the preview much
  * taller, the card under it, not docked; the whole stack centred vertically.
+ * The preview is as tall as its fitted map, so the 32 dp gaps above and
+ * below it are the gaps you see, and its caption lines up with the column.
  */
 @Composable
 private fun WideColumnStart(
-    preview: @Composable (Modifier) -> Unit,
+    script: PreviewScript,
     demo: @Composable (Modifier, Boolean) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -365,7 +373,9 @@ private fun WideColumnStart(
         val columnWidth = (maxWidth - 64.dp).coerceAtMost(600.dp)
         val headline = headlineStyle(MaterialTheme.typography, if (columnWidth >= 560.dp) 56 else 48)
         val used = with(density) { (headerPx + blockPx).toDp() } + 32.dp + 32.dp + 48.dp
-        val mapHeight = (room - used - CaptionRoom).coerceIn(WideMapMin, WideMapMax)
+        val bounds = script.bounds
+        val fittedMap = minOf(bounds.height.dp * MAX_ZOOM, columnWidth * (bounds.height / bounds.width))
+        val mapHeight = (room - used - CaptionRoom).coerceIn(WideMapMin, WideMapMax).coerceAtMost(fittedMap)
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Column(
                 Modifier
@@ -379,7 +389,7 @@ private fun WideColumnStart(
                 Spacer(Modifier.height(24.dp))
                 Header(headline, Modifier.onSizeChanged { headerPx = it.height })
                 Spacer(Modifier.height(32.dp))
-                preview(Modifier.fillMaxWidth().height(mapHeight + CaptionRoom))
+                MapPreview(script, Modifier.fillMaxWidth().height(mapHeight + CaptionRoom), captionToColumn = true)
                 Spacer(Modifier.height(32.dp))
                 demo(Modifier.onSizeChanged { blockPx = it.height }, false)
                 Spacer(Modifier.height(24.dp))
@@ -532,14 +542,18 @@ private fun DemoCard(callLive: Boolean, compact: Boolean, onClick: () -> Unit) {
     val signals = OnHoldTheme.signals
     val shape = OnHoldRadii.DemoCard
     val label = stringResource(if (callLive) R.string.demo_card_live_description else R.string.demo_card_description)
+    // Keyboard and switch focus: a ring in primary text, which shows on the
+    // green slab and on the panel alike (a ripple's focus layer barely shows on green).
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
     Column(
         Modifier
             .fillMaxWidth()
             .dropShadow(shape, Shadow(radius = 28.dp, color = signals.greenGlow, offset = DpOffset(0.dp, 8.dp)))
             .clip(shape)
             .background(OnHoldColors.Panel2)
-            .border(1.dp, signals.greenEdge, shape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onClick)
+            .border(if (focused) 3.dp else 1.dp, if (focused) OnHoldColors.Text else signals.greenEdge, shape)
             .semantics { contentDescription = label },
     ) {
         Column(Modifier.clearAndSetSemantics { }) {
@@ -585,41 +599,93 @@ private fun DemoCard(callLive: Boolean, compact: Boolean, onClick: () -> Unit) {
                 }
                 Spacer(Modifier.height(if (compact) 6.dp else 8.dp))
                 val facts = if (compact) type.bodySmall else type.bodyMedium
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Fact(stringResource(R.string.demo_fact_recorded), facts, last = false)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Fact(stringResource(R.string.demo_fact_agent), facts, last = true)
-                        Spacer(Modifier.width(6.dp))
-                        HonestTag(stringResource(R.string.tag_simulated))
-                        Text(
-                            text = "  ·",
-                            style = facts,
-                            color = OnHoldColors.Text2,
-                        )
-                    }
-                    Fact(stringResource(R.string.demo_fact_minute), facts, last = false)
-                    Fact(stringResource(R.string.demo_fact_no_signup), facts, last = true)
-                }
+                FactsFlow(
+                    style = facts,
+                    facts = listOf(
+                        { Fact(stringResource(R.string.demo_fact_recorded), facts) },
+                        {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Fact(stringResource(R.string.demo_fact_agent), facts)
+                                Spacer(Modifier.width(6.dp))
+                                HonestTag(stringResource(R.string.tag_simulated))
+                            }
+                        },
+                        { Fact(stringResource(R.string.demo_fact_minute), facts) },
+                        { Fact(stringResource(R.string.demo_fact_no_signup), facts) },
+                    ),
+                )
             }
         }
     }
 }
 
+/** One fact of the demo, in secondary text. */
+@Composable
+private fun Fact(text: String, style: TextStyle) {
+    Text(text = text, style = style, color = OnHoldColors.Text2)
+}
+
 /**
- * One fact of the demo, in secondary text, followed by a middle dot unless
- * [last]. The dot trails its fact, so a wrapped line never starts with one.
+ * The facts in rows that wrap, with a middle dot between two facts on the
+ * same row only, so no row starts or ends with a dot. Each fact is kept
+ * whole; rows are 4 dp apart and centred on their tallest fact.
  */
 @Composable
-private fun Fact(text: String, style: TextStyle, last: Boolean) {
-    Text(
-        text = if (last) text else "$text  ·",
-        style = style,
-        color = OnHoldColors.Text2,
-    )
+private fun FactsFlow(style: TextStyle, facts: List<@Composable () -> Unit>) {
+    val dots: @Composable () -> Unit = {
+        repeat(facts.size - 1) {
+            Text(
+                text = "·",
+                style = style,
+                color = OnHoldColors.Text2,
+                modifier = Modifier.padding(horizontal = 6.dp),
+            )
+        }
+    }
+    val items: @Composable () -> Unit = { facts.forEach { it() } }
+    Layout(contents = listOf(items, dots)) { (itemMeasurables, dotMeasurables), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val itemPlaceables = itemMeasurables.map { it.measure(loose) }
+        val dotPlaceables = dotMeasurables.map { it.measure(loose) }
+        val rowGap = 4.dp.roundToPx()
+        val maxWidth = constraints.maxWidth
+        // For each fact: its row, its x, and whether a dot goes before it.
+        val row = IntArray(itemPlaceables.size)
+        val x = IntArray(itemPlaceables.size)
+        val dotBefore = BooleanArray(itemPlaceables.size)
+        var current = 0
+        var cursor = 0
+        itemPlaceables.forEachIndexed { i, item ->
+            val dot = if (i > 0) dotPlaceables[i - 1].width else 0
+            if (cursor > 0 && cursor + dot + item.width > maxWidth) {
+                current++
+                cursor = 0
+            }
+            dotBefore[i] = cursor > 0
+            if (dotBefore[i]) cursor += dot
+            row[i] = current
+            x[i] = cursor
+            cursor += item.width
+        }
+        val rows = current + 1
+        val rowHeight = IntArray(rows)
+        itemPlaceables.forEachIndexed { i, item -> rowHeight[row[i]] = maxOf(rowHeight[row[i]], item.height) }
+        val rowTop = IntArray(rows)
+        for (r in 1 until rows) rowTop[r] = rowTop[r - 1] + rowHeight[r - 1] + rowGap
+        val width = if (rows > 1) maxWidth else cursor
+        val height = rowTop[rows - 1] + rowHeight[rows - 1]
+        layout(width.coerceIn(constraints.minWidth, maxWidth), height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
+            itemPlaceables.forEachIndexed { i, item ->
+                val top = rowTop[row[i]]
+                val h = rowHeight[row[i]]
+                item.place(x[i], top + (h - item.height) / 2)
+                if (dotBefore[i]) {
+                    val dot = dotPlaceables[i - 1]
+                    dot.place(x[i] - dot.width, top + (h - dot.height) / 2)
+                }
+            }
+        }
+    }
 }
 
 /** A steady green light in a dark socket, so it reads on the green slab: a call is live. */
@@ -645,16 +711,17 @@ private fun NotificationNotice(access: NotificationAccess, compact: Boolean, onT
     when (access) {
         NotificationAccess.NotAsked -> Text(
             text = stringResource(R.string.notify_will_ask),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Heading),
             color = OnHoldColors.Text3,
-            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = if (compact) 8.dp else 12.dp),
+            // On the column's edge, with the card's edge, the headline and the caption.
+            modifier = Modifier.padding(top = if (compact) 8.dp else 12.dp),
         )
         NotificationAccess.Denied -> {
             val description = stringResource(R.string.notify_turn_on_description)
-            Row(Modifier.padding(start = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(top = if (compact) 2.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.notify_off),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Heading),
                     color = OnHoldColors.Text2,
                     modifier = Modifier.weight(1f),
                 )

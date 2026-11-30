@@ -109,6 +109,7 @@ JVM unit tests (JUnit4): `ReplayEngine` under `kotlinx-coroutines-test` virtual 
 3. Build the screen with Impeccable.
 4. `/impeccable critique` and `/impeccable audit`, then fix what they find.
 5. `/impeccable polish` to finish.
+At the user's request, only the start screen goes through all of these steps (init, shape, build, critique and audit, and a shortened polish); the live call, Saved and Plans screens are built to match the web and its `apps/web/DESIGN.md`, then get one `/impeccable critique` at phone size.
 
 These are required tasks in `tasks.md`, not optional.
 

@@ -9,6 +9,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -342,10 +344,10 @@ fun TranscriptView(line: TranscriptLine?, stopped: Boolean, modifier: Modifier =
 
 /** "The path so far": the map as an ordered list of what the assistant did and heard (MapList.tsx). */
 @Composable
-fun PathSoFar(steps: List<PathStep>, modifier: Modifier = Modifier) {
+fun PathSoFar(steps: List<PathStep>, modifier: Modifier = Modifier, title: String? = null) {
     Column(modifier) {
         Text(
-            text = stringResource(R.string.live_path_title),
+            text = title ?: stringResource(R.string.live_path_title),
             style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, fontWeight = FontWeight(850), letterSpacing = (-0.02).em),
             color = OnHoldColors.Text,
             modifier = Modifier.semantics { heading() },
@@ -404,7 +406,13 @@ private fun Modifier.square(): Modifier = layout { measurable, constraints ->
 
 /** Once the call is over: how it came out, the summary, the honest labels and the way back. */
 @Composable
-fun EndedPanel(outcome: CallOutcome, summary: String, onBackToStart: () -> Unit, modifier: Modifier = Modifier) {
+fun EndedPanel(
+    outcome: CallOutcome,
+    summary: String,
+    onBackToStart: () -> Unit,
+    modifier: Modifier = Modifier,
+    onSeePastCalls: (() -> Unit)? = null,
+) {
     Column(
         modifier
             .fillMaxWidth()
@@ -431,15 +439,40 @@ fun EndedPanel(outcome: CallOutcome, summary: String, onBackToStart: () -> Unit,
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight(600)),
             color = OnHoldColors.Text3,
         )
+        if (onSeePastCalls != null) {
+            // The payoff: the call and its menu are kept (the web's "saved on this device").
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(OnHoldTheme.signals.green))
+                Text(
+                    text = stringResource(R.string.live_saved_note),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight(650)),
+                    color = OnHoldColors.Text2,
+                )
+            }
+        }
         Spacer(Modifier.height(4.dp))
-        val press = remember { MutableInteractionSource() }
-        Button(
-            onClick = onBackToStart,
-            shape = OnHoldRadii.Button,
-            interactionSource = press,
-            modifier = Modifier.pressFeedback(press).heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.live_back_to_start), style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val press = remember { MutableInteractionSource() }
+            Button(
+                onClick = onBackToStart,
+                shape = OnHoldRadii.Button,
+                interactionSource = press,
+                modifier = Modifier.pressFeedback(press).heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.live_back_to_start), style = MaterialTheme.typography.labelLarge)
+            }
+            if (onSeePastCalls != null) {
+                val pastPress = remember { MutableInteractionSource() }
+                OutlinedButton(
+                    onClick = onSeePastCalls,
+                    shape = OnHoldRadii.Button,
+                    border = BorderStroke(1.5.dp, OnHoldColors.Line3),
+                    interactionSource = pastPress,
+                    modifier = Modifier.pressFeedback(pastPress).heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.live_see_past_calls), style = MaterialTheme.typography.labelLarge, color = OnHoldColors.Text)
+                }
+            }
         }
     }
 }

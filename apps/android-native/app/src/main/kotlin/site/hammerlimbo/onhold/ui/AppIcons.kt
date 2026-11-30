@@ -90,6 +90,33 @@ object AppIcons {
         }
     }
 
+    /** A clock face with an arrow turning back round it: Past calls. */
+    val History: ImageVector by lazy {
+        lineIcon("History") {
+            // The arc, open at the top start, with its arrowhead.
+            moveTo(4.6f, 9.2f)
+            arcToRelative(8f, 8f, 0f, isMoreThanHalf = true, isPositiveArc = true, dx1 = -0.4f, dy1 = 4.6f)
+            moveTo(4.6f, 4.8f)
+            verticalLineTo(9.2f)
+            horizontalLineTo(9f)
+            // The hands.
+            moveTo(12f, 7.8f)
+            verticalLineTo(12f)
+            lineTo(14.8f, 14f)
+        }
+    }
+
+    /** An arrow pointing back: leaving a past call's details. */
+    val ArrowBack: ImageVector by lazy {
+        lineIcon("ArrowBack", stroke = 2.2f) {
+            moveTo(19.5f, 12f)
+            horizontalLineTo(5f)
+            moveTo(11f, 6f)
+            lineTo(5f, 12f)
+            lineTo(11f, 18f)
+        }
+    }
+
     /** An arrow pointing forward: the demo card's call to action. */
     val ArrowForward: ImageVector by lazy {
         lineIcon("ArrowForward", stroke = 2.4f) {

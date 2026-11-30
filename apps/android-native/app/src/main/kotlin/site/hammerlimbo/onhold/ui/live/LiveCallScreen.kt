@@ -99,6 +99,7 @@ fun LiveCallScreen(
     layout: LiveLayout,
     onBackToStart: () -> Unit,
     modifier: Modifier = Modifier,
+    onSeePastCalls: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val frame = rememberLiveMapFrame(viewModel)
@@ -149,6 +150,7 @@ fun LiveCallScreen(
                 short = short,
                 onEnd = onEnd,
                 onBackToStart = onBackToStart,
+                onSeePastCalls = onSeePastCalls,
             )
         } else {
             StackedLayout(
@@ -164,6 +166,7 @@ fun LiveCallScreen(
                 short = short,
                 onEnd = onEnd,
                 onBackToStart = onBackToStart,
+                onSeePastCalls = onSeePastCalls,
             )
         }
         if (answered && answeredAt != null) {
@@ -205,6 +208,7 @@ private fun StackedLayout(
     short: Boolean,
     onEnd: () -> Unit,
     onBackToStart: () -> Unit,
+    onSeePastCalls: (() -> Unit)?,
 ) {
     val answered = phase == LivePhase.Answered
     val horizontal = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
@@ -256,6 +260,7 @@ private fun StackedLayout(
                         start = 16.dp,
                         end = 16.dp,
                         onBackToStart = onBackToStart,
+                        onSeePastCalls = onSeePastCalls,
                     )
                 }
             },
@@ -361,6 +366,7 @@ private fun SidePanelLayout(
     short: Boolean,
     onEnd: () -> Unit,
     onBackToStart: () -> Unit,
+    onSeePastCalls: (() -> Unit)?,
 ) {
     Row(Modifier.fillMaxSize()) {
         Column(
@@ -413,6 +419,7 @@ private fun SidePanelLayout(
                     start = 12.dp,
                     end = 24.dp,
                     onBackToStart = onBackToStart,
+                    onSeePastCalls = onSeePastCalls,
                 )
             }
             LiveBand(
@@ -448,6 +455,7 @@ private fun LivePanels(
     start: Dp,
     end: Dp,
     onBackToStart: () -> Unit,
+    onSeePastCalls: (() -> Unit)?,
 ) {
     if (outcome != null) {
         Appear(reducedMotion) {
@@ -455,6 +463,7 @@ private fun LivePanels(
                 outcome = outcome,
                 summary = LiveWords.summaryText(state, outcome),
                 onBackToStart = onBackToStart,
+                onSeePastCalls = onSeePastCalls,
                 modifier = Modifier.padding(start = start, end = end, top = 16.dp, bottom = 4.dp),
             )
         }

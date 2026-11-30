@@ -39,15 +39,15 @@
     <string name="demo_fact_no_signup">No sign-up</string>
     <string name="demo_card_description">Call Cobweb Lane. Cobweb Lane Power and Light, fictional company. Recorded demo with a simulated agent. About a minute. No sign-up.</string>
     <string name="demo_card_live_description">Back to your call with Cobweb Lane, fictional company.</string>
-    <string name="notify_will_ask">We\'ll ask to notify you when a person answers, so you can lock your phone.</string>
-    <string name="notify_off">Notifications are off, so a person answering can\'t reach you with your phone locked. Keep On Hold open to see them answer.</string>
+    <string name="notify_will_ask">We’ll ask to notify you when a person answers, so you can lock your phone.</string>
+    <string name="notify_off">Notifications are off, so a person answering can’t reach you with your phone locked. Keep On Hold open to see them answer.</string>
     <string name="notify_turn_on">Turn on</string>
     <string name="notify_turn_on_description">Turn on notifications in settings</string>
     <!-- Notifications posted by the call's foreground service -->
     <string name="channel_ongoing_name">Demo call in progress</string>
     <string name="channel_ongoing_description">Shown while the recorded demo call plays, so it keeps going with the screen off.</string>
     <string name="channel_person_name">A person answered</string>
-    <string name="channel_person_description">Sounds when the simulated agent answers the demo call and On Hold isn\'t on screen.</string>
+    <string name="channel_person_description">Sounds when the simulated agent answers the demo call and On Hold isn’t on screen.</string>
     <string name="notify_ongoing_title">Demo call in progress</string>
     <string name="notify_ongoing_text">Recorded demo with Cobweb Lane, a fictional company. No phone call is placed.</string>
     <string name="notify_person_title">A person answered</string>
@@ -56,7 +56,8 @@
 
     <!-- Navigation -->
     <string name="nav_call">Call</string>
-    <string name="nav_saved">Saved</string>
+    <string name="nav_saved">Saved menus</string>
+    <string name="nav_past_calls">Past calls</string>
     <string name="nav_plans">Plans</string>
 
     <!-- The live call screen -->
@@ -67,7 +68,7 @@
     <string name="live_transcript_stopped">Transcription stopped</string>
     <string name="live_path_title">The path so far</string>
     <string name="live_path_empty">Nothing heard yet.</string>
-    <string name="live_foot_text">You can put your phone down. You\'ll get an alert when a person answers.</string>
+    <string name="live_foot_text">You can put your phone down. You’ll get an alert when a person answers.</string>
     <string name="live_foot_keep_open">Notifications are off. Keep this screen open to see the person answer.</string>
     <string name="live_foot_back">Back keeps the call running. Only End call ends it.</string>
     <string name="live_held">Held %1$s</string>
@@ -92,8 +93,77 @@
     <string name="live_summary_title">Summary</string>
     <string name="live_ended_fictional">Cobweb Lane Power and Light is a fictional company and its agent is simulated.</string>
     <string name="live_back_to_start">Back to start</string>
-    <string name="saved_title">Saved</string>
-    <string name="saved_placeholder">Saved menus and past calls will appear here. This screen is not built yet.</string>
+
+    <!-- Saved menus (SavedScreen.tsx) -->
+    <string name="saved_title">Saved menus</string>
+    <string name="saved_lede">Every menu a call works through is kept on this phone: each branch it took and when a call last confirmed it.</string>
+    <string name="saved_menus_empty">No saved menus yet</string>
+    <string name="saved_menus_empty_next">Each menu a call works through is saved here.</string>
+    <string name="saved_try_demo">Try the Cobweb Lane demo</string>
+    <string name="saved_branch_confirmed">Confirmed %1$s</string>
+    <string name="saved_branch_replaced">Replaced; last confirmed %1$s</string>
+    <string name="saved_also_offered">Also offered: %1$s</string>
+    <string name="saved_branch_spoken">%1$s, to %2$s. %3$s</string>
+    <string name="saved_calls_empty">No past calls yet</string>
+    <string name="saved_call_result">%1$s · Hold %2$s</string>
+    <string name="saved_call_result_spoken">%1$s. On hold %2$s.</string>
+    <string name="saved_forget">Forget saved data</string>
+    <string name="saved_forget_title">Forget every saved menu and past call on this phone?</string>
+    <string name="saved_forget_confirm">Forget</string>
+    <string name="saved_forget_keep">Keep</string>
+
+    <!-- Past calls, and one call's details -->
+    <string name="past_calls_title">Past calls</string>
+    <string name="past_calls_lede">Every call is kept on this phone: how it ended, the time on hold, a short summary and the path it took through the menu.</string>
+    <string name="past_calls_empty_next">Each call you make is kept here, with its summary and its map.</string>
+    <string name="past_call_open">Open the call’s details</string>
+    <string name="past_call_back">Back to past calls</string>
+    <string name="past_call_label">Past call</string>
+    <string name="past_call_missing">This call is no longer saved on this phone.</string>
+    <string name="past_call_hold">Hold</string>
+    <string name="past_call_ended">How it ended</string>
+    <string name="past_call_path">The path</string>
+    <string name="outcome_short_joined">You joined</string>
+    <string name="outcome_short_missed">Missed</string>
+    <string name="outcome_short_ended">Call ended</string>
+    <string name="outcome_short_cut_off">Cut off</string>
+    <string name="outcome_title_joined">You joined, then the call ended</string>
+    <string name="outcome_title_missed">Missed: you didn’t join in time</string>
+    <string name="outcome_title_ended">Call ended</string>
+    <string name="outcome_title_cut_off">The call was cut off</string>
+    <string name="past_call_held">Held</string>
+    <string name="past_call_keys">Keys pressed</string>
+    <string name="past_call_no_keys">None</string>
+    <string name="past_call_simulated">The agent is simulated.</string>
+    <string name="past_call_spoken">%1$s. %2$s. %3$s. On hold %4$s.</string>
+    <string name="past_call_no_summary">No summary: the call ended before one was written.</string>
+    <string name="live_saved_note">Saved on this phone.</string>
+    <string name="live_see_past_calls">See past calls</string>
+
+    <!-- Plans (PlansScreen.tsx and docs/business-model.md) -->
     <string name="plans_title">Plans</string>
-    <string name="plans_placeholder">Plans will appear here. This screen is not built yet.</string>
+    <string name="plans_lede">Calls are prepaid: one credit covers a call, with up to 60 minutes on hold.</string>
+    <string name="plans_terms">A call starts only when a credit is set aside, and there is never a bill afterwards. You’re asked before a second credit is used.</string>
+    <string name="tag_coming_soon">Coming soon</string>
+    <string name="plans_soon">Payments aren’t open yet, so nothing here can be bought today.</string>
+    <string name="plan_first_name">First call</string>
+    <string name="plan_first_price">Free</string>
+    <string name="plan_first_per_call">One real call</string>
+    <string name="plan_first_detail">One real call, up to 30 minutes on hold. Once per verified phone number.</string>
+    <string name="plan_one_name">One call</string>
+    <string name="plan_one_price">$2.99</string>
+    <string name="plan_one_per_call">$2.99 a call</string>
+    <string name="plan_one_detail">One call credit: up to 60 minutes on hold.</string>
+    <string name="plan_five_name">5 calls</string>
+    <string name="plan_five_price">$9.99</string>
+    <string name="plan_five_per_call">$2.00 a call</string>
+    <string name="plan_five_detail">Five call credits that don’t expire, each up to 60 minutes on hold.</string>
+    <string name="plan_plus_name">Plus</string>
+    <string name="plan_plus_price">$5.99</string>
+    <string name="plan_plus_per">a month</string>
+    <string name="plan_plus_per_call">About $1.50 a call</string>
+    <string name="plan_plus_detail">4 calls a month, your call history and saved routes. Or $49 a year.</string>
+    <string name="plans_demo_title">The demo stays free</string>
+    <string name="plans_demo_text">Calling Cobweb Lane, the fictional company, needs no sign-up and no credit.</string>
+    <string name="plans_try_demo">Try the demo</string>
 </resources>

@@ -45,7 +45,7 @@ private const val PRESSED_SCALE = 0.96f
  * springs it back on release. Pass the same source to the control itself.
  */
 @Composable
-fun Modifier.pressFeedback(interactions: InteractionSource, reducedMotion: Boolean = rememberReducedMotion()): Modifier {
+fun Modifier.pressFeedback(interactions: InteractionSource, reducedMotion: Boolean = LocalReducedMotion.current): Modifier {
     val pressed by interactions.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed && !reducedMotion) PRESSED_SCALE else 1f,

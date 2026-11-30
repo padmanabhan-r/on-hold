@@ -59,7 +59,7 @@ A graphite bench with paper cards, lit by three signal colours that each mean on
 The app uses one static dark `ColorScheme`, with no light scheme and no Dynamic Color: wallpaper-derived colour would break the fixed meanings of green and amber. Material roles carry only the neutral world:
 - `background`, `surface`: canvas. `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`: the panel ladder. `onSurface`, `onSurfaceVariant`: text and text-2.
 - `primary`, `onPrimary`: paper and ink (the primary button is lit paper, as on the web).
-- `secondaryContainer`, `onSecondaryContainer`: panel-3 and text (navigation indicator), so no Material component turns amber by accident.
+- `secondaryContainer`, `onSecondaryContainer`: panel-3 and text, so no Material component turns amber by accident. The navigation bar and rail draw their selected pill in line-3 (3.4:1 on the bench), so the tab you are on can be found.
 - `outline`: line-3. `outlineVariant`: line.
 - `error`: red. `errorContainer`, `onErrorContainer`: deep red and white.
 - Green, amber and their translucent forms live in an `OnHoldSignals` `CompositionLocal`, used only by On Hold's own components, never fed into a Material role.
@@ -103,9 +103,9 @@ Phone first. Spacing follows a fixed scale of 4, 8, 12, 16, 24, 32, 48 and 72 dp
 **Window sizes.** `WindowSizeClass` splits compact width from a wide window (medium or expanded width, 7-inch and 10-inch tablets).
 - **Live call, compact:** one screen, never scrolled as a whole. The map takes the most height; the hold timer and waveform, the transcript and "The path so far" sit below it, and Join or End sit in a bottom band. While a person is answering, the map gives up height so the green panel and Join fit.
 - **Live call, wide window:** the map fills the main area; the timer, waveform, transcript, path and Join move into a side panel behind a vertical seam. The panel's width is provisional (about 40% of the window, between roughly 264 and 380 dp) and is settled in `/impeccable shape`.
-- **Start, Saved and Plans, wide window:** wider columns (start: headline and demo card beside the preview; saved and plans: two columns of cards).
+- **The tabs, wide window:** wider columns (start: headline and demo card beside the preview; Saved menus, Past calls and Plans: two columns of cards, a lone saved menu across both with its map beside its words; a past call's words beside its map).
 
-**Navigation.** Start, Saved and Plans are destinations: a Material `NavigationBar` on compact width and a `NavigationRail` on a wide window. The live call is a full-screen route above them with no navigation bar. System Back always works.
+**Navigation.** Four tabs, as the web app's shell: Call, Saved menus, Past calls (a list, then one call's details) and Plans, on a Material `NavigationBar` on compact width and a `NavigationRail` on a wide window; tab labels stay on one line at any font size. The live call is a full-screen route above them with no navigation bar. Fade-through between tabs, shared axis into a past call's details and into the live call, both played by predictive Back as the gesture moves. Tapping the tab you are in returns to its root. System Back always works. The status bar has a bench-coloured scrim, so what scrolls under it fades out beneath its icons.
 
 ### Named Rules
 **The Map Leads Rule.** On the live call the map gets the most room. Other panels give up space first, except while a person is answering, when Join gets the room it needs.

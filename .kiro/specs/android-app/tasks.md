@@ -151,19 +151,19 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - [x] 4.10 Commit step: "Add live call screen and background alert"
     - _Requirements: 1.6_
 
-- [ ] 5. Saved menus, past calls and the Plans page
-  - [ ] 5.2 Implement `SavedStore` on DataStore with kotlinx JSON
+- [x] 5. Saved menus, past calls and the Plans page
+  - [x] 5.2 Implement `SavedStore` on DataStore with kotlinx JSON
     - Saved menus are keyed by `companyId`, and call records are appended to a list. A corrupt file falls back to an empty state.
     - _Requirements: 7.1, 7.2_
-  - [ ] 5.3 Write the property test for the store round trip
+  - [x] 5.3 Write the property test for the store round trip
     - **Property 6: Saved state round-trips and is idempotent**
     - Save, reopen the store, and get equal values back. Saving the same `companyId` twice leaves one menu.
     - **Validates: Requirements 7.1, 7.2**
-  - [ ] 5.4 Save on `call_ended`
+  - [x] 5.4 Save on `call_ended`
     - The session stores the last `MapView` and a `CallRecord`, also when the app is in the background.
     - A test replays a call and checks that one menu and one record are stored.
     - _Requirements: 7.1_
-  - [ ] 5.5 Build `SavedScreen` and `PlansScreen` to match the web
+  - [x] 5.5 Build `SavedScreen` and `PlansScreen` to match the web
     - Follow `apps/web/DESIGN.md` and the web's components in `apps/web/src/components/`.
     - The stored menus and past calls, with Cobweb Lane labelled fictional.
     - Plans: First call free, One call $2.99, 5 calls $9.99 and Plus $5.99 a month, each marked "Coming soon", with no payment button.
@@ -172,9 +172,9 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - [ ]* 5.6 Write the Plans Compose test
     - Four plans, each "Coming soon", and no payment button.
     - _Requirements: 7.3_
-  - [ ] 5.7 Run one `/impeccable critique` of the Saved and Plans screens at phone size (540×1080 dp) and fix what it finds
+  - [x] 5.7 Run one `/impeccable critique` of the Saved and Plans screens at phone size (540×1080 dp) and fix what it finds
     - _Requirements: 7.2, 7.3, 8.3, 8.4_
-  - [ ] 5.9 Commit step: "Add saved menus, past calls and plans"
+  - [x] 5.9 Commit step: "Add saved menus, past calls and plans"
     - _Requirements: 1.6_
 
 - [ ] 6. Store screenshots with Roborazzi

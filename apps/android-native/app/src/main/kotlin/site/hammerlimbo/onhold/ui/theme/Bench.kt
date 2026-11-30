@@ -85,13 +85,16 @@ private fun DrawScope.drawHorizontalSeam(top: Float, dash: Color, suture: Color)
             val end = minOf(x + to * unit, size.width)
             drawLine(dash, Offset(start, midY), Offset(end, midY), strokeWidth = 1.5f * unit)
         }
-        drawLine(
-            suture,
-            Offset(x + 8 * unit, top + 2.5f * unit),
-            Offset(x + 14 * unit, top + 11.5f * unit),
-            strokeWidth = 2 * unit,
-            cap = StrokeCap.Round,
-        )
+        // A suture that would cross the edge is left out, so the seam ends inside its bounds.
+        if (x + 15 * unit <= size.width) {
+            drawLine(
+                suture,
+                Offset(x + 8 * unit, top + 2.5f * unit),
+                Offset(x + 14 * unit, top + 11.5f * unit),
+                strokeWidth = 2 * unit,
+                cap = StrokeCap.Round,
+            )
+        }
         x += tile
     }
 }
@@ -109,13 +112,15 @@ private fun DrawScope.drawVerticalSeam(left: Float, dash: Color, suture: Color) 
             val end = minOf(y + to * unit, size.height)
             drawLine(dash, Offset(midX, start), Offset(midX, end), strokeWidth = 1.5f * unit)
         }
-        drawLine(
-            suture,
-            Offset(left + 2.5f * unit, y + 8 * unit),
-            Offset(left + 11.5f * unit, y + 14 * unit),
-            strokeWidth = 2 * unit,
-            cap = StrokeCap.Round,
-        )
+        if (y + 15 * unit <= size.height) {
+            drawLine(
+                suture,
+                Offset(left + 2.5f * unit, y + 8 * unit),
+                Offset(left + 11.5f * unit, y + 14 * unit),
+                strokeWidth = 2 * unit,
+                cap = StrokeCap.Round,
+            )
+        }
         y += tile
     }
 }

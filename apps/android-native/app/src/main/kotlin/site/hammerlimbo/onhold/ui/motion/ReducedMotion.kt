@@ -12,6 +12,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +28,12 @@ const val CONTROL_MS = 160
 
 /** The map frame's changes, in ms. */
 const val MAP_FRAME_MS = 400
+
+/**
+ * Whether the system removes animations, provided once by OnHoldTheme, so a
+ * control's small motions read it without each watching the setting.
+ */
+val LocalReducedMotion = compositionLocalOf { false }
 
 /** True when [scale], the animator duration scale, removes animations. */
 fun isReducedMotion(scale: Float): Boolean = scale == 0f

@@ -91,6 +91,8 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
 
     implementation(libs.kotlinx.serialization.json)
+    // Saved menus and past calls (Requirement 7).
+    implementation(libs.androidx.datastore)
 
     implementation(libs.kotlinx.coroutines.core)
     // Dispatchers.Main for the app-scoped CallSession (OnHoldApplication).

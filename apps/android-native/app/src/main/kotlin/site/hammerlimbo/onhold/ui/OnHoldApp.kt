@@ -1,13 +1,18 @@
-// The app's navigation: three destinations (Call, Saved, Plans) on a
-// NavigationBar on phones and a NavigationRail on a Wide_Window, and the live
+// The app's navigation, as the web app's shell: four tabs (Call, Saved menus,
+// Past calls, Plans) on a NavigationBar on phones and a NavigationRail on a
+// Wide_Window, a past call's details inside the Past calls tab, and the live
 // call as a full-screen route above them with neither. System Back on Call
-// leaves the app; Back from Saved or Plans returns to Call.
+// leaves the app; Back from another tab returns to Call, and from a past
+// call's details to the list. Tapping the tab you are in returns to its root.
 package site.hammerlimbo.onhold.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,6 +20,12 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +40,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
@@ -43,14 +55,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -63,12 +78,20 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
+import kotlin.reflect.KClass
+import kotlinx.coroutines.launch
+import site.hammerlimbo.onhold.OnHoldApplication
 import site.hammerlimbo.onhold.R
 import site.hammerlimbo.onhold.call.CallService
 import site.hammerlimbo.onhold.call.CallViewModel
 import site.hammerlimbo.onhold.ui.live.LiveCallScreen
 import site.hammerlimbo.onhold.ui.motion.rememberReducedMotion
+import site.hammerlimbo.onhold.ui.pastcalls.PastCallScreen
+import site.hammerlimbo.onhold.ui.pastcalls.PastCallsScreen
+import site.hammerlimbo.onhold.ui.plans.PlansScreen
+import site.hammerlimbo.onhold.ui.saved.SavedMenusScreen
 import site.hammerlimbo.onhold.ui.start.StartScreen
 import site.hammerlimbo.onhold.ui.start.openNotificationSettings
 import site.hammerlimbo.onhold.ui.start.rememberNotificationPermission
@@ -89,18 +112,34 @@ data object LiveCallRoute
 data object SavedRoute
 
 @Serializable
+data object PastCallsRoute
+
+/** One past call's details, inside the Past calls tab. */
+@Serializable
+data class PastCallRoute(val id: String)
+
+@Serializable
 data object PlansRoute
 
-private data class Destination(val route: Any, @param:StringRes val label: Int, val icon: ImageVector)
+/** The four tabs: each one's root route, and every route that belongs to it (the root and its details). */
+enum class AppTab(
+    val route: Any,
+    @param:StringRes val label: Int,
+    val icon: ImageVector,
+    val within: List<KClass<*>> = listOf(route::class),
+) {
+    Call(StartRoute, R.string.nav_call, AppIcons.Handset),
+    SavedMenus(SavedRoute, R.string.nav_saved, AppIcons.MapCards),
+    PastCalls(PastCallsRoute, R.string.nav_past_calls, AppIcons.History, listOf(PastCallsRoute::class, PastCallRoute::class)),
+    Plans(PlansRoute, R.string.nav_plans, AppIcons.PriceTag),
+}
 
-private val Destinations = listOf(
-    Destination(StartRoute, R.string.nav_call, AppIcons.Handset),
-    Destination(SavedRoute, R.string.nav_saved, AppIcons.MapCards),
-    Destination(PlansRoute, R.string.nav_plans, AppIcons.PriceTag),
-)
+private fun NavDestination?.isOn(route: KClass<*>): Boolean =
+    this?.hierarchy?.any { it.hasRoute(route) } == true
 
-private fun NavDestination?.isOn(route: Any): Boolean =
-    this?.hierarchy?.any { it.hasRoute(route::class) } == true
+private fun NavDestination?.isOn(route: Any): Boolean = isOn(route::class)
+
+private fun NavDestination?.isIn(tab: AppTab): Boolean = tab.within.any { isOn(it) }
 
 /** Opens a destination as Material's navigation does: one copy of each, state kept, Call at the root. */
 private fun NavHostController.openDestination(route: Any) {
@@ -108,6 +147,15 @@ private fun NavHostController.openDestination(route: Any) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+/** A tab tapped: open it, or, when already in it, go back to its root (a past call's details back to the list). */
+private fun NavHostController.openTab(tab: AppTab, current: NavDestination?) {
+    if (current.isIn(tab)) {
+        if (!current.isOn(tab.route)) popBackStack(tab.route, inclusive = false)
+    } else {
+        openDestination(tab.route)
     }
 }
 
@@ -134,20 +182,41 @@ fun OnHoldApp(
         onLiveCallOpened()
     }
     val showNavigation = !destination.isOn(LiveCallRoute)
-    val open: (Any) -> Unit = { nav.openDestination(it) }
-    // The bench and its grid run edge to edge, under the system bars, the bar and the rail.
+    AppShell(
+        window = window,
+        selected = AppTab.entries.firstOrNull { destination.isIn(it) },
+        showNavigation = showNavigation,
+        onOpen = { nav.openTab(it, destination) },
+    ) { modifier ->
+        AppNavHost(nav = nav, window = window, callViewModel = callViewModel, modifier = modifier)
+    }
+}
+
+/**
+ * The app's frame: the bench and its grid edge to edge, under the system
+ * bars, the bar and the rail; the tabs on a NavigationBar at the bottom of a
+ * phone or a NavigationRail at the start of a Wide_Window, behind a stitched
+ * seam; and [content] in the rest, its insets on the navigation's side
+ * already taken. With [showNavigation] false (the live call) the content
+ * has the whole window. The store screenshots frame each tab with it too.
+ */
+@Composable
+fun AppShell(
+    window: AppWindow,
+    selected: AppTab?,
+    showNavigation: Boolean,
+    onOpen: (AppTab) -> Unit,
+    content: @Composable (Modifier) -> Unit,
+) {
     Box(Modifier.fillMaxSize().benchGrid()) {
         if (window.wide) {
             Row(Modifier.fillMaxSize()) {
                 if (showNavigation) {
-                    AppRail(destination, open)
+                    AppRail(selected, onOpen)
                     Box(Modifier.fillMaxHeight().width(14.dp).stitchedSeam(SeamEdge.Start))
                 }
-                AppNavHost(
-                    nav = nav,
-                    window = window,
-                    callViewModel = callViewModel,
-                    modifier = Modifier
+                content(
+                    Modifier
                         .weight(1f)
                         .fillMaxHeight()
                         .then(
@@ -161,11 +230,8 @@ fun OnHoldApp(
             }
         } else {
             Column(Modifier.fillMaxSize()) {
-                AppNavHost(
-                    nav = nav,
-                    window = window,
-                    callViewModel = callViewModel,
-                    modifier = Modifier
+                content(
+                    Modifier
                         .weight(1f)
                         .fillMaxWidth()
                         .then(
@@ -178,10 +244,17 @@ fun OnHoldApp(
                 )
                 if (showNavigation) {
                     Box(Modifier.fillMaxWidth().height(14.dp).stitchedSeam(SeamEdge.Top))
-                    AppBar(destination, open)
+                    AppBar(selected, onOpen)
                 }
             }
         }
+        // The status bar's scrim (DESIGN.md: the bench): what scrolls under the bar fades out beneath its icons.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(Brush.verticalGradient(listOf(OnHoldColors.Canvas.copy(alpha = 0.92f), OnHoldColors.Canvas.copy(alpha = 0f)))),
+        )
     }
 }
 
@@ -193,14 +266,20 @@ private fun AppNavHost(
     modifier: Modifier = Modifier,
 ) {
     val reduced = rememberReducedMotion()
+    val app = LocalContext.current.applicationContext as OnHoldApplication
+    // Saved menus and past calls, read once for every tab, so none opens empty.
+    val saved by app.savedState.collectAsStateWithLifecycle()
+    val storeScope = rememberCoroutineScope()
+    val forget: () -> Unit = { storeScope.launch { app.savedStore.forgetAll() } }
+    val axis = with(LocalDensity.current) { SHARED_AXIS_DISTANCE.roundToPx() }
     NavHost(
         navController = nav,
         startDestination = StartRoute,
         modifier = modifier,
-        enterTransition = { enter(reduced, forward = true) },
-        exitTransition = { exit(reduced, forward = true) },
-        popEnterTransition = { enter(reduced, forward = false) },
-        popExitTransition = { exit(reduced, forward = false) },
+        enterTransition = { enter(reduced, forward = true, axis) },
+        exitTransition = { exit(reduced, forward = true, axis) },
+        popEnterTransition = { enter(reduced, forward = false, axis) },
+        popExitTransition = { exit(reduced, forward = false, axis) },
     ) {
         composable<StartRoute> {
             val context = LocalContext.current
@@ -237,43 +316,74 @@ private fun AppNavHost(
                 viewModel = callViewModel,
                 layout = window.live,
                 onBackToStart = { nav.popBackStack(StartRoute, inclusive = false) },
+                // The ended call is saved: its tab opens with the new call on top.
+                onSeePastCalls = { nav.openDestination(PastCallsRoute) },
             )
         }
         composable<SavedRoute> {
-            PlaceholderScreen(stringResource(R.string.saved_title), stringResource(R.string.saved_placeholder))
+            SavedMenusScreen(
+                saved = saved,
+                wide = window.wide,
+                onTryDemo = { nav.openDestination(StartRoute) },
+                onForget = forget,
+            )
+        }
+        composable<PastCallsRoute> {
+            PastCallsScreen(
+                saved = saved,
+                wide = window.wide,
+                onOpen = { id -> nav.navigate(PastCallRoute(id)) { launchSingleTop = true } },
+                onTryDemo = { nav.openDestination(StartRoute) },
+                onForget = forget,
+            )
+        }
+        composable<PastCallRoute> { entry ->
+            val id = entry.toRoute<PastCallRoute>().id
+            val call = saved?.calls?.firstOrNull { it.id == id }
+            // Forgotten while open (Forget on another tab): back to the list, not a dead end.
+            val gone = saved != null && call == null
+            LaunchedEffect(gone) { if (gone) nav.popBackStack(PastCallsRoute, inclusive = false) }
+            PastCallScreen(call = call, wide = window.wide, onBack = { nav.popBackStack() })
         }
         composable<PlansRoute> {
-            PlaceholderScreen(stringResource(R.string.plans_title), stringResource(R.string.plans_placeholder))
+            PlansScreen(wide = window.wide, onTryDemo = { nav.openDestination(StartRoute) })
         }
     }
 }
 
-// ----- Transitions: shared axis into and out of the live call, fade-through between destinations, a cut when motion is removed -----
+// ----- Transitions: Material's shared axis into and out of the live call and a past call's
+// details, fade-through between the tabs, a cut when motion is removed. Predictive Back plays
+// the pop transitions as the gesture moves. -----
 
+/** Going into or out of a screen above a tab: the live call, or one past call's details. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.involvesLiveCall(): Boolean =
-    initialState.destination.isOn(LiveCallRoute) || targetState.destination.isOn(LiveCallRoute)
+    listOf(initialState.destination, targetState.destination).any { it.isOn(LiveCallRoute) || it.isOn(PastCallRoute::class) }
 
+// Material's values: shared axis slides 30 dp over 300 ms, the outgoing screen fading in the
+// first 90 ms and the incoming one in the last 210; fade-through scales in from 92%.
 private const val SHARED_AXIS_MS = 300
+private val SHARED_AXIS_DISTANCE = 30.dp
 private const val FADE_THROUGH_IN_MS = 210
 private const val FADE_THROUGH_OUT_MS = 90
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(reduced: Boolean, forward: Boolean): EnterTransition =
+/** [axis] is the shared axis's slide in px. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(reduced: Boolean, forward: Boolean, axis: Int): EnterTransition =
     when {
         reduced -> EnterTransition.None
         involvesLiveCall() ->
-            slideInHorizontally(tween(SHARED_AXIS_MS)) { width -> if (forward) width / 10 else -width / 10 } +
-                fadeIn(tween(SHARED_AXIS_MS))
+            slideInHorizontally(tween(SHARED_AXIS_MS, easing = FastOutSlowInEasing)) { if (forward) axis else -axis } +
+                fadeIn(tween(FADE_THROUGH_IN_MS, delayMillis = FADE_THROUGH_OUT_MS, easing = LinearOutSlowInEasing))
         else ->
             fadeIn(tween(FADE_THROUGH_IN_MS, delayMillis = FADE_THROUGH_OUT_MS)) +
                 scaleIn(tween(FADE_THROUGH_IN_MS, delayMillis = FADE_THROUGH_OUT_MS), initialScale = 0.92f)
     }
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(reduced: Boolean, forward: Boolean): ExitTransition =
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(reduced: Boolean, forward: Boolean, axis: Int): ExitTransition =
     when {
         reduced -> ExitTransition.None
         involvesLiveCall() ->
-            slideOutHorizontally(tween(SHARED_AXIS_MS)) { width -> if (forward) -width / 10 else width / 10 } +
-                fadeOut(tween(SHARED_AXIS_MS / 2))
+            slideOutHorizontally(tween(SHARED_AXIS_MS, easing = FastOutSlowInEasing)) { if (forward) -axis else axis } +
+                fadeOut(tween(FADE_THROUGH_OUT_MS, easing = FastOutLinearInEasing))
         else -> fadeOut(tween(FADE_THROUGH_OUT_MS))
     }
 
@@ -283,8 +393,23 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(reduced: Bool
 private val NavLabel: TextStyle
     @Composable get() = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.01.em)
 
+/**
+ * A tab's label on one line at any font size: it keeps the user's size where
+ * it fits and steps down to fit the item's width, never below 10 sp.
+ */
 @Composable
-private fun AppBar(destination: NavDestination?, open: (Any) -> Unit) {
+private fun NavText(text: String) {
+    val style = NavLabel
+    BasicText(
+        text = text,
+        style = style.copy(color = LocalContentColor.current),
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+    )
+}
+
+@Composable
+private fun AppBar(selected: AppTab?, open: (AppTab) -> Unit) {
     NavigationBar(
         containerColor = Color.Transparent,
         tonalElevation = 0.dp,
@@ -293,16 +418,17 @@ private fun AppBar(destination: NavDestination?, open: (Any) -> Unit) {
         val colors = NavigationBarItemDefaults.colors(
             selectedIconColor = OnHoldColors.Text,
             selectedTextColor = OnHoldColors.Text,
-            indicatorColor = OnHoldColors.Panel3,
+            // A pill a person can find: line-3 on the bench is 3.4:1 (DESIGN.md, the Visible Boundary Rule).
+            indicatorColor = OnHoldColors.Line3,
             unselectedIconColor = OnHoldColors.Text2,
             unselectedTextColor = OnHoldColors.Text2,
         )
-        for (item in Destinations) {
+        for (item in AppTab.entries) {
             NavigationBarItem(
-                selected = destination.isOn(item.route),
-                onClick = { open(item.route) },
+                selected = item == selected,
+                onClick = { open(item) },
                 icon = { Icon(item.icon, contentDescription = null) },
-                label = { Text(stringResource(item.label), style = NavLabel) },
+                label = { NavText(stringResource(item.label)) },
                 alwaysShowLabel = true,
                 colors = colors,
             )
@@ -311,7 +437,7 @@ private fun AppBar(destination: NavDestination?, open: (Any) -> Unit) {
 }
 
 @Composable
-private fun AppRail(destination: NavDestination?, open: (Any) -> Unit) {
+private fun AppRail(selected: AppTab?, open: (AppTab) -> Unit) {
     NavigationRail(
         containerColor = Color.Transparent,
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
@@ -320,16 +446,17 @@ private fun AppRail(destination: NavDestination?, open: (Any) -> Unit) {
         val colors = NavigationRailItemDefaults.colors(
             selectedIconColor = OnHoldColors.Text,
             selectedTextColor = OnHoldColors.Text,
-            indicatorColor = OnHoldColors.Panel3,
+            // A pill a person can find: line-3 on the bench is 3.4:1 (DESIGN.md, the Visible Boundary Rule).
+            indicatorColor = OnHoldColors.Line3,
             unselectedIconColor = OnHoldColors.Text2,
             unselectedTextColor = OnHoldColors.Text2,
         )
-        for (item in Destinations) {
+        for (item in AppTab.entries) {
             NavigationRailItem(
-                selected = destination.isOn(item.route),
-                onClick = { open(item.route) },
+                selected = item == selected,
+                onClick = { open(item) },
                 icon = { Icon(item.icon, contentDescription = null) },
-                label = { Text(stringResource(item.label), style = NavLabel) },
+                label = { NavText(stringResource(item.label)) },
                 alwaysShowLabel = true,
                 colors = colors,
             )

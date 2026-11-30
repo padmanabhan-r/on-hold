@@ -1,5 +1,8 @@
 # Builds assets/frankenstein.svg, the animated stack picture in the README. Run from the repository root: python3 assets/src/frankenstein.py
 import base64, re, sys, pathlib
+sys.dont_write_bytecode = True  # no __pycache__ beside the sources
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from glow_frame import frame
 
 W = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")  # the repository root
 A = W / 'assets'
@@ -122,12 +125,7 @@ pill = [f'<g class="pill">',
 grid = ''.join(f'<path d="M{x} 0V900" stroke="#24272b" stroke-width="1"/>' for x in range(0, 1601, 40)) + \
        ''.join(f'<path d="M0 {y}H1600" stroke="#24272b" stroke-width="1"/>' for y in range(0, 901, 40))
 
-svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-labelledby="t d">
-<title id="t">On Hold, stitched together</title>
-<desc id="d">Six parts of On Hold's stack fly in as patches and are stitched together: touch-tone phone menus, Twilio Voice, ElevenLabs, Claude Haiku 5.5, React with React Flow, and AWS. Lightning from Kiro, which built every part, brings it to life, the keypad presses 2 then 1, and a green badge says a person answered.</desc>
-<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<style>{''.join(css)}</style>
-<rect width="1600" height="900" fill="#1c1e21"/>
+content = f'''<rect width="1600" height="900" fill="#1c1e21"/>
 {grid}
 <text x="90" y="96" font-size="46" font-weight="800" fill="#eceeec">Stitched from parts never meant to meet</text>
 <text x="90" y="138" font-size="22" fill="#b4b8bd">Old phone menus, a live phone line, AI that listens, and a web page that draws the map.</text>
@@ -135,7 +133,9 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="
 {''.join(f'<path class="bolt" d="{d}"/>' for d in bolts)}
 {''.join(body)}
 {''.join(pill)}
-<rect class="flash" width="1600" height="900" fill="#ffffff"/>
-</svg>'''
+<rect class="flash" width="1600" height="900" fill="#ffffff"/>'''
+svg = frame(content, 1600, 900, title='On Hold, stitched together',
+            desc="Six parts of On Hold's stack fly in as patches and are stitched together: touch-tone phone menus, Twilio Voice, ElevenLabs, Claude Haiku 5.5, React with React Flow, and AWS. Lightning from Kiro, which built every part, brings it to life, the keypad presses 2 then 1, and a green badge says a person answered. A colour-shifting border glows and turns around it, with twinkling sparkles and rising embers.",
+            defs='<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>', css=''.join(css), seed=5)
 (A / 'frankenstein.svg').write_text(svg)
 print(len(svg), 'bytes,', n, 'stitches')

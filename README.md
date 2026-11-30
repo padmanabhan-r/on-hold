@@ -113,7 +113,7 @@ that were never meant to work together, stitched into one app. It was built in K
 
 ### Frankenstein: stitched from parts never meant to meet
 
-<img src="assets/frankenstein-puppeteer.jpg" width="100%" alt="A stitched-together Frankenstein creature in a dark laboratory works marionette bars in both hands. Hanging from the strings are puppets of the Twilio, ElevenLabs, Claude, AWS and React logos and an old touch-tone telephone; the Kiro ghost is stitched onto its chest.">
+<img src="assets/frankenstein-puppeteer.svg" width="100%" alt="A stitched-together Frankenstein creature in a dark laboratory works marionette bars in both hands. Hanging from the strings are puppets of the Twilio, ElevenLabs, Claude, AWS and React logos and an old touch-tone telephone; the Kiro ghost is stitched onto its chest.">
 
 <img src="assets/frankenstein.svg" width="100%" alt="Animated: six parts of On Hold's stack fly in as patches and are stitched together: touch-tone phone menus, Twilio Voice, ElevenLabs, Claude Haiku 5.5, React with React Flow, and AWS. Lightning from Kiro brings it to life, the keypad presses 2 then 1, and a green badge says a person answered.">
 

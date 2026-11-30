@@ -4,17 +4,19 @@
 # short line per finding. Prints nothing when there is nothing to report, so a clean tree adds
 # nothing to the chat. These two triggers forward a command's output into the chat; PostFileSave
 # and PostToolUse don't (checked by hand), which is why this hook exists alongside design-check.
-cat > /dev/null # Kiro sends the event as JSON on stdin; this hook doesn't need it
+input=$(cat) # Kiro sends the event as JSON on stdin; only the ledger reads it, for its trigger
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
+# Kiro ledger: one line per run (ON_HOLD_LEDGER=off when design-check-stop.sh runs this).
+ledger() { printf '%s' "$input" | node "$root/.kiro/ledger/ledger.ts" hook design-check-changed UserPromptSubmit "$1" "$(git -C "$root" status --porcelain --untracked-files=all -- apps/web 2>/dev/null | grep -cE '\.(tsx|css|html)"?$')"; }
 web="$root/apps/web"
 detector="$root/.kiro/skills/impeccable/scripts/impeccable"
-[ -d "$web" ] || exit 0
+[ -d "$web" ] || { ledger pass; exit 0; }
 
 json=$(cd "$web" && "$detector" detect --json --changed 2>/dev/null)
-[ -n "$json" ] || exit 0
+[ -n "$json" ] || { ledger pass; exit 0; }
 
-printf '%s' "$json" | node -e '
+report=$(printf '%s' "$json" | node -e '
 let s = "";
 process.stdin.on("data", d => s += d).on("end", () => {
   let found;
@@ -30,5 +32,6 @@ process.stdin.on("data", d => s += d).on("end", () => {
   }
   if (found.length > max) console.log(`  ...and ${found.length - max} more: run impeccable detect --changed in apps/web`);
 });
-' "$root"
+' "$root")
+if [ -n "$report" ]; then printf '%s\n' "$report"; ledger finding; else ledger pass; fi
 exit 0

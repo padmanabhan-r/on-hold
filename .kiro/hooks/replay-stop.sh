@@ -12,6 +12,8 @@ tmp="${TMPDIR:-/tmp}"
 session=$(printf '%s' "$input" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).session_id||"").replace(/[^A-Za-z0-9_-]/g,""))}catch{}})')
 counter="$tmp/on-hold-replay-stop-${session:-none}"
 green="$tmp/on-hold-replay-green"
+# Kiro ledger: one line per run, counting the changed files under apps/server.
+ledger() { printf '%s' "$input" | node "$root/.kiro/ledger/ledger.ts" hook replay-stop Stop "$1" "$(git -C "$root" status --porcelain --untracked-files=all -- apps/server 2>/dev/null | grep -c .)"; }
 # What apps/server holds now: the committed tree, the uncommitted changes and new files.
 print=$(cd "$root" && {
   git rev-parse HEAD:apps/server 2>/dev/null
@@ -20,17 +22,20 @@ print=$(cd "$root" && {
 } | shasum | cut -d' ' -f1)
 if [ -f "$green" ] && [ "$(cat "$green")" = "$print" ]; then
   rm -f "$counter"
+  ledger pass
   exit 0
 fi
 report=$(sh "$dir/replay-run.sh" gate)
 if [ $? -eq 0 ]; then
   printf '%s' "$print" > "$green"
   rm -f "$counter"
+  ledger pass
   exit 0
 fi
 blocks=$(cat "$counter" 2>/dev/null || echo 0)
 if [ "$blocks" -ge 2 ]; then
   rm -f "$counter"
+  ledger finding
   exit 0
 fi
 echo $((blocks + 1)) > "$counter"
@@ -41,4 +46,5 @@ process.stdin.on("data", d => s += d).on("end", () => {
   process.stdout.write(JSON.stringify({ decision: "block", reason }));
 });
 '
+ledger blocked
 exit 0

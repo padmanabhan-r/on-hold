@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Log safety reviews to the Kiro ledger",
+      "trigger": "PostToolUse",
+      "description": "After a sub-agent call, if the sub-agent was the safety reviewer, appends its verdict (none, or the rule ids it cites) to .kiro/ledger/reviews.jsonl. Nothing else from the reply is kept. Silent, and never blocks.",
+      "matcher": "sub_?agent",
+      "action": {
+        "type": "command",
+        "command": "sh .kiro/hooks/review-ledger.sh",
+        "timeout": 15
+      }
+    }
+  ]
+}

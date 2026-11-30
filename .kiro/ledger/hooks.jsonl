@@ -1,0 +1,2 @@
+{"time":"2026-11-30T15:53:52.977Z","hook":"design-check-changed","trigger":"PreTaskExec","outcome":"pass","files":0}
+{"time":"2026-11-30T15:57:36.330Z","hook":"commit-guard","trigger":"PreToolUse","outcome":"pass","files":12}

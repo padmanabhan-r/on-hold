@@ -7,13 +7,16 @@
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 detector="$root/.kiro/skills/impeccable/scripts/impeccable"
 
-file=$(node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).file_path||"")}catch{}})')
-[ -n "$file" ] && [ -f "$file" ] || exit 0
+input=$(cat)
+file=$(printf '%s' "$input" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).file_path||"")}catch{}})')
+# Kiro ledger: one line per run.
+ledger() { printf '%s' "$input" | node "$root/.kiro/ledger/ledger.ts" hook design-check PostFileSave "$1" "$2"; }
+[ -n "$file" ] && [ -f "$file" ] || { ledger pass 0; exit 0; }
 
 json=$("$detector" detect --json "$file" 2>/dev/null)
-[ -n "$json" ] || exit 0
+[ -n "$json" ] || { ledger pass 1; exit 0; }
 
-printf '%s' "$json" | node -e '
+report=$(printf '%s' "$json" | node -e '
 let s = "";
 process.stdin.on("data", d => s += d).on("end", () => {
   let found;
@@ -28,5 +31,6 @@ process.stdin.on("data", d => s += d).on("end", () => {
   }
   if (found.length > max) console.log(`  ...and ${found.length - max} more: run impeccable detect on the file`);
 });
-' "$root"
+' "$root")
+if [ -n "$report" ]; then printf '%s\n' "$report"; ledger finding 1; else ledger pass 1; fi
 exit 0

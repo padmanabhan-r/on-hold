@@ -6,4 +6,10 @@
 # value, exits 2 with one line on stderr naming the file (never the value). On a Pre Tool
 # Use hook, a non-zero exit blocks the tool call and sends stderr to the agent.
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-exec node "$root/scripts/commit-guard.ts"
+input=$(cat)
+line=$(printf '%s' "$input" | node "$root/scripts/commit-guard.ts" 2>&1 >/dev/null)
+code=$?
+[ -n "$line" ] && printf '%s\n' "$line" >&2
+# Kiro ledger: one line per commit checked, with the reason class of a block only.
+case "$input" in *commit*) printf '%s' "$input" | GUARD_LINE="$line" node "$root/.kiro/ledger/ledger.ts" commit-guard "$code" ;; esac
+exit $code

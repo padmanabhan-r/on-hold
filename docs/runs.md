@@ -138,5 +138,12 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
   - The stream carried 2,858 media messages (57.2 s, no gap) and stopped when the helpline hung up at 65.4 s. The engine ended the call `cut_off` and wrote a summary built from the path ("Pressed 2, then 1. The call was cut off.").
   - Every webhook and the media WebSocket passed the `X-Twilio-Signature` check; none was refused.
 - **Not shown on this call:** a key pressed with `<Play digits>` (it needs STT and the Fast_Model to choose a key; task 8's call works the menu with it).
-- **Cost:** outbound 66 s and inbound 66 s, not priced by Twilio at the time of writing; counted at the $0.57 worst case until then.
-- **Real_Call_Run so far:** 3 of 10 calls; $0.106 priced plus one call not yet priced.
+- **Cost:** $0.0530 from Twilio's prices, about an hour after the call: outbound $0.0280 (66 s), inbound $0.0170 (66 s), and the stream's $0.0080 as an estimate. Outside Twilio: one Planning_Model ask (about 157 tokens in, 16 out); no STT.
+- **Real_Call_Run so far:** 3 of 10 calls, $0.1590 of the $1.00 cap.
+## 30 Nov 2026: working the menu, attempt 1 (`call-engine` task 8)
+- **Target:** the demo helpline, from the assistant's line, through the engine with realtime STT and the Fast_Model, from a browser id with no saved tree.
+- **Result:** 0 of 1. Twilio reported the call `busy`, 0 s. The Cloudflare quick tunnel to the server had stopped before the call (its process was gone and the public URL no longer answered), so the demo helpline's webhook could not be reached, and none of the call's status callbacks reached the server. Nothing was heard, keyed or transcribed.
+- **Spend gate before placing:** $0.159 priced plus $0.57 worst case, $0.729 of $1.00.
+- **After:** the demo number's voice URL was restored (to its earlier, empty value), since it pointed at the dead tunnel.
+- **Cost:** not priced by Twilio at the time of writing (a busy call has no talk time).
+- **Real_Call_Run so far:** 4 of 10 calls.

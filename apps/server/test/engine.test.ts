@@ -157,6 +157,55 @@ describe('Call_Engine reducer', () => {
     expect(merged?.steps.at(-1)?.heard).toMatchObject({ kind: 'outcome', outcome: 'queue' });
   });
 
+  function onHold(): Call {
+    const call = new Call();
+    call.start();
+    call.answer({ purpose: 'goal', goalLabel: 'refunds' });
+    call.feed({ kind: 'callStatus', nowMs: call.later(2_000), callId: call.id, status: 'in-progress' });
+    call.segment(DEMO_QUEUE_INTRO);
+    call.answer({ purpose: 'menu', choice: { kind: 'queue' }, reason: 'A queue.', prompt: null, goalLabel: null });
+    return call;
+  }
+
+  it('confirms a person who asked no question by the Confirmation_Clip and a new Segment within 3 s', () => {
+    const call = onHold();
+    call.segment('Hello, refunds team, this is Morgan.', 2_000);
+    call.answer({ purpose: 'hold', label: 'person', evidence: null, confidence: 0.8 });
+    const clip = call.of('clipUpdate').find((c) => c.clip.name === 'confirmation');
+    expect(clip?.then).toEqual({ kind: 'listen' });
+    expect(call.events()).not.toContain('person_detected');
+    call.feed({ kind: 'clipFinished', nowMs: call.later(1_600), callId: call.id, clipId: clip?.clipId ?? -1 });
+    call.later(1_500);
+    call.segment('Yes, hello?', 600); // starts 1.5 s after the clip ended
+    expect(call.events()).toContain('person_detected');
+  });
+
+  it('keeps holding when nobody speaks within 3 s of the Confirmation_Clip, and plays it at most twice a hold', () => {
+    const call = onHold();
+    for (const name of ['Morgan', 'Sam', 'Alex']) {
+      call.segment(`Hello, refunds team, this is ${name}.`, 2_000);
+      call.answer({ purpose: 'hold', label: 'person', evidence: null, confidence: 0.8 });
+      const clips = call.of('clipUpdate').filter((c) => c.clip.name === 'confirmation');
+      const last = clips.at(-1);
+      if (last !== undefined) call.feed({ kind: 'clipFinished', nowMs: call.later(1_600), callId: call.id, clipId: last.clipId });
+      call.feed({ kind: 'tick', nowMs: call.later(3_100) });
+    }
+    expect(call.of('clipUpdate').filter((c) => c.clip.name === 'confirmation')).toHaveLength(2);
+    expect(call.events()).not.toContain('person_detected');
+    expect(call.d.state.calls[call.id]?.phase).toBe('hold');
+  });
+
+  it('takes a recording answer only with evidence the Segment holds', () => {
+    const call = onHold();
+    call.segment('We are open from nine until five.', 2_000);
+    call.answer({ purpose: 'hold', label: 'recording', evidence: 'we close at midnight', confidence: 0.9 });
+    // No evidence in the text: unsure, so still on hold, with the line shown as the menu's.
+    expect(call.d.state.calls[call.id]?.announcements).toEqual([]);
+    call.segment('Thanks for waiting, we are open from nine until five, seven days a week.', 2_000);
+    call.answer({ purpose: 'hold', label: 'recording', evidence: 'open from nine until five', confidence: 0.9 });
+    expect(call.d.state.calls[call.id]?.announcements).toHaveLength(1);
+  });
+
   it('ends a call Twilio refuses as cut off, and places no other', () => {
     const call = new Call();
     call.start();

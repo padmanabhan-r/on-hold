@@ -249,6 +249,7 @@ export interface ReplayResult {
   readonly sttFramesAfterStop: number;
   readonly eventTimes: readonly number[]; // fixture time of each event
   readonly tree: MenuTree | null;
+  readonly asks: readonly ModelAsk[];
 }
 
 export interface ReplayOptions {
@@ -304,11 +305,14 @@ export async function replay(fixture: Fixture, opts: ReplayOptions = {}): Promis
     const frame = fixture.audio.subarray(i * 160, (i + 1) * 160);
     runner.media(callId, Buffer.from(frame).toString('base64'));
   }
-  // After the audio, time still passes: the runner's clock ticks every 200 ms.
+  // After the clip the line goes quiet: the stream sends silent Frames (a
+  // clip cut from a call stops; the call doesn't), and the clock ticks.
   const end = answeredAt + frames * 20 + (opts.tailMs ?? 1_000);
-  for (let t = answeredAt + frames * 20; t <= end; t += 200) {
+  const quiet = Buffer.alloc(160, 0xff).toString('base64');
+  for (let t = answeredAt + frames * 20; t <= end; t += 20) {
     await clock.advanceTo(t);
-    runner.tick();
+    if (streamOn) runner.media(callId, quiet);
+    if ((t - answeredAt) % 200 === 0) runner.tick();
   }
   if (Object.keys(runner.engineState.calls).length > 0 && records.length === 0) {
     runner.callStatus(callId, 'completed');
@@ -325,6 +329,7 @@ export async function replay(fixture: Fixture, opts: ReplayOptions = {}): Promis
     sttFramesAfterStop: stt.sentAfterStop,
     eventTimes,
     tree: store.get('demo-helpline#anon-replay'),
+    asks: models.asks,
   };
 }
 

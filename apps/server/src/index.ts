@@ -25,7 +25,7 @@ import { CallRunner } from './calls/runner.ts';
 import { MemoryCallRecords } from './calls/records.ts';
 import { ENGINE_CLIP_TEXT } from './demo-helpline/clips.ts';
 import { anthropicModels } from './providers/anthropic.ts';
-import type { SpeechToText } from './providers/ports.ts';
+import { elevenLabsStt } from './providers/elevenlabs-stt.ts';
 import { FileMenuStore } from './providers/store.ts';
 import { TwilioCallControl, twilioApis } from './providers/twilio.ts';
 import { gatedCallControl } from './real-call-run/gated-control.ts';
@@ -37,27 +37,6 @@ const TICK_MS = 200;
 // the Real_Call_Run: it goes through the run's spend gate, and its Call_Events
 // are written to the git-ignored run folder so the run can be logged.
 const REAL_CALL_RUN = true;
-// Task 8 brings ElevenLabs realtime STT. Until then a Segment commits with no
-// text, so the engine hears nothing it would ask a model about.
-function noStt(log: ReturnType<typeof createLogger>): SpeechToText {
-  return {
-    open: (callId, onCommitted) => {
-      let frames = 0;
-      return {
-        send: () => {
-          frames += 1;
-        },
-        commit: () => {
-          log.info('segment committed with no STT', { callId, seconds: (frames * 20) / 1000 });
-          frames = 0;
-          onCommitted('', 0);
-        },
-        close: () => undefined,
-      };
-    },
-  };
-}
-
 function start(): void {
   const log = createLogger();
   let config: ServerConfig;
@@ -140,7 +119,7 @@ function start(): void {
     control: REAL_CALL_RUN
       ? gatedCallControl(control, { api: twilioApis(config.twilioAccountSid, config.twilioAuthToken), log, now: Date.now })
       : control,
-    stt: noStt(log),
+    stt: elevenLabsStt({ apiKey: config.elevenLabsApiKey, log }),
     models: anthropicModels(config.anthropicApiKey),
     store,
     records: {

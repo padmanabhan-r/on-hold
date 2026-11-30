@@ -48,7 +48,7 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Read the staged diff, commit "Add call engine state machine and safety properties" and push to `origin main`.
   - _Requirements: 4.10, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8_
 
-- [ ] 5. The audio path: μ-law, the silence gate and the segments, with example tests on the fixture clips, and the replay runner.
+- [x] 5. The audio path: μ-law, the silence gate and the segments, with example tests on the fixture clips, and the replay runner.
   - `apps/server/src/audio/silence-gate.ts`: decode each 20 ms μ-law frame to PCM16 and mark it silent when its RMS level is below −45 dBFS, from level alone (no VAD, no music detector). `segment.ts`: a Segment starts at the first non-silent frame with 100 ms (5 frames) of pre-roll and ends after 600 ms of silent frames or at 15 s; only a Segment's frames go to STT, committed at its end.
   - Example tests on the Fixture_Clips from task 3 and on frames just above and below −45 dBFS: silence gives no Segment, and the music, announcement and agent greeting each give the Segments their recorded timings expect.
   - Replay_Runner: feeds each `apps/server/test/fixtures/calls/<name>/` (`audio.ulaw`, `events.jsonl`, `README.md`) through the frame handler and the real engine faster than real time, with `providers/` fakes playing back the fixture. It fails, naming the fixture and the Segment, on a wrong key, a missed person, or a Segment labelled `person` before the agent greeting (a false alarm).

@@ -19,7 +19,7 @@ export function ulawToPcm(byte: number): number {
   const exponent = (u >> 4) & 0x07;
   const mantissa = u & 0x0f;
   const magnitude = (((mantissa << 3) + BIAS) << exponent) - BIAS;
-  return u & 0x80 ? -magnitude : magnitude;
+  return u & 0x80 && magnitude !== 0 ? -magnitude : magnitude;
 }
 
 const PCM_TABLE = Int16Array.from({ length: 256 }, (_, byte) => ulawToPcm(byte));

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Commit guard",
+      "trigger": "PreToolUse",
+      "description": "Before a shell command that runs git commit, checks what the commit would hold. Blocks it (exit 2, one line naming the file, never the value) when a file is a .env file or an added line holds an unmasked phone number or a key- or token-shaped value. Other commands pass at once.",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "sh .kiro/hooks/commit-guard.sh",
+        "timeout": 30
+      }
+    }
+  ]
+}

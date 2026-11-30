@@ -2,7 +2,7 @@
 
 ## Overview
 
-The plan has eleven tasks, all required, run in order. Task 1 settles the steering. Tasks 2 and 6 add the Kiro guards: a read-only Safety_Reviewer, a Commit_Guard, a Replay_Hook and a Stop_Gate. Task 3 builds the Demo_Helpline and records it. Tasks 4 and 5 build the pure Call_Engine reducer with its six Safety_Properties, the audio path and the Replay_Runner. Tasks 7 to 9 add Twilio, speech-to-text and the models, and the person-answered path, each proven on one real call. Task 10 moves the web app onto the live App_Socket. Task 11 is the real-call checkpoint on a phone.
+The plan has eleven tasks, all required, run in order. Task 1 settles the steering. Tasks 2 and 6 add the Kiro guards: a read-only Safety_Reviewer, a Commit_Guard, a Replay_Hook and a Stop_Gate. Task 3 builds the Demo_Helpline and records it. Tasks 4 and 5 build the pure Call_Engine reducer with its six Safety_Properties, the audio path and the Replay_Runner. Tasks 7 to 9 add Twilio, speech-to-text and the models, and the person-answered path, each proven on one real call. Task 10 moves the web app onto the live App_Socket. Task 11 is the real-call checkpoint on a phone. Tasks 12 to 27 take the app live: which numbers can be called, the caps and a daily dollar limit, the judges' path, sign-up and the phone ring, Listen in, the AWS deploy, a real helpline, measured results, and a page on how Kiro helped shape On Hold.
 
 Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones` passing, and ends with one commit pushed to `origin main`. The bullets under each task come from design.md and add no work beyond the task's own text.
 
@@ -111,6 +111,94 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Read the staged diff, commit "Record real-call checkpoint" and push to `origin main`. Stop.
   - _Requirements: 12.6, 12.7, 12.8, 12.9, 12.10_
 
+### Deploy, guards and the judges' path (tasks 12 to 27)
+
+Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own plan and are not repeated here; task 26 quotes `docs/kiro.md` and `pnpm kiro:counts`. Task 23, the one real helpline call, runs right after task 18's deploy, before task 22.
+
+- [ ] 12. Which numbers can be called: US and Canadian customer-service lines only, checked by the server at the moment of dialling.
+  - Three kinds of target: the demo helpline; a short list of US and Canadian companies' published customer-service lines to pick from; and, for a signed-in user, a number they type, which must be a US or Canadian toll-free number (800, 833, 844, 855, 866, 877, 888), so the app can't be used to ring a private person.
+  - `calls/dial-rules.ts`: anything outside +1, emergency and N11 numbers, premium numbers, and tax, benefits and bank lines are refused, each with a plain one-line reason. The engine runs the rules on the number the Allow_List returns at the moment of the create-call request (Req 5.5), so a number that breaks a rule is never dialled, whatever the list holds. An example test for each refusal; Property 1 covers a list that holds refused numbers.
+  - The real companies' names and numbers come from a git-ignored data file or from env, loaded and checked at startup, never from source, fixtures or docs (`structure.md`). The mechanism ships with no real company in it; `SETUP.md` says how one is added. The browser gets names and Company_Ids only, never a number.
+  - The start screen says "Customer-service lines in the US and Canada" next to the number field, and a refused number gets its one-line reason.
+  - Read the staged diff, commit "Check every number against the dial rules" and push to `origin main`.
+  - _Requirements: 5.3, 5.4, 5.5, 11.2_
+
+- [ ] 13. Caps with real numbers, replacing the demo values in design.md, and a daily dollar limit.
+  - Demo calls: 3 a day per browser (Anonymous_Id) and 6 a day per IP address. The whole service: 60 minutes of calls a day, with the Off_Switch an admin can flip.
+  - Real helplines: one free call per verified phone number, up to 30 minutes on hold (Hold_Cap), and one live call per account at a time. A real call's `TimeLimit` covers the 30 minutes on hold plus the menu and the talk after the join; the demo keeps 240 s.
+  - A rate limit on every endpoint.
+  - The daily dollar limit: the server sums the day's measured Twilio cost (Twilio's price once a call is priced, the call's Cost_Lines until then) and refuses every new call by itself once the sum reaches the limit set in Config (`DAILY_TWILIO_LIMIT_USD`), naming that cap and when it resets.
+  - Counters stay in memory behind an interface until deploy (`tech.md`); a DynamoDB adapter of the same interface is tested against a fake. A refusal says which cap was hit and when it resets, in one plain line. A lowered cap stops a call in a test.
+  - Read the staged diff, commit "Set the caps and a daily dollar limit" and push to `origin main`.
+  - _Requirements: 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 11.5, 11.6_
+
+- [ ] 14. The judges' path: no sign-up and no phone number for the demo call.
+  - "Try it" calls the demo helpline and the browser rings; real helplines are open to signed-in users under task 13's caps.
+  - Check in headless Chrome, logged out, at phone and laptop sizes on the live build: the demo starts with one tap, asks for no sign-up and no number, and reaches the live call screen.
+  - Read the staged diff, commit "Check the judges' path logged out" and push to `origin main`.
+  - _Requirements: 4.9, 10.1_
+
+- [ ] 15. Sign-up and the phone ring, for real calls.
+  - Sign up and sign in with a phone number confirmed by a one-time code from Twilio Verify ([docs](https://www.twilio.com/docs/verify/api)). No passwords; a signed, HTTP-only session cookie. The code is sent by SMS only and is never read out on a voice call (`safety.md`). Say what a verification costs.
+  - Joining a real call: the default is a call to the user's verified phone, answered with "press 1 to join", as in the ring-back spike. The browser join is the other choice and stays the default for the demo. The choice is kept per user.
+  - The ring only ever goes to the verified number of the user who placed the call: a property in the engine's tests.
+  - The caps count per signed-in user (task 13). The owner's account is exempt, for testing.
+  - The full number lives only in the user record; logs and events carry it masked.
+  - A reviewer sign-in for Google Play: one test phone number and a fixed code from env (`REVIEWER_PHONE_NUMBER`, `REVIEWER_CODE`) that skip Twilio Verify and may place demo calls only.
+  - Built and tested with fakes; no code is sent and no call placed until the owner proves it by hand.
+  - Read the staged diff, commit "Add sign-up and the phone ring" and push to `origin main`.
+  - _Requirements: 8.1, 8.2, 8.7, 8.8, 8.9, 10.1, 11.3_
+
+- [ ] 16. Listen in.
+  - A "Listen in" button on the live call, from dialling until the user joins: the server passes the call audio it already receives on the Listen_Stream to the page over the App_Socket, and the page plays it (8 kHz μ-law decoded in the browser, about half a second behind). Receive-only: the user's microphone is never opened for it, and nothing extra is placed with Twilio.
+  - It stops when the Listen_Stream stops, at the hand-over, and the Join flow is unchanged.
+  - The Notice gains "the customer may be listening"; its clip is made again.
+  - A property: no audio from the user reaches the call before the user joins.
+  - Read the staged diff, commit "Add Listen in" and push to `origin main`.
+  - _Requirements: 4.7, 6.1, 8.1, 8.8, 11.4_
+
+- [ ] 17. Infrastructure with AWS CDK in `infra/`.
+  - One always-on Fargate task behind an Application Load Balancer in `us-east-1`, as `tech.md` says; DynamoDB tables, with TTL on transcripts; keys in AWS Secrets Manager; the ALB's idle timeout above the call cap ([attributes](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-load-balancer-attributes.html)); an ACM certificate for the subdomain, validated by a DNS record; logs with phone numbers masked.
+  - `cdk synth` passes. Give the owner the exact DNS records to add on Cloudflare (DNS only), and wait.
+  - Read the staged diff, commit "Add the AWS CDK app" and push to `origin main`.
+  - _Requirements: 4.1, 10.10_
+
+- [ ] 18. Deploy and point Twilio at it.
+  - Deploy the CDK app. Update the voice URLs of the two numbers named in `.env` only, by exact match, as `safety.md` says. Drain active calls before every deploy.
+  - Read the staged diff, commit "Deploy the call server" and push to `origin main`.
+  - _Requirements: 2.10, 2.11, 2.12_
+
+- [ ] 22. Live checkpoint, under a cap.
+  - At most 5 calls from the live server to the demo helpline, `TimeLimit` 240, no retries; stop past $0.60 in Twilio's usage records. The owner opens the live address on a phone, taps "Try it" and joins from the browser; then signs up with a phone and takes one demo call with the phone ring.
+  - Log the calls and their cost in `docs/runs.md`. Stop.
+  - _Requirements: 12.6, 12.7, 12.8, 12.9_
+
+- [ ] 23. One real helpline, by hand, under a cap.
+  - The company the owner gives from the allow-list, with the owner's real question. One call, `TimeLimit` 2700; stop past $1.00.
+  - Log it in `docs/runs.md` (company, reason, time on hold, whether a person was reached; no numbers). Save its transcript, with every number removed, as a replay fixture.
+  - _Requirements: 12.9_
+
+- [ ] 24. The first real defect gets a Bug Fix write-up, not a quick edit.
+  - Whatever broke first on a live or real call (a missed option, a wrong key, a false alarm) is written up with its current, expected and unchanged behaviour. Its replay fixture fails before the fix and passes after.
+  - _Requirements: 11.11, 11.12_
+
+- [ ] 25. Measured results, with N.
+  - `scripts/measure.ts` reads the replay fixtures and `docs/runs.md` and writes `docs/results.md`: calls made; menu options heard and mapped; keys pressed, and whether each was right; people detected, and false alarms; seconds saved on the saved route against the first call; time on hold; cost per call.
+  - Every number states its N. No number is typed by hand.
+  - Read the staged diff, commit "Add measured results" and push to `origin main`.
+  - _Requirements: 12.9, 12.10_
+
+- [ ] 26. A page on how Kiro helped shape On Hold, and a footer on every screen.
+  - In the live app, linked from the start screen and shown after a demo call ends. It puts each part of the product beside the Kiro work behind it: the menu map and the `menu-map` spec's properties; the safety rules and the properties and the Stop gate that enforce them; person detection and the replay hook; the power, which any Kiro user can install.
+  - It draws only on `docs/kiro.md` and `pnpm kiro:counts`: the counts come from `scripts/kiro-counts.ts` at build time, and each item links to its file under `/.kiro`. Plain, no marketing words. The owner approves its wording.
+  - A footer on every screen: the contact email `hello@hammerlimbo.site`, the privacy page, the Plans page, and the Google Play badge once the listing is live. No company name.
+  - Read the staged diff, commit "Add the Kiro page and the footer" and push to `origin main`.
+  - _Requirements: 4.9_
+
+- [ ] 27. Checkpoint.
+  - Show that a call to a number off the list is refused, that a lowered cap stops a call, and that the judges' path works logged out on the owner's phone. Stop.
+  - _Requirements: 5.4, 10.3_
+
 ## Notes
 
 - **All required.** All eleven tasks are required; none is optional and none has sub-tasks. The six Safety_Properties in task 4 are part of that task.
@@ -124,6 +212,7 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Split: task 3 at most 3 calls; tasks 7, 8 and 9 one real call each (`testing.md`: a call-flow feature is done only when it has worked on a real call); task 11 the rest (2 to 4).
 - **Real calls stop for the user.** Tasks 3, 7, 8, 9 and 11 place real calls, so each stops for the user if the budget is reached.
 - **UI work.** The UI work in task 10 follows `ui-design.md`: Impeccable shape, build, critique and audit, polish, as required steps inside the task.
+- **Tasks 12 to 27.** They widen three earlier choices on purpose: the Allow_List holds real companies as well as the demo helpline (Req 5.3), the Caps take the owner's values in place of design.md's demo values, and the user may be rung on their verified phone as well as in the browser (`tech.md` step 7). Every other requirement stands. Each UI change runs one Impeccable critique at phone size, with its findings fixed. Tasks 18, 22, 23 and 24 need the owner (AWS, DNS, a phone, real calls) and wait for them.
 
 ## Task Dependency Graph
 
@@ -140,7 +229,20 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
     { "id": 7, "tasks": ["8"] },
     { "id": 8, "tasks": ["9"] },
     { "id": 9, "tasks": ["10"] },
-    { "id": 10, "tasks": ["11"] }
+    { "id": 10, "tasks": ["11"] },
+    { "id": 11, "tasks": ["12"] },
+    { "id": 12, "tasks": ["13"] },
+    { "id": 13, "tasks": ["14"] },
+    { "id": 14, "tasks": ["15"] },
+    { "id": 15, "tasks": ["16"] },
+    { "id": 16, "tasks": ["17"] },
+    { "id": 17, "tasks": ["18"] },
+    { "id": 18, "tasks": ["23"] },
+    { "id": 19, "tasks": ["22"] },
+    { "id": 20, "tasks": ["24"] },
+    { "id": 21, "tasks": ["25"] },
+    { "id": 22, "tasks": ["26"] },
+    { "id": 23, "tasks": ["27"] }
   ]
 }
 ```

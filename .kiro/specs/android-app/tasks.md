@@ -102,7 +102,7 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
     - `MapLayout` is a pure depth layout, with each node's row equal to its depth and options centred under their prompt. It is reused by the map canvas in task 4.
     - `MapPreview` cycles through the exported `main` views. `rememberReducedMotion()` shows it still.
     - _Requirements: 4.1, 8.5_
-  - [-] 3.3 Build `StartScreen` and the navigation with Impeccable
+  - [x] 3.3 Build `StartScreen` and the navigation with Impeccable
     - The headline. The demo card says the company is fictional, the call takes about a minute and no sign-up is needed. There is no "Your own call".
     - Every control has a TalkBack label, and the screen uses a wider column on a Wide_Window.
     - A NavHost with Start and Live call routes. One tap starts the replay and opens the live route.
@@ -110,7 +110,7 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - [ ]* 3.4 Write the start screen Compose test
     - One tap reaches the live route. The labels are present, and there is no "Your own call".
     - _Requirements: 4.1, 4.2, 4.3_
-  - [~] 3.5 Run `/impeccable critique` and `/impeccable audit` on the start screen, and fix what they find
+  - [-] 3.5 Run `/impeccable critique` and `/impeccable audit` on the start screen, and fix what they find
     - _Requirements: 4.1, 8.3, 8.4_
   - [~] 3.6 Run `/impeccable polish` on the start screen
     - _Requirements: 4.1_

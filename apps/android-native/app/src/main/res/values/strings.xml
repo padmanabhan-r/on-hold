@@ -105,8 +105,6 @@
     <string name="saved_also_offered">Also offered: %1$s</string>
     <string name="saved_branch_spoken">%1$s, to %2$s. %3$s</string>
     <string name="saved_calls_empty">No past calls yet</string>
-    <string name="saved_call_result">%1$s · Hold %2$s</string>
-    <string name="saved_call_result_spoken">%1$s. On hold %2$s.</string>
     <string name="saved_forget">Forget saved data</string>
     <string name="saved_forget_title">Forget every saved menu and past call on this phone?</string>
     <string name="saved_forget_confirm">Forget</string>
@@ -121,7 +119,6 @@
     <string name="past_call_label">Past call</string>
     <string name="past_call_missing">This call is no longer saved on this phone.</string>
     <string name="past_call_hold">Hold</string>
-    <string name="past_call_ended">How it ended</string>
     <string name="past_call_path">The path</string>
     <string name="outcome_short_joined">You joined</string>
     <string name="outcome_short_missed">Missed</string>

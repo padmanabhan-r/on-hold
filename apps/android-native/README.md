@@ -56,7 +56,7 @@ Before it writes anything, it checks that every exported map matches the menu-ma
 
 ## Checking the signature
 
-`apksigner` doesn't work on an `.aab`. Android signs app bundles with `jarsigner`, so the bundle is checked with `jarsigner`, and a universal APK built from it is checked with `apksigner`. Run these after `bundleRelease`, in `apps/android-native`. The universal APK task comes from the Android Gradle Plugin and hasn't been run on this project yet.
+`apksigner` doesn't work on an `.aab`. Android signs app bundles with `jarsigner`, so the bundle is checked with `jarsigner`, and a universal APK built from it is checked with `apksigner`. Run these after `bundleRelease`, in `apps/android-native`. The universal APK task comes from the Android Gradle Plugin and signs with the same release signing config, so no password goes on a command line.
 
 ```sh
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"

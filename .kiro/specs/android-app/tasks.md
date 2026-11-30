@@ -193,7 +193,8 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
     - Commit step: "Add store screenshots".
     - _Requirements: 10.1, 10.2, 1.6_
 
-- [ ] 7. Checkpoint: signed release bundle
+- [x] 7. Checkpoint: signed release bundle
+  - Result: `lint test bundleRelease` green (0 lint errors; the one warning left is the expected `OldTargetApi`, since 37 is compile-only); `jarsigner` verified the bundle; `apksigner` verified the universal APK (v2 and v3) with the same upload certificate as the bundle; `aapt2` shows `versionCode` 2 and `versionName` "0.2.0", target SDK 36. The merged manifest has one foreground service, `CallService`, of type `shortService`, and no `INTERNET` or full-screen-intent permission. Lint's fixes changed files, so the commit step ran.
   - Run `./gradlew lint test bundleRelease` with `JAVA_HOME` set as above.
   - `apksigner` works only on APKs (Android's docs: bundles are signed with `jarsigner`), so the signature is checked in three parts, each reported as its own result:
     - `"$JAVA_HOME/bin/jarsigner" -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab` verifies the bundle and shows its certificate.

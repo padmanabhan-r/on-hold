@@ -513,6 +513,7 @@ fun LiveFooter(
             )
             if (!joined && !canNotify) {
                 val press = remember { MutableInteractionSource() }
+                val turnOn = stringResource(R.string.notify_turn_on_description)
                 TextButton(
                     onClick = { openNotificationSettings(context) },
                     contentPadding = PaddingValues(horizontal = 0.dp),
@@ -520,7 +521,7 @@ fun LiveFooter(
                     modifier = Modifier
                         .pressFeedback(press)
                         .heightIn(min = 48.dp)
-                        .semantics { contentDescription = context.getString(R.string.notify_turn_on_description) },
+                        .semantics { contentDescription = turnOn },
                 ) {
                     Text(stringResource(R.string.notify_turn_on), style = MaterialTheme.typography.labelLarge, color = OnHoldTheme.signals.green)
                 }

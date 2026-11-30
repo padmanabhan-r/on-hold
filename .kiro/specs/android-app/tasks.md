@@ -98,11 +98,11 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - [x] 3.1 Run `/impeccable shape` for the start screen
     - It covers the headline, the animated preview, the "Call Cobweb Lane" card and the wide column.
     - _Requirements: 4.1, 4.3, 9.2_
-  - [-] 3.2 Build `MapLayout` and `MapPreview` with Impeccable
+  - [x] 3.2 Build `MapLayout` and `MapPreview` with Impeccable
     - `MapLayout` is a pure depth layout, with each node's row equal to its depth and options centred under their prompt. It is reused by the map canvas in task 4.
     - `MapPreview` cycles through the exported `main` views. `rememberReducedMotion()` shows it still.
     - _Requirements: 4.1, 8.5_
-  - [~] 3.3 Build `StartScreen` and the navigation with Impeccable
+  - [-] 3.3 Build `StartScreen` and the navigation with Impeccable
     - The headline. The demo card says the company is fictional, the call takes about a minute and no sign-up is needed. There is no "Your own call".
     - Every control has a TalkBack label, and the screen uses a wider column on a Wide_Window.
     - A NavHost with Start and Live call routes. One tap starts the replay and opens the live route.

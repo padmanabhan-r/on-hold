@@ -1,4 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">On Hold</string>
+
+    <!-- The start screen's map preview -->
+    <string name="preview_map_description">Preview of a menu map: the demo call presses %1$s, waits on hold, and reaches a person.</string>
+    <string name="preview_keys_then">", then "</string>
+    <string name="preview_note">The recorded demo call to Cobweb Lane (fictional), sped up.</string>
+    <string name="preview_pause">Pause the preview</string>
+    <string name="preview_play">Play the preview</string>
+    <string name="preview_replay">Play the preview again</string>
+
+    <!-- The fixed words for each call status, as apps/web/src/calls/status-text.ts -->
+    <string name="status_connecting">Connecting</string>
+    <string name="status_dialling">Dialling</string>
+    <string name="status_in_menu">In the menu, pressing keys</string>
+    <string name="status_on_hold">Hold music, listening for a person</string>
+    <string name="status_person_answered">A person answered</string>
+    <string name="status_joined">You joined. Transcription stopped</string>
+    <string name="status_missed">Missed. The assistant apologised and ended the call</string>
+    <string name="status_ended">Call ended</string>
+    <string name="status_cut_off">The call was cut off</string>
+    <string name="status_pressed_key">Pressed %1$s</string>
 </resources>

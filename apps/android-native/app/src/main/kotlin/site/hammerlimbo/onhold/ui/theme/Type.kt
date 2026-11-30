@@ -29,6 +29,18 @@ val Archivo: FontFamily = FontFamily(
     },
 )
 
+/**
+ * Archivo at 86% width, for the outcome words on the map (the web's
+ * `font-stretch: 86%`), so "REFUND QUEUE" fits its disc. One weight only.
+ */
+val ArchivoCondensed: FontFamily = FontFamily(
+    Font(
+        resId = R.font.archivo_variable,
+        weight = FontWeight(850),
+        variationSettings = FontVariation.Settings(FontVariation.weight(850), FontVariation.width(86f)),
+    ),
+)
+
 /** Tabular figures on every style, so a counting timer never changes width. */
 private const val TABULAR = "tnum"
 
@@ -93,9 +105,15 @@ data class OnHoldType(
     /** Text inside a map node, two lines at most. */
     val mapNode: TextStyle = style(size = 12, weight = 650, lineHeight = 1.25f),
     /** Outcome words on the map, shown in uppercase. */
-    val mapOutcome: TextStyle = style(size = 13, weight = 850, lineHeight = 1.2f, tracking = 0.04f),
+    val mapOutcome: TextStyle = style(size = 13, weight = 850, lineHeight = 1.05f).copy(fontFamily = ArchivoCondensed),
+    /** "Call start" on the map's start node. */
+    val mapStart: TextStyle = style(size = 12, weight = 700, lineHeight = 1.25f),
+    /** The short label of an option not taken. */
+    val mapOption: TextStyle = style(size = 11, weight = 600, lineHeight = 1.2f),
     /** The key digit in a key badge. */
     val keyBadge: TextStyle = style(size = 12, weight = 800, lineHeight = 1f),
+    /** The key digit on the line to an option not taken. */
+    val optionKeyBadge: TextStyle = style(size = 11, weight = 700, lineHeight = 1f),
 )
 
 val LocalOnHoldType = staticCompositionLocalOf { OnHoldType() }

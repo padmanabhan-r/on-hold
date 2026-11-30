@@ -1,0 +1,3 @@
+{"type":"silence","atMs":0,"endMs":544}
+{"type":"heard","atMs":540,"endMs":3940,"kind":"speech","heard":"Hello, refunds team. This is Morgan. How can I help you tonight?","constant":"DEMO_AGENT_GREETING"}
+{"type":"silence","atMs":3955,"endMs":6000}

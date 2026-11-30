@@ -112,3 +112,17 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
 - **Deploy:** Cloudflare Pages deployment `c00d19ff`. `/`, `/plans`, `/saved`, `/call`, `/privacy` and `/.well-known/assetlinks.json` return 200.
 - **Digital Asset Links:** `/.well-known/assetlinks.json` lists both SHA-256 fingerprints for `site.hammerlimbo.onhold`, the upload key's (`3A:2A:…:05:07`) and Play's app-signing key (`24:CB:…:9B:70`). Google's Digital Asset Links API (`statements:list` for the site, `delegate_permission/common.handle_all_urls`) returns both statements. Opening the Play-installed app without a browser bar is not checked yet; that needs the phone.
 - **Still to check on the phone:** the map lines, the motion at 60 fps, the person-answered chime and tab title, Join, and the Play-installed app opening without a browser bar.
+## 30 Nov 2026: demo helpline proof calls (`call-engine` task 3)
+- **Target:** the demo helpline (Cobweb Lane Power and Light, fictional), called from the assistant's line. Both are our own numbers. No real helpline was called.
+- **Server:** the laptop in India behind a Cloudflare quick tunnel, the demo number's voice URL pointed at it for the run and restored afterwards (an exact-match lookup after the run found it no longer points at the tunnel).
+- **How:** the hand-run `apps/server/scripts/call-demo.ts`, one call at a time, `TimeLimit` 240, no retries, each placed only after the spend gate passed. The recording call pressed 2 then 1 and recorded the helpline over a one-way `<Start><Stream>`; ElevenLabs batch STT (`scribe_v3`) wrote the timestamped transcript.
+- **Calls:** 2 of the 3 allowed for this task. Both reached the simulated agent: 2 of 2.
+  | Call | Pressed by | Heard | Agent's first word | Twilio cost |
+  |---|---|---|---|---|
+  | 1 | `SendDigits` 2 then 1 | queue line, music, the announcement, agent, goodbye; not the menus | 71.9 s after answer (stream started 33.2 s after answer, agent 38.7 s later) | $0.0530 |
+  | 2 | `<Play digits>` after each prompt | fictional-company line, greeting, main menu, billing menu, queue line, music, announcement, agent, goodbye | 72.9 s into the recording, at most 74.1 s after answer | $0.0530 |
+- **Why call 1 missed the menus:** Twilio plays `SendDigits` once the call connects and runs the call's TwiML only after the last digit, so the stream started after both menus had played. Call 2 pressed its keys with `<Play digits>` from TwiML that had already started the stream.
+- **Hold on call 2:** 30.9 s of music (41.2–72.2 s), with the announcement 13.6 s into it. Neither call had speech from the caller, so the agent's two speech Gathers heard nothing and it said goodbye (89.8 s on call 2). No model call was made on either.
+- **Cost per call:** outbound leg $0.0280 (91 s and 94 s), helpline's inbound leg $0.0170, from Twilio's prices on each call; the stream's $0.0080 is an estimate, since the Call resource carries no stream price. Outside Twilio: batch STT of 59.5 s and 93.6 s of audio, not priced here.
+- **Real_Call_Run so far:** 2 of 10 calls, $0.1060 of the $1.00 cap.
+- **Fixtures:** call 2's text and timings are `DEMO_HELPLINE_CALL` in `packages/protocol`. Five clips cut from its audio are in `apps/server/test/fixtures/calls/` (whole call 749 KB; hold music, announcement, agent greeting, silence 40–100 KB each). The untrimmed recordings were deleted.

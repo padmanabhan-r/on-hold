@@ -1,0 +1,2 @@
+# Fixture audio: raw 8 kHz mu-law, never diffed or line-ending converted
+*.ulaw binary

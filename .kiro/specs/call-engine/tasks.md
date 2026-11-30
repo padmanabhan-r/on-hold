@@ -24,7 +24,7 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Read the staged diff, commit "Add safety reviewer and commit guard" and push to `origin main`.
   - _Requirements: 12.1, 12.2_
 
-- [ ] 3. The demo helpline: the menu, the clips, the music with its announcement, and the simulated agent.
+- [x] 3. The demo helpline: the menu, the clips, the music with its announcement, and the simulated agent.
   - `apps/server/src/demo-helpline/` (`twiml.ts`, `agent.ts`): the fictional-company first sentence, `DEMO_GREETING`, `DEMO_MAIN_MENU` then `DEMO_BILLING_MENU` after key 2, all text from the protocol Demo_Company constants; `<Gather input="dtmf">`; a wrong or absent key repeats the menu once, then the main menu; a dead-end option plays its "closed in this demo" clip, then the main menu.
   - Keys 2 then 1 play `DEMO_QUEUE_INTRO` and the Hold_Track (30 to 45 s of `music_v2_5` instrumental music with `DEMO_HOLD_MESSAGES[0]` spoken partway through), then the Simulated_Agent within 75 s of answer: `<Gather input="speech">`, replies of at most two sentences from the Fast_Model in the Voice, says it is a simulated agent of a fictional company if asked, asks for no secrets, offers no sale, ends after 120 s, "goodbye" or two empty Gathers with one goodbye line, and plays a stored "say that again" clip on a model timeout.
   - Clips: MP3 in the Voice (`ELEVENLABS_VOICE_ID`), made once by the hand-run `apps/server/scripts/generate-clips.ts` (never in CI), keyed by a hash of text and Voice; a stored clip is served with no ElevenLabs request. Size budget: at most 200 KB per clip, hold at most 1 MB, at most 3 MB in all.

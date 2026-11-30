@@ -1,0 +1,18 @@
+{"type":"silence","atMs":0,"endMs":1091}
+{"type":"heard","atMs":1100,"endMs":5760,"kind":"speech","heard":"Cobweb Lane Power and Light is a fictional company, and this line is a demo.","constant":"DEMO_FICTIONAL_LINE"}
+{"type":"heard","atMs":6140,"endMs":11540,"kind":"speech","heard":"Thank you for calling Cobweb Lane Power and Light. We keep the lights on even after midnight.","constant":"DEMO_GREETING"}
+{"type":"heard","atMs":11900,"endMs":22120,"kind":"speech","heard":"To report a power cut or flickering lights, press one. For billing and refunds, press two. If your meter is moving on its own, press three.","constant":"DEMO_MAIN_MENU.prompt"}
+{"type":"silence","atMs":22168,"endMs":24031}
+{"type":"key","atMs":23000,"keys":"2","menu":"DEMO_MAIN_MENU"}
+{"type":"heard","atMs":24080,"endMs":34840,"kind":"speech","heard":"Billing and refunds. For a refund, press one. To pay a bill, press two. For a bill sent to a former resident who still haunts the house, press three.","constant":"DEMO_BILLING_MENU.prompt"}
+{"type":"silence","atMs":34929,"endMs":37892}
+{"type":"key","atMs":35500,"keys":"1","menu":"DEMO_BILLING_MENU"}
+{"type":"heard","atMs":37900,"endMs":40040,"kind":"speech","heard":"Thank you. Please hold for the refunds team.","constant":"DEMO_QUEUE_INTRO"}
+{"type":"silence","atMs":40120,"endMs":41233}
+{"type":"heard","atMs":41233,"endMs":54880,"kind":"music","heard":"[music]","constant":null}
+{"type":"heard","atMs":54880,"endMs":59020,"kind":"speech","heard":"All our agents are out checking the street lanterns. Please stay on the line.","constant":"DEMO_HOLD_MESSAGES[0]"}
+{"type":"heard","atMs":59020,"endMs":72174,"kind":"music","heard":"[music]","constant":null}
+{"type":"silence","atMs":72174,"endMs":72944}
+{"type":"heard","atMs":72940,"endMs":76340,"kind":"speech","heard":"Hello, refunds team. This is Morgan. How can I help you tonight?","constant":"DEMO_AGENT_GREETING"}
+{"type":"silence","atMs":76355,"endMs":89809}
+{"type":"heard","atMs":89820,"endMs":93320,"kind":"speech","heard":"Thank you for calling Cobweb Lane Power and Light. Goodbye.","constant":"DEMO_GOODBYE"}

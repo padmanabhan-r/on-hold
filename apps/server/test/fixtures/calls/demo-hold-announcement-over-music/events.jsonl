@@ -1,0 +1,3 @@
+{"type":"heard","atMs":0,"endMs":380,"kind":"music","heard":"[music]","constant":null}
+{"type":"heard","atMs":380,"endMs":4520,"kind":"speech","heard":"All our agents are out checking the street lanterns. Please stay on the line.","constant":"DEMO_HOLD_MESSAGES[0]"}
+{"type":"heard","atMs":4520,"endMs":5000,"kind":"music","heard":"[music]","constant":null}

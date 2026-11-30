@@ -33,7 +33,11 @@ export function readTarget(text: string): OwnTarget {
   if (/\d/.test(value) && NUMBER_CHARS.test(value)) {
     return isNorthAmericanNumber(value) ? { kind: 'number' } : { kind: 'bad-number' };
   }
-  const wanted = value.toLowerCase();
-  const company = COMPANIES.find((entry) => entry.name.toLowerCase() === wanted);
-  return company === undefined ? { kind: 'unknown-company' } : { kind: 'company', company };
+  // The whole name, or the start of exactly one name ("Cobweb Lane").
+  const wanted = value.toLowerCase().replace(/\s+/g, ' ');
+  const exact = COMPANIES.find((entry) => entry.name.toLowerCase() === wanted);
+  if (exact !== undefined) return { kind: 'company', company: exact };
+  const starts = wanted.length >= 3 ? COMPANIES.filter((entry) => entry.name.toLowerCase().startsWith(wanted)) : [];
+  const [only] = starts;
+  return starts.length === 1 && only !== undefined ? { kind: 'company', company: only } : { kind: 'unknown-company' };
 }

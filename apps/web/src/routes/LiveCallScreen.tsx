@@ -15,6 +15,7 @@ import { MapList } from '../components/MapList.tsx';
 import { NotifyControl } from '../components/NotifyControl.tsx';
 import { StatusPanel } from '../components/StatusPanel.tsx';
 import { TranscriptLine } from '../components/TranscriptLine.tsx';
+import { useMedia } from '../components/use-media.ts';
 import type { Layout } from '../map/grid-layout.ts';
 import { nodeNames } from '../map/node-names.ts';
 import { pendingKey, ringFor, signalFor } from '../map/signal.ts';
@@ -72,7 +73,15 @@ function NoCall() {
   );
 }
 
-function EndedPanel({ summary, takeFocus }: { readonly summary: string | null; readonly takeFocus: boolean }) {
+interface EndedPanelProps {
+  readonly summary: string | null;
+  readonly takeFocus: boolean;
+  readonly companyId: string;
+  readonly saved: boolean; // the menu worked through is kept on this device
+}
+
+function EndedPanel({ summary, takeFocus, companyId, saved }: EndedPanelProps) {
+  const company = findCompany(companyId);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (takeFocus) heading.current?.focus();
@@ -85,6 +94,22 @@ function EndedPanel({ summary, takeFocus }: { readonly summary: string | null; r
       <p className="ended__summary" data-testid="summary">
         {summary ?? 'The summary arrives in a moment.'}
       </p>
+      {company?.fictional === true && (
+        <p className="ended__note">
+          {company.name} is a fictional company{company.agentSimulated ? ' and its agent is simulated' : ''}.
+        </p>
+      )}
+      {saved && (
+        <p className="ended__saved">
+          <span className="ended__saved-mark" aria-hidden="true" />
+          <span>
+            The menu this call worked through is saved on this device.{' '}
+            <a className="text-link" href={`/saved/${companyId}`} onClick={followLink(`/saved/${companyId}`)}>
+              See the saved menu
+            </a>
+          </span>
+        </p>
+      )}
       <div className="ended__actions">
         <button type="button" className="button button--primary" onClick={() => navigate('/')}>
           Start another call
@@ -115,6 +140,7 @@ export function LiveCallScreen() {
   const [confirming, setConfirming] = useState(false);
   const [endedByUser, setEndedByUser] = useState(false);
   const endButton = useRef<HTMLButtonElement>(null);
+  const phone = !useMedia('(min-width: 960px)');
   const view = call?.view ?? null;
   // One layout per view: the 1 s tick re-renders the screen but never rebuilds the map.
   const layout = useMemo<Layout | null>(() => (view === null ? null : layoutFor(view)), [view, layoutFor]);
@@ -179,13 +205,21 @@ export function LiveCallScreen() {
             ring={ringFor(status)}
             signal={signalFor(status)}
             pendingKey={pendingKey(call.events)}
+            focus={answered && phone ? 'here' : 'all'}
             label={`Menu map of ${companyName(session.companyId)}. The same path is listed under The path so far.`}
           />
         </section>
         <div className="side">
           <StatusPanel status={status} holdSeconds={holdSeconds(call)} ended={ended} />
           <TranscriptLine line={call.transcript} stopped={call.userJoined} />
-          {ended && <EndedPanel summary={call.summary} takeFocus={endedByUser} />}
+          {ended && (
+            <EndedPanel
+              summary={call.summary}
+              takeFocus={endedByUser}
+              companyId={session.companyId}
+              saved={call.path !== null && !saveFailed}
+            />
+          )}
           <MapList path={call.path} />
         </div>
       </main>

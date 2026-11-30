@@ -9,6 +9,8 @@ const n = (...parts: string[]) => parts.join('');
 describe('readTarget', () => {
   it('finds a company on the list by name, in any case', () => {
     expect(readTarget(` ${DEMO_COMPANY.name.toUpperCase()} `)).toEqual({ kind: 'company', company: DEMO_COMPANY });
+    expect(readTarget('cobweb lane')).toEqual({ kind: 'company', company: DEMO_COMPANY });
+    expect(readTarget('co')).toEqual({ kind: 'unknown-company' });
     expect(readTarget('Some other company')).toEqual({ kind: 'unknown-company' });
     expect(readTarget('   ')).toEqual({ kind: 'empty' });
   });

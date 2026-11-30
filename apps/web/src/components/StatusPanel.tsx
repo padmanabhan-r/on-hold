@@ -21,7 +21,12 @@ export function StatusPanel({ status, holdSeconds, ended }: StatusPanelProps) {
   const urgent = status === 'person_answered';
   return (
     <div className="status-panel" data-status={status ?? 'connecting'}>
-      <HoldTimer seconds={holdSeconds} label={timerLabel(status, ended)} playing={status === 'on_hold'} />
+      <HoldTimer
+        seconds={holdSeconds}
+        label={timerLabel(status, ended)}
+        playing={status === 'on_hold'}
+        idle={holdSeconds === 0 && status !== 'on_hold' && !ended}
+      />
       <p className="status-panel__text" data-testid="status-text">
         <span className="status-panel__light" aria-hidden="true" />
         {text}

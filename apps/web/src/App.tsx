@@ -1,4 +1,5 @@
 import { CallProvider } from './calls/CallProvider.tsx';
+import { AnswerAlert } from './components/AnswerAlert.tsx';
 import type { EventSource } from './calls/event-source.ts';
 import type { NotifyEnv } from './pwa/notify.ts';
 import { followLink, useRoute } from './router.ts';
@@ -49,6 +50,7 @@ function Screen({ secureContext }: { readonly secureContext: boolean }) {
 export function App({ source, store, notifyEnv, secureContext, clock }: AppProps) {
   return (
     <CallProvider source={source} store={store} notifyEnv={notifyEnv} clock={clock}>
+      <AnswerAlert />
       <Screen secureContext={secureContext} />
     </CallProvider>
   );

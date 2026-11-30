@@ -18,8 +18,9 @@ interface Point {
   readonly y: number;
 }
 
-// `count` points spaced evenly along a rounded rectangle, clockwise from the
-// middle of its top edge.
+// `count` points spaced evenly along a rounded rectangle, clockwise, starting
+// half a step past the middle of its top edge, so no light sits on the line
+// in or out of the node, or on the key badge there.
 export function perimeterPoints(width: number, height: number, radius: number, count: number): Point[] {
   const r = Math.min(radius, width / 2, height / 2);
   const top = width - 2 * r;
@@ -48,7 +49,7 @@ export function perimeterPoints(width: number, height: number, radius: number, c
     s -= side;
     return corner(r, r, Math.PI, s);
   };
-  return Array.from({ length: count }, (_, i) => at(top / 2 + (i * total) / count));
+  return Array.from({ length: count }, (_, i) => at(top / 2 + ((i + 0.5) * total) / count));
 }
 
 export interface PagerRingProps {

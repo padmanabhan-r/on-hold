@@ -13,12 +13,13 @@ export interface HoldTimerProps {
   readonly seconds: number;
   readonly label: string;
   readonly playing?: boolean; // the hold music is playing
+  readonly idle?: boolean; // not on hold yet: the timer waits small, so the map leads
 }
 
-export function HoldTimer({ seconds, label, playing = false }: HoldTimerProps) {
+export function HoldTimer({ seconds, label, playing = false, idle = false }: HoldTimerProps) {
   const reducedMotion = useReducedMotion();
   return (
-    <div className="hold-timer" data-playing={playing ? 'yes' : 'no'}>
+    <div className="hold-timer" data-playing={playing ? 'yes' : 'no'} data-idle={idle ? 'yes' : 'no'}>
       <span className="hold-timer__label">{label}</span>
       <span className="hold-timer__row">
         <span className="hold-timer__time" data-testid="hold-time">

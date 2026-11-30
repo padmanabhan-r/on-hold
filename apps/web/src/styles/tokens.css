@@ -12,9 +12,10 @@
   --panel-2: #2a2d31;
   --panel-3: #33373c;
   --line: #3d4147;
-  --line-2: #50555c;
+  --line-2: #50555c; /* decorative: seams, stub outlines */
+  --line-3: #6c7178; /* boundaries people must see: fields, lines not taken (3.4:1 on canvas) */
 
-  /* Text on the bench (contrast on --canvas: 14.6, 8.9, 6.1) */
+  /* Text on the bench (contrast on --canvas: 14.3, 8.4, 5.9) */
   --text: #eceeec;
   --text-2: #b4b8bd;
   --text-3: #959aa1;
@@ -28,10 +29,16 @@
   --green: #2fd16a;
   --green-soft: rgb(47 209 106 / 0.16);
   --green-glow: rgb(47 209 106 / 0.38);
+  --green-edge: rgb(47 209 106 / 0.55);
+  --green-hover: #4ddc80;
+  --on-green-2: #123f24; /* secondary text on green (5.9:1) */
   --amber: #f5a524;
   --amber-soft: rgb(245 165 36 / 0.16);
+  --amber-glow: rgb(245 165 36 / 0.55);
   --red: #ff7a6b;
-  --red-deep: #d8473a;
+  --red-deep: #c43f31; /* white text on it: 5.1:1 */
+  --red-deep-hover: #a8352a;
+  --white: #ffffff;
 
   /* Stitches: a dashed seam crossed by short diagonal sutures */
   --stitch: #5a5f66;

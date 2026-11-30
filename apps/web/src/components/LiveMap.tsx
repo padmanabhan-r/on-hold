@@ -18,7 +18,7 @@ import {
 import '@xyflow/react/style.css';
 import type { MapView } from '@on-hold/menu-map';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import type { Layout } from '../map/grid-layout.ts';
+import { CELL_HEIGHT, type Layout } from '../map/grid-layout.ts';
 import type { Signal } from '../map/signal.ts';
 import type { StubFlowEdge, StubFlowNode } from '../map/stubs.ts';
 import { toFlow, type KeyFlowEdge, type MenuFlowNode, type RingMode } from '../map/to-flow.ts';
@@ -39,9 +39,16 @@ const FIT_MAX_ZOOM = 1.35;
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 1.4;
 const RING_MARGIN = 10; // the pager ring reaches this far outside a node
+const FOCUS_HEADROOM = 22; // a key badge sits this far above a menu's card
 // The zoom buttons are a bar along the map's bottom edge on phones and down
 // its right edge on laptops, so the fit leaves that strip free of nodes.
 const LAPTOP = '(min-width: 960px)';
+// The map is read-only: nothing on it can be selected, moved or deleted.
+const READ_ONLY_LABELS = {
+  'node.a11yDescription.default': 'The menu map is read-only. The same path is listed as text beside it.',
+  'node.a11yDescription.keyboardDisabled': 'The menu map is read-only. The same path is listed as text beside it.',
+  'edge.a11yDescription.default': 'The menu map is read-only.',
+} as const;
 function fitOptions(controls = true) {
   const laptop = typeof window.matchMedia !== 'function' || window.matchMedia(LAPTOP).matches;
   const right = controls && laptop ? CONTROLS_BAR : EDGE_PAD;
@@ -81,6 +88,10 @@ export interface LiveMapProps {
   readonly signal?: Signal; // what the lines carry; 'still' when not given
   readonly pendingKey?: string | null; // keys just pressed, before the next menu is heard
   readonly interactive?: boolean; // false for the start screen's preview: no pan, zoom or buttons
+  // 'here' fits the last two rows of the path (the node the call is at, its
+  // menu and that menu's options), for a small box such as the person-answered
+  // moment on a phone, so the labels stay readable.
+  readonly focus?: 'all' | 'here';
 }
 
 interface MapCanvasProps extends LiveMapProps {
@@ -98,6 +109,7 @@ function MapCanvas({
   signal = 'still',
   pendingKey = null,
   interactive = true,
+  focus = 'all',
   userMoved,
   box,
 }: MapCanvasProps) {
@@ -109,7 +121,15 @@ function MapCanvas({
   );
   // The nodes' own grid box, ring included. It is known without measuring
   // anything, so a refit right after the map grows takes in every node.
-  const bounds = useMemo(() => gridBounds([...flow.nodes, ...flow.stubNodes]), [flow.nodes, flow.stubNodes]);
+  const bounds = useMemo(() => {
+    const all = [...flow.nodes, ...flow.stubNodes];
+    const here = flow.nodes.find((node) => node.data.node.here);
+    if (focus === 'all' || here === undefined) return gridBounds(all);
+    const from = here.position.y - CELL_HEIGHT;
+    const box = gridBounds(all.filter((node) => node.position.y >= from));
+    // Room above for the key badge on the line into the menu.
+    return { ...box, y: box.y - FOCUS_HEADROOM, height: box.height + FOCUS_HEADROOM };
+  }, [flow.nodes, flow.stubNodes, focus]);
   // fitBounds ignores the fit's own maxZoom and stops at the map's (1.4), which
   // grew the nodes past the box on a laptop. The viewport is worked out here
   // instead, so the fit never zooms in past FIT_MAX_ZOOM.
@@ -177,6 +197,12 @@ function MapCanvas({
       zoomOnPinch={interactive}
       panOnDrag={interactive}
       preventScrolling={false}
+      onMove={(event) => {
+        // Only the person's own drag or pinch stops the refit; a tap, or the
+        // map's own fit, does not.
+        if (event !== null) userMoved.current = true;
+      }}
+      ariaLabelConfig={READ_ONLY_LABELS}
       forceColorMode="dark"
       proOptions={{ hideAttribution: true }}
       aria-label={label}
@@ -204,13 +230,11 @@ export function LiveMap(props: LiveMapProps) {
   // What this map has drawn so far, so each part animates in only once.
   const drawn = useRef(new Set<string>());
   const interactive = props.interactive ?? true;
-  // A drag, pinch or wheel on the canvas is the person's own move, so the
-  // map stops refitting until they press the fit-view button.
-  const moved = (event: { target: EventTarget }) => {
-    if (!(event.target instanceof Element) || event.target.closest('.react-flow__controls') === null) {
-      userMoved.current = true;
-    }
-  };
+  // React Flow marks its pane as an application; this map is a read-only
+  // figure, so it is a named group instead.
+  useEffect(() => {
+    box.current?.querySelector('.react-flow')?.setAttribute('role', 'group');
+  });
   return (
     <div
       className="live-map"
@@ -218,8 +242,6 @@ export function LiveMap(props: LiveMapProps) {
       data-testid="live-map"
       data-signal={props.signal ?? 'still'}
       data-interactive={interactive ? 'yes' : 'no'}
-      onPointerDown={interactive ? moved : undefined}
-      onWheel={interactive ? moved : undefined}
     >
       <FirstDrawContext value={drawn.current}>
         <ReactFlowProvider>

@@ -3,7 +3,7 @@
 // demo draws its map on a loop. Below: your own call, and the three steps.
 // While a call is live, Back to your call takes the demo card's place.
 import type { StartRefusal } from '@on-hold/protocol';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { useCall } from '../calls/CallProvider.tsx';
 import { COMPANIES, DEMO_COMPANY, REASON_MAX, REASON_MIN, reasonIsValid } from '../companies.ts';
 import { AppBar } from '../components/AppBar.tsx';
@@ -17,12 +17,13 @@ import { followLink, navigate } from '../router.ts';
 export const HEADLINE_LEAD = 'Companies put a robot between you and their people.';
 export const HEADLINE_TURN = 'On Hold hands you the person.';
 export const DEMO_BUTTON = 'Call Cobweb Lane';
-export const DEMO_FACTS = 'Fictional company · Simulated agent · About a minute · No sign-up';
+export const DEMO_FACTS = 'Recorded demo · Fictional company · Simulated agent · About a minute · No sign-up';
 export const INSECURE_TEXT = "Install and notifications aren't available on this connection.";
 export const REASON_ERROR = `The reason must be ${String(REASON_MIN)} to ${String(REASON_MAX)} characters.`;
 export const START_FAILED_TEXT = "The call couldn't start. Try again.";
 export const COVERAGE_TEXT = 'Customer-service lines in the US and Canada';
 export const OWN_EMPTY_TEXT = 'Pick a company from the list or type its customer-service number.';
+export const OWN_REASON_TEXT = 'Say in a line what the call is about, up to 200 characters.';
 export const OWN_BAD_NUMBER_TEXT = 'Type a 10-digit US or Canadian number, or pick a company from the list.';
 export const OWN_UNKNOWN_TEXT = "That company isn't on the list yet. Type its customer-service number instead.";
 export const OWN_NUMBER_TEXT =
@@ -110,7 +111,12 @@ function DemoCard() {
         {DEMO_COMPANY.name} <span className="tag">Fictional</span>
       </h2>
       <p className="demo-card__facts" id={ids.facts}>
-        {DEMO_FACTS}
+        {DEMO_FACTS.split(' · ').map((fact, i) => (
+          <span key={fact}>
+            {i > 0 && ' · '}
+            <span className="demo-card__fact">{fact}</span>
+          </span>
+        ))}
       </p>
       <label className="field-label" htmlFor={ids.reason}>
         Why you’re calling
@@ -140,34 +146,45 @@ function OwnCall() {
   const { starting, outcome, run } = useStarter();
   const [target, setTarget] = useState('');
   const [reason, setReason] = useState('');
-  const [note, setNote] = useState<{ readonly tone: 'info' | 'error'; readonly text: string } | null>(null);
+  // A message about the form, tied to the field it is about.
+  const [note, setNote] = useState<{
+    readonly tone: 'info' | 'error';
+    readonly text: string;
+    readonly field: 'target' | 'reason';
+  } | null>(null);
+  const fields = { target: useRef<HTMLInputElement>(null), reason: useRef<HTMLInputElement>(null) };
   const ids = {
     title: useId(),
     target: useId(),
     coverage: useId(),
     reason: useId(),
     companies: useId(),
+    note: useId(),
   };
+  function refuse(field: 'target' | 'reason', text: string) {
+    setNote({ tone: 'error', text, field });
+    fields[field].current?.focus();
+  }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (live || starting) return;
     const read = readTarget(target);
     switch (read.kind) {
       case 'empty':
-        setNote({ tone: 'error', text: OWN_EMPTY_TEXT });
+        refuse('target', OWN_EMPTY_TEXT);
         return;
       case 'bad-number':
-        setNote({ tone: 'error', text: OWN_BAD_NUMBER_TEXT });
+        refuse('target', OWN_BAD_NUMBER_TEXT);
         return;
       case 'unknown-company':
-        setNote({ tone: 'error', text: OWN_UNKNOWN_TEXT });
+        refuse('target', OWN_UNKNOWN_TEXT);
         return;
       case 'number':
-        setNote({ tone: 'info', text: OWN_NUMBER_TEXT });
+        setNote({ tone: 'info', text: OWN_NUMBER_TEXT, field: 'target' });
         return;
       case 'company':
         if (!reasonIsValid(reason)) {
-          setNote({ tone: 'error', text: REASON_ERROR });
+          refuse('reason', OWN_REASON_TEXT);
           return;
         }
         setNote(null);
@@ -189,13 +206,16 @@ function OwnCall() {
             {COVERAGE_TEXT}
           </p>
           <input
+            ref={fields.target}
             id={ids.target}
             className="field"
             type="text"
             inputMode="text"
             autoComplete="off"
+            placeholder="Cobweb Lane, or a +1 number"
             value={target}
-            aria-describedby={ids.coverage}
+            aria-invalid={note?.tone === 'error' && note.field === 'target'}
+            aria-describedby={note?.field === 'target' ? `${ids.coverage} ${ids.note}` : ids.coverage}
             onChange={(event) => {
               setTarget(event.target.value);
               setNote(null);
@@ -235,25 +255,33 @@ function OwnCall() {
             What it’s about, in one line
           </label>
           <input
+            ref={fields.reason}
             id={ids.reason}
             className="field"
             type="text"
             autoComplete="off"
+            placeholder="I was charged twice and need a refund"
             value={reason}
+            aria-invalid={note?.tone === 'error' && note.field === 'reason'}
+            aria-describedby={note?.field === 'reason' ? ids.note : undefined}
             onChange={(event) => {
               setReason(event.target.value);
               setNote(null);
             }}
           />
         </div>
+        {note !== null && (
+          <div className="own-call__note" id={ids.note}>
+            <Banner tone={note.tone}>{note.text}</Banner>
+          </div>
+        )}
+        <OutcomeBanners outcome={outcome} />
         <div className="own-call__go">
           <button type="submit" className="button button--primary" disabled={live} aria-busy={starting}>
             Start my call
           </button>
           {live && <p className="own-call__busy">One call at a time. Your call is still under way.</p>}
         </div>
-        {note !== null && <Banner tone={note.tone}>{note.text}</Banner>}
-        <OutcomeBanners outcome={outcome} />
       </form>
     </section>
   );

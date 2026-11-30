@@ -4,13 +4,16 @@ import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEMO_COMPANY } from '../src/companies.ts';
+import { PAUSE_LABEL, PLAY_LABEL } from '../src/components/MapPreview.tsx';
 import { formatTime } from '../src/format.ts';
 import {
   COVERAGE_TEXT,
   DEMO_FACTS,
   INSECURE_TEXT,
   OWN_BAD_NUMBER_TEXT,
+  OWN_EMPTY_TEXT,
   OWN_NUMBER_TEXT,
+  OWN_REASON_TEXT,
   REASON_ERROR,
 } from '../src/routes/StartScreen.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
@@ -25,14 +28,14 @@ function controls(): HTMLElement[] {
 }
 
 describe('Start screen', () => {
-  it('shows Call Cobweb Lane first, with the fictional, simulated, about-a-minute and no-sign-up facts, and a filled reason', () => {
+  it('shows Call Cobweb Lane first, with the recorded, fictional, simulated, about-a-minute and no-sign-up facts, and a filled reason', () => {
     renderApp();
     const tryIt = screen.getByRole('button', { name: 'Call Cobweb Lane' });
     expect(controls()[0]).toBe(tryIt);
     expect(tryIt.getAttribute('aria-describedby')).toBeTruthy();
     const facts = document.getElementById(tryIt.getAttribute('aria-describedby') ?? '');
     expect(facts?.textContent).toBe(DEMO_FACTS);
-    expect(DEMO_FACTS).toBe('Fictional company · Simulated agent · About a minute · No sign-up');
+    expect(DEMO_FACTS).toBe('Recorded demo · Fictional company · Simulated agent · About a minute · No sign-up');
     const reason = screen.getByRole('textbox', { name: 'Why you’re calling' });
     expect((reason as HTMLTextAreaElement).value).toBe(DEMO_COMPANY.defaultReason);
     expect(DEMO_COMPANY.defaultReason.length).toBeGreaterThanOrEqual(1);
@@ -153,5 +156,36 @@ describe('Start screen', () => {
     expect(screen.getByText(OWN_BAD_NUMBER_TEXT)).toBeTruthy();
     expect(source.requests).toEqual([]);
     expect(window.location.pathname).toBe('/');
+  });
+
+  it('ties each own-call error to its field, says it above Start my call, and moves focus there', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const field = screen.getByRole('textbox', { name: 'Company or customer-service number' });
+    const reason = screen.getByRole('textbox', { name: 'What it’s about, in one line' });
+    await user.click(screen.getByRole('button', { name: 'Start my call' }));
+    expect(document.activeElement).toBe(field);
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    const described = (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent);
+    expect(described).toContain(OWN_EMPTY_TEXT);
+    await user.type(field, 'Cobweb Lane');
+    await user.click(screen.getByRole('button', { name: 'Start my call' }));
+    expect(document.activeElement).toBe(reason);
+    expect(reason.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(reason.getAttribute('aria-describedby') ?? '')?.textContent).toBe(OWN_REASON_TEXT);
+    const note = screen.getByText(OWN_REASON_TEXT);
+    const submit = screen.getByRole('button', { name: 'Start my call' });
+    expect(note.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('lets the looping preview be paused and played again, and labels it a recorded demo', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    expect(screen.getByText(/The recorded demo call to Cobweb Lane \(fictional\), muted and sped up/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: PAUSE_LABEL }));
+    expect(screen.getByRole('button', { name: PLAY_LABEL })).toBeTruthy();
+    expect(document.querySelectorAll('.preview .signal')).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: PLAY_LABEL }));
+    expect(screen.getByRole('button', { name: PAUSE_LABEL })).toBeTruthy();
   });
 });

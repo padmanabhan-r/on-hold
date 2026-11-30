@@ -120,7 +120,7 @@ li {
 }
 .brand__light[data-tone='working'] {
   background: var(--amber);
-  box-shadow: 0 0 10px 1px rgb(245 165 36 / 0.55);
+  box-shadow: 0 0 10px 1px var(--amber-glow);
 }
 .brand__light[data-tone='answered'] {
   background: var(--green);
@@ -148,7 +148,7 @@ li {
 .bar__link[aria-current='page'] {
   color: var(--text);
   text-decoration: underline;
-  text-decoration-color: var(--green);
+  text-decoration-color: var(--text);
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
 }
@@ -242,7 +242,7 @@ li {
   color: var(--ink);
 }
 .button--primary:hover {
-  background: #ffffff;
+  background: var(--white);
 }
 .button--primary:disabled {
   background: var(--panel-3);
@@ -260,10 +260,10 @@ li {
 }
 .button--danger {
   background: var(--red-deep);
-  color: #ffffff;
+  color: var(--white);
 }
 .button--danger:hover {
-  background: #a93226;
+  background: var(--red-deep-hover);
 }
 .text-link {
   display: inline-flex;
@@ -333,7 +333,7 @@ li {
   width: 100%;
   min-height: 50px;
   padding: 0 14px;
-  border: 1.5px solid var(--line-2);
+  border: 1.5px solid var(--line-3);
   border-radius: 10px;
   background: var(--canvas);
   color: var(--text);
@@ -444,10 +444,10 @@ li {
   gap: var(--space-2);
   max-width: 560px;
   padding: var(--space-4);
-  border: 1.5px solid rgb(47 209 106 / 0.55);
+  border: 1.5px solid var(--green-edge);
   border-radius: 20px;
   background: var(--panel);
-  box-shadow: 0 22px 48px -22px rgb(47 209 106 / 0.45);
+  box-shadow: 0 22px 48px -22px color-mix(in srgb, var(--green) 45%, transparent);
 }
 .demo-card::before {
   content: '';
@@ -455,11 +455,11 @@ li {
   inset: -1.5px;
   border-radius: inherit;
   box-shadow:
-    0 0 0 1px rgb(47 209 106 / 0.25),
-    0 10px 42px -6px rgb(47 209 106 / 0.42);
+    0 0 0 1px color-mix(in srgb, var(--green) 25%, transparent),
+    0 10px 42px -6px color-mix(in srgb, var(--green) 42%, transparent);
   opacity: 0.55;
   pointer-events: none;
-  animation: card-glow 4.8s ease-in-out infinite alternate;
+  animation: card-glow 4.8s ease-in-out 4 alternate;
 }
 @keyframes card-glow {
   to {
@@ -486,7 +486,7 @@ li {
   transition: background 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
 .demo-card__call:hover {
-  background: #4ddc80;
+  background: var(--green-hover);
 }
 .demo-card__call:active {
   transform: translateY(1px);
@@ -515,7 +515,7 @@ li {
   inset: 0;
   border: 2px solid var(--ink);
   border-radius: 50%;
-  animation: light-ping 2.4s var(--ease-out) infinite;
+  animation: light-ping 2.4s var(--ease-out) 4;
 }
 @keyframes light-ping {
   from {
@@ -555,6 +555,9 @@ li {
 .demo-card__company .tag {
   color: var(--amber);
 }
+.demo-card__fact {
+  white-space: nowrap;
+}
 .demo-card__facts {
   color: var(--text-2);
   font-size: 14px;
@@ -575,7 +578,35 @@ li {
   border-radius: var(--radius-map);
 }
 .preview__map .live-map {
-  height: 236px;
+  height: clamp(200px, calc(100dvh - 530px), 300px);
+}
+/* Paused, the preview is the finished call, still. */
+.preview[data-still='yes'] .preview__map *,
+.preview[data-still='yes'] .preview__map *::after {
+  animation: none !important;
+}
+/* The preview is a picture of a call: it takes no touches, so a swipe on it
+   scrolls the page. */
+.live-map[data-interactive='no'] {
+  pointer-events: none;
+}
+.preview__pause {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  margin-left: auto;
+  padding: 0 12px;
+  border: var(--hairline) solid var(--line-3);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text-2);
+  font: 650 13px/1 var(--font);
+  cursor: pointer;
+}
+.preview__pause:hover {
+  color: var(--text);
+  border-color: var(--text-3);
 }
 .preview__caption {
   display: flex;
@@ -724,8 +755,9 @@ li {
   gap: var(--space-5);
 }
 .doc p,
-.doc li {
-  max-width: 65ch;
+.doc li,
+.doc dd {
+  max-width: 58ch;
 }
 .doc .lede {
   margin-top: calc(-1 * var(--space-3));
@@ -852,24 +884,22 @@ li {
 .plan__status {
   grid-area: status;
   justify-self: start;
-  padding: 3px 8px;
-  border: 1.5px dashed var(--amber);
-  border-radius: 999px;
+  padding: 2px 6px;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
   color: var(--amber);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 750;
-  letter-spacing: 0.06em;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-.plan:first-child .plan__amount {
-  color: var(--green);
 }
 .plans__demo {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-4);
-  border: 1.5px solid rgb(47 209 106 / 0.45);
+  border: 1.5px solid color-mix(in srgb, var(--green) 45%, transparent);
   border-radius: var(--radius-card);
   background: var(--panel);
 }
@@ -879,6 +909,10 @@ li {
 }
 .plans__demo p {
   color: var(--text-2);
+}
+.plans__demo p .text-link {
+  display: inline;
+  min-height: 0;
 }
 
 /* Live call: phone first. The screen is one viewport: the scroll area holds
@@ -962,7 +996,7 @@ li {
   transition: border-color 400ms var(--ease-out), box-shadow 400ms var(--ease-out);
 }
 .live-map[data-signal='hold'] {
-  border-color: rgb(245 165 36 / 0.35);
+  border-color: color-mix(in srgb, var(--amber) 35%, transparent);
 }
 .live-map[data-signal='answered'],
 .live-map[data-signal='joined'] {
@@ -1009,6 +1043,11 @@ li {
 }
 .hold-timer[data-playing='yes'] .hold-timer__time {
   color: var(--paper);
+}
+/* Before the hold starts the timer waits small and dim, so the map leads. */
+.hold-timer[data-idle='yes'] .hold-timer__time {
+  color: var(--text-3);
+  font-size: 40px;
 }
 /* The hold music, drawn: still and dim unless it plays */
 .wave {
@@ -1145,6 +1184,30 @@ li {
   max-width: 65ch;
   font-size: 16px;
 }
+.ended__note {
+  color: var(--text-3);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ended__saved {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  color: var(--text);
+  font-weight: 600;
+}
+.ended__saved .text-link {
+  display: inline;
+  min-height: 0;
+}
+.ended__saved-mark {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--green);
+}
 .ended__actions {
   display: flex;
   flex-wrap: wrap;
@@ -1212,7 +1275,7 @@ li {
   letter-spacing: -0.04em;
 }
 .join-panel__left {
-  color: #123f24;
+  color: var(--on-green-2);
   font-size: 16px;
   font-weight: 700;
 }
@@ -1224,7 +1287,7 @@ li {
 }
 .join-panel__note {
   max-width: 56ch;
-  color: #123f24;
+  color: var(--on-green-2);
   font-size: 14px;
   font-weight: 600;
 }
@@ -1248,21 +1311,21 @@ li {
   transform: translateY(1px);
 }
 .join-button[aria-disabled='true'] {
-  background: rgb(28 30 33 / 0.28);
+  background: color-mix(in srgb, var(--canvas) 28%, transparent);
   box-shadow: none;
-  color: #123f24;
+  color: var(--on-green-2);
   cursor: default;
   transform: none;
 }
 .live[data-status='person_answered'] {
-  background: linear-gradient(to bottom, var(--canvas), rgb(47 209 106 / 0.14));
+  background: linear-gradient(to bottom, var(--canvas), color-mix(in srgb, var(--green) 14%, transparent));
 }
 .alert-frame {
   position: fixed;
   inset: 0;
   z-index: 30;
   border: 6px solid var(--green);
-  box-shadow: inset 0 0 60px rgb(47 209 106 / 0.35);
+  box-shadow: inset 0 0 60px color-mix(in srgb, var(--green) 35%, transparent);
   pointer-events: none;
 }
 .alert-frame::after {
@@ -1360,7 +1423,7 @@ li {
   border-color: var(--amber);
   box-shadow:
     0 0 0 4px var(--amber-soft),
-    0 10px 24px -10px rgb(245 165 36 / 0.6);
+    0 10px 24px -10px color-mix(in srgb, var(--amber) 60%, transparent);
 }
 .mnode[data-state='here'][data-tone='green'] {
   border-color: var(--green);
@@ -1522,7 +1585,7 @@ li {
 
 /* Edges: the path taken is a lit wire with an arrowhead; the rest are dim */
 .react-flow__edge-path.kedge {
-  stroke: var(--line-2);
+  stroke: var(--line-3);
   stroke-width: 1.5;
 }
 .react-flow__edge-path.kedge[data-state='active'] {
@@ -1567,6 +1630,9 @@ li {
 }
 .signal[data-tone='green'] .signal__arrow {
   stroke: var(--green);
+}
+.live-map .react-flow__edgelabel-renderer {
+  z-index: 5;
 }
 .kedge__label {
   position: absolute;
@@ -1643,7 +1709,7 @@ li {
   padding: var(--space-1) 6px;
   border: 1.5px dashed var(--line-2);
   border-radius: 10px;
-  background: rgb(28 30 33 / 0.7);
+  background: color-mix(in srgb, var(--canvas) 70%, transparent);
   color: var(--text-3);
   font-size: 11.5px;
   font-weight: 600;
@@ -1674,7 +1740,7 @@ li {
   line-clamp: 2;
 }
 .react-flow__edge-path.stub-edge {
-  stroke: var(--line-2);
+  stroke: var(--line-3);
   stroke-width: 1.25;
   stroke-dasharray: 3 4;
 }
@@ -1723,6 +1789,9 @@ li {
 }
 .live-map .react-flow__controls-button:hover {
   background: var(--panel-3);
+}
+.live-map .react-flow__controls-button:focus-visible {
+  outline-offset: -4px;
 }
 .live-map .react-flow__controls-button svg {
   max-width: 14px;
@@ -1795,7 +1864,7 @@ li {
   outline-offset: 2px;
 }
 .company-card__map {
-  height: 150px;
+  height: 240px;
   padding: var(--space-2);
   border-radius: 10px;
   background-color: var(--canvas);
@@ -1822,6 +1891,14 @@ li {
   stroke: var(--line-2);
   stroke-width: 3;
   stroke-dasharray: 7 6;
+}
+.mini-map__label {
+  fill: var(--ink);
+  font: 750 15px var(--font);
+}
+.mini-map__label--start {
+  fill: var(--text);
+  font-size: 14px;
 }
 .mini-map__line {
   stroke: var(--text);
@@ -1869,6 +1946,29 @@ li {
 }
 .saved-map__note {
   color: var(--text-2);
+}
+/* On a saved map every branch is one a call confirmed, so it is lit. */
+.saved-map .mnode[data-state='known'] {
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+}
+.saved-map .mnode[data-kind='start'][data-state='known'] {
+  border-color: var(--text);
+  background: var(--panel-3);
+  color: var(--text);
+}
+.saved-map .mnode[data-state='known'] .mnode__date {
+  color: var(--ink-2);
+}
+.saved-map .react-flow__edge-path.kedge[data-state='known'] {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.saved-map .kedge__label[data-state='known'] .kedge__keys {
+  border-color: var(--text);
+  background: var(--canvas);
+  color: var(--text);
 }
 .saved-map__canvas .live-map {
   height: clamp(320px, 55dvh, 520px);
@@ -2094,6 +2194,9 @@ li {
 .live--compact {
   --map-height: clamp(150px, calc(100dvh - 610px), 300px);
 }
+.live:is([data-status='ended'], [data-status='missed'], [data-status='cut_off']) {
+  --map-height: clamp(220px, calc(100dvh - 560px), 340px);
+}
 @media (max-width: 959px) {
   .live--compact .call-head__reason {
     -webkit-line-clamp: 1;
@@ -2103,7 +2206,12 @@ li {
 @media (max-width: 959px) and (max-height: 700px) {
   /* A short phone keeps the map readable and lets the panels scroll under it. */
   .live:not(.live--compact) {
-    --map-height: max(300px, calc(100dvh - 400px));
+    --map-height: max(260px, calc(100dvh - 400px));
+  }
+  .foot {
+    padding-top: 12px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    font-size: 13px;
   }
   .call-head__reason {
     -webkit-line-clamp: 1;

@@ -1,9 +1,11 @@
 // A saved menu in miniature for its company card: the same grid as the full
 // map, nodes as small lit cards, options not taken as faint stitched outlines.
-// Plain SVG, no React Flow, no text; the card lists the branches in words.
+// Plain SVG, no React Flow; each node carries its short name, and the card
+// lists the branches in words.
 import type { MapView } from '@on-hold/menu-map';
 import { useMemo } from 'react';
 import { CELL_HEIGHT, CELL_WIDTH, nodePosition, nodeSize, placeNew } from '../map/grid-layout.ts';
+import { nodeNames } from '../map/node-names.ts';
 import { STUB_SIZE, stubsFor } from '../map/stubs.ts';
 
 interface Box {
@@ -13,6 +15,19 @@ interface Box {
   readonly width: number;
   readonly height: number;
   readonly kind: 'start' | 'prompt' | 'outcome' | 'stub';
+  readonly name: string;
+}
+
+// A name in at most two lines of about `width` characters, whole words only.
+function lines(name: string, width: number): string[] {
+  const out: string[] = [];
+  for (const word of name.split(' ')) {
+    const last = out.at(-1);
+    if (last !== undefined && (last + ' ' + word).length <= width) out[out.length - 1] = `${last} ${word}`;
+    else out.push(word);
+  }
+  if (out.length <= 2) return out;
+  return [out[0] ?? '', `${out.slice(1).join(' ').slice(0, width - 1)}…`];
 }
 
 const PAD = 12;
@@ -29,16 +44,17 @@ function link(from: Box, to: Box): string {
 export function MapMiniature({ view }: { readonly view: MapView }) {
   const drawing = useMemo(() => {
     const layout = placeNew(new Map(), view);
+    const names = nodeNames(view);
     const boxes = new Map<string, Box>();
     for (const node of view.nodes) {
       const cell = layout.get(node.id);
       if (cell === undefined) continue;
       const size = nodeSize(node.kind);
-      boxes.set(node.id, { id: node.id, ...nodePosition(cell, node.kind), ...size, kind: node.kind });
+      boxes.set(node.id, { id: node.id, ...nodePosition(cell, node.kind), ...size, kind: node.kind, name: names.get(node.id) ?? '' });
     }
     const stubs = stubsFor(view, layout);
     for (const stub of stubs.nodes) {
-      boxes.set(stub.id, { id: stub.id, ...stub.position, ...STUB_SIZE, kind: 'stub' });
+      boxes.set(stub.id, { id: stub.id, ...stub.position, ...STUB_SIZE, kind: 'stub', name: '' });
     }
     const lines = [
       ...view.edges.map((edge) => ({ from: edge.parentId, to: edge.childId, stub: false })),
@@ -79,6 +95,25 @@ export function MapMiniature({ view }: { readonly view: MapView }) {
             rx={box.kind === 'start' ? box.height / 2 : 10}
             className={box.kind === 'stub' ? 'mini-map__stub' : box.kind === 'start' ? 'mini-map__start' : 'mini-map__node'}
           />
+        ),
+      )}
+      {drawing.boxes.map((box) =>
+        box.name === '' ? null : (
+          <text
+            key={`${box.id}:name`}
+            className={box.kind === 'start' ? 'mini-map__label mini-map__label--start' : 'mini-map__label'}
+            x={box.x + box.width / 2}
+            y={box.y + box.height / 2}
+            textAnchor="middle"
+          >
+            {lines(box.kind === 'outcome' ? box.name.toUpperCase() : box.name, box.kind === 'outcome' ? 7 : 11).map(
+              (line, i, all) => (
+                <tspan key={i} x={box.x + box.width / 2} dy={i === 0 ? `${String(0.36 - (all.length - 1) * 0.55)}em` : '1.1em'}>
+                  {line}
+                </tspan>
+              ),
+            )}
+          </text>
         ),
       )}
     </svg>

@@ -10,7 +10,9 @@ describe('Replay_Runner', () => {
   for (const name of fixtureNames()) {
     it(`replays ${name} with the right keys and no missed or early person`, async () => {
       const result = await replay(playable(name));
-      expect(replayFailures(result)).toEqual([]);
+      // Each failure names the fixture and the Segment.
+      const failures = replayFailures(result);
+      expect(failures, failures.join('; ')).toEqual([]);
     });
   }
 

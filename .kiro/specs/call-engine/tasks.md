@@ -57,7 +57,7 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Read the staged diff, commit "Add audio path and replay runner" and push to `origin main`.
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 11.9 (silence-gate half), 11.10, 11.11, 11.12_
 
-- [ ] 6. The replay hook and the Stop gate.
+- [x] 6. The replay hook and the Stop gate.
   - Replay_Hook: a free command hook `.kiro/hooks/replay-on-save.json` on `PostFileSave`, matcher `(^|/)apps/server/(src|test/fixtures)/`, that runs the replay suite and writes the result to a log file, in the house style of `design-check.json`.
   - Stop_Gate: a command hook `.kiro/hooks/replay-stop.json` on `Stop` running `replay-stop.sh`. When call-engine files under `apps/server/` changed in the session, it runs the replay suite and the safety properties; if either is red it prints `{"decision":"block","reason":…}` with the failing case. A counter keyed by `session_id` in `${TMPDIR}`, as in `design-check-stop.sh`, blocks at most twice in a row, then lets Kiro stop and report.
   - Prove both by planting a wrong key choice in a replay: show the Replay_Hook's report and the Stop_Gate's block, then revert the plant.

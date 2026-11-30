@@ -37,19 +37,18 @@
 
 </div>
 
-**Companies make you wait through phone menus and hold music before a person picks up. On Hold works the menu and
-waits on hold for you, then rings you only when a real person answers.**
+**Companies put a robot between you and their people. On Hold sends a robot of its own to deal with theirs, and hands
+you the person.**
 
 You call your electricity company about a double charge. You press 2 for billing, 1 for refunds, and the hold music
 starts. Americans say that wait averages 17.4 minutes, and 23% have waited half an hour or more
 ([TCN consumer survey, 2021](https://www.businesswire.com/news/home/20210727005281/en/TCN-Consumer-Survey-Finds-Americans-Overwhelmingly-Prefer-to-Interact-with-a-Live-Person-When-Dealing-with-Customer-Service-Reps)). Not reaching a live person ties for the top customer-service irritant: 75% of
 Americans are highly annoyed by it, 66% by long holds and 66% by phone menus with too many steps
-([Consumer Reports National Research Center, 2015](https://www.consumerreports.org/cro/magazine/2015/07/the-problem-with-customer-service/index.html)). In 2024 the White House made reaching a human a goal of its
-"Time Is Money" initiative: "press a button, zero, and get to a human quickly" ([NPR, 2024](https://www.npr.org/2024/08/12/nx-s1-5072208/tired-of-long-customer-service-calls-the-white-house-is-working-to-change-that)). At 17.4 minutes a
+([Consumer Reports National Research Center, 2015](https://www.consumerreports.org/cro/magazine/2015/07/the-problem-with-customer-service/index.html)). The White House called these menus "doom loops": callers who want a real person are "sent through a maze of menu
+options and automated recordings, wasting their time" ([White House fact sheet, 2024](https://www.presidency.ucsb.edu/documents/fact-sheet-biden-harris-administration-launches-new-effort-crack-down-everyday-headaches)). At 17.4 minutes a
 call, one call a month is 3.5 hours a year with a phone at your ear, listening for the one minute that matters.
 
-Companies put a robot between you and their people. On Hold sends a robot of its own to deal with theirs, and hands
-you the person.
+On Hold doesn't replace the person on the other end of the line. It gets you to them without the wait.
 
 On Hold is a web app for your phone or laptop. You pick the company and say in one line why you're calling. It dials
 from its own US number, presses the right keys, sits through the hold music, and rings you the moment a real person

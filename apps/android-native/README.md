@@ -1,0 +1,87 @@
+# On Hold for Android (native)
+
+A Kotlin and Jetpack Compose app that replays the recorded demo call to Cobweb Lane Power and Light, a fictional company, and draws its menu map as the call goes. The agent is simulated, and Join is a simulated join with no audio connection. The app makes no network calls and declares no `INTERNET` permission. Saved menus and past calls stay on the phone.
+
+It ships as an update to the Play listing `site.hammerlimbo.onhold`, replacing the trusted web activity in `apps/android`. Version 0.2.0 (versionCode 2), minSdk 26, targetSdk 36, compileSdk 37.2. This folder is not a pnpm workspace package. CI doesn't build it, so everything below is run and checked locally.
+
+## Setup
+
+Every Gradle command runs in `apps/android-native` with Android Studio's JDK:
+
+```sh
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+```
+
+The commands below set `JAVA_HOME` inline as well, so each one can be copied on its own.
+
+The Android SDK is read from `ANDROID_HOME`, or from `local.properties` (`sdk.dir=...`), which is gitignored.
+
+## Lint and test
+
+```sh
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew lint test
+```
+
+## Release bundle
+
+```sh
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew bundleRelease
+```
+
+The signed bundle lands at `app/build/outputs/bundle/release/app-release.aab`.
+
+## Signing
+
+The release build is signed with the upload key. Gradle reads `~/.config/hammerlimbo/keys/onhold-upload.properties`, with the keys `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Set `ONHOLD_SIGNING` to the path of another properties file to override it. If the file is missing, any release task stops and names the path. The file and the key stay outside the repository, and the build never prints their values.
+
+## Store screenshots
+
+Roborazzi records the store screenshots into `store/` at phone, 7-inch and 10-inch sizes. This task is added in a later step:
+
+```sh
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew recordRoborazziDebug
+```
+
+## Demo assets
+
+The menu map is built in TypeScript by `packages/menu-map`. Kotlin only draws it. The exporter, added in a later step, writes `app/src/main/assets/demo/recording.json` and `map-views.json`. Run it from the repository root with plain Node 24:
+
+```sh
+node scripts/export-android-demo.ts
+```
+
+Before it writes anything, it checks that every exported map matches the menu-map library and that no line holds a phone number or a secret. On any failure it exits non-zero and writes nothing.
+
+## Checking the signature
+
+`apksigner` doesn't work on an `.aab`. Android signs app bundles with `jarsigner`, so the bundle is checked with `jarsigner`, and a universal APK built from it is checked with `apksigner`. Run these after `bundleRelease`, in `apps/android-native`. The universal APK task comes from the Android Gradle Plugin and hasn't been run on this project yet.
+
+```sh
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+BUILD_TOOLS="$(sed -n 's/^sdk.dir=//p' local.properties)/build-tools/36.0.0"
+```
+
+1. Verify the bundle and show its certificate:
+
+   ```sh
+   "$JAVA_HOME/bin/jarsigner" -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab
+   ```
+
+2. Build a universal APK from the bundle with the same release signing config, then verify it and print the upload certificate's SHA-256 digest. It must match the certificate from step 1.
+
+   ```sh
+   JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :app:packageReleaseUniversalApk
+   "$BUILD_TOOLS/apksigner" verify --verbose --print-certs app/build/outputs/apk_from_bundle/release/app-release-universal.apk
+   ```
+
+   If this Gradle task is missing, the fallback is `bundletool build-apks --mode=universal` with the same key. bundletool is not installed here.
+
+3. Check the version in the universal APK. It must show `versionCode='2'` and `versionName='0.2.0'`.
+
+   ```sh
+   "$BUILD_TOOLS/aapt2" dump badging app/build/outputs/apk_from_bundle/release/app-release-universal.apk | head -1
+   ```
+
+## Licences
+
+The app is MIT-licensed, like the rest of the repository. The Archivo font is under the SIL Open Font License, and its text is at `app/src/main/assets/licenses/OFL.txt`.

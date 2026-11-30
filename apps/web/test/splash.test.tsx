@@ -41,26 +41,26 @@ afterEach(() => {
 
 describe('Opening splash', () => {
   it('plays once per visit over a start screen that is already there, and is gone by the time the motion ends', async () => {
-    const first = renderApp();
+    const first = renderApp({ path: '/' });
     expect(splash()).toBeTruthy();
     expect(splash()?.getAttribute('data-motion')).toBe('on');
     expect(screen.getByText(SPLASH_TEXT)).toBeTruthy();
-    // The start screen and its demo button are rendered behind it.
-    expect(screen.getByRole('button', { name: 'Call Cobweb Lane' })).toBeTruthy();
+    // The landing page and its demo button are rendered behind it.
+    expect(screen.getAllByRole('button', { name: 'Try the demo call' }).length).toBeGreaterThan(0);
     expect(SPLASH_MS).toBeLessThanOrEqual(3000);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SPLASH_MS);
     });
     expect(splash()).toBeNull();
     first.unmount();
-    renderApp();
+    renderApp({ path: '/' });
     expect(splash()).toBeNull();
     expect(window.sessionStorage.getItem(SPLASH_KEY)).toBe('1');
   });
 
   it('is skipped by a tap, and the tap does nothing else', () => {
     const source = new FakeEventSource();
-    renderApp({ source });
+    renderApp({ source, path: '/' });
     const overlay = splash();
     expect(overlay).toBeTruthy();
     fireEvent.click(overlay as Element);
@@ -70,7 +70,7 @@ describe('Opening splash', () => {
   });
 
   it('lets taps through to the start screen once the fade begins', async () => {
-    renderApp();
+    renderApp({ path: '/' });
     expect(splash()?.getAttribute('data-leaving')).toBe('no');
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SPLASH_LEAVE_MS);
@@ -80,14 +80,14 @@ describe('Opening splash', () => {
   });
 
   it('is skipped by a key press', () => {
-    renderApp();
+    renderApp({ path: '/' });
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(splash()).toBeNull();
   });
 
   it('shows the final frame still under reduced motion, briefly', async () => {
     reduceMotion();
-    renderApp();
+    renderApp({ path: '/' });
     expect(splash()?.getAttribute('data-motion')).toBe('off');
     expect(document.querySelectorAll('[data-motion="on"]')).toHaveLength(0);
     expect(SPLASH_STILL_MS).toBeLessThan(SPLASH_MS);
@@ -98,9 +98,11 @@ describe('Opening splash', () => {
   });
 
   it('never shows on a deep link, and only when storage can remember it', () => {
-    renderApp({ path: '/saved' });
+    renderApp({ path: '/app' });
     expect(splash()).toBeNull();
-    expect(shouldShowSplash('/call', window.sessionStorage)).toBe(false);
+    renderApp({ path: '/app/saved' });
+    expect(splash()).toBeNull();
+    expect(shouldShowSplash('/app/call', window.sessionStorage)).toBe(false);
     expect(shouldShowSplash('/', null)).toBe(false);
     const refusing = { getItem: () => { throw new Error('denied'); } } as unknown as Storage;
     expect(shouldShowSplash('/', refusing)).toBe(false);

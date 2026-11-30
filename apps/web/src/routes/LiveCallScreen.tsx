@@ -1,17 +1,20 @@
 // The Live call screen (Req 3.7, 4, 5, 6, 9). The menu map is the hero; the
 // status, hold timer and transcript support it. On a laptop the map takes the
-// main column and the rest sits in a side column (Req 9.7).
-import { useEffect, useMemo, useRef, useState } from 'react';
+// main column and the rest sits in a side column (Req 9.7), beside the app's
+// sidebar. On a phone it is the whole screen, with a way back to the app.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { MapView } from '@on-hold/menu-map';
 import { hasEnded, useCall } from '../calls/CallProvider.tsx';
 import { holdSeconds, joinSecondsLeft, type CallStatus } from '../calls/call-state.ts';
 import { companyName, findCompany } from '../companies.ts';
-import { AppBar, type LightTone } from '../components/AppBar.tsx';
+import type { LightTone } from '../components/AppShell.tsx';
+import { WIDE_QUERY } from '../components/AppShell.tsx';
 import { Banner } from '../components/Banner.tsx';
 import { EndCallButton, EndCallConfirm } from '../components/EndCall.tsx';
 import { JoinPanel } from '../components/JoinPanel.tsx';
 import { LiveMap } from '../components/LiveMap.tsx';
 import { MapList } from '../components/MapList.tsx';
+import { BackMark } from '../components/NavIcons.tsx';
 import { NotifyControl } from '../components/NotifyControl.tsx';
 import { useMicrophone, useWakeLock, type MicState } from '../components/use-live-page.ts';
 import { StatusPanel } from '../components/StatusPanel.tsx';
@@ -36,6 +39,7 @@ export const KEEP_OPEN_WHY = 'The call rings here.';
 export const RING_FAILED_TEXT = "This page couldn't get ready to ring. It tries again when you tap Join.";
 export const MIC_BLOCKED_TEXT = "The microphone is blocked, so you can't join here. Allow it for this site in the browser's settings.";
 export const MIC_BUTTON = 'Allow the microphone';
+export const GET_READY_LABEL = 'Get ready for the person';
 
 function lightTone(status: CallStatus | null, ended: boolean): LightTone {
   if (ended) return 'idle';
@@ -66,15 +70,29 @@ function HeadLine({ view }: { readonly view: MapView }) {
   );
 }
 
-function NoCall() {
+// The phone's bar over the live call: back to the app, with the call's light.
+function LiveBar({ light, children }: { readonly light: LightTone; readonly children?: ReactNode }) {
+  return (
+    <header className="bar live-bar">
+      <a className="brand brand--back" href="/app" onClick={followLink('/app')}>
+        <BackMark />
+        <span className="brand__light" data-tone={light} aria-hidden="true" />
+        On Hold
+      </a>
+      {children}
+    </header>
+  );
+}
+
+function NoCall({ phone }: { readonly phone: boolean }) {
   return (
     <div className="screen">
-      <AppBar light="idle" homeLink />
+      {phone && <LiveBar light="idle" />}
       <main className="page" id="main">
         <h1 className="page-title">No call right now</h1>
         <p className="lede">Start a call and its menu map draws itself here.</p>
         <p>
-          <a className="button button--primary" href="/" onClick={followLink('/')}>
+          <a className="button button--primary" href="/app" onClick={followLink('/app')}>
             Start a call
           </a>
         </p>
@@ -114,18 +132,18 @@ function EndedPanel({ summary, takeFocus, companyId, saved }: EndedPanelProps) {
           <span className="ended__saved-mark" aria-hidden="true" />
           <span>
             The menu this call worked through is saved on this device.{' '}
-            <a className="text-link" href={`/saved/${companyId}`} onClick={followLink(`/saved/${companyId}`)}>
+            <a className="text-link" href={`/app/saved/${companyId}`} onClick={followLink(`/app/saved/${companyId}`)}>
               See the saved menu
             </a>
           </span>
         </p>
       )}
       <div className="ended__actions">
-        <button type="button" className="button button--primary" onClick={() => navigate('/')}>
+        <button type="button" className="button button--primary" onClick={() => navigate('/app')}>
           Start another call
         </button>
-        <a className="text-link" href="/saved" onClick={followLink('/saved')}>
-          Saved menus and past calls
+        <a className="text-link" href="/app/calls" onClick={followLink('/app/calls')}>
+          Past calls
         </a>
       </div>
     </section>
@@ -146,27 +164,30 @@ function Footer({ status, inBrowser, mic, onMic }: FooterProps) {
       : inBrowser
         ? null
         : 'You can put your phone down.';
-  // On a live call the microphone comes first: asked for now, on hold, not under the Join countdown.
+  // On a live call the microphone is asked for now, on hold, never under the
+  // Join countdown; beside it, Notify me. Each asks only when tapped.
   const askMic = inBrowser && mic === 'prompt';
   return (
-    <footer className="foot">
+    <footer className="foot" data-ready={askMic ? 'two' : 'one'}>
       <p className="foot__text">
         {text ?? (
           <>
             {KEEP_OPEN_TEXT}
-            {/* On a short phone the first sentence carries it, beside the microphone button. */}
+            {/* On a short phone the first sentence carries it, above the buttons. */}
             <span className="foot__why"> {KEEP_OPEN_WHY}</span>
           </>
         )}
       </p>
-      {status !== 'joined' &&
-        (askMic ? (
-          <button type="button" className="bar-button" onClick={onMic}>
-            {MIC_BUTTON}
-          </button>
-        ) : (
+      {status !== 'joined' && (
+        <div className="foot__ready" role="group" aria-label={GET_READY_LABEL}>
           <NotifyControl live={inBrowser} />
-        ))}
+          {askMic && (
+            <button type="button" className="bar-button" onClick={onMic}>
+              {MIC_BUTTON}
+            </button>
+          )}
+        </div>
+      )}
     </footer>
   );
 }
@@ -176,7 +197,7 @@ export function LiveCallScreen() {
   const [confirming, setConfirming] = useState(false);
   const [endedByUser, setEndedByUser] = useState(false);
   const endButton = useRef<HTMLButtonElement>(null);
-  const phone = !useMedia('(min-width: 960px)');
+  const phone = !useMedia(WIDE_QUERY);
   const view = call?.view ?? null;
   // One layout per view: the 1 s tick re-renders the screen but never rebuilds the map.
   const layout = useMemo<Layout | null>(() => (view === null ? null : layoutFor(view)), [view, layoutFor]);
@@ -185,13 +206,14 @@ export function LiveCallScreen() {
   // A phone left face up must not lock while the call can still ring here.
   useWakeLock(waiting);
 
-  if (call === null || session === null || layout === null) return <NoCall />;
+  if (call === null || session === null || layout === null) return <NoCall phone={phone} />;
 
   const ended = hasEnded(call);
   const status = call.status;
   const company = findCompany(session.companyId);
   const answered = status === 'person_answered';
   const showHead = status === 'in_menu' || status === 'on_hold' || status === 'person_answered';
+  const endCall = ended ? null : <EndCallButton ref={endButton} expanded={confirming} onClick={() => setConfirming(true)} />;
 
   return (
     <div
@@ -199,9 +221,7 @@ export function LiveCallScreen() {
       data-status={status ?? 'connecting'}
       data-signal={signalFor(status)}
     >
-      <AppBar light={lightTone(status, ended)} homeLink>
-        {!ended && <EndCallButton ref={endButton} expanded={confirming} onClick={() => setConfirming(true)} />}
-      </AppBar>
+      {phone && <LiveBar light={lightTone(status, ended)}>{endCall}</LiveBar>}
       {confirming && !ended && (
         <EndCallConfirm
           onConfirm={() => {
@@ -217,6 +237,7 @@ export function LiveCallScreen() {
       )}
       <main className="live__main" id="main">
         <header className="call-head">
+          {!phone && endCall !== null && <div className="call-head__end">{endCall}</div>}
           <h1 className="call-head__company">
             {companyName(session.companyId)}
             {company?.fictional === true && (
@@ -275,7 +296,6 @@ export function LiveCallScreen() {
         />
       )}
       {!answered && !ended && <Footer status={status} inBrowser={joinsInBrowser} mic={mic} onMic={() => void askMic()} />}
-      {answered && <div className="alert-frame" aria-hidden="true" data-testid="alert-frame" />}
     </div>
   );
 }

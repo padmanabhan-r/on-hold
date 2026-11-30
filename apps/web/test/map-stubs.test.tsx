@@ -96,7 +96,7 @@ describe('Options not taken, on the Saved map', () => {
     if (!merged.ok) throw new Error('merge failed');
     new LocalStore(storage).saveTree(merged.value.tree);
     expect(storage.getItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID)).not.toBeNull();
-    renderApp({ path: '/saved', storage });
+    renderApp({ path: '/app/saved', storage });
     await userEvent.setup().click(screen.getByRole('link', { name: `${DEMO_COMPANY_NAME} Fictional` }));
     const map = document.querySelector('.saved-map') as HTMLElement;
     await waitFor(() => {

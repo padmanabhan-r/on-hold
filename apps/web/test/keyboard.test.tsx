@@ -16,16 +16,14 @@ async function liveOnHold() {
   const user = userEvent.setup();
   const source = new FakeEventSource();
   renderApp({ source });
-  // The bar's links come first on screen, then the demo card.
-  const bar = within(screen.getByRole('navigation', { name: 'Main' }));
+  // New call on a phone: the wordmark comes first on screen, then the demo
+  // card; the tabs follow the page.
   await user.tab();
-  expect(document.activeElement).toBe(bar.getByRole('link', { name: 'Saved menus' }));
-  await user.tab();
-  expect(document.activeElement).toBe(bar.getByRole('link', { name: 'Plans' }));
+  expect(document.activeElement).toBe(within(screen.getByRole('banner')).getByRole('link', { name: 'On Hold' }));
   await user.tab();
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
   await user.keyboard('{Enter}');
-  expect(window.location.pathname).toBe('/call');
+  expect(window.location.pathname).toBe('/app/call');
   act(() => {
     source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' });
     source.emit({ type: 'menu_heard', text: DEMO_MAIN_MENU.prompt, confidence: 0.9 });

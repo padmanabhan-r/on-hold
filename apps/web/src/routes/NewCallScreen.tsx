@@ -1,21 +1,16 @@
-// The Start screen (Req 7, 2.6, 10.4). The pitch and the glowing Cobweb Lane
-// demo card lead; beside them (under the headline on a phone) the recorded
-// demo draws its map on a loop. Below: your own call, and the three steps.
+// New call, the app's first page (Req 7, 2.6, 10.4): today's demo card,
+// glowing, as the main action, then your own call with the company list.
 // While a call is live, Back to your call takes the demo card's place.
 import type { StartRefusal } from '@on-hold/protocol';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useCall } from '../calls/CallProvider.tsx';
 import { COMPANIES, DEMO_COMPANY, REASON_MAX, REASON_MIN, reasonIsValid } from '../companies.ts';
-import { AppBar } from '../components/AppBar.tsx';
 import { Banner } from '../components/Banner.tsx';
-import { MapPreview } from '../components/MapPreview.tsx';
-import { KeypadMark, RingMark, WaveMark } from '../components/StepIcons.tsx';
 import { formatTime } from '../format.ts';
 import { readTarget } from '../own-call.ts';
-import { followLink, navigate } from '../router.ts';
+import { navigate } from '../router.ts';
 
-export const HEADLINE_LEAD = 'Companies put a robot between you and their people.';
-export const HEADLINE_TURN = 'On Hold hands you the person.';
+export const NEW_CALL_TITLE = 'New call';
 export const DEMO_BUTTON = 'Call Cobweb Lane';
 export const DEMO_FACTS = 'Recorded demo · Fictional company · Simulated agent · About a minute · No sign-up';
 export const INSECURE_TEXT = "Install and notifications aren't available on this connection.";
@@ -53,7 +48,7 @@ export function refusalText(refusal: StartRefusal): string {
 type Outcome = { readonly refusal: StartRefusal | null; readonly failed: boolean };
 const NO_OUTCOME: Outcome = { refusal: null, failed: false };
 
-function OutcomeBanners({ outcome }: { readonly outcome: Outcome }) {
+export function OutcomeBanners({ outcome }: { readonly outcome: Outcome }) {
   return (
     <>
       {outcome.refusal !== null && <Banner tone="error">{refusalText(outcome.refusal)}</Banner>}
@@ -63,7 +58,7 @@ function OutcomeBanners({ outcome }: { readonly outcome: Outcome }) {
 }
 
 // The arrow on the demo button: the signal heading down the line.
-function CallArrow() {
+export function CallArrow() {
   return (
     <svg className="demo-card__arrow" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
       <path d="M5 14h16M15 7l7 7-7 7" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -71,7 +66,8 @@ function CallArrow() {
   );
 }
 
-function useStarter() {
+// Starts a call and opens the Live call screen; a refusal or failure stays here to be shown.
+export function useStarter() {
   const { start } = useCall();
   const [starting, setStarting] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>(NO_OUTCOME);
@@ -81,7 +77,7 @@ function useStarter() {
     setOutcome(NO_OUTCOME);
     const result = await start({ companyId, reason: reason.trim() });
     setStarting(false);
-    if (result.ok) navigate('/call');
+    if (result.ok) navigate('/app/call');
     else setOutcome({ refusal: result.refusal, failed: result.refusal === null });
   }
   return { starting, outcome, run };
@@ -96,7 +92,7 @@ function DemoCard() {
   return (
     <section className="demo-card" aria-labelledby={ids.title} data-live={live ? 'yes' : 'no'}>
       {live ? (
-        <button type="button" className="demo-card__call" onClick={() => navigate('/call')}>
+        <button type="button" className="demo-card__call" onClick={() => navigate('/app/call')}>
           <span className="demo-card__light" aria-hidden="true" />
           Back to your call
           <CallArrow />
@@ -295,77 +291,22 @@ function OwnCall() {
   );
 }
 
-const STEPS = [
-  {
-    mark: <KeypadMark />,
-    title: 'It works the menu',
-    text: 'It listens to the recorded menu and presses the keys for what you typed. Every menu it works is saved, so the next call goes straight through.',
-  },
-  {
-    mark: <WaveMark />,
-    title: 'It waits on hold',
-    text: 'It sits through the music and the messages and tells them apart from a person. Put your phone down.',
-  },
-  {
-    mark: <RingMark />,
-    title: 'It rings you when a person answers',
-    text: 'The page rings, with a sound and an alert, and you join in one tap. The assistant tells the person it is an automated assistant calling for you.',
-  },
-] as const;
-
-export interface StartScreenProps {
+export interface NewCallScreenProps {
   readonly secureContext: boolean;
 }
 
-export function StartScreen({ secureContext }: StartScreenProps) {
-  const stepsId = useId();
+export function NewCallScreen({ secureContext }: NewCallScreenProps) {
   return (
-    <div className="screen start">
-      <AppBar light="idle" homeLink={false} nav />
-      <main className="start__main" id="main">
-        <div className="hero">
-          <h1 className="hero__title">
-            <span className="hero__lead">{HEADLINE_LEAD}</span> <span className="hero__turn">{HEADLINE_TURN}</span>
-          </h1>
-          <p className="hero__lede">
-            It calls the company, presses the keys in its phone menu, sits through the hold music, and brings you in
-            the moment a real person answers.
-          </p>
-          <div className="hero__card">
-            <DemoCard />
-          </div>
-          <div className="hero__preview">
-            <MapPreview />
-          </div>
-        </div>
-        <section className="steps" aria-labelledby={stepsId}>
-          <h2 className="sr-only" id={stepsId}>
-            How it works
-          </h2>
-          <ol className="steps__list">
-            {STEPS.map((step) => (
-              <li key={step.title} className="steps__item">
-                {step.mark}
-                <h3 className="steps__title">{step.title}</h3>
-                <p className="steps__text">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <OwnCall />
-        {!secureContext && <Banner tone="info">{INSECURE_TEXT}</Banner>}
-        <nav className="start__nav" aria-label="More">
-          <a className="text-link" href="/saved" onClick={followLink('/saved')}>
-            Saved menus and past calls
-          </a>
-          <a className="text-link" href="/plans" onClick={followLink('/plans')}>
-            Plans
-          </a>
-          <a className="text-link" href="/privacy" onClick={followLink('/privacy')}>
-            Privacy
-          </a>
-        </nav>
-      </main>
-    </div>
+    <main className="page new-call" id="main">
+      <h1 className="page-title">{NEW_CALL_TITLE}</h1>
+      <p className="lede">
+        The demo calls Cobweb Lane, a fictional company, in one tap. Or name a company and say what the call is about.
+      </p>
+      <div className="new-call__demo">
+        <DemoCard />
+      </div>
+      <OwnCall />
+      {!secureContext && <Banner tone="info">{INSECURE_TEXT}</Banner>}
+    </main>
   );
 }

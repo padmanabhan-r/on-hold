@@ -55,12 +55,13 @@ Each ends with no errors. `pnpm build` writes the web app to `apps/web/dist`.
 pnpm --filter @on-hold/web dev --port 5173 --strictPort
 ```
 
-You should see `VITE … ready` and `Local: http://localhost:5173/`. Open that address.
+You should see `VITE … ready` and `Local: http://localhost:5173/`. Open that address: the landing page, with the
+recorded demo drawing its map beside the headline.
 
-**Try it:** tap **Try it**. Within a few seconds the call starts: the map draws the main menu, then the billing menu
-after the key 2, then the refund queue after the key 1, and the hold timer runs. After about 50 seconds a person
-answers: the map's last node turns green and **Join** appears. Then open **Saved menus and past calls** to see the
-saved map.
+**Try it:** tap **Try the demo call**. The app opens at `/app/call` and the call starts: the map draws the main menu,
+then the billing menu after the key 2, then the refund queue after the key 1, and the hold timer runs. After about 50
+seconds a person answers: the map's last node turns green and **Join** appears. Then open **Past calls** to see the
+call, its summary and the path it took, or **Saved menus** to see the saved map. The app itself lives under `/app`.
 
 ## 5. Open it on your phone (optional)
 
@@ -166,9 +167,10 @@ file), or in `COMPANY_LIST` as one line of JSON, or point `COMPANY_LIST_FILE` at
    node apps/server/scripts/point-voice-url.ts point
    ```
 
-4. Open the tunnel address on your phone or laptop and tap **Call Cobweb Lane**. While the call waits on hold, tap
-   **Allow the microphone**. When the simulated agent answers, the page turns green and rings: tap **Join** and talk.
-   Keep the page open until then; the call rings there and nowhere else.
+4. Open the tunnel address on your phone or laptop and tap **Try the demo call**. While the call waits on hold, tap
+   **Notify me** and **Allow the microphone**. When the simulated agent answers, the page turns green and rings, and a
+   notification with a **Join** button appears if you allowed one: tap **Join** and talk. Keep the page open until
+   then; the call rings there and nowhere else.
 
 5. When you're done, give the demo number back its old setting:
 

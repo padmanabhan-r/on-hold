@@ -88,6 +88,7 @@ function pastCallOf(state: CallState, session: CallSession): PastCall | null {
     status: state.status,
     holdSeconds: holdSeconds(state),
     summary: state.summary,
+    ...(state.path === null ? {} : { path: state.path }),
   };
 }
 

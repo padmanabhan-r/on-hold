@@ -1,7 +1,6 @@
 // The Plans page: what calls will cost once payments open, from
 // docs/business-model.md. Every plan is marked Coming soon and there is no
 // way to pay. Calls are prepaid; a credit covers up to 60 minutes on hold.
-import { AppBar } from '../components/AppBar.tsx';
 import { followLink } from '../router.ts';
 
 export const PLANS_TITLE = 'Plans';
@@ -35,8 +34,6 @@ export const PLANS = [
 
 export function PlansScreen() {
   return (
-    <div className="screen plans">
-      <AppBar light="idle" homeLink nav />
       <main className="page plans__main" id="main">
         <h1 className="page-title">{PLANS_TITLE}</h1>
         <p className="lede">
@@ -65,12 +62,11 @@ export function PlansScreen() {
           </h2>
           <p>
             Calling Cobweb Lane, the fictional company, needs no sign-up and no credit.{' '}
-            <a className="text-link" href="/" onClick={followLink('/')}>
+            <a className="text-link" href="/app" onClick={followLink('/app')}>
               Try the demo
             </a>
           </p>
         </section>
       </main>
-    </div>
   );
 }

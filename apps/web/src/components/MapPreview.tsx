@@ -1,12 +1,15 @@
-// The start screen's hero: the recorded demo call, muted and sped up,
-// drawing its phone menu as a map in miniature, on a calm loop. The same map,
-// the same arrows, key ripples and pager ring as a live call. It can be
-// paused (WCAG 2.2.2), stops while scrolled out of view, and under reduced
-// motion or when paused shows the finished call, still.
+// The landing page's hero: the recorded demo call, muted and sped up,
+// drawing its phone menu as a map, on a calm loop. The same map, the same
+// arrows, key ripples and pager ring as a live call, with its status and the
+// hold time along the bottom of the frame; the hold time is the recording's
+// own, sped up like the map. It can be paused (WCAG 2.2.2), stops while
+// scrolled out of view, and under reduced motion or when paused shows the
+// finished call, still.
 import { emptyTree, type MenuTree } from '@on-hold/menu-map';
 import { DEMO_COMPANY_ID, FIRST_RECORDING, type CallEvent, type CallEventBody } from '@on-hold/protocol';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createCallState, reduceCall, type CallState } from '../calls/call-state.ts';
+import { formatDuration, type CallStatus } from '../calls/call-state.ts';
 import { STATUS_TEXT } from '../calls/status-text.ts';
 import { placeNew, type Layout } from '../map/grid-layout.ts';
 import { pendingKey, ringFor, signalFor } from '../map/signal.ts';
@@ -24,8 +27,20 @@ const BEATS: readonly { readonly type: CallEventBody['type']; readonly at: numbe
   { type: 'person_detected', at: 14800 },
 ];
 const LOOP_MS = 20000;
+function beatAt(type: CallEventBody['type']): number {
+  return BEATS.find((beat) => beat.type === type)?.at ?? 0;
+}
+function recordedAt(type: CallEventBody['type']): number {
+  return FIRST_RECORDING.main.find((entry) => entry.event.type === type)?.offsetMs ?? 0;
+}
+// The preview's hold, and the recording's: the timer counts the recording's seconds.
+const HOLD_FROM = beatAt('on_hold');
+const HOLD_SPAN = beatAt('person_detected') - HOLD_FROM;
+const RECORDED_HOLD_MS = recordedAt('person_detected') - recordedAt('on_hold');
 export const PAUSE_LABEL = 'Pause the preview';
 export const PLAY_LABEL = 'Play the preview';
+export const PREVIEW_NOTE = 'The recorded demo call to Cobweb Lane (fictional), muted and sped up.';
+const PREVIEW_NOTE_SHORT = 'Recorded demo call, muted and sped up';
 const T0 = 0; // the preview's own clock; only differences matter
 
 // The recording's own events, in its order, at the preview's beats.
@@ -84,7 +99,19 @@ function PauseMark({ paused }: { readonly paused: boolean }) {
   );
 }
 
-export function MapPreview() {
+// The hold time to show at a moment of the preview, in the recording's seconds.
+export function previewHoldSeconds(status: CallStatus | null, previewMs: number): number {
+  if (status === 'person_answered') return Math.floor(RECORDED_HOLD_MS / 1000);
+  if (status !== 'on_hold' || HOLD_SPAN <= 0) return 0;
+  const share = Math.min(1, Math.max(0, (previewMs - HOLD_FROM) / HOLD_SPAN));
+  return Math.floor((share * RECORDED_HOLD_MS) / 1000);
+}
+
+export interface MapPreviewProps {
+  readonly onStatus?: (status: CallStatus | null) => void; // the preview's call status, as it changes
+}
+
+export function MapPreview({ onStatus }: MapPreviewProps = {}) {
   const reducedMotion = useReducedMotion();
   const figure = useRef<HTMLElement>(null);
   const onScreen = useOnScreen(figure);
@@ -99,6 +126,8 @@ export function MapPreview() {
   const [loop, setLoop] = useState(0);
   const [state, setState] = useState<CallState>(() => (still ? finished(tree) : startState(tree)));
   const layouts = useRef<{ loop: number; layout: Layout }>({ loop: -1, layout: new Map() });
+  const loopStart = useRef(0);
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
     if (still) {
@@ -109,6 +138,7 @@ export function MapPreview() {
     // The first loop opens on the main menu already heard, so the first
     // viewport never shows an empty map; later loops dial from the start.
     const skip = loop === 0 ? (EVENTS[1]?.at ?? 0) - T0 : 0;
+    loopStart.current = performance.now() - skip;
     const opening = EVENTS.filter((event) => event.at - T0 <= skip);
     setState(opening.reduce((current, event) => reduceCall(current, { kind: 'event', event }), startState(tree)));
     const timers = EVENTS.filter((event) => event.at - T0 > skip).map((event) =>
@@ -135,42 +165,66 @@ export function MapPreview() {
   }, [state.view, loop]);
 
   const status = state.status;
+  useEffect(() => {
+    onStatus?.(status);
+  }, [status, onStatus]);
+
+  // The hold timer counts while the preview is on hold.
+  const holding = running && status === 'on_hold';
+  useEffect(() => {
+    if (!holding) return undefined;
+    const tick = () => setNow(performance.now() - loopStart.current);
+    tick();
+    const timer = window.setInterval(tick, 250);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [holding]);
+  const seconds = previewHoldSeconds(status, now);
+
   return (
     <figure className="preview" data-status={status ?? 'connecting'} data-still={still ? 'yes' : 'no'} ref={figure}>
-      <div className="preview__map" aria-hidden="true">
-        <LiveMap
-          key={still ? 'still' : loop}
-          view={state.view}
-          layout={layout}
-          ring={ringFor(status)}
-          signal={still ? 'still' : signalFor(status)}
-          pendingKey={pendingKey(state.events)}
-          interactive={false}
-          label="Preview of a menu map"
-        />
-      </div>
-      <figcaption className="preview__caption">
-        <span className="preview__status" data-status={status ?? 'connecting'}>
-          <span className="preview__light" aria-hidden="true" />
-          <span aria-hidden="true">{caption(state)}</span>
-        </span>
-        <span className="preview__note">
-          The recorded demo call to Cobweb Lane (fictional), muted and sped up.
-        </span>
+      <div className="preview__frame">
+        <div className="preview__map" aria-hidden="true">
+          <LiveMap
+            key={still ? 'still' : loop}
+            view={state.view}
+            layout={layout}
+            ring={ringFor(status)}
+            signal={still ? 'still' : signalFor(status)}
+            pendingKey={pendingKey(state.events)}
+            interactive={false}
+            label="Preview of a menu map"
+          />
+        </div>
         {!reducedMotion && (
           <button
             type="button"
             className="preview__pause"
+            aria-label={paused ? PLAY_LABEL : PAUSE_LABEL}
+            title={paused ? PLAY_LABEL : PAUSE_LABEL}
             onClick={() => {
               setPaused((value) => !value);
               setLoop((n) => n + 1);
             }}
           >
             <PauseMark paused={paused} />
-            {paused ? PLAY_LABEL : PAUSE_LABEL}
           </button>
         )}
-      </figcaption>
+        <div className="preview__strip" aria-hidden="true">
+          <span className="preview__status" data-status={status ?? 'connecting'}>
+            <span className="preview__light" />
+            <span className="preview__words">
+              <span className="preview__caption-text">{caption(state)}</span>
+              <span className="preview__note">{PREVIEW_NOTE_SHORT}</span>
+            </span>
+          </span>
+          <span className="preview__time" data-holding={status === 'on_hold' || status === 'person_answered' ? 'yes' : 'no'}>
+            {formatDuration(seconds)}
+          </span>
+        </div>
+      </div>
+      <figcaption className="sr-only">{PREVIEW_NOTE}</figcaption>
     </figure>
   );
 }

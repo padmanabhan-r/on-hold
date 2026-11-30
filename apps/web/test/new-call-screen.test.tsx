@@ -1,10 +1,9 @@
-// The Start screen (Req 7, 2.6, 10.4).
+// New call, the app's first page (Req 7, 2.6, 10.4).
 import { DEMO_COMPANY_ID, START_CAPS } from '@on-hold/protocol';
 import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEMO_COMPANY } from '../src/companies.ts';
-import { PAUSE_LABEL, PLAY_LABEL } from '../src/components/MapPreview.tsx';
 import { formatTime } from '../src/format.ts';
 import {
   COVERAGE_TEXT,
@@ -16,7 +15,7 @@ import {
   OWN_REASON_TEXT,
   REASON_ERROR,
   refusalText,
-} from '../src/routes/StartScreen.tsx';
+} from '../src/routes/NewCallScreen.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
 import { renderApp } from './support/render-app.tsx';
 
@@ -28,7 +27,7 @@ function controls(): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>('main button, main a[href], main textarea, main input')];
 }
 
-describe('Start screen', () => {
+describe('New call', () => {
   it('shows Call Cobweb Lane first, with the recorded, fictional, simulated, about-a-minute and no-sign-up facts, and a filled reason', () => {
     renderApp();
     const tryIt = screen.getByRole('button', { name: 'Call Cobweb Lane' });
@@ -78,11 +77,11 @@ describe('Start screen', () => {
     await user.click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
     expect(source.requests).toEqual([{ companyId: DEMO_COMPANY_ID, reason: 'My bill is wrong' }]);
     expect(Object.keys(source.requests[0] ?? {})).toEqual(['companyId', 'reason']);
-    expect(window.location.pathname).toBe('/call');
+    expect(window.location.pathname).toBe('/app/call');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`${DEMO_COMPANY.name} Fictional`);
   });
 
-  it('stays on Start, keeps the reason and names the cap and reset time when a cap is reached', async () => {
+  it('stays on New call, keeps the reason and names the cap and reset time when a cap is reached', async () => {
     const user = userEvent.setup();
     const source = new FakeEventSource();
     const resetsAt = Date.UTC(2026, 10, 30, 21, 0, 0);
@@ -92,7 +91,7 @@ describe('Start screen', () => {
     await user.clear(reason);
     await user.type(reason, 'Refund please');
     await user.click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
-    expect(window.location.pathname).toBe('/');
+    expect(window.location.pathname).toBe('/app');
     expect((reason as HTMLTextAreaElement).value).toBe('Refund please');
     expect(screen.getByRole('alert').textContent).toContain(`You've used today's demo calls. They reset at ${formatTime(resetsAt)}.`);
   });
@@ -106,10 +105,10 @@ describe('Start screen', () => {
       source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' });
     });
     await user.click(screen.getByRole('link', { name: 'On Hold' }));
-    expect(window.location.pathname).toBe('/');
+    expect(window.location.pathname).toBe('/app');
     expect(screen.queryByRole('button', { name: 'Call Cobweb Lane' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Back to your call' }));
-    expect(window.location.pathname).toBe('/call');
+    expect(window.location.pathname).toBe('/app/call');
     expect(source.requests).toHaveLength(1);
   });
 
@@ -119,7 +118,7 @@ describe('Start screen', () => {
     renderApp({ source, secure: false });
     expect(screen.getByText(INSECURE_TEXT)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
-    expect(window.location.pathname).toBe('/call');
+    expect(window.location.pathname).toBe('/app/call');
   });
 
   it('says beside the number field that it calls customer-service lines in the US and Canada', () => {
@@ -137,7 +136,7 @@ describe('Start screen', () => {
     await user.type(screen.getByRole('textbox', { name: 'What it’s about, in one line' }), 'Refund for October');
     await user.click(screen.getByRole('button', { name: 'Start my call' }));
     expect(source.requests).toEqual([{ companyId: DEMO_COMPANY_ID, reason: 'Refund for October' }]);
-    expect(window.location.pathname).toBe('/call');
+    expect(window.location.pathname).toBe('/app/call');
   });
 
   it('never sends a typed number: a +1 number waits for sign-up, any other shape is refused', async () => {
@@ -156,7 +155,7 @@ describe('Start screen', () => {
     await user.click(screen.getByRole('button', { name: 'Start my call' }));
     expect(screen.getByText(OWN_BAD_NUMBER_TEXT)).toBeTruthy();
     expect(source.requests).toEqual([]);
-    expect(window.location.pathname).toBe('/');
+    expect(window.location.pathname).toBe('/app');
   });
 
   it('ties each own-call error to its field, says it above Start my call, and moves focus there', async () => {
@@ -177,17 +176,6 @@ describe('Start screen', () => {
     const note = screen.getByText(OWN_REASON_TEXT);
     const submit = screen.getByRole('button', { name: 'Start my call' });
     expect(note.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('lets the looping preview be paused and played again, and labels it a recorded demo', async () => {
-    const user = userEvent.setup();
-    renderApp();
-    expect(screen.getByText(/The recorded demo call to Cobweb Lane \(fictional\), muted and sped up/)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: PAUSE_LABEL }));
-    expect(screen.getByRole('button', { name: PLAY_LABEL })).toBeTruthy();
-    expect(document.querySelectorAll('.preview .signal')).toHaveLength(0);
-    await user.click(screen.getByRole('button', { name: PLAY_LABEL }));
-    expect(screen.getByRole('button', { name: PAUSE_LABEL })).toBeTruthy();
   });
 });
 

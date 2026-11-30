@@ -7,18 +7,20 @@ import { actionWords, heardWords } from '../map/words.ts';
 
 export interface MapListProps {
   readonly path: CallPath | null;
+  readonly title?: string;
+  readonly empty?: string; // said when there is no path
 }
 
-export function MapList({ path }: MapListProps) {
+export function MapList({ path, title = 'The path so far', empty = 'Nothing heard yet.' }: MapListProps) {
   const headingId = useId();
   return (
     <section className="map-list" aria-labelledby={headingId}>
       <h2 className="section-title" id={headingId}>
-        The path so far
+        {title}
       </h2>
       {path === null ? (
         <p className="map-list__empty" tabIndex={0}>
-          Nothing heard yet.
+          {empty}
         </p>
       ) : (
         <ol className="map-list__steps" tabIndex={0} aria-labelledby={headingId}>

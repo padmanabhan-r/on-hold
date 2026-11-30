@@ -10,7 +10,7 @@ afterEach(() => {
 
 describe('Plans', () => {
   it('lists the four plans with their prices, each Coming soon, and no buttons', () => {
-    renderApp({ path: '/plans' });
+    renderApp({ path: '/app/plans' });
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Plans');
     const plans = [...document.querySelectorAll('.plan')].map((plan) => [
       plan.querySelector('.plan__name')?.textContent,
@@ -28,10 +28,14 @@ describe('Plans', () => {
     expect(screen.getByRole('main').textContent).toContain('prepaid');
   });
 
-  it('is linked from the start screen', () => {
-    renderApp();
+  it('is a tab in the app, and a section of the landing page', () => {
+    const { unmount } = renderApp({ path: '/app' });
+    expect(screen.getByRole('link', { name: 'Plans' }).getAttribute('href')).toBe('/app/plans');
+    unmount();
+    renderApp({ path: '/' });
     const links = screen.getAllByRole('link', { name: 'Plans' });
     expect(links.length).toBeGreaterThan(0);
-    expect(links.every((link) => link.getAttribute('href') === '/plans')).toBe(true);
+    expect(links.every((link) => link.getAttribute('href') === '/#plans')).toBe(true);
+    expect(document.getElementById('plans')).toBeTruthy();
   });
 });

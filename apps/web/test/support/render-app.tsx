@@ -63,7 +63,7 @@ export interface RenderedApp extends RenderResult {
 }
 
 export function renderApp(options: RenderAppOptions = {}): RenderedApp {
-  window.history.replaceState(null, '', options.path ?? '/');
+  window.history.replaceState(null, '', options.path ?? '/app');
   const source = options.source ?? new FakeEventSource();
   const storage = options.storage ?? new FakeStorage();
   const notify = options.notify ?? fakeNotify();

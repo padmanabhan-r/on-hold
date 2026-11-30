@@ -2,11 +2,12 @@
 // Read mode inside the app's own look. Retention values come from the
 // call-engine spec: transcript lines 7 days (Retention_Period, at most 30);
 // the spec sets no period for the rest, and the page says so.
-import { AppBar } from '../components/AppBar.tsx';
+import { CONTACT_EMAIL } from '../components/AppShell.tsx';
+import { LandingFrame } from '../components/LandingFrame.tsx';
 import { followLink } from '../router.ts';
 
 export const PRIVACY_TITLE = 'Privacy';
-export const DELETION_EMAIL = 'hello@hammerlimbo.site';
+export const DELETION_EMAIL = CONTACT_EMAIL;
 export const PROCESSORS = [
   { name: 'Twilio', job: 'places and carries the phone calls' },
   { name: 'ElevenLabs', job: 'turns call speech into text and makes the assistant’s voice' },
@@ -45,8 +46,7 @@ const KEPT = [
 
 export function PrivacyScreen() {
   return (
-    <div className="screen privacy">
-      <AppBar light="idle" homeLink />
+    <LandingFrame>
       <main className="page doc" id="main">
         <h1 className="page-title">{PRIVACY_TITLE}</h1>
         <p className="lede">
@@ -61,10 +61,10 @@ export function PrivacyScreen() {
             The live site plays a recorded demo call in your browser. It places no phone call, and the company and agent
             in it are fictional and simulated. What the demo keeps, saved menus and past calls, stays in your browser’s
             own storage on this device. The demo sends none of it anywhere. The Forget saved data button on{' '}
-            <a className="text-link" href="/saved" onClick={followLink('/saved')}>
-              Saved menus and past calls
+            <a className="text-link" href="/app/saved" onClick={followLink('/app/saved')}>
+              Saved menus
             </a>{' '}
-            clears it.
+            or Past calls clears it.
           </p>
           <p>
             Real calls and sign-in are coming with the call engine. The rest of this page says what those will keep.
@@ -130,6 +130,6 @@ export function PrivacyScreen() {
           </p>
         </section>
       </main>
-    </div>
+    </LandingFrame>
   );
 }

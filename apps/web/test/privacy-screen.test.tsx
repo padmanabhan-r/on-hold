@@ -1,4 +1,4 @@
-// The Privacy page and its link from the Start screen.
+// The Privacy page, in the landing page's frame, and the links to it.
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -21,16 +21,20 @@ describe('Privacy page', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Privacy');
   });
 
-  it('is linked from the Start screen and opens', async () => {
-    renderApp();
-    await userEvent.click(screen.getByRole('link', { name: 'Privacy' }));
+  it('is linked from the landing page and from the app, and opens', async () => {
+    const { unmount } = renderApp({ path: '/' });
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Privacy' }));
     expect(window.location.pathname).toBe('/privacy');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Privacy');
+    unmount();
+    renderApp({ path: '/app' });
+    await userEvent.click(screen.getByRole('link', { name: 'Privacy' }));
+    expect(window.location.pathname).toBe('/privacy');
   });
 
   it('names the deletion email and the five processors', () => {
     renderApp({ path: '/privacy' });
-    const mail = screen.getByRole('link', { name: DELETION_EMAIL });
+    const mail = within(screen.getByRole('main')).getByRole('link', { name: DELETION_EMAIL });
     expect(mail.getAttribute('href')).toBe(`mailto:${DELETION_EMAIL}`);
     const who = screen.getByRole('heading', { name: 'Who handles your data' }).closest('section');
     if (who === null) throw new Error('no section');

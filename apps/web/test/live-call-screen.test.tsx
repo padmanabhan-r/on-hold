@@ -12,7 +12,7 @@ import {
   FIRST_RECORDING,
   type CallEvent,
 } from '@on-hold/protocol';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReplaySource } from '../src/calls/replay-source.ts';
 import { STATUS_TEXT } from '../src/calls/status-text.ts';
@@ -23,6 +23,7 @@ import {
   KEEP_OPEN_TEXT,
   KEEP_OPEN_WHY,
   liveNote,
+  GET_READY_LABEL,
   MIC_BUTTON,
   RING_FAILED_TEXT,
   MAP_ERROR_TEXT,
@@ -69,7 +70,7 @@ function emit(source: FakeEventSource, body: Parameters<FakeEventSource['emit']>
 async function startCall(options: RenderAppOptions = {}) {
   const rendered = renderApp(options);
   await click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
-  expect(window.location.pathname).toBe('/call');
+  expect(window.location.pathname).toBe('/app/call');
   return rendered;
 }
 
@@ -211,6 +212,10 @@ describe('A live call (call-engine Req 8.8, 8.12)', () => {
       source.joinsInBrowser = true;
       await startCall({ source });
       await playMain(source, 'on_hold');
+      // The get-ready strip: Notify me and the microphone, side by side; neither asks until tapped.
+      const ready = screen.getByRole('group', { name: GET_READY_LABEL });
+      expect(within(ready).getAllByRole('button').map((button) => button.textContent)).toEqual(['Notify me', MIC_BUTTON]);
+      expect(getUserMedia).not.toHaveBeenCalled();
       await click(screen.getByRole('button', { name: MIC_BUTTON }));
       expect(getUserMedia).toHaveBeenCalledWith({ audio: true });
       expect(stop).toHaveBeenCalled();

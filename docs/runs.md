@@ -93,3 +93,22 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
   - On the Saved map at 390 × 844 the "Billing and…" node is cut short because the date takes two lines.
   - The first-run edge flicker from 28 Nov was not rechecked.
 - **Still to check on the phone:** everything listed on 28 Nov.
+## 30 Nov 2026: web app redesign ("the lab at night") and deploy
+- **Target:** the recorded demo call to Cobweb Lane Power and Light (fictional) in the browser. No phone call was placed and no real helpline was involved.
+- **Checked by:** headless Chrome on the local review page (the real app with the recording delivered up to a chosen moment), then on the deployed site at `https://onhold.hammerlimbo.site` driven through one whole demo call (tap Call Cobweb Lane, hold, a person answers, Join, the call ends, Saved menus, Plans). Not yet on a real phone.
+- **Map lines (the old "lines disappear"):** the cause was the 1 s tick rebuilding the map's nodes. React Flow drops a rebuilt node's handle bounds and hides its edges until it measures the node again, which a node of unchanged size never triggers. Nodes now carry their size and handles, the layout is built once per map view, and a line draws once. Sampled every 50 ms for 10 s on hold: 3 of 3 lines drawn and solid in 200 of 200 samples at 390 × 844 and 200 of 200 at 1280 × 800. The same check passed on the fix alone, in the old look.
+- **Map fits its box:** no node outside the map and none under the zoom buttons on hold, when a person answers or after the call ends, at 390 × 844, 1280 × 800 and 360 × 640. When a person answers on a phone the map shows its last two rows (the current node, its menu and that menu's options), cropped between rows; after the call every node shows, Call start included.
+- **Map label size, as rendered:**
+  | State | 390 × 844 | 360 × 640 |
+  |---|---|---|
+  | On hold | 11.3 px | 9.2–9.5 px |
+  | A person answered | 10.6 px | 8.4 px |
+  | Call ended | 10.6 px | 9.2 px |
+  9 px at 360 × 640 is kept for now (decided 30 Nov): the whole four-row menu has to fit the box after the call, and the hold timer has to stay above the footer.
+- **360 × 640, a person answered:** timer 371–423 px, Join panel from 470 px, Join 72 px tall; nothing overlaps. At 390 × 844 the timer ends at 569 px and the panel starts at 578 px, with an 88 px Join.
+- **Option labels:** end on a whole word ("Report a power cut", "Your meter is moving", "Pay a bill", "A bill sent"); the full option is the label's title.
+- **Reviews:** Impeccable critique (two separate assessments) and audit at 390 × 844 and 1280 × 800, every finding fixed; polish; finish review with two verdict passes. Left open by the reviewer: the 9 px labels above.
+- **Checks:** web lint, typecheck, 168 of 168 tests and build pass; the phone-number check passes.
+- **Deploy:** Cloudflare Pages deployment `c00d19ff`. `/`, `/plans`, `/saved`, `/call`, `/privacy` and `/.well-known/assetlinks.json` return 200.
+- **Digital Asset Links:** `/.well-known/assetlinks.json` lists both SHA-256 fingerprints for `site.hammerlimbo.onhold`, the upload key's (`3A:2A:…:05:07`) and Play's app-signing key (`24:CB:…:9B:70`). Google's Digital Asset Links API (`statements:list` for the site, `delegate_permission/common.handle_all_urls`) returns both statements. Opening the Play-installed app without a browser bar is not checked yet; that needs the phone.
+- **Still to check on the phone:** the map lines, the motion at 60 fps, the person-answered chime and tab title, Join, and the Play-installed app opening without a browser bar.

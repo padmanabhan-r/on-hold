@@ -35,6 +35,12 @@ Thumbs.db
 .idea/
 *.swp
 
+# Local-only: hidden folders other than the project's own, and local notes
+/.*/
+!/.github/
+!/.kiro/
+*.local.md
+
 # Note: .kiro/ is part of the submission and must never be ignored.
 
 # The Menu_Store until deploy: one tree per file (call-engine Req 9.1)

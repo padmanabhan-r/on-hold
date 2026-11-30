@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "site.hammerlimbo.onhold",
+      "sha256_cert_fingerprints": [
+        "3A:2A:3F:8F:D5:8D:DC:79:2F:BF:E3:EE:2B:0C:09:C6:E8:07:71:A7:00:D4:A3:21:F5:E1:9B:57:90:78:05:07"
+      ]
+    }
+  }
+]

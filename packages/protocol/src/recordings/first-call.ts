@@ -14,9 +14,11 @@ import {
 } from './demo-company.ts';
 
 // The honesty notice to the person who answered (safety.md; pwa Req 3.6; call-engine Req 1.7).
+// It makes no promise about audio: speech to text runs on ElevenLabs, which
+// may keep the audio it is sent under its own terms (decided 30 Nov 2026).
 export const DEMO_NOTICE =
   "Hello, I'm an automated assistant calling for a customer. " +
-  'This call is being transcribed until the customer joins, and no audio is kept. ' +
+  'This call is being transcribed until the customer joins. ' +
   'The customer will join in a moment. Is that OK?';
 
 export const DEMO_APOLOGY =

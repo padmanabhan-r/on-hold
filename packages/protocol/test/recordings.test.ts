@@ -107,7 +107,7 @@ describe.each(RECORDINGS)('%s', (_name, recording) => {
   it('quotes the Notice with the DEMO_NOTICE constant (call-engine Req 1.7)', () => {
     expect(DEMO_NOTICE).toBe(
       "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer " +
-        'joins, and no audio is kept. The customer will join in a moment. Is that OK?',
+        'joins. The customer will join in a moment. Is that OK?',
     );
     const quoted = [...recording.main, ...recording.joined, ...recording.missed].filter(
       (entry) => entry.event.type === 'transcript_line' && /automated assistant/i.test(entry.event.text),

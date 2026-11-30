@@ -2084,7 +2084,7 @@ var DEMO_HELPLINE_CALL = {
 	]
 };
 // packages/protocol/src/recordings/first-call.ts
-var DEMO_NOTICE = "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer joins, and no audio is kept. The customer will join in a moment. Is that OK?";
+var DEMO_NOTICE = "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer joins. The customer will join in a moment. Is that OK?";
 var DEMO_APOLOGY = "I'm sorry, the customer couldn't join in time, so I'll end the call now. Thank you for waiting, and goodbye.";
 var [holdMessage1 = "", holdMessage2 = ""] = DEMO_HOLD_MESSAGES;
 var FIRST_RECORDING = {

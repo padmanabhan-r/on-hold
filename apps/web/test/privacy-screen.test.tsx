@@ -40,10 +40,11 @@ describe('Privacy page', () => {
     expect(PROCESSORS).toHaveLength(5);
   });
 
-  it('says no call audio is kept, the 7-day transcript period, and US and Canada', () => {
+  it('says On Hold keeps no call audio, ElevenLabs may, the 7-day transcript period, and US and Canada', () => {
     renderApp({ path: '/privacy' });
     const text = document.body.textContent ?? '';
-    expect(text).toContain('No call audio is kept');
+    expect(text).toContain('On Hold keeps no call audio');
+    expect(text).toContain('ElevenLabs, which may keep the audio it is sent under its own terms');
     expect(text).toContain('US and Canada');
     expect(text).toContain('7 days');
     expect(text).toContain('sells nothing');

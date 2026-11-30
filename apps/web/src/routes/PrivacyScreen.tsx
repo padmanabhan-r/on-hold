@@ -50,7 +50,7 @@ export function PrivacyScreen() {
       <main className="page doc" id="main">
         <h1 className="page-title">{PRIVACY_TITLE}</h1>
         <p className="lede">
-          On Hold keeps as little as it can. It keeps no call audio. It shows no ads and sells nothing.
+          On Hold keeps as little as it can. It keeps no call audio itself. It shows no ads and sells nothing.
         </p>
 
         <section className="doc__section" aria-labelledby="privacy-today">
@@ -97,9 +97,11 @@ export function PrivacyScreen() {
             Audio and phone numbers
           </h2>
           <p>
-            No call audio is kept. In real calls, speech is turned into text as the call goes and the audio is not
-            stored. Real calls will not write a full phone number to a log, and the call record holds none.
+            On Hold keeps no call audio. In real calls, speech is turned into text as the call goes, and On Hold stores
+            the text, never the sound. That speech to text runs on ElevenLabs, which may keep the audio it is sent under
+            its own terms.
           </p>
+          <p>Real calls will not write a full phone number to a log, and the call record holds none.</p>
         </section>
 
         <section className="doc__section" aria-labelledby="privacy-who">

@@ -16,7 +16,7 @@ import { NotifyControl } from '../components/NotifyControl.tsx';
 import { StatusPanel } from '../components/StatusPanel.tsx';
 import { TranscriptLine } from '../components/TranscriptLine.tsx';
 import type { RingMode } from '../map/to-flow.ts';
-import { OUTCOME_WORDS } from '../map/words.ts';
+import { nodeNames } from '../map/node-names.ts';
 import { followLink, navigate } from '../router.ts';
 
 export const MAP_ERROR_TEXT = "The map couldn't be updated";
@@ -48,15 +48,15 @@ function lightTone(status: CallStatus | null, ended: boolean): LightTone {
   return status === 'person_answered' || status === 'joined' ? 'answered' : 'working';
 }
 
-// The head line (Req 4.5): the stored text of each active prompt and the
-// kind of any active outcome, from the start, joined by "›".
+// The head line (Req 4.5): the short name of each active node after the
+// start, in path order, joined by "›".
 export function headSegments(view: MapView): string[] {
+  const names = nodeNames(view);
   return view.nodes
     .filter((node) => node.active && node.kind !== 'start')
     .sort((a, b) => a.depth - b.depth)
-    .map((node) => (node.kind === 'outcome' && node.outcome !== null ? OUTCOME_WORDS[node.outcome] : (node.text ?? '')));
+    .map((node) => names.get(node.id) ?? '');
 }
-
 function HeadLine({ view }: { readonly view: MapView }) {
   const segments = headSegments(view);
   if (segments.length === 0) return null;

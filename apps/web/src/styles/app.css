@@ -373,32 +373,17 @@ li {
   padding: var(--space-2) var(--space-3) 0;
 }
 .head-line {
-  display: flex;
   min-width: 0;
   padding: 0 var(--space-1);
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 600;
-  white-space: nowrap;
-}
-.head-line__part {
-  display: flex;
-  min-width: 0;
-  flex: 0 1 auto;
+  line-height: 1.4;
+  text-wrap: pretty;
 }
 .head-line__part:last-child {
-  flex-shrink: 0;
-  max-width: 60%;
   color: var(--ink);
   font-weight: 700;
-}
-.head-line__sep {
-  flex: none;
-  white-space: pre;
-}
-.head-line__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .live-map {
   position: relative;

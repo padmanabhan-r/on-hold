@@ -5,6 +5,7 @@
 import type { Edge, Node } from '@xyflow/react';
 import type { MapView, MapViewAction, MapViewNode, TimeValue } from '@on-hold/menu-map';
 import { nodePosition, nodeSize, type Layout } from './grid-layout.ts';
+import { nodeNames } from './node-names.ts';
 import { stubsFor, type StubFlowEdge, type StubFlowNode } from './stubs.ts';
 
 // How the pager ring on the current node shows the call (design.md, "Map").
@@ -12,6 +13,7 @@ export type RingMode = 'steady' | 'chase' | 'lit' | 'off';
 
 export type MenuNodeData = {
   readonly node: MapViewNode;
+  readonly name: string; // the short name drawn on the node
   readonly ring: RingMode | null; // set on the Node the call is at now
   readonly confirmed: TimeValue | null; // its Branch's Last_Confirmed, on the Saved map
 };
@@ -38,10 +40,12 @@ export interface Flow {
 
 export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flow {
   const confirmed = new Map(view.edges.map((edge) => [edge.childId, edge.lastConfirmed]));
+  const names = nodeNames(view);
   const nodes = view.nodes.map((node): MenuFlowNode => {
     const cell = layout.get(node.id);
     if (cell === undefined) throw new Error(`No grid cell for node ${node.id}`);
     const size = nodeSize(node.kind);
+    const name = names.get(node.id) ?? '';
     return {
       id: node.id,
       type: 'menu',
@@ -52,8 +56,11 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
       draggable: false,
       selectable: false,
       connectable: false,
+      ariaRole: 'group',
+      ariaLabel: node.text === null ? name : `${name}: ${node.text}`,
       data: {
         node,
+        name,
         ring: node.here ? options.ring : null,
         confirmed: options.showConfirmed ? (confirmed.get(node.id) ?? null) : null,
       },

@@ -3,6 +3,7 @@
 // The view refits as the map grows, until the user pans or zooms.
 import {
   Controls,
+  getViewportForBounds,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
@@ -29,6 +30,8 @@ const edgeTypes: EdgeTypes = { key: KeyEdge, stub: StubEdge } as EdgeTypes;
 const EDGE_PAD = 8;
 const CONTROLS_BAR = 60; // a 44 px button plus its margin, along the bottom on phones
 const FIT_MAX_ZOOM = 1.1;
+const MIN_ZOOM = 0.3;
+const MAX_ZOOM = 1.4;
 const RING_MARGIN = 10; // the pager ring reaches this far outside a node
 // Below the laptop breakpoint the zoom buttons are a bar along the map's
 // bottom edge, so the fit leaves that strip free of nodes.
@@ -72,18 +75,28 @@ export interface LiveMapProps {
 interface MapCanvasProps extends LiveMapProps {
   // Set once the person pans or zooms the map themselves.
   readonly userMoved: { current: boolean };
+  readonly box: { readonly current: HTMLElement | null }; // the map's own box, to size the fit
 }
 
-function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved }: MapCanvasProps) {
-  const { fitBounds } = useReactFlow<MenuFlowNode | StubFlowNode, KeyFlowEdge | StubFlowEdge>();
+function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved, box }: MapCanvasProps) {
+  const { setViewport } = useReactFlow<MenuFlowNode | StubFlowNode, KeyFlowEdge | StubFlowEdge>();
   const reducedMotion = useReducedMotion();
   const flow = useMemo(() => toFlow(view, layout, { ring, showConfirmed }), [view, layout, ring, showConfirmed]);
   // The nodes' own grid box, ring included. It is known without measuring
   // anything, so a refit right after the map grows takes in every node.
   const bounds = useMemo(() => gridBounds([...flow.nodes, ...flow.stubNodes]), [flow.nodes, flow.stubNodes]);
+  // fitBounds ignores the fit's own maxZoom and stops at the map's (1.4), which
+  // grew the nodes past the box on a laptop. The viewport is worked out here
+  // instead, so the fit never zooms in past FIT_MAX_ZOOM.
   const fit = useCallback(
-    (duration: number) => void fitBounds(bounds, { ...fitOptions(), duration }),
-    [fitBounds, bounds],
+    (duration: number) => {
+      const width = box.current?.clientWidth ?? 0;
+      const height = box.current?.clientHeight ?? 0;
+      if (width === 0 || height === 0) return;
+      const { padding } = fitOptions();
+      void setViewport(getViewportForBounds(bounds, width, height, MIN_ZOOM, FIT_MAX_ZOOM, padding), { duration });
+    },
+    [setViewport, box, bounds],
   );
   const count = flow.nodes.length + flow.stubNodes.length;
 
@@ -108,8 +121,8 @@ function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved
       edgeTypes={edgeTypes}
       fitView
       fitViewOptions={fitOptions()}
-      minZoom={0.3}
-      maxZoom={1.4}
+      minZoom={MIN_ZOOM}
+      maxZoom={MAX_ZOOM}
       nodesDraggable={false}
       nodesConnectable={false}
       elementsSelectable={false}
@@ -138,6 +151,7 @@ function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved
 
 export function LiveMap(props: LiveMapProps) {
   const userMoved = useRef(false);
+  const box = useRef<HTMLDivElement>(null);
   // A drag, pinch or wheel on the canvas is the person's own move, so the
   // map stops refitting until they press the fit-view button.
   const moved = (event: { target: EventTarget }) => {
@@ -146,9 +160,9 @@ export function LiveMap(props: LiveMapProps) {
     }
   };
   return (
-    <div className="live-map" data-testid="live-map" onPointerDown={moved} onWheel={moved}>
+    <div className="live-map" ref={box} data-testid="live-map" onPointerDown={moved} onWheel={moved}>
       <ReactFlowProvider>
-        <MapCanvas {...props} userMoved={userMoved} />
+        <MapCanvas {...props} userMoved={userMoved} box={box} />
       </ReactFlowProvider>
     </div>
   );

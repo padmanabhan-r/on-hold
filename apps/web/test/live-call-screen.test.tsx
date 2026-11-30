@@ -119,7 +119,7 @@ describe('Live call screen', () => {
     await advance(10);
     expect(statusText()).toBe(STATUS_TEXT.in_menu);
     expect(drawnNodes()).toBe(2);
-    expect(screen.getByTestId('head-line').textContent).toBe(DEMO_MAIN_MENU.prompt);
+    expect(screen.getByTestId('head-line').textContent).toBe('Main menu');
     expect(mapSteps()).toEqual([`Connected “${DEMO_MAIN_MENU.prompt}”`]);
     expect(transcript()).toBe(`Menu: ${DEMO_MAIN_MENU.prompt}`);
 
@@ -129,7 +129,7 @@ describe('Live call screen', () => {
     expect(drawnNodes()).toBe(3);
     expect(document.querySelectorAll('.react-flow__edge:not(.stub-edge-wrap)')).toHaveLength(2);
     expect([...document.querySelectorAll('.kedge__keys')].map((key) => key.textContent)).toEqual(['2']);
-    expect(screen.getByTestId('head-line').textContent).toBe(`${DEMO_MAIN_MENU.prompt} › ${DEMO_BILLING_MENU.prompt}`);
+    expect(screen.getByTestId('head-line').textContent).toBe('Main menu › Billing and refunds');
     expect(mapSteps()).toEqual([`Connected “${DEMO_MAIN_MENU.prompt}”`, `Pressed 2 “${DEMO_BILLING_MENU.prompt}”`]);
     expect(ringOf()?.getAttribute('data-mode')).toBe('steady');
     expect(document.querySelectorAll('.pager-ring')).toHaveLength(1);
@@ -141,8 +141,17 @@ describe('Live call screen', () => {
     expect(statusText()).toBe(STATUS_TEXT.on_hold);
     expect(polite()).toBe(STATUS_TEXT.on_hold);
     expect(screen.getByText('On hold')).toBeTruthy();
-    expect(screen.getByTestId('head-line').textContent).toBe(
-      `${DEMO_MAIN_MENU.prompt} › ${DEMO_BILLING_MENU.prompt} › Queue`,
+    expect(screen.getByTestId('head-line').textContent).toBe('Main menu › Billing and refunds › Refund queue');
+    // The nodes show the short names; each one's accessible name keeps the full prompt.
+    expect([...document.querySelectorAll('.mnode:not([data-kind="start"])')].map((node) => node.textContent)).toEqual([
+      'Main menu',
+      'Billing and refunds',
+      'Refund queue',
+    ]);
+    const named = (text: string) => document.querySelector(`.react-flow__node[aria-label*="${text}"]`);
+    expect(named(DEMO_MAIN_MENU.prompt)?.getAttribute('aria-label')).toBe(`Main menu: ${DEMO_MAIN_MENU.prompt}`);
+    expect(named(DEMO_BILLING_MENU.prompt)?.getAttribute('aria-label')).toBe(
+      `Billing and refunds: ${DEMO_BILLING_MENU.prompt}`,
     );
     expect(mapSteps().at(-1)).toBe('Pressed 1 Reached the queue');
     expect(ringOf()?.getAttribute('data-mode')).toBe('chase');

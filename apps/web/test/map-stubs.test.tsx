@@ -21,9 +21,9 @@ afterEach(() => {
 const stubs = (root: ParentNode = document) =>
   [...root.querySelectorAll<HTMLElement>('.stub')].map((stub) => [stub.dataset.stubKey, stub.textContent]);
 const stubKeysUnder = (menu: string) => {
-  const id = [...document.querySelectorAll<HTMLElement>('.mnode[data-kind="prompt"]')].find((node) =>
-    node.textContent?.includes(menu),
-  )?.dataset.nodeId;
+  const id = [...document.querySelectorAll<HTMLElement>('.react-flow__node:not(.stub-node)')]
+    .find((node) => node.getAttribute('aria-label')?.includes(menu))
+    ?.querySelector<HTMLElement>('.mnode')?.dataset.nodeId;
   return [...document.querySelectorAll<HTMLElement>('.react-flow__node.stub-node')]
     .filter((node) => node.dataset.id?.startsWith(`stub:${String(id)}:`))
     .map((node) => node.querySelector<HTMLElement>('.stub')?.dataset.stubKey);

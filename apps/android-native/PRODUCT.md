@@ -1,7 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
 This record covers the native Android app in `apps/android-native`. It shares product truth with the web app (`apps/web/PRODUCT.md`) and records what is different on Android. It was written from the approved `android-app` spec (`.kiro/specs/android-app/`), the steering files in `.kiro/steering/` and the web's PRODUCT.md, not from a fresh interview. The few facts that are inferences rather than spec text are marked *(inferred)*.
 
 ## Platform
@@ -49,7 +47,7 @@ The call is made visible. The live menu map, drawn branch by branch as the call 
 - **Plans:** First call free, One call $2.99, 5 calls $9.99, Plus $5.99 a month, each "Coming soon", with no payment button. Payments come later, after the hackathon.
 - **Menu map terms** (from `packages/menu-map`): prompt nodes (what the menu said) and outcome nodes (`queue`, `person`, `message`, `cut_off`, `unknown`), joined by actions (key presses, speech, waiting, connecting). Nodes carry `active`, `here`, `kind` and `depth`; edges carry `status` and `active`.
 - **Out of scope for this version:** the server's app WebSocket, "Your own call", sign-up, ringing the user's phone, real in-app joining, push, any language other than English.
-- **Open:** what system Back does on a live call (leave the screen with the call running, or ask before ending it). Decide in `/impeccable shape` for the live-call screen.
+- **Open:** what system Back does on a live call (leave the screen with the call running, or ask before ending it). Decide when the live-call screen's Back behaviour is designed.
 
 ## Brand Commitments
 

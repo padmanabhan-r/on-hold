@@ -41,6 +41,8 @@ Thumbs.db
 !/.github/
 !/.kiro/
 *.local.md
+# Local design notes, at any depth
+.impeccable/
 
 # Note: .kiro/ is part of the submission and must never be ignored.
 

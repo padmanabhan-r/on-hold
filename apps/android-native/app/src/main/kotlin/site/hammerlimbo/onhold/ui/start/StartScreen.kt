@@ -1,8 +1,7 @@
 // The Start destination: the brand row, the headline, the recorded demo call
 // drawing its map straight onto the bench, and the one green thing on screen,
-// the "Call Cobweb Lane" card. Built from the start screen's shape brief
-// (.impeccable/surfaces/...-startscreen-kt-...md): one tap on the card starts
-// the replay and opens the live call; there is no "Your own call".
+// the "Call Cobweb Lane" card. One tap on the card starts the replay and
+// opens the live call; there is no "Your own call".
 package site.hammerlimbo.onhold.ui.start
 
 import androidx.compose.foundation.layout.ExperimentalLayoutApi

@@ -3,8 +3,6 @@ name: On Hold for Android
 description: The call made visible, on a phone. A phone menu wires itself up on a dark bench while the assistant waits on hold for you.
 ---
 
-<!-- SEED: established with the user before implementation; re-run /impeccable document once there's code to capture the actual tokens and components. -->
-
 # Design System: On Hold for Android
 
 ## Overview
@@ -104,7 +102,7 @@ Phone first. Spacing follows a fixed scale of 4, 8, 12, 16, 24, 32, 48 and 72 dp
 
 **Window sizes.** `WindowSizeClass` splits compact width from a wide window (medium or expanded width, 7-inch and 10-inch tablets).
 - **Live call, compact:** one screen, never scrolled as a whole. The map takes the most height; the hold timer and waveform, the transcript and "The path so far" sit below it, and Join or End sit in a bottom band. While a person is answering, the map gives up height so the green panel and Join fit.
-- **Live call, wide window:** the map fills the main area; the timer, waveform, transcript, path and Join move into a side panel behind a vertical seam. The panel's width is provisional (about 40% of the window, between roughly 264 and 380 dp) and is settled in `/impeccable shape`.
+- **Live call, wide window:** the map fills the main area; the timer, waveform, transcript, path and Join move into a side panel behind a vertical seam. The panel's width is provisional (about 40% of the window, between roughly 264 and 380 dp).
 - **The tabs, wide window:** wider columns (start: headline and demo card beside the preview; Saved menus, Past calls and Plans: two columns of cards, a lone saved menu across both with its map beside its words; a past call's words beside its map).
 
 **Navigation.** Four tabs, as the web app's shell: Call, Saved menus, Past calls (a list, then one call's details) and Plans, on a Material `NavigationBar` on compact width and a `NavigationRail` on a wide window; tab labels stay on one line at any font size. The live call is a full-screen route above them with no navigation bar. Fade-through between tabs, shared axis into a past call's details and into the live call, both played by predictive Back as the gesture moves. Tapping the tab you are in returns to its root. System Back always works. The status bar has a bench-coloured scrim, so what scrolls under it fades out beneath its icons.
@@ -151,8 +149,3 @@ The seam is the recurring silhouette: a 22 × 14 dp tile of a dashed line (4 on,
 - **Don't** dress the app chrome in Halloween costume; spooky content belongs to the fictional demo helpline.
 - **Don't** re-animate a node, line or option that has already drawn when the map refits or the timer ticks.
 - **Don't** size type in dp or px; use sp.
-
-## How Impeccable was used
-
-- `/impeccable init` with platform android, seeded from `apps/web/PRODUCT.md`, `apps/web/DESIGN.md` and `apps/web/src/styles/tokens.css`. It wrote `PRODUCT.md`; the user's pinned direction ("the lab at night") was inherited as the established world, so no direction roll ran.
-- This file is a seed. Re-run `/impeccable document` once the theme and screens exist, to record the real tokens and components.

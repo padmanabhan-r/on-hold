@@ -107,7 +107,6 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
   9 px at 360 × 640 is kept for now (decided 30 Nov): the whole four-row menu has to fit the box after the call, and the hold timer has to stay above the footer.
 - **360 × 640, a person answered:** timer 371–423 px, Join panel from 470 px, Join 72 px tall; nothing overlaps. At 390 × 844 the timer ends at 569 px and the panel starts at 578 px, with an 88 px Join.
 - **Option labels:** end on a whole word ("Report a power cut", "Your meter is moving", "Pay a bill", "A bill sent"); the full option is the label's title.
-- **Reviews:** Impeccable critique (two separate assessments) and audit at 390 × 844 and 1280 × 800, every finding fixed; polish; finish review with two verdict passes. Left open by the reviewer: the 9 px labels above.
 - **Checks:** web lint, typecheck, 168 of 168 tests and build pass; the phone-number check passes.
 - **Deploy:** Cloudflare Pages deployment `c00d19ff`. `/`, `/plans`, `/saved`, `/call`, `/privacy` and `/.well-known/assetlinks.json` return 200.
 - **Digital Asset Links:** `/.well-known/assetlinks.json` lists both SHA-256 fingerprints for `site.hammerlimbo.onhold`, the upload key's (`3A:2A:…:05:07`) and Play's app-signing key (`24:CB:…:9B:70`). Google's Digital Asset Links API (`statements:list` for the site, `delegate_permission/common.handle_all_urls`) returns both statements. Opening the Play-installed app without a browser bar is not checked yet; that needs the phone.

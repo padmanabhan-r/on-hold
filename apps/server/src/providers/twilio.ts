@@ -148,6 +148,7 @@ export class TwilioCallControl implements CallControl {
   // What the call does after each clip, read once by the clip-done webhook.
   private readonly afterClip = new Map<string, AfterClip>();
   private readonly stopping = new Map<string, Promise<void>>();
+  private readonly browserLegs = new Map<string, string[]>();
 
   constructor(deps: EngineTwilioDeps) {
     this.deps = deps;
@@ -176,6 +177,22 @@ export class TwilioCallControl implements CallControl {
 
   hasCall(callId: string, sid: string): boolean {
     return this.sids.get(callId) === sid;
+  }
+
+  // The call's own leg and the Browser_Legs it rang, by SID, so the
+  // Call_Record can be priced once Twilio prices them (Req 10.9).
+  sidOf(callId: string): string | null {
+    return this.sids.get(callId) ?? null;
+  }
+
+  noteBrowserLeg(callId: string, sid: string): void {
+    if (!/^CA[0-9a-f]{32}$/.test(sid) || !this.sids.has(callId)) return;
+    const legs = this.browserLegs.get(callId) ?? [];
+    if (!legs.includes(sid)) this.browserLegs.set(callId, [...legs, sid]);
+  }
+
+  browserLegsOf(callId: string): readonly string[] {
+    return this.browserLegs.get(callId) ?? [];
   }
 
   private send(callId: string, twiml: string, slot = this.replies.get(callId)): Promise<void> {
@@ -259,6 +276,7 @@ export class TwilioCallControl implements CallControl {
   forget(callId: string): void {
     this.sids.delete(callId);
     this.stopping.delete(callId);
+    this.browserLegs.delete(callId);
     for (const key of this.afterClip.keys()) if (key.startsWith(`${callId}#`)) this.afterClip.delete(key);
   }
 }

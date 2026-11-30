@@ -9,6 +9,8 @@ function validEnv(): Record<string, string> {
   return {
     TWILIO_ACCOUNT_SID: `AC${'0'.repeat(32)}`,
     TWILIO_AUTH_TOKEN: 'f'.repeat(32),
+    TWILIO_API_KEY_SID: `SK${'0'.repeat(32)}`,
+    TWILIO_API_KEY_SECRET: 's'.repeat(32),
     ASSISTANT_PHONE_NUMBER: number('1'),
     DEMO_HELPLINE_PHONE_NUMBER: number('2'),
     ELEVENLABS_API_KEY: 'k'.repeat(40),
@@ -39,6 +41,8 @@ describe('config', () => {
     expect(problemsOf(loadServerConfig, {})).toEqual([
       'TWILIO_ACCOUNT_SID missing',
       'TWILIO_AUTH_TOKEN missing',
+      'TWILIO_API_KEY_SID missing',
+      'TWILIO_API_KEY_SECRET missing',
       'ASSISTANT_PHONE_NUMBER missing',
       'DEMO_HELPLINE_PHONE_NUMBER missing',
       'ELEVENLABS_API_KEY missing',

@@ -97,7 +97,26 @@ const HANDOVER_SYSTEM =
   'transcription or recording to stop. "machine_question": they ask whether the caller is a person, a machine or a bot. ' +
   '"other": anything else.';
 
+const SUMMARY_SYSTEM =
+  "An automated assistant made a customer-service phone call for someone. Write the summary they read when it ends. " +
+  'You get how the call ended, the menu steps taken and the transcript lines. Reply with only one JSON object: ' +
+  '{"summary": "<at most 60 words, plain English, past tense>"}: which department the assistant went for and the keys it pressed, ' +
+  'how long the hold was if the lines show it, and how the call ended. Say only what the steps and lines show. ' +
+  'Put no phone number or personal detail in it.';
+
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+
+export function parseSummary(text: string): ModelAnswer | null {
+  const summary = str(firstJsonObject(text)?.summary)?.trim() ?? '';
+  return /\p{L}/u.test(summary) ? { purpose: 'summary', text: summary } : null;
+}
+
+// How each final status reads to the Planning_Model.
+const ENDINGS = {
+  ended: 'ended normally',
+  missed: "a person answered, but the customer didn't join in time, so the assistant apologised and ended the call",
+  cut_off: 'the call was cut off',
+} as const;
 
 export function parseMenu(text: string): ModelAnswer | null {
   const json = firstJsonObject(text);
@@ -190,8 +209,24 @@ function promptFor(ask: ModelAsk): Prompt | null {
       };
     case 'handover':
       return { model: FAST_MODEL_ID, system: HANDOVER_SYSTEM, user: `They said: ${JSON.stringify(ask.text)}`, maxTokens: 40, parse: parseHandover };
-    default:
-      return null; // the summary comes in task 9; until then the engine builds one from the Call_Path
+    case 'summary': {
+      // The latest lines, up to about 4,000 characters, already masked by the engine.
+      const lines: string[] = [];
+      let size = 0;
+      for (const line of [...ask.transcript].reverse()) {
+        const text = `${line.speaker}: ${line.text}`;
+        if (size + text.length > 4_000) break;
+        lines.unshift(text);
+        size += text.length;
+      }
+      return {
+        model: PLANNING_MODEL_ID,
+        system: SUMMARY_SYSTEM,
+        user: `How the call ended: ${ENDINGS[ask.status]}\nMenu steps:\n${pathLines(ask.path)}\nTranscript:\n${lines.join('\n') || '(none)'}`,
+        maxTokens: 200,
+        parse: parseSummary,
+      };
+    }
   }
 }
 

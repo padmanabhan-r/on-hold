@@ -3,13 +3,19 @@
 // deleted when its Retention_Period (7 days) ends; a sweep runs every hour.
 // At deploy DynamoDB TTL replaces the sweep (safety.md).
 import type { CallRecords } from '../providers/ports.ts';
-import type { CallRecord } from './state.ts';
+import type { CallRecord, CostLine } from './state.ts';
 
 export class MemoryCallRecords implements CallRecords {
   private readonly records = new Map<string, CallRecord>();
 
   write(record: CallRecord): void {
     this.records.set(record.callId, record);
+  }
+
+  // Twilio's billed prices in place of the estimates (Req 10.9; pricing.ts).
+  updateCostLines(callId: string, costLines: readonly CostLine[]): void {
+    const record = this.records.get(callId);
+    if (record !== undefined) this.records.set(callId, { ...record, costLines });
   }
 
   get(callId: string): CallRecord | undefined {

@@ -16,6 +16,9 @@ const NANP = /^\+1[2-9]\d{2}[2-9]\d{6}$/;
 const rules = {
   TWILIO_ACCOUNT_SID: (v: string) => /^AC[0-9a-f]{32}$/.test(v),
   TWILIO_AUTH_TOKEN: (v: string) => /^[0-9A-Za-z]{32}$/.test(v),
+  // The API key that signs the browser's Access_Token (call-engine Req 8.6).
+  TWILIO_API_KEY_SID: (v: string) => /^SK[0-9a-f]{32}$/.test(v),
+  TWILIO_API_KEY_SECRET: (v: string) => /^[0-9A-Za-z]{32}$/.test(v),
   ASSISTANT_PHONE_NUMBER: (v: string) => NANP.test(v),
   DEMO_HELPLINE_PHONE_NUMBER: (v: string) => NANP.test(v),
   ELEVENLABS_API_KEY: (v: string) => /^\S{20,}$/.test(v),
@@ -94,6 +97,8 @@ export const DEFAULT_PORT = 8787;
 export interface ServerConfig {
   readonly twilioAccountSid: string;
   readonly twilioAuthToken: string;
+  readonly twilioApiKeySid: string;
+  readonly twilioApiKeySecret: string;
   readonly assistantNumber: string;
   readonly demoNumber: string;
   readonly elevenLabsApiKey: string;
@@ -103,14 +108,16 @@ export interface ServerConfig {
   readonly port: number;
 }
 
-// The server: the demo helpline, its clips, the simulated agent and the
-// recording route the hand-run call script streams to.
+// The server: the Call_Engine, the demo helpline, its clips, the simulated
+// agent and the recording route the hand-run call script streams to.
 export function loadServerConfig(env: Env = processEnv()): ServerConfig {
   const v = read(
     env,
     [
       'TWILIO_ACCOUNT_SID',
       'TWILIO_AUTH_TOKEN',
+      'TWILIO_API_KEY_SID',
+      'TWILIO_API_KEY_SECRET',
       'ASSISTANT_PHONE_NUMBER',
       'DEMO_HELPLINE_PHONE_NUMBER',
       'ELEVENLABS_API_KEY',
@@ -124,6 +131,8 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
   return {
     twilioAccountSid: v.TWILIO_ACCOUNT_SID,
     twilioAuthToken: v.TWILIO_AUTH_TOKEN,
+    twilioApiKeySid: v.TWILIO_API_KEY_SID,
+    twilioApiKeySecret: v.TWILIO_API_KEY_SECRET,
     assistantNumber: v.ASSISTANT_PHONE_NUMBER,
     demoNumber: v.DEMO_HELPLINE_PHONE_NUMBER,
     elevenLabsApiKey: v.ELEVENLABS_API_KEY,

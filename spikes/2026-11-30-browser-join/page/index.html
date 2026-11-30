@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- THROWAWAY spike page. Served only on http://127.0.0.1:8789 by join.ts. -->
+<html lang="en">
+<head><meta charset="utf-8"><title>Join the demo call (spike)</title></head>
+<body>
+<p>THROWAWAY test page. The helpline on the other end is the fictional demo company, and its agent is simulated.</p>
+<pre id="out"></pre>
+<script src="/sdk.js"></script>
+<script>
+  const out = document.getElementById('out');
+  const say = (what, data) => {
+    out.textContent += `${new Date().toISOString().slice(11, 23)} ${what}${data ? ' ' + JSON.stringify(data) : ''}\n`;
+    fetch('/log', { method: 'POST', body: JSON.stringify({ at: Date.now(), what, data }) }).catch(() => {});
+  };
+  let heard = false;
+  (async () => {
+    const token = await (await fetch('/token')).text();
+    const device = new Twilio.Device(token, { closeProtection: true });
+    device.on('registered', () => say('registered', { edge: device.edge }));
+    device.on('error', (e) => say('device error', { code: e.code, message: e.message }));
+    device.on('incoming', (call) => {
+      say('incoming call (ringing)');
+      call.on('accept', () => say('accepted'));
+      call.on('disconnect', () => say('disconnected'));
+      call.on('cancel', () => say('cancelled before joining'));
+      call.on('error', (e) => say('call error', { code: e.code, message: e.message }));
+      call.on('volume', (input, output) => {
+        if (!heard && output > 0.02) {
+          heard = true;
+          say('first far-end audio heard', { output: Math.round(output * 1000) / 1000 });
+        }
+      });
+      // As a user would: look, then tap Join a couple of seconds after it rings.
+      setTimeout(() => {
+        say('join tapped');
+        call.accept();
+      }, 2000);
+    });
+    await device.register();
+  })().catch((e) => say('setup failed', { message: String(e) }));
+</script>
+</body>
+</html>

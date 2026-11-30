@@ -17,11 +17,14 @@ import { createLogger } from './log.ts';
 import { anthropicFastModel } from './providers/anthropic.ts';
 import { textToSpeech } from './providers/elevenlabs.ts';
 import { randomUUID } from 'node:crypto';
+import { ACCESS_TOKEN_TTL_S, voiceAccessToken } from './calls/access-token.ts';
 import { allowList } from './calls/allow-list.ts';
 import { EventLog } from './calls/event-log.ts';
 import { engineUrls } from './calls/http.ts';
 import { anonymousId } from './calls/identity.ts';
 import { CallRunner } from './calls/runner.ts';
+import { InboundLegs, watchPrice } from './calls/pricing.ts';
+import { DEMO_COMPANY } from './calls/state.ts';
 import { MemoryCallRecords } from './calls/records.ts';
 import { ENGINE_CLIP_TEXT } from './demo-helpline/clips.ts';
 import { anthropicModels } from './providers/anthropic.ts';
@@ -106,6 +109,8 @@ function start(): void {
   for (const name of store.unreadable) log.warn('a stored menu tree could not be read and is left out', { file: name });
   const events = new EventLog({ log, now: Date.now, runDir: REAL_CALL_RUN ? RUN_DIR : null });
   const records = new MemoryCallRecords();
+  const callApi = twilioApis(config.twilioAccountSid, config.twilioAuthToken);
+  const inboundLegs = new InboundLegs();
   // Transcript lines go when their Retention_Period ends (Req 10.10, safety.md).
   const sweep = (): void => {
     const swept = records.sweep(Date.now());
@@ -117,7 +122,7 @@ function start(): void {
   const runner = new CallRunner({
     ctx: { assistantNumber: config.assistantNumber, allowList: allowList({ demoNumber: config.demoNumber }) },
     control: REAL_CALL_RUN
-      ? gatedCallControl(control, { api: twilioApis(config.twilioAccountSid, config.twilioAuthToken), log, now: Date.now })
+      ? gatedCallControl(control, { api: callApi, log, now: Date.now })
       : control,
     stt: elevenLabsStt({ apiKey: config.elevenLabsApiKey, log }),
     models: anthropicModels(config.anthropicApiKey),
@@ -125,6 +130,17 @@ function start(): void {
     records: {
       write: (record) => {
         records.write(record);
+        // Twilio prices the legs later; the record's estimates are replaced then (Req 10.9).
+        const legs = {
+          outbound: control.sidOf(record.callId),
+          inbound: record.companyId === DEMO_COMPANY ? inboundLegs.claim(record.createdAtMs) : [],
+          browser: control.browserLegsOf(record.callId),
+        };
+        watchPrice(record, legs, {
+          fetchLeg: (sid) => callApi.fetchCall(sid).catch(() => null),
+          update: (callId, costLines) => records.updateCostLines(callId, costLines),
+          onPriced: (callId, totalUsd) => log.info('call record priced by Twilio', { callId, twilioUsd: totalUsd }),
+        });
         // Twilio's last callbacks (stream-stopped, completed) come just after the record.
         setTimeout(() => control.forget(record.callId), 60_000).unref();
         log.info('call record', { callId: record.callId, status: record.status, holdSeconds: record.holdSeconds });
@@ -145,6 +161,16 @@ function start(): void {
       log,
       newCallId: () => randomUUID(),
       anonymousId,
+      accessToken: (identity) => ({
+        token: voiceAccessToken({
+          accountSid: config.twilioAccountSid,
+          apiKeySid: config.twilioApiKeySid,
+          apiKeySecret: config.twilioApiKeySecret,
+          identity,
+          nowS: Date.now() / 1000,
+        }),
+        expiresInSeconds: ACCESS_TOKEN_TTL_S,
+      }),
     },
     authToken: config.twilioAuthToken,
     publicBaseUrl: config.publicBaseUrl,
@@ -156,7 +182,10 @@ function start(): void {
     isRunCall: (sid) => isRunCall(sid),
     onAnswer: (callSid, from) => {
       log.info('demo helpline answered a call', { callSid });
-      if (from === config.assistantNumber) recordInboundLeg({ sid: callSid, atMs: Date.now() });
+      if (from === config.assistantNumber) {
+        recordInboundLeg({ sid: callSid, atMs: Date.now() });
+        inboundLegs.note(callSid, Date.now());
+      }
     },
   });
   // Only on this machine; the tunnel brings Twilio's requests in.

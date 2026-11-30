@@ -3,7 +3,7 @@
 // network.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLogger } from '../src/log.ts';
-import { parseHandover, parseHold, parseMenu } from '../src/providers/anthropic.ts';
+import { parseHandover, parseHold, parseMenu, parseSummary } from '../src/providers/anthropic.ts';
 import { confidenceOf, elevenLabsStt, sttUrl, type SttSocket } from '../src/providers/elevenlabs-stt.ts';
 
 class FakeSocket implements SttSocket {
@@ -127,5 +127,14 @@ describe("the Fast_Model's replies", () => {
   it('reads a reply to the Notice', () => {
     expect(parseHandover('{"kind":"objection"}')).toEqual({ purpose: 'handover', kind: 'objection' });
     expect(parseHandover('{"kind":"maybe"}')).toBeNull();
+  });
+
+  it("reads the Planning_Model's summary, and treats an empty one as no answer (Req 4.11, 4.12)", () => {
+    expect(parseSummary('Here: {"summary": " Pressed 2 for billing, then 1 for refunds, and reached a person. "}')).toEqual({
+      purpose: 'summary',
+      text: 'Pressed 2 for billing, then 1 for refunds, and reached a person.',
+    });
+    expect(parseSummary('{"summary": "  "}')).toBeNull();
+    expect(parseSummary('no json')).toBeNull();
   });
 });

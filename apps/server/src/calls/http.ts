@@ -1,12 +1,13 @@
 // The Call_Engine's HTTP and WebSocket edge (call-engine Req 4.1, 4.4, 4.5,
-// 5.1, 5.2): the start request, Twilio's webhooks for a Live_Call, and the
-// Listen_Stream's media WebSocket. Every Twilio request is checked against
-// X-Twilio-Signature first; a bad or missing one gets 403 (or the socket is
-// closed) and nothing in it is acted on.
+// 5.1, 5.2, 8.6): the start request, the browser's Access_Token, Twilio's
+// webhooks for a Live_Call, and the Listen_Stream's media WebSocket. Every
+// Twilio request is checked against X-Twilio-Signature first; a bad or
+// missing one gets 403 (or the socket is closed) and nothing in it is acted on.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { WebSocket } from 'ws';
 import type { Logger } from '../log.ts';
 import { isValidTwilioSignature } from '../providers/twilio.ts';
+import { browserIdentity } from './reduce.ts';
 import type { CallRunner } from './runner.ts';
 import { checkStartRequest } from './start-request.ts';
 import type { AfterClip, CallLegStatus } from './state.ts';
@@ -33,6 +34,8 @@ export interface WebhookControl {
   answerWebhook(callId: string, handle: () => void): string | null;
   takeAfterClip(callId: string, clipId: number): AfterClip | null;
   stopped(callId: string): Promise<void>;
+  // The Browser_Leg's own SID, from its status callbacks, so it can be priced.
+  noteBrowserLeg(callId: string, sid: string): void;
 }
 
 export interface EngineHttpDeps {
@@ -44,6 +47,8 @@ export interface EngineHttpDeps {
   readonly newCallId: () => string;
   // The Anonymous_Id of the browser, issuing a new one in a cookie if it has none.
   readonly anonymousId: (req: IncomingMessage, res: ServerResponse) => string;
+  // A signed Access_Token for a Browser_Leg identity (Req 8.6; access-token.ts).
+  readonly accessToken: (identity: string) => { readonly token: string; readonly expiresInSeconds: number };
 }
 
 const LEG_STATUSES: readonly CallLegStatus[] = ['ringing', 'in-progress', 'completed', 'busy', 'failed', 'no-answer', 'canceled'];
@@ -61,7 +66,7 @@ function reply(res: ServerResponse, status: number, body: string, type: string):
 const json = (res: ServerResponse, status: number, value: unknown): void => reply(res, status, JSON.stringify(value), 'application/json; charset=utf-8');
 const xml = (res: ServerResponse, body: string): void => reply(res, 200, body, 'text/xml; charset=utf-8');
 
-// Handles /api/calls and /twilio/calls/...; returns false for any other path.
+// Handles /api/calls, /api/token and /twilio/calls/...; returns false for any other path.
 export async function handleEngine(
   deps: EngineHttpDeps,
   req: IncomingMessage,
@@ -72,6 +77,14 @@ export async function handleEngine(
   if (url.pathname === '/api/calls') {
     if (req.method !== 'POST') return (json(res, 405, { error: 'method_not_allowed' }), true);
     await startCall(deps, req, res, body);
+    return true;
+  }
+  if (url.pathname === '/api/token') {
+    if (req.method !== 'GET') return (json(res, 405, { error: 'method_not_allowed' }), true);
+    // Only the identity of this browser's own Anonymous_Id: the Browser_Leg of
+    // a call it started rings there and nowhere else.
+    const identity = browserIdentity(deps.anonymousId(req, res));
+    json(res, 200, { identity, ...deps.accessToken(identity) });
     return true;
   }
   const match = /^\/twilio\/calls\/([^/]+)\/(status|stream|clip-done|dial-status|dial-done|whisper)$/.exec(url.pathname);
@@ -137,6 +150,7 @@ function twilioWebhook(deps: EngineHttpDeps, res: ServerResponse, callId: string
     }
     case 'dial-status': {
       const status = legStatus(params.CallStatus);
+      if (params.ParentCallSid !== undefined && params.CallSid !== undefined) control.noteBrowserLeg(callId, params.CallSid);
       // `in-progress` comes through the whisper URL, before the bridge.
       if (status !== null && status !== 'in-progress') runner.browserLeg(callId, id, status);
       return reply(res, 204, '', 'text/plain');

@@ -12,6 +12,7 @@ import twilio from 'twilio';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { createApp } from '../src/app.ts';
+import { ACCESS_TOKEN_TTL_S, voiceAccessToken } from '../src/calls/access-token.ts';
 import { allowList } from '../src/calls/allow-list.ts';
 import { MEDIA_PATH, type WebhookControl } from '../src/calls/http.ts';
 import { anonymousId } from '../src/calls/identity.ts';
@@ -32,6 +33,7 @@ class FakeTwilio implements CallControl, WebhookControl {
   readonly creates: CreateCallRequest[] = [];
   readonly sids = new Map<string, string>();
   readonly done: string[] = [];
+  readonly browserLegs: [string, string][] = [];
   async createCall(request: CreateCallRequest): Promise<CreateCallResult> {
     this.creates.push(request);
     this.sids.set(request.callId, SID);
@@ -55,7 +57,14 @@ class FakeTwilio implements CallControl, WebhookControl {
   stopped(): Promise<void> {
     return Promise.resolve();
   }
+  noteBrowserLeg(callId: string, sid: string): void {
+    this.browserLegs.push([callId, sid]);
+  }
 }
+
+const KEY_SID = `SK${'3'.repeat(32)}`;
+const KEY_SECRET = 'k'.repeat(32);
+const ACCOUNT_SID = `AC${'4'.repeat(32)}`;
 
 let server: Server | null = null;
 
@@ -88,7 +97,19 @@ async function start() {
     now: Date.now,
     onAnswer: () => undefined,
     isRunCall: () => false,
-    engine: { runner, control: twilioFake, authToken: AUTH, publicBaseUrl: TEST_BASE_URL, log, newCallId: () => `call-${ids++}`, anonymousId },
+    engine: {
+      runner,
+      control: twilioFake,
+      authToken: AUTH,
+      publicBaseUrl: TEST_BASE_URL,
+      log,
+      newCallId: () => `call-${ids++}`,
+      anonymousId,
+      accessToken: (identity) => ({
+        token: voiceAccessToken({ accountSid: ACCOUNT_SID, apiKeySid: KEY_SID, apiKeySecret: KEY_SECRET, identity, nowS: 1_800_000_000 }),
+        expiresInSeconds: ACCESS_TOKEN_TTL_S,
+      }),
+    },
   });
   await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
@@ -192,6 +213,48 @@ describe('Twilio webhooks for a Live_Call', () => {
     const own = await postSigned(origin, '/twilio/calls/call-0/status', answered);
     expect(own.status).toBe(204);
     expect(runner.engineState.calls['call-0']?.phase).toBe('menu');
+  });
+});
+
+describe("the browser's Access_Token", () => {
+  function payloadOf(token: string): Record<string, unknown> {
+    return JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')) as Record<string, unknown>;
+  }
+
+  it("gives a token for the browser's own identity only, and no secret", async () => {
+    const { origin } = await start();
+    const started = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' });
+    const cookie = (started.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const anonId = cookie.split('=')[1] ?? '';
+    const res = await fetch(`${origin}/api/token`, { headers: { Cookie: cookie } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    const raw = await res.text();
+    for (const secret of [KEY_SECRET, AUTH]) expect(raw).not.toContain(secret);
+    const body = JSON.parse(raw) as { identity: string; token: string; expiresInSeconds: number };
+    expect(body.identity).toBe(`user_${anonId}`);
+    expect(body.expiresInSeconds).toBe(900);
+    expect(payloadOf(body.token).grants).toEqual({ identity: `user_${anonId}`, voice: { incoming: { allow: true } } });
+  });
+
+  it('issues a new Anonymous_Id to a browser without one, and answers only GET', async () => {
+    const { origin } = await start();
+    const res = await fetch(`${origin}/api/token`);
+    const cookie = res.headers.get('set-cookie') ?? '';
+    expect(cookie).toMatch(/^onhold_anon=[0-9a-f]{32}; /);
+    const body = (await res.json()) as { identity: string };
+    expect(body.identity).toBe(`user_${cookie.slice('onhold_anon='.length, 'onhold_anon='.length + 32)}`);
+    expect((await fetch(`${origin}/api/token`, { method: 'POST' })).status).toBe(405);
+  });
+});
+
+describe("the Browser_Leg's status callbacks", () => {
+  it('note the leg by its own SID so the call can be priced', async () => {
+    const { origin, twilioFake } = await placed();
+    const leg = `CA${'5'.repeat(32)}`;
+    const res = await postSigned(origin, '/twilio/calls/call-0/dial-status?dial=7', { CallSid: leg, ParentCallSid: SID, CallStatus: 'ringing' });
+    expect(res.status).toBe(204);
+    expect(twilioFake.browserLegs).toEqual([['call-0', leg]]);
   });
 });
 

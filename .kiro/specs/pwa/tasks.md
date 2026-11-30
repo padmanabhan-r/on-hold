@@ -41,7 +41,7 @@ Each task other than the checkpoints leaves `pnpm lint`, `pnpm typecheck`, `pnpm
   - Read the staged diff, commit "Add start, live call and saved screens" and push to `origin main`.
   - _Requirements: 2.2, 2.5, 2.6, 3.7, 4.2, 4.3, 4.4, 4.5, 4.7, 5.2, 5.4, 5.6, 5.7, 6.2, 6.4, 6.5, 6.6, 6.7, 6.8, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.12, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7_
 
-- [-] 5. Checkpoint. Start the dev server and a `cloudflared` quick tunnel, give the user the HTTPS link to open on their phone, check the map draws itself at 390 px wide, take a screenshot at that width and one at laptop width, and stop.
+- [x] 5. Checkpoint. Start the dev server and a `cloudflared` quick tunnel, give the user the HTTPS link to open on their phone, check the map draws itself at 390 px wide, take a screenshot at that width and one at laptop width, and stop.
   - Ensure all tests pass, ask the user if questions arise.
   - Use the README's commands: `pnpm --filter @on-hold/web dev --port 5173 --strictPort`, then `cloudflared tunnel --url http://localhost:5173`.
   - Save the screenshots in `apps/web/.impeccable/review/`, which git ignores, and show them to the user.

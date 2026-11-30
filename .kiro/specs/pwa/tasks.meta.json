@@ -1,0 +1,65 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. `packages/protocol`: the event types and the recorded demo call, with a test that replaying it through `menu-map` gives a valid map. (Also: invent the fictional company's name and its spooky phone menu here; the demo helpline built later uses the same name and menu.)": [
+      {
+        "executionId": "9149b464-e923-46fe-96f8-8cdc2cee3e2d",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1795846689779
+      },
+      {
+        "executionId": "9149b464-e923-46fe-96f8-8cdc2cee3e2d",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1795847126431
+      }
+    ],
+    "2. `apps/web`: Vite, React and TypeScript, the manifest and service worker, routes for the three screens, and the web build, lint, typecheck and tests in the root scripts and in CI.": [
+      {
+        "executionId": "9149b464-e923-46fe-96f8-8cdc2cee3e2d",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1795847132312
+      },
+      {
+        "executionId": "9149b464-e923-46fe-96f8-8cdc2cee3e2d",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1795847882785
+      }
+    ],
+    "3. The replay source and the call-state reducer (events to screen state), with example tests.": [
+      {
+        "executionId": "9149b464-e923-46fe-96f8-8cdc2cee3e2d",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1795847889320
+      },
+      {
+        "executionId": "9149b464-e923-46fe-96f8-8cdc2cee3e2d",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1795848361497
+      }
+    ],
+    "4. The three screens built with Impeccable in the chosen direction: Start, Live call, Saved menus and past calls. (Impeccable steps are required: `/impeccable shape` was done for the app as one product; build with the skill in The Table Buzzer direction per apps/web/.impeccable/surfaces/src.md, reading its craft-floor before UI edits.)": [
+      {
+        "executionId": "9149b464-e923-46fe-96f8-8cdc2cee3e2d",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1795848368072
+      },
+      {
+        "executionId": "9149b464-e923-46fe-96f8-8cdc2cee3e2d",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1795851190002
+      }
+    ],
+    "5. Checkpoint. Start the dev server and a `cloudflared` quick tunnel, give the user the HTTPS link to open on their phone, check the map draws itself at 390 px wide, take a screenshot at that width and one at laptop width, and stop.": [
+      {
+        "executionId": "9149b464-e923-46fe-96f8-8cdc2cee3e2d",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1795851199449
+      },
+      {
+        "executionId": "9149b464-e923-46fe-96f8-8cdc2cee3e2d",
+        "chatSessionId": "sess_e598cb87-7398-4b81-b4e8-d1754cc736db",
+        "timestamp": 1795867628720
+      }
+    ]
+  }
+}

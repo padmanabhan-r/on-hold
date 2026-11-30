@@ -9,7 +9,7 @@
 [![Real runs](https://img.shields.io/badge/Real_runs-measured-f5a524?style=for-the-badge)](docs/runs.md)
 
 [![Kiroween 2026](https://img.shields.io/badge/Kiroween-2026-f5a524?style=flat-square&labelColor=1c1e21)](https://kiroween.devpost.com/)
-[![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#stitched-from-parts-never-meant-to-meet)
+[![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#kiroween-2026)
 [![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
 [![Tests](https://img.shields.io/badge/tests-313_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
 [![Licence](https://img.shields.io/badge/licence-MIT-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
@@ -62,9 +62,6 @@ change.
 Measured on real calls: keys pressed mid-call landed 5 of 5 times, in 0.5 to 1.2 s, with no gap in listening, and
 listening stopped at the hand-over on 7 of 7 calls.
 
-An entry for **Kiroween 2026**, in the Frankenstein category: 1980s touch-tone phone menus, a live phone line, AI that
-listens, and a web page that draws the map, stitched into one app. Built in Kiro, spec by spec.
-
 **For the judges:** tap **Try it** on the start screen. It runs a whole call to Cobweb Lane Power and Light, our
 fictional helpline with a spooky phone menu, with no sign-up and no phone number.
 
@@ -81,16 +78,6 @@ Source: [Consumer Reports National Research Center, a survey of 1,016 US adults,
 
 The wait itself is long: people expect about 6 minutes on hold, report 17.4 on average, and 62% have waited longer
 than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.businesswire.com/news/home/20210727005281/en/TCN-Consumer-Survey-Finds-Americans-Overwhelmingly-Prefer-to-Interact-with-a-Live-Person-When-Dealing-with-Customer-Service-Reps)).
-
-## Stitched from parts never meant to meet
-
-<img src="assets/frankenstein-puppeteer.jpg" width="100%" alt="A stitched-together Frankenstein creature in a dark laboratory works marionette bars in both hands. Hanging from the strings are puppets of the Twilio, ElevenLabs, Claude, AWS and React logos and an old touch-tone telephone; the Kiro ghost is stitched onto its chest.">
-
-<img src="assets/frankenstein.svg" width="100%" alt="Animated: six parts of On Hold's stack fly in as patches and are stitched together: touch-tone phone menus, Twilio Voice, ElevenLabs, Claude Haiku 5.5, React with React Flow, and AWS. Lightning from Kiro brings it to life, the keypad presses 2 then 1, and a green badge says a person answered.">
-
-Phone menus were built for a finger on a keypad, not for software. On Hold joins them to a live phone line, speech
-recognition, a language model that decides, and a web page that draws, and none of those parts was made to work with
-the others.
 
 ## How it works
 
@@ -114,7 +101,22 @@ the others.
 
 <img src="assets/screens/laptop-person.jpg" width="100%" alt="The live call on a laptop: the branching menu map on the left, the hold time, the assistant's notice and the path so far on the right, and the green Join bar along the bottom">
 
-## How Kiro built it
+## Kiroween 2026
+
+On Hold is an entry for [Kiroween 2026](https://kiroween.devpost.com/), in the **Frankenstein** category: technologies
+that were never meant to work together, stitched into one app. It was built in Kiro, spec by spec.
+
+### Frankenstein: stitched from parts never meant to meet
+
+<img src="assets/frankenstein-puppeteer.jpg" width="100%" alt="A stitched-together Frankenstein creature in a dark laboratory works marionette bars in both hands. Hanging from the strings are puppets of the Twilio, ElevenLabs, Claude, AWS and React logos and an old touch-tone telephone; the Kiro ghost is stitched onto its chest.">
+
+<img src="assets/frankenstein.svg" width="100%" alt="Animated: six parts of On Hold's stack fly in as patches and are stitched together: touch-tone phone menus, Twilio Voice, ElevenLabs, Claude Haiku 5.5, React with React Flow, and AWS. Lightning from Kiro brings it to life, the keypad presses 2 then 1, and a green badge says a person answered.">
+
+Phone menus were built for a finger on a keypad, not for software. On Hold joins them to a live phone line, speech
+recognition, a language model that decides, and a web page that draws, and none of those parts was made to work with
+the others.
+
+### How Kiro built it
 
 Every part of On Hold was planned and built in Kiro. The `/.kiro` folder is the record.
 

@@ -1,0 +1,269 @@
+// LiveSource (call-engine Req 4.6 to 4.9, 8.6 to 8.8): the Event_Source for
+// real calls. It starts a call with the server's start request, receives the
+// call's Call_Events over the App_Socket, and joins the Browser_Leg when the
+// user taps Join. The screens see only the EventSource interface, as with the
+// replay.
+//
+// - The App_Socket carries this browser's calls only: the server sends a
+//   call's events to the Anonymous_Id (a cookie) that started it.
+// - After a lost connection it reconnects and asks for the current call's
+//   events after the last sequence number it delivered (Req 4.8).
+// - Each event is checked with the Event_Parser before it is delivered, and
+//   one already delivered is dropped.
+// - Joining: the browser registers for the Browser_Leg when the call starts,
+//   so it can ring while the page is open. Join accepts it, at once if it is
+//   ringing, or the moment it starts ringing.
+import { parseCallEvent, START_CAPS, type CallEvent, type StartRefusal, type StartRequest, type StartResult } from '@on-hold/protocol';
+import type { ConnectionState, EventSource, RingState } from './event-source.ts';
+
+// The part of a WebSocket the source uses, so tests can pass a fake.
+export interface SocketLike {
+  onopen: (() => void) | null;
+  onclose: (() => void) | null;
+  onmessage: ((message: { data: unknown }) => void) | null;
+  send(data: string): void;
+  close(): void;
+  readonly readyState: number;
+}
+
+// The Browser_Leg (voice-join.ts wraps Twilio's Voice JavaScript SDK).
+export interface VoiceJoin {
+  // Gets an Access_Token and registers, so the Browser_Leg can ring here.
+  prepare(): Promise<void>;
+  // Calls `ringing` once the Browser_Leg rings.
+  onRinging(ringing: () => void): void;
+  // Answers the ringing Browser_Leg; false when nothing is ringing.
+  accept(): boolean;
+  // Hangs up this browser's leg, if it joined.
+  leave(): void;
+}
+
+export interface LiveTimers {
+  setTimeout(callback: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+
+export interface LiveSourceOptions {
+  readonly baseUrl: string; // '' for the page's own origin
+  readonly fetch: (url: string, init: RequestInit) => Promise<Response>;
+  readonly openSocket: (url: string) => SocketLike;
+  readonly voice: VoiceJoin;
+  readonly timers: LiveTimers;
+}
+
+const OPEN = 1;
+const RETRY_MS = [500, 1_000, 2_000, 4_000, 8_000];
+
+function refusalOf(body: unknown): StartRefusal | null {
+  const refusal = (body as { refusal?: { cap?: unknown; resetsAt?: unknown } } | null)?.refusal;
+  const cap = START_CAPS.find((c) => c === refusal?.cap);
+  if (cap === undefined) return null;
+  const resetsAt = typeof refusal?.resetsAt === 'number' && Number.isFinite(refusal.resetsAt) ? refusal.resetsAt : null;
+  return { cap, resetsAt };
+}
+
+export function socketUrl(baseUrl: string, pageOrigin: string): string {
+  const origin = baseUrl === '' ? pageOrigin : baseUrl;
+  return `${origin.replace(/^http/, 'ws')}/api/socket`;
+}
+
+export class LiveSource implements EventSource {
+  readonly joinsInBrowser = true;
+  readonly #options: LiveSourceOptions;
+  readonly #socketUrl: string;
+  readonly #eventListeners = new Set<(event: CallEvent) => void>();
+  readonly #connectionListeners = new Set<(state: ConnectionState) => void>();
+  readonly #ringListeners = new Set<(state: RingState) => void>();
+  #ring: RingState | null = null;
+  #socket: SocketLike | null = null;
+  #connection: ConnectionState = 'lost';
+  #retries = 0;
+  #retryTimer: unknown = null;
+  #callId: string | null = null;
+  #lastSeq = -1;
+  #ended = false;
+  #wantJoin = false;
+
+  constructor(options: LiveSourceOptions, pageOrigin: string) {
+    this.#options = options;
+    this.#socketUrl = socketUrl(options.baseUrl, pageOrigin);
+    options.voice.onRinging(() => {
+      if (this.#wantJoin) this.#accept();
+    });
+  }
+
+  async start(request: StartRequest): Promise<StartResult> {
+    if (this.#callId !== null && !this.#ended) throw new Error('A call is already live; end it before starting another.');
+    this.#connect();
+    // Registering takes a moment; the person answers a minute or more later.
+    this.#prepare();
+    const res = await this.#options.fetch(`${this.#options.baseUrl}/api/calls`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ companyId: request.companyId, reason: request.reason }),
+    });
+    const body: unknown = await res.json().catch(() => null);
+    if (res.status === 201) {
+      const callId = (body as { callId?: unknown } | null)?.callId;
+      if (typeof callId !== 'string') throw new Error('The server gave no call id.');
+      this.#callId = callId;
+      this.#lastSeq = -1;
+      this.#ended = false;
+      this.#wantJoin = false;
+      this.#resume();
+      return { ok: true, callId };
+    }
+    const refusal = refusalOf(body);
+    if (refusal !== null) return { ok: false, refusal };
+    throw new Error(`The call could not be started (HTTP ${res.status}).`);
+  }
+
+  onEvent(listener: (event: CallEvent) => void): () => void {
+    this.#eventListeners.add(listener);
+    return () => {
+      this.#eventListeners.delete(listener);
+    };
+  }
+
+  onConnection(listener: (state: ConnectionState) => void): () => void {
+    this.#connectionListeners.add(listener);
+    listener(this.#socket === null ? 'connected' : this.#connection);
+    return () => {
+      this.#connectionListeners.delete(listener);
+    };
+  }
+
+  onRingState(listener: (state: RingState) => void): () => void {
+    this.#ringListeners.add(listener);
+    if (this.#ring !== null) listener(this.#ring);
+    return () => {
+      this.#ringListeners.delete(listener);
+    };
+  }
+
+  join(): void {
+    if (this.#callId === null || this.#ended) return;
+    this.#wantJoin = true;
+    // Registering failed earlier: try again now, and answer once it rings.
+    if (this.#ring === 'failed') this.#prepare();
+    this.#accept();
+  }
+
+  #prepare(): void {
+    this.#setRing('preparing');
+    this.#options.voice
+      .prepare()
+      .then(() => this.#setRing('ready'))
+      .catch(() => this.#setRing('failed'));
+  }
+
+  #setRing(state: RingState): void {
+    if (state === this.#ring) return;
+    this.#ring = state;
+    for (const listener of [...this.#ringListeners]) listener(state);
+  }
+
+  end(): void {
+    if (this.#callId === null || this.#ended) return;
+    this.#options.voice.leave();
+    this.#send({ type: 'end', callId: this.#callId });
+  }
+
+  #accept(): void {
+    if (this.#options.voice.accept()) this.#wantJoin = false;
+  }
+
+  #send(message: Record<string, unknown>): void {
+    if (this.#socket?.readyState === OPEN) this.#socket.send(JSON.stringify(message));
+  }
+
+  #resume(): void {
+    if (this.#callId !== null) this.#send({ type: 'resume', callId: this.#callId, afterSeq: this.#lastSeq });
+  }
+
+  #setConnection(state: ConnectionState): void {
+    if (state === this.#connection) return;
+    this.#connection = state;
+    for (const listener of [...this.#connectionListeners]) listener(state);
+  }
+
+  #connect(): void {
+    if (this.#socket !== null) return;
+    const socket = this.#options.openSocket(this.#socketUrl);
+    this.#socket = socket;
+    socket.onopen = () => {
+      this.#retries = 0;
+      this.#setConnection('connected');
+      this.#resume();
+    };
+    socket.onmessage = (message) => {
+      this.#receive(message.data);
+    };
+    socket.onclose = () => {
+      if (this.#socket !== socket) return;
+      this.#socket = null;
+      this.#setConnection('lost');
+      const delay = RETRY_MS[Math.min(this.#retries, RETRY_MS.length - 1)] ?? 8_000;
+      this.#retries += 1;
+      this.#retryTimer = this.#options.timers.setTimeout(() => {
+        this.#retryTimer = null;
+        this.#connect();
+      }, delay);
+    };
+  }
+
+  #receive(data: unknown): void {
+    if (typeof data !== 'string') return;
+    let value: unknown;
+    try {
+      value = JSON.parse(data);
+    } catch {
+      return;
+    }
+    const parsed = parseCallEvent(value);
+    if (!parsed.ok) return;
+    const event = parsed.value;
+    if (event.callId !== this.#callId || event.seq <= this.#lastSeq) return;
+    if (event.seq > this.#lastSeq + 1) {
+      // One or more were missed: ask again from the last one delivered, in order.
+      this.#resume();
+      return;
+    }
+    this.#lastSeq = event.seq;
+    if (event.type === 'call_ended') this.#ended = true;
+    if (event.type === 'call_ended' || event.type === 'user_joined') this.#wantJoin = false;
+    for (const listener of [...this.#eventListeners]) listener(event);
+  }
+
+  // For tests and page unload.
+  close(): void {
+    if (this.#retryTimer !== null) this.#options.timers.clearTimeout(this.#retryTimer);
+    const socket = this.#socket;
+    this.#socket = null;
+    socket?.close();
+  }
+}
+
+// The browser's own WebSocket behind SocketLike.
+export function browserSocket(url: string): SocketLike {
+  const ws = new WebSocket(url);
+  const like: SocketLike = {
+    onopen: null,
+    onclose: null,
+    onmessage: null,
+    send: (data) => {
+      ws.send(data);
+    },
+    close: () => {
+      ws.close();
+    },
+    get readyState() {
+      return ws.readyState;
+    },
+  };
+  ws.onopen = () => like.onopen?.();
+  ws.onclose = () => like.onclose?.();
+  ws.onmessage = (event: MessageEvent) => like.onmessage?.({ data: event.data });
+  return like;
+}

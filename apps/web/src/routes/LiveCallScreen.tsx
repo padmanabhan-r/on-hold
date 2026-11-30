@@ -13,6 +13,7 @@ import { JoinPanel } from '../components/JoinPanel.tsx';
 import { LiveMap } from '../components/LiveMap.tsx';
 import { MapList } from '../components/MapList.tsx';
 import { NotifyControl } from '../components/NotifyControl.tsx';
+import { useMicrophone, useWakeLock, type MicState } from '../components/use-live-page.ts';
 import { StatusPanel } from '../components/StatusPanel.tsx';
 import { TranscriptLine } from '../components/TranscriptLine.tsx';
 import { useMedia } from '../components/use-media.ts';
@@ -26,6 +27,15 @@ export const CONNECTION_LOST_TEXT = 'Connection lost, reconnecting';
 export const SAVE_FAILED_TEXT = "Couldn't save this call on this device";
 export const TREE_CLEARED_TEXT = "A saved menu couldn't be read and was cleared";
 export const DEMO_NOTE = 'Recorded demo. No phone call is placed.';
+// One line, like the recorded demo's note: the Fictional tag beside the name says the rest.
+export const liveNote = (demo: boolean) => (demo ? "A real call to On Hold's own demo line." : 'A real call.');
+// While a live call runs and the user hasn't joined, the page must stay open
+// so the call can ring here (call-engine Req 8.12).
+export const KEEP_OPEN_TEXT = 'Keep this page open.';
+export const KEEP_OPEN_WHY = 'The call rings here.';
+export const RING_FAILED_TEXT = "This page couldn't get ready to ring. It tries again when you tap Join.";
+export const MIC_BLOCKED_TEXT = "The microphone is blocked, so you can't join here. Allow it for this site in the browser's settings.";
+export const MIC_BUTTON = 'Allow the microphone';
 
 function lightTone(status: CallStatus | null, ended: boolean): LightTone {
   if (ended) return 'idle';
@@ -122,21 +132,47 @@ function EndedPanel({ summary, takeFocus, companyId, saved }: EndedPanelProps) {
   );
 }
 
-function Footer({ status }: { readonly status: CallStatus | null }) {
+interface FooterProps {
+  readonly status: CallStatus | null;
+  readonly inBrowser: boolean;
+  readonly mic: MicState;
+  readonly onMic: () => void;
+}
+
+function Footer({ status, inBrowser, mic, onMic }: FooterProps) {
   const text =
     status === 'joined'
       ? 'You joined. The assistant handed the call over to you.'
-      : 'You can put your phone down.';
+      : inBrowser
+        ? null
+        : 'You can put your phone down.';
+  // On a live call the microphone comes first: asked for now, on hold, not under the Join countdown.
+  const askMic = inBrowser && mic === 'prompt';
   return (
     <footer className="foot">
-      <p className="foot__text">{text}</p>
-      {status !== 'joined' && <NotifyControl />}
+      <p className="foot__text">
+        {text ?? (
+          <>
+            {KEEP_OPEN_TEXT}
+            {/* On a short phone the first sentence carries it, beside the microphone button. */}
+            <span className="foot__why"> {KEEP_OPEN_WHY}</span>
+          </>
+        )}
+      </p>
+      {status !== 'joined' &&
+        (askMic ? (
+          <button type="button" className="bar-button" onClick={onMic}>
+            {MIC_BUTTON}
+          </button>
+        ) : (
+          <NotifyControl live={inBrowser} />
+        ))}
     </footer>
   );
 }
 
 export function LiveCallScreen() {
-  const { call, session, connection, treeCleared, saveFailed, join, end, layoutFor } = useCall();
+  const { call, session, connection, treeCleared, saveFailed, joinsInBrowser, ringState, join, end, layoutFor } = useCall();
   const [confirming, setConfirming] = useState(false);
   const [endedByUser, setEndedByUser] = useState(false);
   const endButton = useRef<HTMLButtonElement>(null);
@@ -144,6 +180,10 @@ export function LiveCallScreen() {
   const view = call?.view ?? null;
   // One layout per view: the 1 s tick re-renders the screen but never rebuilds the map.
   const layout = useMemo<Layout | null>(() => (view === null ? null : layoutFor(view)), [view, layoutFor]);
+  const waiting = joinsInBrowser && call !== null && !hasEnded(call) && call.status !== 'joined';
+  const [mic, askMic] = useMicrophone(waiting);
+  // A phone left face up must not lock while the call can still ring here.
+  useWakeLock(waiting);
 
   if (call === null || session === null || layout === null) return <NoCall />;
 
@@ -189,10 +229,12 @@ export function LiveCallScreen() {
           <p className="call-head__reason">
             <q>{session.reason}</q>
           </p>
-          <p className="call-head__demo">{DEMO_NOTE}</p>
+          <p className="call-head__demo">{joinsInBrowser ? liveNote(company?.fictional === true) : DEMO_NOTE}</p>
         </header>
         <div className="live__banners">
           {connection === 'lost' && <Banner tone="error">{CONNECTION_LOST_TEXT}</Banner>}
+          {waiting && ringState === 'failed' && <Banner tone="error">{RING_FAILED_TEXT}</Banner>}
+          {waiting && mic === 'denied' && <Banner tone="error">{MIC_BLOCKED_TEXT}</Banner>}
           {treeCleared && <Banner tone="info">{TREE_CLEARED_TEXT}</Banner>}
           {saveFailed && <Banner tone="error">{SAVE_FAILED_TEXT}</Banner>}
         </div>
@@ -224,9 +266,15 @@ export function LiveCallScreen() {
         </div>
       </main>
       {answered && (
-        <JoinPanel secondsLeft={joinSecondsLeft(call) ?? 0} requested={call.joinRequested} onJoin={join} />
+        <JoinPanel
+          secondsLeft={joinSecondsLeft(call) ?? 0}
+          requested={call.joinRequested}
+          inBrowser={joinsInBrowser}
+          needsMic={mic === 'prompt'}
+          onJoin={join}
+        />
       )}
-      {!answered && !ended && <Footer status={status} />}
+      {!answered && !ended && <Footer status={status} inBrowser={joinsInBrowser} mic={mic} onMic={() => void askMic()} />}
       {answered && <div className="alert-frame" aria-hidden="true" data-testid="alert-frame" />}
     </div>
   );

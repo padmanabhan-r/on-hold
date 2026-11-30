@@ -35,6 +35,13 @@ describe('config', () => {
     const config = loadServerConfig(validEnv());
     expect(config.publicBaseUrl).toBe('https://demo.example.test');
     expect(config.port).toBe(8787);
+    expect(config.offSwitch).toBe(false);
+  });
+
+  it('reads the Off_Switch and refuses a value it does not know', () => {
+    expect(loadServerConfig({ ...validEnv(), ON_HOLD_OFF: 'on' }).offSwitch).toBe(true);
+    expect(loadServerConfig({ ...validEnv(), ON_HOLD_OFF: '0' }).offSwitch).toBe(false);
+    expect(problemsOf(loadServerConfig, { ...validEnv(), ON_HOLD_OFF: 'maybe' })).toEqual(['ON_HOLD_OFF malformed']);
   });
 
   it('refuses to start with nothing set, naming every variable it needs', () => {

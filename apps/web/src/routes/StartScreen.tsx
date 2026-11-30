@@ -29,16 +29,24 @@ export const OWN_UNKNOWN_TEXT = "That company isn't on the list yet. Type its cu
 export const OWN_NUMBER_TEXT =
   'Calls to a number you type open with sign-up, which isn’t ready yet. Before it dials, On Hold checks every number against its list of customer-service lines. Until then, try the Cobweb Lane demo.';
 
-// Names the cap and the reset time the refusal gives (Req 2.6).
+// Names the cap and the reset time the refusal gives (Req 2.6; call-engine Req 10.3 to 10.5).
 export function refusalText(refusal: StartRefusal): string {
-  const at = formatTime(refusal.resetsAt);
+  const at = refusal.resetsAt === null ? null : formatTime(refusal.resetsAt);
   switch (refusal.cap) {
+    case 'one_call_per_user':
+      return 'You already have a call under way. End it, or wait for it to finish, to start another.';
     case 'calls_per_user_per_day':
-      return `You've used today's demo calls. They reset at ${at}.`;
+      return `You've used today's demo calls. They reset at ${at ?? 'midnight UTC'}.`;
+    case 'calls_per_ip_per_day':
+      return `Today's calls from this network are used up. They reset at ${at ?? 'midnight UTC'}.`;
+    case 'company_concurrency':
+      return 'This company already has as many calls from On Hold as it takes at once. Try again when one ends.';
     case 'service_minutes_per_day':
-      return `On Hold has used all of today's call minutes. They reset at ${at}.`;
+      return `On Hold has used all of today's call minutes. They reset at ${at ?? 'midnight UTC'}.`;
     case 'rate_limit':
-      return `Too many tries in a short time. Try again after ${at}.`;
+      return at === null ? 'Too many tries in a short time. Try again in a minute.' : `Too many tries in a short time. Try again after ${at}.`;
+    case 'off_switch':
+      return 'On Hold has paused new calls for now. Try again later.';
   }
 }
 

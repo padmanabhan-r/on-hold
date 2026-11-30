@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
+    "build:live": "tsc -p tsconfig.json && vite build --mode live --outDir dist-live --emptyOutDir",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.test.json",
     "lint": "eslint --max-warnings 0 .",
@@ -15,6 +16,7 @@
     "@fontsource-variable/archivo": "5.3.0",
     "@on-hold/menu-map": "workspace:*",
     "@on-hold/protocol": "workspace:*",
+    "@twilio/voice-sdk": "2.19.0",
     "@xyflow/react": "13.0.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

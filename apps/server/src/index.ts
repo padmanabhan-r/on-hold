@@ -12,11 +12,16 @@ import {
   TTS_OUTPUT_FORMAT,
 } from './demo-helpline/clips.ts';
 import { createApp } from './app.ts';
-import { ConfigError, loadEnvFile, loadServerConfig, type ServerConfig } from './config.ts';
+import { ConfigError, loadEnvFile, loadServerConfig, REPO_ROOT, type ServerConfig } from './config.ts';
 import { createLogger } from './log.ts';
 import { anthropicFastModel } from './providers/anthropic.ts';
 import { textToSpeech } from './providers/elevenlabs.ts';
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { DailyCaps } from './limits/caps.ts';
+import { clientIp } from './limits/client-ip.ts';
+import { RateLimiter, START_PER_MINUTE_PER_IP, TOKEN_PER_MINUTE_PER_IP, WEBHOOKS_PER_MINUTE } from './limits/rate-limit.ts';
 import { ACCESS_TOKEN_TTL_S, voiceAccessToken } from './calls/access-token.ts';
 import { allowList } from './calls/allow-list.ts';
 import { EventLog } from './calls/event-log.ts';
@@ -35,6 +40,7 @@ import { gatedCallControl } from './real-call-run/gated-control.ts';
 import { isRunCall, recordInboundLeg, RUN_DIR } from './real-call-run/ledger.ts';
 
 const LIVE_TTS_TIMEOUT_MS = 6000;
+const WEB_LIVE_DIR = join(REPO_ROOT, 'apps/web/dist-live');
 const TICK_MS = 200;
 // Until the call-engine checkpoint (task 11) ends, every Live_Call is part of
 // the Real_Call_Run: it goes through the run's spend gate, and its Call_Events
@@ -109,6 +115,7 @@ function start(): void {
   for (const name of store.unreadable) log.warn('a stored menu tree could not be read and is left out', { file: name });
   const events = new EventLog({ log, now: Date.now, runDir: REAL_CALL_RUN ? RUN_DIR : null });
   const records = new MemoryCallRecords();
+  const caps = new DailyCaps(Date.now);
   const callApi = twilioApis(config.twilioAccountSid, config.twilioAuthToken);
   const inboundLegs = new InboundLegs();
   // Transcript lines go when their Retention_Period ends (Req 10.10, safety.md).
@@ -130,6 +137,8 @@ function start(): void {
     records: {
       write: (record) => {
         records.write(record);
+        // The call's minutes count toward the day's Service_Minutes_Cap.
+        caps.ended(record.callId, record.endedAtMs - record.createdAtMs);
         // Twilio prices the legs later; the record's estimates are replaced then (Req 10.9).
         const legs = {
           outbound: control.sidOf(record.callId),
@@ -171,6 +180,16 @@ function start(): void {
         }),
         expiresInSeconds: ACCESS_TOKEN_TTL_S,
       }),
+      limits: {
+        offSwitch: () => config.offSwitch,
+        caps,
+        startRate: new RateLimiter(START_PER_MINUTE_PER_IP, Date.now),
+        tokenRate: new RateLimiter(TOKEN_PER_MINUTE_PER_IP, Date.now),
+        webhookRate: new RateLimiter(WEBHOOKS_PER_MINUTE, Date.now),
+        clientIp,
+      },
+      events,
+      allowedOrigins: [config.publicBaseUrl],
     },
     authToken: config.twilioAuthToken,
     publicBaseUrl: config.publicBaseUrl,
@@ -179,6 +198,8 @@ function start(): void {
     agentGreetingDelayMs: greetingDelayMs,
     log,
     now: Date.now,
+    // The web app's live build (`pnpm --filter @on-hold/web build:live`), when there is one.
+    webDir: existsSync(WEB_LIVE_DIR) ? WEB_LIVE_DIR : null,
     isRunCall: (sid) => isRunCall(sid),
     onAnswer: (callSid, from) => {
       log.info('demo helpline answered a call', { callSid });

@@ -16,9 +16,15 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReplaySource } from '../src/calls/replay-source.ts';
 import { STATUS_TEXT } from '../src/calls/status-text.ts';
+import { JOIN_HERE_TEXT } from '../src/components/JoinPanel.tsx';
 import {
   CONNECTION_LOST_TEXT,
   DEMO_NOTE,
+  KEEP_OPEN_TEXT,
+  KEEP_OPEN_WHY,
+  liveNote,
+  MIC_BUTTON,
+  RING_FAILED_TEXT,
   MAP_ERROR_TEXT,
   SAVE_FAILED_TEXT,
   TREE_CLEARED_TEXT,
@@ -161,6 +167,67 @@ describe('Live call screen', () => {
 
     emit(source, { type: 'transcript_line', speaker: 'agent', text: DEMO_AGENT_GREETING });
     expect(transcript()).toBe(`Simulated agent: ${DEMO_AGENT_GREETING}`);
+  });
+});
+
+describe('A live call (call-engine Req 8.8, 8.12)', () => {
+  it('says to keep the page open until the user joins, and that Join brings the call here', async () => {
+    const source = new FakeEventSource();
+    source.joinsInBrowser = true;
+    await startCall({ source });
+    expect(screen.getByText(liveNote(true))).toBeTruthy();
+    expect(screen.queryByText(DEMO_NOTE)).toBeNull();
+    expect(document.querySelector('.foot__text')?.textContent).toBe(`${KEEP_OPEN_TEXT} ${KEEP_OPEN_WHY}`);
+    await playMain(source, 'on_hold');
+    expect(document.querySelector('.foot__text')?.textContent).toBe(`${KEEP_OPEN_TEXT} ${KEEP_OPEN_WHY}`);
+    await playMain(source, 'person_detected');
+    expect(document.querySelector('.join-panel__here')?.textContent?.trim()).toBe(JOIN_HERE_TEXT);
+    // Join is described by the countdown and the note, for a screen reader that lands on it.
+    const described = (screen.getByRole('button', { name: 'Join' }).getAttribute('aria-describedby') ?? '').split(' ');
+    expect(described.map((id) => document.getElementById(id)?.className)).toEqual(['join-panel__left', 'join-panel__here']);
+    await click(screen.getByRole('button', { name: 'Join' }));
+    expect(source.joins).toBe(1);
+    emit(source, { type: 'user_joined' });
+    expect(document.querySelector('.foot__why')).toBeNull();
+    expect(document.querySelector('.join-panel__here')).toBeNull();
+  });
+
+  it('says so when the page could not get ready to ring', async () => {
+    const source = new FakeEventSource();
+    source.joinsInBrowser = true;
+    await startCall({ source });
+    act(() => source.setRing('failed'));
+    expect(screen.getByText(RING_FAILED_TEXT)).toBeTruthy();
+    act(() => source.setRing('ready'));
+    expect(screen.queryByText(RING_FAILED_TEXT)).toBeNull();
+  });
+
+  it('asks for the microphone while on hold, not under the Join countdown', async () => {
+    const stop = vi.fn();
+    const getUserMedia = vi.fn(async () => ({ getTracks: () => [{ stop }] }));
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia }, configurable: true });
+    try {
+      const source = new FakeEventSource();
+      source.joinsInBrowser = true;
+      await startCall({ source });
+      await playMain(source, 'on_hold');
+      await click(screen.getByRole('button', { name: MIC_BUTTON }));
+      expect(getUserMedia).toHaveBeenCalledWith({ audio: true });
+      expect(stop).toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: MIC_BUTTON })).toBeNull();
+      await playMain(source, 'person_detected');
+      expect(document.querySelector('.join-panel__here')?.textContent?.trim()).toBe(JOIN_HERE_TEXT);
+    } finally {
+      Reflect.deleteProperty(navigator, 'mediaDevices');
+    }
+  });
+
+  it('keeps the simulated wording on the recorded demo', async () => {
+    const source = new FakeEventSource();
+    await startCall({ source });
+    expect(document.querySelector('.foot__text')?.textContent).toBe('You can put your phone down.');
+    await playMain(source, 'person_detected');
+    expect(document.querySelector('.join-panel__here')).toBeNull();
   });
 });
 

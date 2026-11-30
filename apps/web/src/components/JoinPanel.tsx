@@ -1,17 +1,29 @@
 // Shown when a person answers (Req 6.1, 6.2, 6.4): the screen's green moment.
 // It replaces the footer, fills with green, and its Join button is by far the
-// largest control on the screen. Join says nothing about how the user joins
-// (tech.md, open decision 2).
-import { useEffect, useRef } from 'react';
+// largest control on the screen. On a live call Join brings the call to this
+// page (call-engine Req 8.8, 8.12): the note says it rings here, and asks for
+// the microphone if the page doesn't have it yet. On a short phone only that
+// line stays. Join is described by the countdown and the note.
+import { useEffect, useId, useRef } from 'react';
 
 export interface JoinPanelProps {
   readonly secondsLeft: number;
   readonly requested: boolean; // join was accepted; further taps do nothing
+  readonly inBrowser: boolean; // a live call: Join brings it to this page
+  readonly needsMic?: boolean; // live: the page has no microphone permission yet
   readonly onJoin: () => void;
 }
 
-export function JoinPanel({ secondsLeft, requested, onJoin }: JoinPanelProps) {
+export const JOIN_HOW_TEXT = 'The assistant tells them it is an automated assistant calling for you, then hands over.';
+// Live: two lines at most on a phone, and the line that stays on a short phone is the one to act on.
+export const JOIN_HOW_LIVE_TEXT = "They've been told an assistant is calling for you.";
+export const JOIN_HERE_TEXT = 'It rings here: tap Join.';
+export const JOIN_HOW_MIC_TEXT = 'It rings on this page.';
+export const JOIN_MIC_TEXT = 'Tap Join, then allow the microphone.';
+
+export function JoinPanel({ secondsLeft, requested, inBrowser, needsMic = false, onJoin }: JoinPanelProps) {
   const button = useRef<HTMLButtonElement>(null);
+  const id = useId();
   // The alert takes focus, so Enter or Space joins at once.
   useEffect(() => {
     button.current?.focus({ preventScroll: true });
@@ -23,16 +35,25 @@ export function JoinPanel({ secondsLeft, requested, onJoin }: JoinPanelProps) {
         <h2 className="join-panel__title" id="join-title">
           A person answered
         </h2>
-        <p className="join-panel__left">
+        <p className="join-panel__left" id={`${id}-left`}>
           {requested ? 'Joining…' : <>Join within <span className="join-panel__count">{secondsLeft}</span> s</>}
         </p>
       </div>
-      <p className="join-panel__note">The assistant tells them it is an automated assistant calling for you, then hands over.</p>
+      <p className={inBrowser ? 'join-panel__note' : 'join-panel__note join-panel__note--plain'}>
+        <span className="join-panel__how">{inBrowser ? (needsMic ? JOIN_HOW_MIC_TEXT : JOIN_HOW_LIVE_TEXT) : JOIN_HOW_TEXT}</span>
+        {inBrowser && (
+          <span className="join-panel__here" id={`${id}-here`}>
+            {' '}
+            {needsMic ? JOIN_MIC_TEXT : JOIN_HERE_TEXT}
+          </span>
+        )}
+      </p>
       <button
         ref={button}
         type="button"
         className="join-button"
         aria-disabled={closed}
+        aria-describedby={inBrowser ? `${id}-left ${id}-here` : `${id}-left`}
         onClick={() => {
           if (!closed) onJoin();
         }}

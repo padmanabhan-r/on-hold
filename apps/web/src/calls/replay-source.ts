@@ -43,6 +43,7 @@ interface Playback {
 }
 
 export class ReplaySource implements EventSource {
+  readonly joinsInBrowser = false;
   readonly #options: ReplaySourceOptions;
   readonly #eventListeners = new Set<(event: CallEvent) => void>();
   readonly #connectionListeners = new Set<(state: ConnectionState) => void>();

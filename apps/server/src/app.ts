@@ -1,10 +1,12 @@
 // The one HTTP server (call-engine Req 4.1): the Call_Engine's start request,
-// webhooks and media WebSocket, the demo helpline's Twilio webhooks and its
-// clips, and the recording WebSocket for the hand-run demo call.
+// token, webhooks, media WebSocket and App_Socket, the demo helpline's Twilio
+// webhooks and its clips, the recording WebSocket for the hand-run demo call,
+// and the web app's live build, so the page and its calls share one origin.
 // Every Twilio webhook and stream handshake has its X-Twilio-Signature checked
 // against TWILIO_AUTH_TOKEN and the public URL first; a failure gets 403 and
 // nothing in the request is acted on (Req 4.4, 4.5).
-import { createReadStream, statSync } from 'node:fs';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { extname, join, normalize, sep } from 'node:path';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer } from 'ws';
@@ -15,7 +17,9 @@ import type { HelplineContext } from './demo-helpline/twiml.ts';
 import type { Logger } from './log.ts';
 import { isValidStreamSignature, isValidTwilioSignature } from './providers/twilio.ts';
 import { recordStream } from './recorder/stream-recorder.ts';
-import { handleEngine, handleMediaSocket, MEDIA_PATH, type EngineHttpDeps } from './calls/http.ts';
+import { handleAppSocket } from './calls/app-socket.ts';
+import { APP_SOCKET_PATH, handleEngine, handleMediaSocket, MEDIA_PATH, type EngineHttpDeps } from './calls/http.ts';
+import { readAnonymousId } from './calls/identity.ts';
 
 export const RECORDER_PATH = '/recorder/stream';
 const MAX_BODY_BYTES = 64 * 1024;
@@ -36,6 +40,44 @@ export interface AppDeps {
   readonly recordingsDir?: string;
   // The Call_Engine's routes; absent in the helpline's own tests.
   readonly engine?: EngineHttpDeps;
+  // The web app's built files (apps/web/dist-live), served for any other GET; null serves none.
+  readonly webDir?: string | null;
+}
+
+const WEB_TYPES: Readonly<Record<string, string>> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+// One file of the web build, or index.html for an app route such as /call.
+function serveWeb(webDir: string, pathname: string, req: IncomingMessage, res: ServerResponse): void {
+  let path: string;
+  try {
+    path = decodeURIComponent(pathname);
+  } catch {
+    return send(res, 400, 'bad path');
+  }
+  const file = normalize(join(webDir, path === '/' ? 'index.html' : path));
+  if (!file.startsWith(webDir + sep)) return send(res, 404, 'not found');
+  const found = existsSync(file) && statSync(file).isFile() ? file : extname(path) === '' ? join(webDir, 'index.html') : null;
+  if (found === null || !existsSync(found)) return send(res, 404, 'not found');
+  const immutable = found.includes(`${sep}assets${sep}`);
+  res.writeHead(200, {
+    'Content-Type': WEB_TYPES[extname(found)] ?? 'application/octet-stream',
+    'Content-Length': statSync(found).size,
+    'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  if (req.method === 'HEAD') res.end();
+  else createReadStream(found).pipe(res);
 }
 
 export function helplineContext(publicBaseUrl: string, clips: ClipStore): HelplineContext {
@@ -97,6 +139,7 @@ async function handle(deps: AppDeps, ctx: HelplineContext, req: IncomingMessage,
     if (await handleEngine(deps.engine, req, res, () => readBody(req))) return;
     return send(res, 404, 'not found');
   }
+  if ((req.method === 'GET' || req.method === 'HEAD') && deps.webDir != null) return serveWeb(deps.webDir, url.pathname, req, res);
   if (req.method !== 'POST' || !url.pathname.startsWith('/demo/')) return send(res, 404, 'not found');
 
   const body = await readBody(req);
@@ -136,6 +179,19 @@ export function createApp(deps: AppDeps): Server {
   const wssBase = deps.publicBaseUrl.replace(/^https:/, 'wss:');
   server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    const engineDeps = deps.engine;
+    if (path === APP_SOCKET_PATH && engineDeps !== undefined) {
+      // A page of ours, with its Anonymous_Id: no other origin, and no cookie no socket.
+      const origin = req.headers.origin;
+      const anonId = readAnonymousId(req);
+      if (typeof origin !== 'string' || !engineDeps.allowedOrigins.includes(origin) || anonId === null) {
+        deps.log.warn('refused an App_Socket upgrade', { path });
+        socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+        return;
+      }
+      sockets.handleUpgrade(req, socket, head, (ws) => handleAppSocket({ events: engineDeps.events, runner: engineDeps.runner }, ws, anonId));
+      return;
+    }
     const signature = req.headers['x-twilio-signature'];
     const header = typeof signature === 'string' ? signature : undefined;
     const known = path === RECORDER_PATH || (path === MEDIA_PATH && deps.engine !== undefined);

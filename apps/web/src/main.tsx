@@ -3,7 +3,10 @@ import { FIRST_RECORDING } from '@on-hold/protocol';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import type { EventSource } from './calls/event-source.ts';
+import { browserSocket, LiveSource } from './calls/live-source.ts';
 import { ReplaySource } from './calls/replay-source.ts';
+import { twilioVoiceJoin } from './calls/voice-join.ts';
 import { browserNotifyEnv } from './pwa/notify.ts';
 import { registerServiceWorker } from './pwa/register.ts';
 import { navigate } from './router.ts';
@@ -15,20 +18,21 @@ import './styles/splash.css';
 const root = document.getElementById('root');
 if (root === null) throw new Error('index.html has no #root element');
 
-// The only Event_Source in this spec: recorded demo calls played in the
-// browser. The return call that follows a saved route comes later, so for
-// now both slots hold the first call.
-const source = new ReplaySource({
-  first: FIRST_RECORDING,
-  returnCall: FIRST_RECORDING,
-  clock: () => Date.now(),
-  timers: {
-    setTimeout: (callback, ms) => window.setTimeout(callback, ms),
-    clearTimeout: (handle) => {
-      window.clearTimeout(handle as number);
-    },
+const timers = {
+  setTimeout: (callback: () => void, ms: number) => window.setTimeout(callback, ms),
+  clearTimeout: (handle: unknown) => {
+    window.clearTimeout(handle as number);
   },
-});
+};
+const fetcher = (url: string, init: RequestInit) => window.fetch(url, init);
+
+// The live build (`build:live`, served by the call server on its own origin)
+// places real calls (call-engine Req 4.9). Any other build plays the recorded
+// demo in the browser, as the public site does until the server is deployed.
+const source: EventSource =
+  import.meta.env.MODE === 'live'
+    ? new LiveSource({ baseUrl: '', fetch: fetcher, openSocket: browserSocket, voice: twilioVoiceJoin('', fetcher), timers }, window.location.origin)
+    : new ReplaySource({ first: FIRST_RECORDING, returnCall: FIRST_RECORDING, clock: () => Date.now(), timers });
 
 createRoot(root).render(
   <StrictMode>

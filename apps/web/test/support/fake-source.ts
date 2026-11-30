@@ -2,10 +2,11 @@
 // interface, not a mock of the code under test. Events are stamped with the
 // call identifier, the next sequence number and the (fake) clock.
 import type { CallEvent, CallEventBody, StartRequest, StartResult } from '@on-hold/protocol';
-import type { ConnectionState, EventSource } from '../../src/calls/event-source.ts';
+import type { ConnectionState, EventSource, RingState } from '../../src/calls/event-source.ts';
 
 export class FakeEventSource implements EventSource {
   callId = 'fake-call-1';
+  joinsInBrowser = false; // true plays the part of a live call
   result: StartResult | null = null; // null: accept with callId
   failStart = false;
   readonly requests: StartRequest[] = [];
@@ -14,6 +15,16 @@ export class FakeEventSource implements EventSource {
   #seq = 0;
   readonly #events = new Set<(event: CallEvent) => void>();
   readonly #connection = new Set<(state: ConnectionState) => void>();
+  readonly #ring = new Set<(state: RingState) => void>();
+
+  onRingState(listener: (state: RingState) => void): () => void {
+    this.#ring.add(listener);
+    return () => this.#ring.delete(listener);
+  }
+
+  setRing(state: RingState): void {
+    for (const listener of [...this.#ring]) listener(state);
+  }
 
   start(request: StartRequest): Promise<StartResult> {
     this.requests.push(request);

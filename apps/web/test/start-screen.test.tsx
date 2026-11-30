@@ -1,5 +1,5 @@
 // The Start screen (Req 7, 2.6, 10.4).
-import { DEMO_COMPANY_ID } from '@on-hold/protocol';
+import { DEMO_COMPANY_ID, START_CAPS } from '@on-hold/protocol';
 import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -15,6 +15,7 @@ import {
   OWN_NUMBER_TEXT,
   OWN_REASON_TEXT,
   REASON_ERROR,
+  refusalText,
 } from '../src/routes/StartScreen.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
 import { renderApp } from './support/render-app.tsx';
@@ -187,5 +188,16 @@ describe('Start screen', () => {
     expect(document.querySelectorAll('.preview .signal')).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: PLAY_LABEL }));
     expect(screen.getByRole('button', { name: PAUSE_LABEL })).toBeTruthy();
+  });
+});
+
+describe('refusalText (call-engine Req 10.3 to 10.5)', () => {
+  it('names every Cap and the Off_Switch, with the reset time where there is one', () => {
+    const at = Date.UTC(2026, 11, 3);
+    const texts = START_CAPS.map((cap) => refusalText({ cap, resetsAt: cap === 'calls_per_user_per_day' ? at : null }));
+    expect(new Set(texts).size).toBe(START_CAPS.length);
+    expect(texts[1]).toContain(formatTime(at));
+    expect(refusalText({ cap: 'off_switch', resetsAt: null })).toBe('On Hold has paused new calls for now. Try again later.');
+    expect(refusalText({ cap: 'one_call_per_user', resetsAt: null })).toContain('already have a call');
   });
 });

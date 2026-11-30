@@ -2239,7 +2239,8 @@ li {
      timer all stay in view. The reason quote and the panel's note give way;
      the status line and Join still say what is happening. */
   .live--compact .call-head__reason,
-  .live--compact .join-panel__note {
+  .live--compact .join-panel__note--plain,
+  .live--compact .join-panel__how {
     display: none;
   }
   .live--compact .join-panel {
@@ -2265,6 +2266,11 @@ li {
     padding-top: 12px;
     padding-bottom: calc(8px + env(safe-area-inset-bottom));
     font-size: 13px;
+  }
+  /* A passive note gives way to the hold timer; a button that asks for something stays. */
+  .foot .notify-note,
+  .foot__why {
+    display: none;
   }
   .call-head__reason {
     -webkit-line-clamp: 1;

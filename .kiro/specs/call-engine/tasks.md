@@ -93,13 +93,15 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Stop_Gate green; Safety_Reviewer on the diff ("safety review: none" or the fixes). Read the staged diff, commit "Add person-answered hand-over" and push to `origin main`.
   - _Requirements: 4.11, 4.12, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 10.8, 10.9, 10.10, 10.11_
 
-- [ ] 10. The app on the live WebSocket, in place of the replay, with "Call again" following the saved route.
+- [x] 10. The app on the live WebSocket, in place of the replay, with "Call again" following the saved route.
   - `apps/web/src/calls/live-source.ts` implements the existing `EventSource` over the App_Socket and the start and token endpoints, replacing `ReplaySource`; it reconnects with the last `seq`. The server sends a call's events only to the Anonymous_Id that started it, each accepted by the Event_Parser.
   - "Call again": the demo tree is kept per Anonymous_Id (`demo-helpline#<anonId>`), so a first call works the menu and a later one dials with `SendDigits` from the saved route, with no effect on any other Anonymous_Id.
   - The HTTP edge: the Anonymous_Id cookie (`HttpOnly; Secure; SameSite=Strict`, at least 128 bits), the caps, rate limits and Off_Switch in `limits/`, each refusal naming the cap and its reset time, daily counters reset at 00:00 UTC.
   - UI additions: the keep-page-open line, the tab title, the alert sound once (page alert and title still shown if the sound is blocked), and join-from-browser. Required Impeccable steps per `ui-design.md`, in the pwa's "Table Buzzer" direction: `/impeccable shape`, build with the skill, `/impeccable critique` and `/impeccable audit` with their findings fixed, then `/impeccable polish`.
   - Stop_Gate green; Safety_Reviewer on the diff ("safety review: none" or the fixes). Read the staged diff, commit "Connect the app to live calls" and push to `origin main`.
   - _Requirements: 4.6, 4.7, 4.8, 4.9, 8.10, 8.11, 8.12, 9.3, 9.4, 9.5, 9.6, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7_
+  - Note: the live build (`pnpm --filter @on-hold/web build:live`) uses the Live_Source and is served by the call server on its own origin, so the page, its cookie and its calls share one origin through the tunnel. The public site keeps the recorded demo until the server is deployed, since it has no server to call before then.
+  - Note: the UI steps ran as one critique at phone size (390 × 844 and 360 × 640), every finding fixed; shape, audit and polish were skipped, as directed. The fixes: the live footer and Join note kept to the recorded demo's height, the microphone asked for while on hold, the screen kept awake while the call can ring the page, a banner when the page can't register to ring, and Join described for screen readers.
 
 - [ ] 11. Checkpoint, with the calls left under the run's cap.
   - Ensure all tests pass, ask the user if questions arise.

@@ -26,6 +26,8 @@ const rules = {
   ANTHROPIC_API_KEY: (v: string) => /^sk-ant-\S{20,}$/.test(v),
   PUBLIC_BASE_URL: isHttpsOrigin,
   PORT: (v: string) => /^\d{2,5}$/.test(v) && Number(v) >= 1024 && Number(v) <= 65535,
+  // The Off_Switch (call-engine Req 10.4): on refuses every new call.
+  ON_HOLD_OFF: (v: string) => /^(on|off|true|false|1|0)$/i.test(v),
 } as const;
 
 export type VarName = keyof typeof rules;
@@ -106,6 +108,7 @@ export interface ServerConfig {
   readonly anthropicApiKey: string;
   readonly publicBaseUrl: string;
   readonly port: number;
+  readonly offSwitch: boolean;
 }
 
 // The server: the Call_Engine, the demo helpline, its clips, the simulated
@@ -125,7 +128,7 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
       'ANTHROPIC_API_KEY',
       'PUBLIC_BASE_URL',
     ],
-    ['PORT'],
+    ['PORT', 'ON_HOLD_OFF'],
   );
   checkTwoNumbersDiffer(v.ASSISTANT_PHONE_NUMBER, v.DEMO_HELPLINE_PHONE_NUMBER);
   return {
@@ -140,6 +143,7 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
     anthropicApiKey: v.ANTHROPIC_API_KEY,
     publicBaseUrl: v.PUBLIC_BASE_URL,
     port: v.PORT === undefined ? DEFAULT_PORT : Number(v.PORT),
+    offSwitch: /^(on|true|1)$/i.test(v.ON_HOLD_OFF ?? 'off'),
   };
 }
 

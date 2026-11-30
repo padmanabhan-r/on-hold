@@ -1,12 +1,17 @@
 // The Call_Engine's HTTP and WebSocket edge (call-engine Req 4.1, 4.4, 4.5,
-// 5.1, 5.2, 8.6): the start request, the browser's Access_Token, Twilio's
-// webhooks for a Live_Call, and the Listen_Stream's media WebSocket. Every
-// Twilio request is checked against X-Twilio-Signature first; a bad or
-// missing one gets 403 (or the socket is closed) and nothing in it is acted on.
+// 5.1, 5.2, 8.6, 10.2 to 10.4): the start request with its Caps, rate limit
+// and Off_Switch, the browser's Access_Token, Twilio's webhooks for a
+// Live_Call, and the Listen_Stream's media WebSocket. Every Twilio request is
+// checked against X-Twilio-Signature first; a bad or missing one gets 403 (or
+// the socket is closed) and nothing in it is acted on.
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { StartCap } from '@on-hold/protocol';
 import type { WebSocket } from 'ws';
+import type { DailyCaps } from '../limits/caps.ts';
+import type { RateLimiter } from '../limits/rate-limit.ts';
 import type { Logger } from '../log.ts';
 import { isValidTwilioSignature } from '../providers/twilio.ts';
+import type { EventLog } from './event-log.ts';
 import { browserIdentity } from './reduce.ts';
 import type { CallRunner } from './runner.ts';
 import { checkStartRequest } from './start-request.ts';
@@ -14,6 +19,7 @@ import type { AfterClip, CallLegStatus } from './state.ts';
 import { dialTwiml, emptyTwiml, hangUpTwiml, waitTwiml, type EngineUrls } from './twiml.ts';
 
 export const MEDIA_PATH = '/twilio/media';
+export const APP_SOCKET_PATH = '/api/socket';
 
 export function engineUrls(publicBaseUrl: string): EngineUrls & { status: (callId: string) => string } {
   const base = `${publicBaseUrl}/twilio/calls`;
@@ -49,6 +55,20 @@ export interface EngineHttpDeps {
   readonly anonymousId: (req: IncomingMessage, res: ServerResponse) => string;
   // A signed Access_Token for a Browser_Leg identity (Req 8.6; access-token.ts).
   readonly accessToken: (identity: string) => { readonly token: string; readonly expiresInSeconds: number };
+  readonly limits: EngineLimits;
+  // The App_Socket (app-socket.ts): each page's Call_Events, from the origins allowed to open it.
+  readonly events: Pick<EventLog, 'since' | 'subscribe'>;
+  readonly allowedOrigins: readonly string[];
+}
+
+// The Caps, rate limits and Off_Switch (Req 10.2 to 10.4; limits/).
+export interface EngineLimits {
+  readonly offSwitch: () => boolean;
+  readonly caps: Pick<DailyCaps, 'check' | 'started'>;
+  readonly startRate: Pick<RateLimiter, 'hit'>; // per IP
+  readonly tokenRate: Pick<RateLimiter, 'hit'>; // per IP
+  readonly webhookRate: Pick<RateLimiter, 'hit'>; // per call, after the signature check
+  readonly clientIp: (req: IncomingMessage) => string;
 }
 
 const LEG_STATUSES: readonly CallLegStatus[] = ['ringing', 'in-progress', 'completed', 'busy', 'failed', 'no-answer', 'canceled'];
@@ -81,6 +101,8 @@ export async function handleEngine(
   }
   if (url.pathname === '/api/token') {
     if (req.method !== 'GET') return (json(res, 405, { error: 'method_not_allowed' }), true);
+    const rate = deps.limits.tokenRate.hit(deps.limits.clientIp(req));
+    if (!rate.ok) return (json(res, 429, { error: 'rate_limit', resetsAt: rate.resetsAt }), true);
     // Only the identity of this browser's own Anonymous_Id: the Browser_Leg of
     // a call it started rings there and nowhere else.
     const identity = browserIdentity(deps.anonymousId(req, res));
@@ -101,12 +123,24 @@ export async function handleEngine(
   }
   const [, callId = '', route = ''] = match;
   if (!CALL_ID.test(callId)) return (reply(res, 404, 'not found', 'text/plain'), true);
+  if (!deps.limits.webhookRate.hit(callId).ok) {
+    deps.log.warn('refused a webhook over the rate limit', { route });
+    return (reply(res, 429, 'too many requests', 'text/plain'), true);
+  }
   twilioWebhook(deps, res, callId, route, url.searchParams, params);
   return true;
 }
 
+function refuse(res: ServerResponse, status: number, cap: StartCap, resetsAt: number | null): void {
+  json(res, status, { ok: false, refusal: { cap, resetsAt } });
+}
+
 async function startCall(deps: EngineHttpDeps, req: IncomingMessage, res: ServerResponse, body: () => Promise<string | null>): Promise<void> {
   const anonId = deps.anonymousId(req, res);
+  const ip = deps.limits.clientIp(req);
+  const rate = deps.limits.startRate.hit(ip);
+  if (!rate.ok) return refuse(res, 429, 'rate_limit', rate.resetsAt);
+  if (deps.limits.offSwitch()) return refuse(res, 503, 'off_switch', null);
   const raw = await body();
   if (raw === null) return json(res, 413, { error: 'too_large' });
   let parsed: unknown;
@@ -117,9 +151,23 @@ async function startCall(deps: EngineHttpDeps, req: IncomingMessage, res: Server
   }
   const check = checkStartRequest(parsed);
   if (!check.ok) return json(res, 400, { error: 'invalid_request', field: check.field });
+  const capped = deps.limits.caps.check(anonId, ip);
+  if (capped !== null) return refuse(res, 429, capped.cap, capped.resetsAt);
   const outcome = deps.runner.start({ callId: deps.newCallId(), anonId, companyId: check.companyId, reason: check.reason });
-  if (outcome.ok) return json(res, 201, { ok: true, callId: outcome.callId });
-  json(res, outcome.reason === 'not_on_allow_list' ? 403 : 409, { ok: false, refusal: { reason: outcome.reason } });
+  if (outcome.ok) {
+    deps.limits.caps.started(outcome.callId, anonId, ip);
+    return json(res, 201, { ok: true, callId: outcome.callId });
+  }
+  switch (outcome.reason) {
+    case 'not_on_allow_list':
+      return json(res, 403, { ok: false, error: 'not_on_allow_list' });
+    case 'one_call_per_user':
+    case 'company_concurrency':
+      // Lifts when a live call ends, so no reset time.
+      return refuse(res, 409, outcome.reason, null);
+    case 'duplicate_call_id':
+      return json(res, 409, { ok: false, error: 'duplicate_call_id' });
+  }
 }
 
 function twilioWebhook(deps: EngineHttpDeps, res: ServerResponse, callId: string, route: string, query: URLSearchParams, params: Record<string, string>): void {

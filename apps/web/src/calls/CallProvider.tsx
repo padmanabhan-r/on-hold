@@ -18,7 +18,7 @@ import {
 import type { LocalStore } from '../store/local-store.ts';
 import type { PastCall } from '../store/past-calls.ts';
 import { createCallState, holdSeconds, reduceCall, type CallInput, type CallState, type CallStatus } from './call-state.ts';
-import type { ConnectionState, EventSource } from './event-source.ts';
+import type { ConnectionState, EventSource, RingState } from './event-source.ts';
 
 // What the screens know about the call besides its Call_Events.
 export interface CallSession {
@@ -41,6 +41,8 @@ export interface CallContextValue {
   readonly treeCleared: boolean; // the stored tree couldn't be read at call start
   readonly saveFailed: boolean; // a Local_Store write failed when the call ended
   readonly notify: NotifyState | 'checking';
+  readonly joinsInBrowser: boolean; // a live call: Join brings it to this page
+  readonly ringState: RingState | null; // live calls: whether this page can ring
   start(request: StartRequest): Promise<StartOutcome>;
   join(): void;
   end(): void;
@@ -96,6 +98,7 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
   const [treeCleared, setTreeCleared] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [notify, setNotify] = useState<NotifyState | 'checking'>('checking');
+  const [ringState, setRingState] = useState<RingState | null>(null);
 
   // The reducer runs outside React's updaters, so join can tell at once
   // whether it was accepted, and each side effect runs once per transition.
@@ -166,9 +169,11 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
       setConnection(state);
       apply({ kind: 'connection', state });
     });
+    const offRing = source.onRingState?.((state) => setRingState(state));
     return () => {
       offEvent();
       offConnection();
+      offRing?.();
     };
   }, [source, apply, clock]);
 
@@ -267,6 +272,8 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
       treeCleared,
       saveFailed,
       notify,
+      joinsInBrowser: source.joinsInBrowser,
+      ringState,
       start,
       join,
       end,
@@ -275,7 +282,7 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
       store,
       clock,
     }),
-    [call, session, live, connection, treeCleared, saveFailed, notify, start, join, end, requestNotify, layoutFor, store, clock],
+    [call, session, live, connection, treeCleared, saveFailed, notify, source, ringState, start, join, end, requestNotify, layoutFor, store, clock],
   );
 
   return <CallContext value={value}>{children}</CallContext>;

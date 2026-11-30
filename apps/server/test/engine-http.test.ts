@@ -3,8 +3,8 @@
 // leads to, and the signature check on every Twilio webhook and on the media
 // WebSocket. The real app, runner and engine on loopback; Twilio, the models
 // and STT are fakes at the providers/ boundary. No keys, no network.
-import { mkdtempSync } from 'node:fs';
-import type { Server } from 'node:http';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,7 +14,8 @@ import WebSocket from 'ws';
 import { createApp } from '../src/app.ts';
 import { ACCESS_TOKEN_TTL_S, voiceAccessToken } from '../src/calls/access-token.ts';
 import { allowList } from '../src/calls/allow-list.ts';
-import { MEDIA_PATH, type WebhookControl } from '../src/calls/http.ts';
+import { EventLog } from '../src/calls/event-log.ts';
+import { APP_SOCKET_PATH, MEDIA_PATH, type EngineLimits, type WebhookControl } from '../src/calls/http.ts';
 import { anonymousId } from '../src/calls/identity.ts';
 import { CallRunner } from '../src/calls/runner.ts';
 import type { AfterClip, ClipRef } from '../src/calls/state.ts';
@@ -22,7 +23,9 @@ import { SimulatedAgent } from '../src/demo-helpline/agent.ts';
 import { createLogger } from '../src/log.ts';
 import type { CallControl, CreateCallRequest, CreateCallResult, SpeechToText } from '../src/providers/ports.ts';
 import { FileMenuStore } from '../src/providers/store.ts';
-import { ASSISTANT, DEMO_NUMBER } from './support/engine-driver.ts';
+import { DailyCaps } from '../src/limits/caps.ts';
+import { RateLimiter } from '../src/limits/rate-limit.ts';
+import { ASSISTANT, DEMO_NUMBER, savedDemoTree } from './support/engine-driver.ts';
 import { clipStore, storedClipDir, TEST_BASE_URL } from './support/helpline.ts';
 
 const AUTH = 'b'.repeat(32);
@@ -68,21 +71,28 @@ const ACCOUNT_SID = `AC${'4'.repeat(32)}`;
 
 let server: Server | null = null;
 
-async function start() {
+interface StartOptions {
+  readonly limits?: Partial<EngineLimits>;
+  readonly webDir?: string | null;
+}
+
+async function start(options: StartOptions = {}) {
   const twilioFake = new FakeTwilio();
   const sent: string[] = [];
   const stt: SpeechToText = { open: (_id, onCommitted) => ({ send: (ulaw) => sent.push(ulaw), commit: () => onCommitted('', 0), close: () => undefined }) };
   const logs: string[] = [];
   const log = createLogger((line) => logs.push(line));
   let ids = 0;
+  const events = new EventLog({ log, now: Date.now });
+  const store = new FileMenuStore(mkdtempSync(join(tmpdir(), 'on-hold-store-')));
   const runner = new CallRunner({
     ctx: { assistantNumber: ASSISTANT, allowList: allowList({ demoNumber: DEMO_NUMBER }) },
     control: twilioFake,
     stt,
     models: { ask: async (model, ask) => ({ answer: ask.purpose === 'goal' ? { purpose: 'goal', goalLabel: 'refunds' } : null, usage: null }) },
-    store: new FileMenuStore(mkdtempSync(join(tmpdir(), 'on-hold-store-'))),
+    store,
     records: { write: () => undefined },
-    events: { deliver: () => undefined },
+    events,
     logger: log,
     clock: { now: Date.now },
   });
@@ -97,6 +107,7 @@ async function start() {
     now: Date.now,
     onAnswer: () => undefined,
     isRunCall: () => false,
+    webDir: options.webDir ?? null,
     engine: {
       runner,
       control: twilioFake,
@@ -109,11 +120,22 @@ async function start() {
         token: voiceAccessToken({ accountSid: ACCOUNT_SID, apiKeySid: KEY_SID, apiKeySecret: KEY_SECRET, identity, nowS: 1_800_000_000 }),
         expiresInSeconds: ACCESS_TOKEN_TTL_S,
       }),
+      limits: {
+        offSwitch: () => false,
+        caps: new DailyCaps(Date.now),
+        startRate: new RateLimiter(100, Date.now),
+        tokenRate: new RateLimiter(100, Date.now),
+        webhookRate: new RateLimiter(100, Date.now),
+        clientIp: () => '203.0.113.7',
+        ...options.limits,
+      },
+      events,
+      allowedOrigins: [TEST_BASE_URL],
     },
   });
   await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
-  return { origin: `http://127.0.0.1:${port}`, port, runner, twilioFake, sent, logs };
+  return { origin: `http://127.0.0.1:${port}`, port, runner, twilioFake, sent, logs, events, store };
 }
 
 afterEach(async () => {
@@ -175,12 +197,12 @@ describe('the start request', () => {
     const { origin, twilioFake } = await start();
     const off = await startCall(origin, { companyId: 'some-bank', reason: 'refund' });
     expect(off.status).toBe(403);
-    expect(await off.json()).toEqual({ ok: false, refusal: { reason: 'not_on_allow_list' } });
+    expect(await off.json()).toEqual({ ok: false, error: 'not_on_allow_list' });
     const first = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' });
     const cookie = (first.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
     const second = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, cookie);
     expect(second.status).toBe(409);
-    expect(await second.json()).toEqual({ ok: false, refusal: { reason: 'one_call_per_user' } });
+    expect(await second.json()).toEqual({ ok: false, refusal: { cap: 'one_call_per_user', resetsAt: null } });
     await settle();
     expect(twilioFake.creates).toHaveLength(1);
   });
@@ -255,6 +277,160 @@ describe("the Browser_Leg's status callbacks", () => {
     const res = await postSigned(origin, '/twilio/calls/call-0/dial-status?dial=7', { CallSid: leg, ParentCallSid: SID, CallStatus: 'ringing' });
     expect(res.status).toBe(204);
     expect(twilioFake.browserLegs).toEqual([['call-0', leg]]);
+  });
+});
+
+describe('Caps, rate limits and the Off_Switch on the start request (Req 10.2 to 10.4)', () => {
+  it('refuses a start over the rate limit, naming it and when it resets, and places no call', async () => {
+    const { origin, twilioFake } = await start({ limits: { startRate: new RateLimiter(1, () => 1_800_000_000_000) } });
+    expect((await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' })).status).toBe(201);
+    const res = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' });
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ ok: false, refusal: { cap: 'rate_limit', resetsAt: 1_800_000_060_000 } });
+    await settle();
+    expect(twilioFake.creates).toHaveLength(1);
+  });
+
+  it('refuses every start while the Off_Switch is on', async () => {
+    const { origin, twilioFake } = await start({ limits: { offSwitch: () => true } });
+    const res = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, refusal: { cap: 'off_switch', resetsAt: null } });
+    await settle();
+    expect(twilioFake.creates).toEqual([]);
+  });
+
+  it('refuses a start a daily Cap would pass, naming the Cap and 00:00 UTC', async () => {
+    const midnight = Date.UTC(2026, 11, 3);
+    const { origin, twilioFake } = await start({
+      limits: { caps: { check: () => ({ cap: 'calls_per_ip_per_day', resetsAt: midnight }), started: () => undefined } },
+    });
+    const res = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' });
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ ok: false, refusal: { cap: 'calls_per_ip_per_day', resetsAt: midnight } });
+    await settle();
+    expect(twilioFake.creates).toEqual([]);
+  });
+
+  it('counts an accepted start against the Caps of its Anonymous_Id and IP', async () => {
+    const counted: [string, string, string][] = [];
+    const { origin } = await start({ limits: { caps: { check: () => null, started: (callId, anonId, ip) => counted.push([callId, anonId, ip]) } } });
+    const res = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' });
+    const anonId = (res.headers.get('set-cookie') ?? '').slice('onhold_anon='.length, 'onhold_anon='.length + 32);
+    expect(counted).toEqual([['call-0', anonId, '203.0.113.7']]);
+  });
+
+  it('refuses a token over its rate limit', async () => {
+    const { origin } = await start({ limits: { tokenRate: new RateLimiter(1, () => 1_800_000_000_000) } });
+    expect((await fetch(`${origin}/api/token`)).status).toBe(200);
+    const res = await fetch(`${origin}/api/token`);
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: 'rate_limit', resetsAt: 1_800_000_060_000 });
+  });
+
+  it('refuses a signed webhook over the per-call limit', async () => {
+    const { origin } = await start({ limits: { webhookRate: new RateLimiter(1, Date.now) } });
+    await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' });
+    await settle();
+    expect((await postSigned(origin, '/twilio/calls/call-0/status', answered)).status).toBe(204);
+    expect((await postSigned(origin, '/twilio/calls/call-0/status', answered)).status).toBe(429);
+  });
+});
+
+describe('Call again on the saved route (Req 9.3, 9.4, 9.6)', () => {
+  it("dials a browser's later demo call on its own saved route, and works the menu for every other browser", async () => {
+    const { origin, twilioFake, store } = await start();
+    const anonA = 'a'.repeat(32);
+    store.set(`demo-helpline#${anonA}`, savedDemoTree(Date.now() - 3_600_000));
+    await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, `onhold_anon=${anonA}`);
+    await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, `onhold_anon=${'b'.repeat(32)}`);
+    await settle();
+    expect(twilioFake.creates.map((c) => c.sendDigits)).toEqual(['WWW2WWW1', null]);
+  });
+});
+
+describe('the App_Socket (Req 4.6 to 4.8)', () => {
+  function openApp(port: number, headers: Record<string, string>): WebSocket {
+    return new WebSocket(`ws://127.0.0.1:${port}${APP_SOCKET_PATH}`, { headers });
+  }
+
+  it('refuses a page from another origin, or with no Anonymous_Id', async () => {
+    const { port } = await start();
+    for (const headers of [{ Origin: 'https://elsewhere.example.test', Cookie: `onhold_anon=${'a'.repeat(32)}` }, { Origin: TEST_BASE_URL }]) {
+      const ws = openApp(port, headers);
+      const status = await new Promise<number>((resolve) => ws.on('unexpected-response', (_req, res) => resolve(res.statusCode ?? 0)));
+      expect(status).toBe(403);
+    }
+  });
+
+  it("sends a call's events only to the Anonymous_Id that started it, resumes after a seq, and ends the call", async () => {
+    const { origin, port, runner } = await start();
+    const started = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' });
+    const cookie = (started.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    await settle();
+    const mine = openApp(port, { Origin: TEST_BASE_URL, Cookie: cookie });
+    const theirs = openApp(port, { Origin: TEST_BASE_URL, Cookie: `onhold_anon=${'b'.repeat(32)}` });
+    const got: { seq: number; type: string }[] = [];
+    const theirsGot: unknown[] = [];
+    mine.on('message', (data: Buffer) => got.push(JSON.parse(data.toString('utf8')) as { seq: number; type: string }));
+    theirs.on('message', (data: Buffer) => theirsGot.push(data));
+    await Promise.all([new Promise((r) => mine.on('open', r)), new Promise((r) => theirs.on('open', r))]);
+    try {
+      theirs.send(JSON.stringify({ type: 'resume', callId: 'call-0', afterSeq: -1 }));
+      theirs.send(JSON.stringify({ type: 'end', callId: 'call-0' }));
+      mine.send(JSON.stringify({ type: 'resume', callId: 'call-0', afterSeq: -1 }));
+      await settle(80);
+      expect(got.map((e) => [e.seq, e.type])).toEqual([[0, 'call_started']]);
+      expect(runner.engineState.calls['call-0']?.phase).toBe('dialling');
+      mine.send(JSON.stringify({ type: 'end', callId: 'call-0' }));
+      await settle(80);
+      expect(got.map((e) => e.type)).toEqual(['call_started', 'call_ended', 'summary']);
+      expect(theirsGot).toEqual([]);
+    } finally {
+      mine.terminate();
+      theirs.terminate();
+    }
+  });
+});
+
+describe('the web build on the same origin', () => {
+  function webDir(): string {
+    const dir = mkdtempSync(join(tmpdir(), 'on-hold-web-'));
+    mkdirSync(join(dir, 'assets'));
+    writeFileSync(join(dir, 'index.html'), '<!doctype html><title>On Hold</title>');
+    writeFileSync(join(dir, 'assets', 'app-1234.js'), 'console.log(1)');
+    return dir;
+  }
+
+  it('serves its files, and index.html for an app route', async () => {
+    const { origin } = await start({ webDir: webDir() });
+    const home = await fetch(`${origin}/`);
+    expect(home.headers.get('content-type')).toContain('text/html');
+    expect(await home.text()).toContain('On Hold');
+    expect(await (await fetch(`${origin}/call`)).text()).toContain('On Hold');
+    const asset = await fetch(`${origin}/assets/app-1234.js`);
+    expect(asset.headers.get('cache-control')).toContain('immutable');
+    expect((await fetch(`${origin}/assets/missing.js`)).status).toBe(404);
+  });
+
+  it('never serves a file outside the build', async () => {
+    const { port } = await start({ webDir: webDir() });
+    // Sent as is: fetch would resolve the dots before sending.
+    const status = await new Promise<number>((resolve, reject) => {
+      const req = request({ host: '127.0.0.1', port, path: '/..%2f..%2f..%2fetc%2fhosts' }, (res) => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      });
+      req.on('error', reject);
+      req.end();
+    });
+    expect(status).toBe(404);
+  });
+
+  it('keeps the API and Twilio routes ahead of the web build', async () => {
+    const { origin } = await start({ webDir: webDir() });
+    expect((await fetch(`${origin}/api/nothing`)).status).toBe(404);
+    expect((await fetch(`${origin}/api/token`)).status).toBe(200);
   });
 });
 

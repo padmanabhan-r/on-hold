@@ -3,8 +3,10 @@
 import { useCall } from '../calls/CallProvider.tsx';
 
 export const NOTIFICATIONS_OFF = 'Notifications are off; keep this page open';
+// On a live call the footer already says to keep the page open.
+export const NOTIFICATIONS_OFF_LIVE = 'Notifications are off';
 
-export function NotifyControl() {
+export function NotifyControl({ live = false }: { readonly live?: boolean }) {
   const { notify, requestNotify } = useCall();
   switch (notify) {
     case 'checking':
@@ -18,6 +20,6 @@ export function NotifyControl() {
     case 'on':
       return <p className="notify-note">Notifications are on</p>;
     case 'off':
-      return <p className="notify-note">{NOTIFICATIONS_OFF}</p>;
+      return <p className="notify-note">{live ? NOTIFICATIONS_OFF_LIVE : NOTIFICATIONS_OFF}</p>;
   }
 }

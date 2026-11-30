@@ -106,6 +106,8 @@ than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.busi
 
 ## Kiroween 2026
 
+<img src="assets/kiroween.svg" width="100%" alt="A glowing neon sign on a dark grid: the Kiro ghost throws a spark and KIROWEEN 2026 flickers on, KIROWEEN in amber and 2026 in purple, above a stitched seam, the line Built in Kiro, spec by spec, and a green Frankenstein badge.">
+
 On Hold is an entry for [Kiroween 2026](https://kiroween.devpost.com/), in the **Frankenstein** category: technologies
 that were never meant to work together, stitched into one app. It was built in Kiro, spec by spec.
 

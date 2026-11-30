@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.isActive
 import site.hammerlimbo.onhold.R
 import site.hammerlimbo.onhold.ui.motion.HouseEasing
+import site.hammerlimbo.onhold.ui.motion.pressFeedback
 import site.hammerlimbo.onhold.ui.theme.OnHoldColors
 import site.hammerlimbo.onhold.ui.theme.OnHoldRadii
 import site.hammerlimbo.onhold.ui.theme.OnHoldTheme
@@ -137,14 +139,22 @@ fun JoinPanel(
             )
         }
         val description = stringResource(if (closed) R.string.live_join_closed_description else R.string.live_join_description)
+        val press = remember { MutableInteractionSource() }
         Button(
-            onClick = { if (!closed) onJoin() },
+            onClick = onJoin,
+            // Closed once joining is asked for or the window has run out: disabled, so TalkBack says so too.
+            enabled = !closed,
             shape = OnHoldRadii.Join,
+            interactionSource = press,
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (closed) OnHoldColors.Canvas.copy(alpha = 0.28f) else signals.onGreen,
-                contentColor = if (closed) signals.onGreen2 else signals.green,
+                containerColor = signals.onGreen,
+                contentColor = signals.green,
+                // Ink on the darkened green keeps the "Simulated" line readable (4.9:1).
+                disabledContainerColor = OnHoldColors.Canvas.copy(alpha = 0.28f),
+                disabledContentColor = OnHoldColors.Ink,
             ),
             modifier = Modifier
+                .pressFeedback(press, reducedMotion)
                 .fillMaxWidth()
                 .heightIn(min = if (short) 72.dp else 88.dp)
                 .then(

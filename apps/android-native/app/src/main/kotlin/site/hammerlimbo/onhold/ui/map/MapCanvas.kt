@@ -55,9 +55,19 @@ enum class MapFocus {
     /** The whole map. */
     All,
 
-    /** The node the call is at and the row above it: the phone's person-answered moment. */
+    /** The node the call is at and the row above it. */
     Here,
+
+    /**
+     * The whole map when it fits at a readable zoom, otherwise [Here]: the
+     * phone's person-answered moment, which shows the whole lit route to the
+     * person when there is room for it.
+     */
+    Auto,
 }
+
+/** [MapFocus.Auto] shows the whole map only at this zoom or more. */
+private const val AUTO_WHOLE_MIN_ZOOM = 1f
 
 /** After the call ends, the frame loop runs this long more, so the last one-shots finish. */
 private const val SETTLE_MS = 2_000L
@@ -136,10 +146,22 @@ fun MapCanvas(
 
     var size by remember { mutableStateOf(IntSize.Zero) }
     val geometry = frame.scene.geometry
-    val bounds = if (focus == MapFocus.Here) LiveFit.focusBounds(geometry) else geometry.bounds
     val hereBox = geometry.nodes.firstOrNull { it.node.here }?.box ?: geometry.nodes.lastOrNull()?.box
-    val target = remember(bounds, hereBox, size, density) {
-        val fit = LiveFit.fit(bounds, hereBox, size.width.toFloat(), size.height.toFloat(), density)
+    val target = remember(geometry, focus, hereBox, size, density) {
+        val width = size.width.toFloat()
+        val height = size.height.toFloat()
+        val whole = LiveFit.fit(geometry.bounds, hereBox, width, height, density)
+        val here = when (focus) {
+            MapFocus.All -> false
+            MapFocus.Here -> true
+            MapFocus.Auto -> whole.scale < AUTO_WHOLE_MIN_ZOOM
+        }
+        val fit = if (here) {
+            val focusBounds = LiveFit.focusBounds(geometry)
+            LiveFit.topAligned(LiveFit.fit(focusBounds, hereBox, width, height, density), focusBounds, density)
+        } else {
+            whole
+        }
         MapFit(fit.scale, Offset(fit.x, fit.y))
     }
     val motion = remember { FitMotion() }
@@ -165,6 +187,8 @@ fun MapCanvas(
         }
         if (motion.placed) {
             for ((index, part) in frame.labels.withIndex()) {
+                // A part framed out of view (the person-answered crop) gets no TalkBack stop.
+                if (!target.shows(part.box, size, density)) continue
                 Box(
                     Modifier
                         .placeOver(part.box, motion, density)
@@ -176,6 +200,14 @@ fun MapCanvas(
             }
         }
     }
+}
+
+/** Whether [box] (dp, the map's origin) is at least partly inside a [size] px canvas at this fit. */
+private fun MapFit.shows(box: MapRect, size: IntSize, density: Float): Boolean {
+    val unit = density * scale
+    val left = box.left * unit + offset.x
+    val top = box.top * unit + offset.y
+    return left < size.width && left + box.width * unit > 0f && top < size.height && top + box.height * unit > 0f
 }
 
 /** Sizes and places an empty box over [box] (dp, the map's origin) as the map is drawn now. */

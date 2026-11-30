@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BasicAlertDialog
@@ -18,7 +19,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -26,6 +30,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import site.hammerlimbo.onhold.R
+import site.hammerlimbo.onhold.ui.motion.pressFeedback
 import site.hammerlimbo.onhold.ui.theme.OnHoldColors
 import site.hammerlimbo.onhold.ui.theme.OnHoldRadii
 import site.hammerlimbo.onhold.ui.theme.OnHoldTheme
@@ -33,11 +38,13 @@ import site.hammerlimbo.onhold.ui.theme.OnHoldTheme
 /** The End call control in the bottom band: neutral, so it never competes with the map. */
 @Composable
 fun EndCallButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val press = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
         shape = OnHoldRadii.Button,
         border = BorderStroke(1.5.dp, OnHoldColors.Line3),
-        modifier = modifier.heightIn(min = 48.dp),
+        interactionSource = press,
+        modifier = modifier.pressFeedback(press).heightIn(min = 48.dp),
     ) {
         Text(stringResource(R.string.live_end), style = MaterialTheme.typography.labelLarge, color = OnHoldColors.Text)
     }
@@ -67,7 +74,15 @@ fun EndCallDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = OnHoldColors.Text2,
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Material's order: dismiss first, the confirming action at the end.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.live_end_keep), style = MaterialTheme.typography.labelLarge, color = OnHoldColors.Text)
+                    }
                     Button(
                         onClick = onConfirm,
                         shape = OnHoldRadii.Button,
@@ -75,9 +90,6 @@ fun EndCallDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         Text(stringResource(R.string.live_end), style = MaterialTheme.typography.labelLarge)
-                    }
-                    TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.live_end_keep), style = MaterialTheme.typography.labelLarge, color = OnHoldColors.Text)
                     }
                 }
             }

@@ -56,7 +56,9 @@ object LiveFit {
      * The last two rows of the path: the node the call is at, the row above
      * it, and everything in those rows and below, with headroom for a key
      * badge. The web's `focus = 'here'`, for a small box such as the phone's
-     * person-answered moment. The whole map when no node is current.
+     * person-answered moment. The whole map when no node is current. The
+     * headroom stops at the bottom of the row above, so no sliver of a card
+     * there shows at the top.
      */
     fun focusBounds(geometry: MapGeometry): MapRect {
         val here = geometry.nodes.firstOrNull { it.node.here } ?: return geometry.bounds
@@ -66,6 +68,20 @@ object LiveFit {
         var union = boxes.first()
         for (box in boxes) union = union.union(box)
         val ringed = union.inflate(MapLayout.RING_MARGIN)
-        return MapRect(ringed.left, ringed.top - FOCUS_HEADROOM, ringed.width, ringed.height + FOCUS_HEADROOM)
+        val above = (geometry.nodes.filter { it.cell.row < fromRow }.map { it.box } +
+            geometry.stubs.filter { it.cell.row < fromRow }.map { it.box })
+            .maxOfOrNull { it.top + it.height }
+        val top = maxOf(ringed.top - FOCUS_HEADROOM, above ?: Float.NEGATIVE_INFINITY)
+        return MapRect(ringed.left, top, ringed.width, ringed.top + ringed.height - top)
+    }
+
+    /**
+     * [fit] moved up so [bounds] (dp) starts at the top of the box when it
+     * is shorter than the box, instead of centred: what is above the bounds
+     * stays out of view, and the spare room goes below.
+     */
+    fun topAligned(fit: ViewFit, bounds: MapRect, density: Float): ViewFit {
+        val top = bounds.top * density * fit.scale + fit.y
+        return if (top > 0f) fit.copy(y = fit.y - top) else fit
     }
 }

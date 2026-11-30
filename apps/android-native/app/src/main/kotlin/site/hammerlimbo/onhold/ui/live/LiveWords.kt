@@ -152,3 +152,11 @@ fun liveMapHeight(screenHeight: Float, phase: LivePhase): Float = when (phase) {
 
 /** At or below this height (dp) a phone is short: the timer and the join panel shrink. */
 const val SHORT_PHONE = 700f
+
+/**
+ * Whether a window [screenHeight] dp tall is short for the live call at
+ * [fontScale]: text grows with the font size and the window doesn't, so the
+ * height counts in units of the font size (at 2.0, a 1080 dp phone is short).
+ */
+fun isShortPhone(screenHeight: Float, fontScale: Float): Boolean =
+    screenHeight / maxOf(1f, fontScale) <= SHORT_PHONE

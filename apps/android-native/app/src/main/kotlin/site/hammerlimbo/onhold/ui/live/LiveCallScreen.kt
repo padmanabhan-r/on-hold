@@ -3,8 +3,9 @@
 // note sit at the top, the menu map takes the most height under them, the
 // status, hold timer, transcript and "The path so far" scroll beneath it,
 // and the bottom band holds End call, or the green join panel when a person
-// answers, when the map gives up room so Join fits. Once the call is over the
-// outcome and summary join the panels, with a way back to Start.
+// answers. Then the header and the panels shrink to a line or two, End call
+// moves beside the company, and the map keeps the rest. Once the call is
+// over the outcome and summary lead the panels, with a way back to Start.
 //
 // System Back leaves the screen with the call still running (the start card
 // then reads "Back to your call"); only End call ends it, and the bottom band
@@ -15,6 +16,7 @@
 // once, above either layout, so a haptic or the chime never fires twice.
 package site.hammerlimbo.onhold.ui.live
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -45,17 +47,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.delay
+import site.hammerlimbo.onhold.call.CallNotifications
 import site.hammerlimbo.onhold.call.CallViewModel
 import site.hammerlimbo.onhold.core.CallEventBody
 import site.hammerlimbo.onhold.core.CallScreenState
@@ -64,6 +83,8 @@ import site.hammerlimbo.onhold.map.LiveMapFrame
 import site.hammerlimbo.onhold.ui.LiveLayout
 import site.hammerlimbo.onhold.ui.map.MapFocus
 import site.hammerlimbo.onhold.ui.map.rememberLiveMapFrame
+import site.hammerlimbo.onhold.ui.motion.Appear
+import site.hammerlimbo.onhold.ui.motion.fluidSize
 import site.hammerlimbo.onhold.ui.motion.rememberReducedMotion
 import site.hammerlimbo.onhold.ui.theme.OnHoldTheme
 import site.hammerlimbo.onhold.ui.theme.SeamEdge
@@ -100,10 +121,11 @@ fun LiveCallScreen(
     }
     val onEnd = { confirming = true }
 
+    val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(modifier.fillMaxSize()) {
         val screenHeight = maxHeight.value
-        val short = screenHeight <= SHORT_PHONE
-        val mapHeight = liveMapHeight(screenHeight, phase)
+        // A large font size makes everything taller, so a phone counts as short sooner.
+        val short = isShortPhone(screenHeight, fontScale)
         if (answered) {
             // The bench warms to green toward the join panel (app.css `.live[data-status='person_answered']`).
             Box(
@@ -137,7 +159,8 @@ fun LiveCallScreen(
                 outcome = outcome,
                 answeredAt = answeredAt,
                 reducedMotion = reducedMotion,
-                mapHeight = mapHeight,
+                phase = phase,
+                screenHeight = screenHeight,
                 short = short,
                 onEnd = onEnd,
                 onBackToStart = onBackToStart,
@@ -159,7 +182,15 @@ fun LiveCallScreen(
     }
 }
 
-/** The phone: the map on top, the panels scrolling under it, and the bottom band. */
+/**
+ * The phone: the header, the map, the panels scrolling under it, and the
+ * bottom band. The header and the band are measured first, at their full
+ * size whatever the font size, so Join never gives up its height or its
+ * "Simulated" line; the map and the panels share what is left. While a
+ * person answers, the header shrinks to one line with End call beside it,
+ * the panels shrink to the status, the time held and the latest line, and
+ * the map takes all the rest. TalkBack reaches the join panel first then.
+ */
 @Composable
 private fun StackedLayout(
     viewModel: CallViewModel,
@@ -169,64 +200,144 @@ private fun StackedLayout(
     outcome: CallOutcome?,
     answeredAt: Long?,
     reducedMotion: Boolean,
-    mapHeight: Float,
+    phase: LivePhase,
+    screenHeight: Float,
     short: Boolean,
     onEnd: () -> Unit,
     onBackToStart: () -> Unit,
 ) {
-    val ended = outcome != null
-    val answered = state.status == CallStatus.PersonAnswered && !ended
+    val answered = phase == LivePhase.Answered
     val horizontal = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-    Column(Modifier.fillMaxSize()) {
-        CallHeader(
-            Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp),
-        )
-        MapPane(
-            frame = frame,
-            viewModel = viewModel,
-            status = state.status,
-            headSegments = headSegments,
-            focus = if (answered) MapFocus.Here else MapFocus.All,
-            reducedMotion = reducedMotion,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(mapHeight.dp)
-                .windowInsetsPadding(horizontal)
-                .padding(horizontal = 12.dp),
-        )
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .windowInsetsPadding(horizontal),
-        ) {
-            LivePanels(
-                state = state,
-                outcome = outcome,
-                reducedMotion = reducedMotion,
-                timerSize = phoneTimer(short),
-                start = 16.dp,
-                end = 16.dp,
-                onBackToStart = onBackToStart,
-            )
+    val panelsScroll = rememberScrollState()
+    Layout(
+        contents = listOf(
+            {
+                CallHeader(
+                    note = !answered,
+                    onEnd = if (answered) onEnd else null,
+                    modifier = Modifier
+                        .fluidSize(reducedMotion)
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                        .padding(start = 16.dp, end = if (answered) 4.dp else 16.dp, top = if (answered) 8.dp else 16.dp, bottom = if (answered) 6.dp else 14.dp),
+                )
+            },
+            {
+                MapPane(
+                    frame = frame,
+                    viewModel = viewModel,
+                    status = state.status,
+                    headSegments = headSegments,
+                    // A short phone keeps its room for the map, as the web hides the head line there.
+                    showHeadLine = !answered && !short,
+                    focus = if (answered) MapFocus.Auto else MapFocus.All,
+                    reducedMotion = reducedMotion,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(horizontal)
+                        .padding(horizontal = 12.dp),
+                )
+            },
+            {
+                Column(
+                    Modifier
+                        .fluidSize(reducedMotion)
+                        .fillMaxWidth()
+                        .fadeBottomWhileScrollable(panelsScroll)
+                        .verticalScroll(panelsScroll)
+                        .windowInsetsPadding(horizontal),
+                ) {
+                    LivePanels(
+                        state = state,
+                        outcome = outcome,
+                        reducedMotion = reducedMotion,
+                        timerSize = phoneTimer(short),
+                        held = answered,
+                        start = 16.dp,
+                        end = 16.dp,
+                        onBackToStart = onBackToStart,
+                    )
+                }
+            },
+            {
+                Box(Modifier.semantics { if (answered) traversalIndex = -1f }.fluidSize(reducedMotion)) {
+                    LiveBand(
+                        viewModel = viewModel,
+                        state = state,
+                        outcome = outcome,
+                        answeredAt = answeredAt,
+                        reducedMotion = reducedMotion,
+                        short = short,
+                        stacked = false,
+                        onEnd = onEnd,
+                        insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                    )
+                }
+            },
+        ),
+        modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true },
+    ) { (header, map, panels, band), constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val row = Constraints(minWidth = width, maxWidth = width)
+        val headerPlaced = header.first().measure(row.copy(maxHeight = height))
+        val bandPlaced = band.first().measure(row.copy(maxHeight = (height - headerPlaced.height).coerceAtLeast(0)))
+        val room = (height - headerPlaced.height - bandPlaced.height).coerceAtLeast(0)
+        val mapFloor = minOf(MAP_FLOOR.roundToPx(), room)
+        val mapHeight: Int
+        val panelsPlaced: Placeable
+        if (answered) {
+            // The panels are a few lines now; the map, the hero, takes the rest.
+            panelsPlaced = panels.first().measure(row.copy(maxHeight = (room - mapFloor).coerceAtLeast(0)))
+            mapHeight = room - panelsPlaced.height
+        } else {
+            // The web's map height for the screen, while the panels keep room to read (more with a larger font).
+            val wanted = liveMapHeight(screenHeight, phase).dp.roundToPx()
+            val panelsFloor = (PANELS_FLOOR * maxOf(1f, fontScale)).roundToPx()
+            mapHeight = minOf(wanted, room - panelsFloor).coerceAtLeast(mapFloor)
+            val rest = (room - mapHeight).coerceAtLeast(0)
+            panelsPlaced = panels.first().measure(row.copy(minHeight = rest, maxHeight = rest))
         }
-        LiveBand(
-            viewModel = viewModel,
-            state = state,
-            outcome = outcome,
-            answeredAt = answeredAt,
-            reducedMotion = reducedMotion,
-            short = short,
-            stacked = false,
-            onEnd = onEnd,
-            insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-        )
+        val mapPlaced = map.first().measure(row.copy(minHeight = mapHeight, maxHeight = mapHeight))
+        layout(width, height) {
+            headerPlaced.place(0, 0)
+            mapPlaced.place(0, headerPlaced.height)
+            panelsPlaced.place(0, headerPlaced.height + mapHeight)
+            bandPlaced.place(0, height - bandPlaced.height)
+        }
     }
 }
+
+/** The map never gets less than this on a phone. */
+private val MAP_FLOOR = 120.dp
+
+/**
+ * Room kept for the panels under the map while the call works (the status
+ * and the timer), at font scale 1; it grows in step with the font scale. Not
+ * in sp: Android scales large sp sizes less than small ones, and the panels
+ * are mostly small text. The rest scrolls, with a fade at the edge, since the
+ * map leads.
+ */
+private val PANELS_FLOOR = 112.dp
+
+/**
+ * Fades the last 28 dp of a scrolling column while there is more below, so
+ * a line cut at the edge reads as "more to scroll" (the web's mask on `.live__main`).
+ */
+private fun Modifier.fadeBottomWhileScrollable(state: ScrollState): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        if (state.canScrollForward) {
+            val fade = 28.dp.toPx()
+            drawRect(
+                brush = Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - fade, endY = size.height),
+                topLeft = Offset(0f, size.height - fade),
+                size = Size(size.width, fade),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
 
 /**
  * A Wide_Window (Requirement 9.1, app.css "Laptop"): the company and the map
@@ -258,12 +369,17 @@ private fun SidePanelLayout(
                 .fillMaxHeight()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start + WindowInsetsSides.Bottom)),
         ) {
-            CallHeader(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 20.dp, bottom = 14.dp))
+            val answered = state.status == CallStatus.PersonAnswered && outcome == null
+            CallHeader(
+                onEnd = if (answered) onEnd else null,
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 20.dp, bottom = 14.dp),
+            )
             MapPane(
                 frame = frame,
                 viewModel = viewModel,
                 status = state.status,
                 headSegments = headSegments,
+                showHeadLine = !short,
                 focus = MapFocus.All,
                 reducedMotion = reducedMotion,
                 modifier = Modifier
@@ -293,6 +409,7 @@ private fun SidePanelLayout(
                     outcome = outcome,
                     reducedMotion = reducedMotion,
                     timerSize = timerSize,
+                    held = false,
                     start = 12.dp,
                     end = 24.dp,
                     onBackToStart = onBackToStart,
@@ -313,37 +430,55 @@ private fun SidePanelLayout(
     }
 }
 
-/** The status and hold timer, the transcript, the outcome once the call is over, and "The path so far". */
+/**
+ * The status and hold timer, the transcript and "The path so far". Once the
+ * call is over its outcome and summary come first and the transcript goes,
+ * since the call is done. After joining, the status already says that
+ * transcription stopped, so the transcript line gives way. [held] is the
+ * phone's person-answered moment: the status and the time held in one line
+ * and the latest words, so the map and Join get the room.
+ */
 @Composable
 private fun LivePanels(
     state: CallScreenState,
     outcome: CallOutcome?,
     reducedMotion: Boolean,
     timerSize: TimerSize,
+    held: Boolean,
     start: Dp,
     end: Dp,
     onBackToStart: () -> Unit,
 ) {
+    if (outcome != null) {
+        Appear(reducedMotion) {
+            EndedPanel(
+                outcome = outcome,
+                summary = LiveWords.summaryText(state, outcome),
+                onBackToStart = onBackToStart,
+                modifier = Modifier.padding(start = start, end = end, top = 16.dp, bottom = 4.dp),
+            )
+        }
+    }
     StatusPanel(
         status = state.status,
         holdSeconds = state.holdSeconds,
         ended = outcome != null,
         reducedMotion = reducedMotion,
         timerSize = timerSize,
-        modifier = Modifier.padding(start = start, end = end, top = 14.dp, bottom = 8.dp),
+        held = held,
+        modifier = Modifier.padding(start = start, end = end, top = if (held) 10.dp else 14.dp, bottom = if (held) 4.dp else 8.dp),
     )
-    TranscriptView(
-        line = state.transcript,
-        stopped = state.userJoined,
-        modifier = Modifier.padding(start = start, end = end, top = 8.dp, bottom = 8.dp),
-    )
-    if (outcome != null) {
-        EndedPanel(
-            outcome = outcome,
-            summary = LiveWords.summaryText(state, outcome),
-            onBackToStart = onBackToStart,
-            modifier = Modifier.padding(start = start, end = end, top = 20.dp),
+    if (outcome == null && !state.userJoined) {
+        TranscriptView(
+            line = state.transcript,
+            stopped = false,
+            reducedMotion = reducedMotion,
+            modifier = Modifier.padding(start = start, end = end, top = 8.dp, bottom = 8.dp),
         )
+    }
+    if (held) {
+        Spacer(Modifier.height(8.dp))
+        return
     }
     PathSoFar(state.pathSoFar, Modifier.padding(start = start, end = end, top = 24.dp))
     Spacer(Modifier.height(24.dp))
@@ -374,6 +509,7 @@ private fun LiveBand(
         )
         !ended -> LiveFooter(
             joined = state.status == CallStatus.Joined,
+            canNotify = rememberCanNotify(),
             onEnd = onEnd,
             stacked = stacked,
             modifier = Modifier
@@ -383,6 +519,22 @@ private fun LiveBand(
         )
         else -> Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.safeDrawing))
     }
+}
+
+/**
+ * Whether "A person answered" can reach the user with the app away: the
+ * Android 13+ permission and the app's notification switch, re-read each
+ * time the screen resumes (the user may have changed them in settings).
+ */
+@Composable
+private fun rememberCanNotify(): Boolean {
+    val context = LocalContext.current
+    var can by remember(context) { mutableStateOf(CallNotifications.canPost(context)) }
+    LifecycleResumeEffect(context) {
+        can = CallNotifications.canPost(context)
+        onPauseOrDispose { }
+    }
+    return can
 }
 
 /**

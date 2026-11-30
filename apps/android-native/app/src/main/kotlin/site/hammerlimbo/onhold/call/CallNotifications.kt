@@ -83,13 +83,13 @@ object CallNotifications {
             .build()
 
     /**
-     * Posts "A person answered", which times out with the Join_Window, or
-     * does nothing when notifications are off (Requirement 6.5: the replay
-     * and the in-app green moment run either way).
+     * Posts "A person answered", which counts down and times out with the
+     * Join_Window, or does nothing when notifications are off (Requirement
+     * 6.5: the replay and the in-app green moment run either way).
      */
     fun postPersonAnswered(context: Context) {
         if (!canPost(context)) return
-        val text = context.getString(R.string.notify_person_text, BackgroundCallLimits.JOIN_WINDOW_MS / 1_000)
+        val text = context.getString(R.string.notify_person_text)
         val notification = NotificationCompat.Builder(context, PERSON_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.notify_person_title))
@@ -97,6 +97,11 @@ object CallNotifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openLiveCall(context))
             .setAutoCancel(true)
+            // The time left to join, counting down, so the alert never shows a stale number.
+            .setWhen(System.currentTimeMillis() + BackgroundCallLimits.JOIN_WINDOW_MS)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             // Below Android 8 the channel's settings don't exist; minSdk 26 has them, these match.
             .setPriority(NotificationCompat.PRIORITY_HIGH)

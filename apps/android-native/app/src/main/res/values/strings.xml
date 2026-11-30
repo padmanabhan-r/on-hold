@@ -51,7 +51,7 @@
     <string name="notify_ongoing_title">Demo call in progress</string>
     <string name="notify_ongoing_text">Recorded demo with Cobweb Lane, a fictional company. No phone call is placed.</string>
     <string name="notify_person_title">A person answered</string>
-    <string name="notify_person_text">The simulated agent at Cobweb Lane (fictional) answered the recorded demo. Open On Hold to join within %1$d s.</string>
+    <string name="notify_person_text">The simulated agent at Cobweb Lane (fictional) answered the recorded demo. Open On Hold to join before the time runs out.</string>
 
     <!-- Navigation -->
     <string name="nav_call">Call</string>
@@ -66,8 +66,10 @@
     <string name="live_transcript_stopped">Transcription stopped</string>
     <string name="live_path_title">The path so far</string>
     <string name="live_path_empty">Nothing heard yet.</string>
-    <string name="live_foot_text">You can put your phone down.</string>
+    <string name="live_foot_text">You can put your phone down. You\'ll get an alert when a person answers.</string>
+    <string name="live_foot_keep_open">Notifications are off. Keep this screen open to see the person answer.</string>
     <string name="live_foot_back">Back keeps the call running. Only End call ends it.</string>
+    <string name="live_held">Held %1$s</string>
     <string name="live_foot_joined">You joined. The assistant handed the call over to you.</string>
     <string name="live_foot_joined_note">Simulated join: no audio is connected in this version.</string>
     <string name="live_end">End call</string>

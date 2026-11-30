@@ -91,6 +91,9 @@ private object Timing {
 /** Spacing between the arrows on the wire, in dp. */
 private const val ARROW_SPACING = 30f
 
+/** Map labels follow the system font size up to this many times their size (see `measure`). */
+private const val MAP_FONT_SCALE_MAX = 1.3f
+
 /** The text measurer, type roles and signal colours the map is drawn with. */
 @Stable
 class MapPaint internal constructor(
@@ -186,7 +189,8 @@ private class MapPainter(
         for (node in geometry.nodes) node(node)
         for (edge in geometry.edges) edgeBadge(edge)
         for (stub in geometry.stubs) stubBadge(stub)
-        scene.here?.let { pagerRing(it) }
+        // Once the call is over the path settles into a solid lit line, with no ring left at its end.
+        if (scene.ring != RingMode.Off) scene.here?.let { pagerRing(it) }
         if (scene.signal == MapSignal.Dialling) {
             geometry.nodes.firstOrNull { it.node.kind == NodeKind.Start }?.let { dial(it) }
         }
@@ -426,9 +430,13 @@ private class MapPainter(
     /**
      * [text] laid out in a [maxWidth] × [maxHeight] px box. The map's boxes
      * are a fixed grid, so a large system font can't make them bigger: the
-     * text keeps the user's size where it fits and steps down until it fits
-     * whole, with no word broken, never below its size at font scale 1. Only
-     * a label that doesn't fit even then is cut with an ellipsis.
+     * text keeps the user's size where it fits, up to [MAP_FONT_SCALE_MAX]
+     * times its size, and steps down until it fits whole, with no word
+     * broken, never below its size at font scale 1. Only a label that
+     * doesn't fit even then is cut with an ellipsis. The cap keeps short
+     * labels (options not taken) from growing past the longer ones on the
+     * path, which must step down to fit; the map is also listed in words
+     * under "The path so far", at the full font size.
      */
     private fun measure(text: String, style: TextStyle, maxWidth: Float, maxHeight: Float, maxLines: Int, align: TextAlign): TextLayoutResult {
         val width = max(1, maxWidth.toInt())
@@ -444,7 +452,7 @@ private class MapPainter(
                 constraints = Constraints.fixedWidth(width),
             )
             fun TextLayoutResult.fits() = !hasVisualOverflow && size.height <= height && !breaksWord()
-            var size = aligned.fontSize.value
+            var size = min(aligned.fontSize.value, floor * MAP_FONT_SCALE_MAX)
             var layout = at(size)
             while (!layout.fits() && size > floor) {
                 size = max(floor, size * 0.92f)

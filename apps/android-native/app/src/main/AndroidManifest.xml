@@ -9,10 +9,12 @@
     <!-- A partial wake lock, held only while the demo call is live and for at most 3 minutes. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Predictive Back needs no opt-in: it is on by default when targeting API 36. -->
+    <!-- Predictive Back: on by default when targeting API 36, and opted in here so Android 14 and 15
+         show the back preview too. Navigation Compose plays it on the destination transitions. -->
     <application
         android:name=".OnHoldApplication"
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"

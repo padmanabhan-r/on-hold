@@ -117,7 +117,7 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - [x] 3.7 Commit step: "Add start screen with map preview"
     - _Requirements: 1.6_
 
-- [ ] 4. The live call screen
+- [x] 4. The live call screen
   - [x] 4.2 Build `MapCanvas` to match the web
     - Follow `apps/web/DESIGN.md` and the web's map components in `apps/web/src/components/`.
     - A Compose `Canvas` laid out with `MapLayout`.
@@ -133,22 +133,22 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - [x] 4.4 Add the Wide_Window side panel
     - `WindowSizeClass` medium or expanded keeps the map large and moves the timer, waveform, transcript, path and Join into a side panel.
     - _Requirements: 9.1_
-  - [ ] 4.5 Run the call in the background
+  - [x] 4.5 Run the call in the background
     - A `CallService` foreground service of type `shortService` runs the engine's session while a call is live. It is started when the user taps the demo card, while the app is visible, with `ServiceCompat.startForeground` (type `FOREGROUND_SERVICE_TYPE_SHORT_SERVICE` on API 34 and later).
     - The longest demo call is about 87 s (person at 50 s, 30 s window, 6.5 s ending), inside the roughly 3-minute limit. It stops itself on `call_ended`. `onTimeout` calls the engine's `end()`, so the call ends and is saved, then calls `stopSelf()` at once.
     - On `person_detected` while backgrounded, it posts a notification with sound and vibration on its own channel.
     - `POST_NOTIFICATIONS` is requested before the first demo call on Android 13 and later. If it is denied, the replay and the green moment still run.
     - _Requirements: 6.1, 6.2, 6.4, 6.5_
-  - [ ] 4.6 Write the background notification test (Robolectric)
+  - [x] 4.6 Write the background notification test (Robolectric)
     - `person_detected` while backgrounded posts on the channel. A denied permission still lets the replay finish.
     - Calling `onTimeout` on the service delivers one `call_ended{ended}` and stops the service.
     - _Requirements: 6.1, 6.2, 6.5_
   - [ ]* 4.7 Write the live call screen Compose tests
     - Every node and control has a TalkBack label. Under reduced motion the final state draws still.
     - _Requirements: 8.3, 8.5_
-  - [ ] 4.8 Run one `/impeccable critique` of the live call screen at phone size (540×1080 dp) and fix what it finds
+  - [x] 4.8 Run one `/impeccable critique` of the live call screen at phone size (540×1080 dp) and fix what it finds
     - _Requirements: 5.1, 8.3, 8.4, 8.5_
-  - [ ] 4.10 Commit step: "Add live call screen and background alert"
+  - [x] 4.10 Commit step: "Add live call screen and background alert"
     - _Requirements: 1.6_
 
 - [ ] 5. Saved menus, past calls and the Plans page
@@ -209,6 +209,9 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
 - To keep within Requirement 1.6, the exporter imports sources by relative path and checks Property 1 itself. Moving the check into the repo's Vitest would change files outside the two allowed paths and needs the user's approval.
 - Kotlin property tests use JUnit 4 with seeded `kotlin.random.Random` cases, so no new test library is added.
 - At the user's request, tasks 4 and 5 skip `/impeccable shape` and `/impeccable polish`, build each screen to match the web, and run one `/impeccable critique` at phone size; the optional `*` tests are skipped.
+- **Fluid motion, a requirement for every screen (the user's direction, after task 4).** The app moves as fluidly as the user's other native apps, and this is folded into tasks 5 to 7 and the opening splash: one NavHost with Material motion between destinations (fade-through between the tabs, shared axis forward and back into a past call's details, and into the live call); predictive Back on Android 14 and later (`android:enableOnBackInvokedCallback`); `AnimatedContent` for status, timer and other changing text, so nothing snaps; a spring press on buttons and cards; haptics on the key moments; edge to edge with proper insets; lists whose items animate in and out; panels that grow and shrink with `animateContentSize`; no dropped frames, checked on a release build, with storage off the main thread. Every motion keeps its still version when the system's animations are off. The live call screen got these in task 4.8; the store screenshots of task 6 show states where they can be seen.
+- **Tabs (the user's direction, folded into task 5).** As in the web app's shell, the app has four tabs on a Material `NavigationBar` on phones and a `NavigationRail` on a Wide_Window: Call (the demo call, and the way back to a live call), Saved menus, Past calls (a list, then one call's details: summary, hold time, how it ended, the path and its map) and Plans. The live call is full screen over the tabs.
+- Task 4.6's Robolectric test (`CallServiceTest`) runs the real `CallService` with the app's `CallSession` on the main looper; the service's pure rules stay in `BackgroundCallTest`.
 
 ## Task Dependency Graph
 

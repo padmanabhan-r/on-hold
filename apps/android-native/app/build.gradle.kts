@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
 }
 
 // Signing: the upload key is read from a properties file outside the repository
@@ -61,6 +62,16 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        // Robolectric reads the app's real resources, fonts and assets.
+        unitTests.isIncludeAndroidResources = true
+    }
+}
+
+// Store screenshots (Requirement 10): `./gradlew recordRoborazziDebug` writes them to apps/android-native/store/.
+roborazzi {
+    outputDir.set(rootProject.layout.projectDirectory.dir("store"))
 }
 
 dependencies {
@@ -88,6 +99,14 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    // The empty activity createComposeRule() hosts its content in, for Robolectric tests.
+    debugImplementation(libs.compose.ui.test.manifest)
 }
 
 // Fail early, naming the path only, when a release build has no signing file.

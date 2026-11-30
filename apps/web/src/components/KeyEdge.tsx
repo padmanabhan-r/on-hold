@@ -1,12 +1,17 @@
 // One edge of the menu map: a hairline from parent to child. The keys pressed
 // sit in a small circle on the edge (Req 4.4); a phrase sits in a pill. A
-// superseded branch is dashed.
-import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from '@xyflow/react';
+// superseded branch is dashed. A line draws itself once, when its edge first
+// appears, and then stays drawn: the draw is a CSS animation that leaves no
+// dash pattern behind, so no update, tick or remount can hide the line.
+import { EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from '@xyflow/react';
+import type { CSSProperties } from 'react';
 import type { KeyFlowEdge } from '../map/to-flow.ts';
+import { useFirstDraw } from './first-draw.ts';
 import { useReducedMotion } from './use-reduced-motion.ts';
 
 export function KeyEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data }: EdgeProps<KeyFlowEdge>) {
   const reducedMotion = useReducedMotion();
+  const first = useFirstDraw(`edge:${id}`);
   const [path, labelX, labelY] = getSmoothStepPath({
     sourceX,
     sourceY,
@@ -27,15 +32,14 @@ export function KeyEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition
     ) : null;
   return (
     <>
-      <BaseEdge
-        id={id}
-        path={path}
-        interactionWidth={0}
-        className="kedge"
+      <path
+        d={path}
+        fill="none"
+        className="react-flow__edge-path kedge"
         data-state={state}
         data-superseded={data.superseded ? 'yes' : 'no'}
-        data-motion={reducedMotion || data.superseded ? 'off' : 'on'}
-        pathLength={data.superseded ? undefined : 1}
+        data-motion={first && !reducedMotion && !data.superseded ? 'on' : 'off'}
+        style={{ '--len': `${String(Math.ceil((Math.abs(targetX - sourceX) + Math.abs(targetY - sourceY)) * 1.1 + 4))}px` } as CSSProperties}
       />
       {label !== null && (
         <EdgeLabelRenderer>

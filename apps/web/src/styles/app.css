@@ -823,15 +823,17 @@ li {
 .react-flow__edge-path.kedge[data-superseded='yes'] {
   stroke-dasharray: 4 4;
 }
+/* A line draws itself once, when it first appears; afterwards it is solid. */
 .react-flow__edge-path.kedge[data-motion='on'] {
-  stroke-dasharray: 1;
-  animation: edge-draw 480ms var(--ease-out) both;
+  animation: edge-draw 480ms var(--ease-out) backwards;
 }
 @keyframes edge-draw {
   from {
-    stroke-dashoffset: 1;
+    stroke-dasharray: var(--len) var(--len);
+    stroke-dashoffset: var(--len);
   }
   to {
+    stroke-dasharray: var(--len) var(--len);
     stroke-dashoffset: 0;
   }
 }

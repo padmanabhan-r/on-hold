@@ -5,6 +5,7 @@
 import type { Edge, Node } from '@xyflow/react';
 import type { MapView, MapViewAction, MapViewNode, TimeValue } from '@on-hold/menu-map';
 import { nodePosition, nodeSize, type Layout } from './grid-layout.ts';
+import { fixedHandles } from './handles.ts';
 import { nodeNames } from './node-names.ts';
 import { stubsFor, type StubFlowEdge, type StubFlowNode } from './stubs.ts';
 
@@ -52,6 +53,8 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
       position: nodePosition(cell, node.kind),
       width: size.width,
       height: size.height,
+      measured: size,
+      handles: fixedHandles(size.width, size.height),
       style: { width: size.width, height: size.height },
       draggable: false,
       selectable: false,

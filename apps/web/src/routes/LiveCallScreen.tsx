@@ -1,7 +1,7 @@
 // The Live call screen (Req 3.7, 4, 5, 6, 9). The menu map is the hero; the
 // status, hold timer and transcript support it. On a laptop the map takes the
 // main column and the rest sits in a side column (Req 9.7).
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MapView } from '@on-hold/menu-map';
 import { hasEnded, useCall } from '../calls/CallProvider.tsx';
 import { holdSeconds, joinSecondsLeft, type CallStatus } from '../calls/call-state.ts';
@@ -15,6 +15,7 @@ import { MapList } from '../components/MapList.tsx';
 import { NotifyControl } from '../components/NotifyControl.tsx';
 import { StatusPanel } from '../components/StatusPanel.tsx';
 import { TranscriptLine } from '../components/TranscriptLine.tsx';
+import type { Layout } from '../map/grid-layout.ts';
 import type { RingMode } from '../map/to-flow.ts';
 import { nodeNames } from '../map/node-names.ts';
 import { followLink, navigate } from '../router.ts';
@@ -132,8 +133,11 @@ export function LiveCallScreen() {
   const [confirming, setConfirming] = useState(false);
   const [endedByUser, setEndedByUser] = useState(false);
   const endButton = useRef<HTMLButtonElement>(null);
+  const view = call?.view ?? null;
+  // One layout per view: the 1 s tick re-renders the screen but never rebuilds the map.
+  const layout = useMemo<Layout | null>(() => (view === null ? null : layoutFor(view)), [view, layoutFor]);
 
-  if (call === null || session === null) return <NoCall />;
+  if (call === null || session === null || layout === null) return <NoCall />;
 
   const ended = hasEnded(call);
   const status = call.status;
@@ -185,7 +189,7 @@ export function LiveCallScreen() {
           {call.mapError && <Banner tone="error">{MAP_ERROR_TEXT}</Banner>}
           <LiveMap
             view={call.view}
-            layout={layoutFor(call.view)}
+            layout={layout}
             ring={ringMode(status)}
             label={`Menu map of ${companyName(session.companyId)}. The same path is listed under The path so far.`}
           />

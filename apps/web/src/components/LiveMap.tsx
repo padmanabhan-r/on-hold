@@ -1,6 +1,8 @@
 // The menu map, drawn with React Flow from the Map_View alone (Req 4.2). The
 // grid layout comes from the caller, so a drawn node never moves (Req 4.3).
-// The view refits as the map grows, until the user pans or zooms.
+// The view refits as the map grows, until the user pans or zooms. Every line
+// is drawn from the nodes' fixed handles, so it is there from the first frame
+// and stays there.
 import {
   Controls,
   getViewportForBounds,
@@ -17,6 +19,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Layout } from '../map/grid-layout.ts';
 import type { StubFlowEdge, StubFlowNode } from '../map/stubs.ts';
 import { toFlow, type KeyFlowEdge, type MenuFlowNode, type RingMode } from '../map/to-flow.ts';
+import { FirstDrawContext } from './first-draw.ts';
 import { KeyEdge } from './KeyEdge.tsx';
 import { MenuNodeView } from './MenuNodeView.tsx';
 import { StubEdge } from './StubEdge.tsx';
@@ -152,6 +155,8 @@ function MapCanvas({ view, layout, ring, showConfirmed = false, label, userMoved
 export function LiveMap(props: LiveMapProps) {
   const userMoved = useRef(false);
   const box = useRef<HTMLDivElement>(null);
+  // What this map has drawn so far, so each part animates in only once.
+  const drawn = useRef(new Set<string>());
   // A drag, pinch or wheel on the canvas is the person's own move, so the
   // map stops refitting until they press the fit-view button.
   const moved = (event: { target: EventTarget }) => {
@@ -161,9 +166,11 @@ export function LiveMap(props: LiveMapProps) {
   };
   return (
     <div className="live-map" ref={box} data-testid="live-map" onPointerDown={moved} onWheel={moved}>
-      <ReactFlowProvider>
-        <MapCanvas {...props} userMoved={userMoved} box={box} />
-      </ReactFlowProvider>
+      <FirstDrawContext value={drawn.current}>
+        <ReactFlowProvider>
+          <MapCanvas {...props} userMoved={userMoved} box={box} />
+        </ReactFlowProvider>
+      </FirstDrawContext>
     </div>
   );
 }

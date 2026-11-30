@@ -5,6 +5,7 @@ import type { Edge, Node } from '@xyflow/react';
 import type { MapView } from '@on-hold/menu-map';
 import { parseMenuOptions } from '@on-hold/protocol';
 import { CELL_HEIGHT, CELL_WIDTH, NODE_HEIGHT, NODE_WIDTH, freeCol, slotOffset, type Layout } from './grid-layout.ts';
+import { fixedHandles } from './handles.ts';
 
 // A Node_Id is 32 hex characters, so this prefix can never clash with one.
 export const STUB_PREFIX = 'stub:';
@@ -50,6 +51,8 @@ export function stubsFor(view: MapView, layout: Layout): { nodes: StubFlowNode[]
         },
         width: STUB_SIZE.width,
         height: STUB_SIZE.height,
+        measured: STUB_SIZE,
+        handles: fixedHandles(STUB_SIZE.width, STUB_SIZE.height),
         style: STUB_SIZE,
         className: 'stub-node',
         draggable: false,

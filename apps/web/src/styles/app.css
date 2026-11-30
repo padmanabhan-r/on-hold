@@ -387,7 +387,7 @@ li {
 }
 .live-map {
   position: relative;
-  height: max(338px, 45dvh);
+  height: var(--map-height);
   overflow: hidden;
   border: var(--hairline) solid var(--rule);
   border-radius: var(--radius-map);
@@ -397,7 +397,7 @@ li {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding-bottom: var(--space-5);
+  padding-bottom: var(--end-pad);
 }
 .status-panel {
   display: flex;
@@ -642,10 +642,12 @@ li {
   text-align: left;
 }
 .mnode[data-kind='outcome'] {
+  padding: 0 var(--space-1);
   border-radius: 50%;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  line-height: 1.05;
+  letter-spacing: 0;
   text-transform: uppercase;
 }
 .mnode[data-kind='start'] {
@@ -968,6 +970,110 @@ li {
   font-size: 14px;
 }
 
+/* Phone: the screen is one viewport. The bar at the bottom is a sibling of the
+   scrolling main, so no content ever sits under it, and the main's last
+   content clears it by --end-pad. The map takes the height left over. */
+@media (max-width: 959px) {
+  .live {
+    height: 100dvh;
+    min-height: 0;
+  }
+  .live__main {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .map-pane {
+    flex: 1 0 auto;
+  }
+  .live-map {
+    flex: 1 1 auto;
+    min-height: var(--map-height);
+  }
+  .foot,
+  .join-panel {
+    position: static;
+    flex: none;
+  }
+  /* A person answered: status, hold time and Join all show at once. The map
+     gives up height to the rest (it may be smaller here than in other states)
+     and nothing overlaps the Join panel, which sits outside the scroll area.
+     The same tightening applies to every state on a short screen. */
+  .live--compact {
+    --map-height: clamp(150px, calc(100dvh - 479px), max(338px, 45dvh));
+  }
+  .live--compact .call-head {
+    padding-block: var(--space-2);
+  }
+  .live--compact .call-head__reason,
+  .live--compact .call-head__demo,
+  .live--compact .head-line {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  .live--compact .status-panel {
+    padding-top: var(--space-2);
+  }
+  .live--compact .hold-timer__time {
+    font-size: 48px;
+  }
+  .live--compact .transcript {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .live--compact .join-panel {
+    gap: var(--space-2);
+    padding-block: var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
+  }
+  .live--compact .join-panel__title {
+    font-size: 20px;
+  }
+}
+@media (max-width: 959px) and (max-height: 700px) {
+  .live {
+    --map-height: clamp(150px, calc(100dvh - 415px), max(338px, 45dvh));
+  }
+  .live--compact {
+    --map-height: clamp(150px, calc(100dvh - 479px), max(338px, 45dvh));
+  }
+  .live .call-head {
+    padding-block: var(--space-2);
+  }
+  .live .call-head__reason,
+  .live .call-head__demo,
+  .live .head-line {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  .live .status-panel {
+    padding-top: var(--space-2);
+  }
+  .live .hold-timer__time {
+    font-size: 48px;
+  }
+  .live .transcript {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .live .join-panel {
+    gap: var(--space-2);
+    padding-block: var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
+  }
+  .live .join-panel__title {
+    font-size: 20px;
+  }
+}
 /* Laptop: the map in the main column, status, timer and transcript beside it */
 @media (min-width: 960px) {
   .live__main {

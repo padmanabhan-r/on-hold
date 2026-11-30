@@ -175,6 +175,12 @@ describe('A person answers', () => {
     expect(polite()).toBe('');
     expect(screen.getByRole('heading', { name: 'A person answered' })).toBeTruthy();
     expect(screen.getByTestId('alert-frame')).toBeTruthy();
+    // Status, hold time and Join are all in the DOM together, and the screen is in its compact-map state.
+    const panel = document.querySelector('.join-panel');
+    expect(panel?.contains(screen.getByRole('button', { name: 'Join' }))).toBe(true);
+    expect(panel?.contains(screen.getByTestId('status-text'))).toBe(false);
+    expect(screen.getByTestId('hold-time')).toBeTruthy();
+    expect(document.querySelector('.screen.live')?.classList.contains('live--compact')).toBe(true);
     expect(document.querySelector('.foot')).toBeNull();
     expect(document.querySelector('.join-panel__left')?.textContent).toBe(`Join within ${String(DEMO_JOIN_WINDOW_SECONDS)} s`);
     expect(ringOf()?.getAttribute('data-mode')).toBe('lit');

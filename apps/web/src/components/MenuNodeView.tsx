@@ -7,7 +7,7 @@ import type { MenuFlowNode } from '../map/to-flow.ts';
 import { PagerRing } from './PagerRing.tsx';
 import { useReducedMotion } from './use-reduced-motion.ts';
 
-const RADIUS = { start: 16, prompt: 6, outcome: 36 } as const;
+const RADIUS = { start: 16, prompt: 6, outcome: 34 } as const;
 
 export function MenuNodeView({ data }: NodeProps<MenuFlowNode>) {
   const { node, name, ring, confirmed } = data;

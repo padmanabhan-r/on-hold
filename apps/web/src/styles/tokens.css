@@ -38,4 +38,9 @@
   --bar-height: 56px;
   --target: 44px;
   --side-width: 360px;
+  /* The map's height: 338 px or 45% of the screen, whichever is more (Req 9.6);
+     smaller on a short screen or while a person is answering, so the timer, status, transcript and Join fit. */
+  --map-height: clamp(150px, calc(100dvh - 464px), max(338px, 45dvh));
+  /* Space after the last content, above the bottom bar. */
+  --end-pad: var(--space-5);
 }

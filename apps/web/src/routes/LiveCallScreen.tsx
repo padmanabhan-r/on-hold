@@ -142,7 +142,7 @@ export function LiveCallScreen() {
   const showHead = status === 'in_menu' || status === 'on_hold' || status === 'person_answered';
 
   return (
-    <div className="screen live" data-status={status ?? 'connecting'}>
+    <div className={answered ? 'screen live live--compact' : 'screen live'} data-status={status ?? 'connecting'}>
       <AppBar light={lightTone(status, ended)} homeLink>
         {!ended && <EndCallButton ref={endButton} expanded={confirming} onClick={() => setConfirming(true)} />}
       </AppBar>

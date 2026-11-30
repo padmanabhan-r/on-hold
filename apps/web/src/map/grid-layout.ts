@@ -31,16 +31,17 @@ export function nodeSize(kind: MapViewNode['kind']): Size {
     case 'prompt':
       return { width: NODE_WIDTH, height: NODE_HEIGHT };
     case 'outcome':
-      return { width: 56, height: 56 };
+      return { width: 68, height: 68 };
   }
 }
 
-// The node's top-left corner, centred in its cell.
+// The node's top-left corner, centred in its cell. A node taller than the
+// prompt row (the outcome disc) hangs from the cell's top edge, so it stays inside its cell.
 export function nodePosition(cell: Cell, kind: MapViewNode['kind']): { x: number; y: number } {
   const size = nodeSize(kind);
   return {
     x: cell.col * CELL_WIDTH + (NODE_WIDTH - size.width) / 2,
-    y: cell.row * CELL_HEIGHT + (NODE_HEIGHT - size.height) / 2,
+    y: cell.row * CELL_HEIGHT + Math.max(0, (NODE_HEIGHT - size.height) / 2),
   };
 }
 

@@ -1,0 +1,144 @@
+# Implementation Plan: call-engine
+
+## Overview
+
+The plan has eleven tasks, all required, run in order. Task 1 settles the steering. Tasks 2 and 6 add the Kiro guards: a read-only Safety_Reviewer, a Commit_Guard, a Replay_Hook and a Stop_Gate. Task 3 builds the Demo_Helpline and records it. Tasks 4 and 5 build the pure Call_Engine reducer with its six Safety_Properties, the audio path and the Replay_Runner. Tasks 7 to 9 add Twilio, speech-to-text and the models, and the person-answered path, each proven on one real call. Task 10 moves the web app onto the live App_Socket. Task 11 is the real-call checkpoint on a phone.
+
+Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phones` passing, and ends with one commit pushed to `origin main`. The bullets under each task come from design.md and add no work beyond the task's own text.
+
+## Tasks
+
+- [ ] 1. Steering: the two answers settled in `tech.md`.
+  - `tech.md` states: the Call_Engine listens on a one-way `<Start><Stream>` Listen_Stream, presses keys by Key_Press_Update (`<Play digits>`), uses `SendDigits` only to replay a Saved_Route at call creation, and speaks to a menu only by Clip_Update; key tones are sent as audio on no stream, citing the 0 of 6 result in `docs/runs.md` (24 Nov 2026).
+  - `tech.md` states the user joins from the browser by default, the Browser_Leg rings only while a Web_App page is open, and ringing the verified phone is a later opt-in not built yet.
+  - The error 21216 line is replaced by the business-profile approval of 24 Nov 2026 (calls to +1 allowed), keeping the 21216 link. The Silence_Gate replaces the silence, music and speech check; Web Push (VAPID) is dropped; Cap counters are in memory and a restart resets them. No "Open decisions" section, at most 50 lines, a link kept for every outside fact still stated.
+  - `DEMO_NOTICE` in `packages/protocol` holds the text in Req 1.7, and every Recording that quotes the Notice uses the constant.
+  - `.env.example` lists `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` and `ELEVENLABS_VOICE_ID` with empty values and drops the three `WEB_PUSH_` entries.
+  - Read the staged diff, commit "Settle how keys are pressed and how the user joins" and push to `origin main`.
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8_
+
+- [ ] 2. A safety reviewer and a commit guard.
+  - Safety_Reviewer: custom agent `.kiro/agents/safety-reviewer.md` ([custom agents](https://kiro.dev/docs/custom-agents)), YAML front matter with `tools: ["read","web"]` and `permissions.rules` allowing `fs_read` only (no `fs_write`, no `shell`). Its prompt is built from `safety.md`: given a diff, check it against each rule and list the rule breaks, each naming the rule, file and line, or say "none".
+  - Commit_Guard: a free command hook `.kiro/hooks/commit-guard.json` on `PreToolUse`, matcher `shell` (tool `execute_bash`), running `commit-guard.sh` ([hook actions](https://kiro.dev/docs/hooks/actions)). On a command that runs `git commit`, it scans the staged files and exits 2 with one line on stderr naming the file, never the matched value, when a staged file is a `.env`, holds an unmasked phone number (reusing `scripts/check-phone-numbers.ts`), or holds an API-key or token-shaped value; otherwise exit 0.
+  - Prove both with a planted break: run the Safety_Reviewer on a scratch diff that breaks a `safety.md` rule, and attempt a commit with a staged scratch file holding a number-shaped and a key-shaped value. Say what each did, then remove the scratch files and unstage them.
+  - Read the staged diff, commit "Add safety reviewer and commit guard" and push to `origin main`.
+  - _Requirements: 12.1, 12.2_
+
+- [ ] 3. The demo helpline: the menu, the clips, the music with its announcement, and the simulated agent.
+  - `apps/server/src/demo-helpline/` (`twiml.ts`, `agent.ts`): the fictional-company first sentence, `DEMO_GREETING`, `DEMO_MAIN_MENU` then `DEMO_BILLING_MENU` after key 2, all text from the protocol Demo_Company constants; `<Gather input="dtmf">`; a wrong or absent key repeats the menu once, then the main menu; a dead-end option plays its "closed in this demo" clip, then the main menu.
+  - Keys 2 then 1 play `DEMO_QUEUE_INTRO` and the Hold_Track (30 to 45 s of `music_v2_5` instrumental music with `DEMO_HOLD_MESSAGES[0]` spoken partway through), then the Simulated_Agent within 75 s of answer: `<Gather input="speech">`, replies of at most two sentences from the Fast_Model in the Voice, says it is a simulated agent of a fictional company if asked, asks for no secrets, offers no sale, ends after 120 s, "goodbye" or two empty Gathers with one goodbye line, and plays a stored "say that again" clip on a model timeout.
+  - Clips: MP3 in the Voice (`ELEVENLABS_VOICE_ID`), made once by the hand-run `apps/server/scripts/generate-clips.ts` (never in CI), keyed by a hash of text and Voice; a stored clip is served with no ElevenLabs request. Size budget: at most 200 KB per clip, hold at most 1 MB, at most 3 MB in all.
+  - Voice URL: exact-match lookup on `DEMO_HELPLINE_PHONE_NUMBER`, re-read just before the write, change only that number's voice URL, keep the old value and restore it at the end of the session; no match writes nothing and stops with an error naming the variable, not its value. Never list the account's numbers.
+  - Prove it with at most 3 real calls from the Assistant_Line to the Demo_Number, each `TimeLimit` 240 and under the run's spend rules (see Notes), recording a timestamped transcript of everything heard: menu, music, announcement, agent. Log each call and its cost in `docs/runs.md`.
+  - Fixtures: the text transcripts and timings go under `packages/protocol`, so the web replay and the server share them, with no numbers. Any audio clips trimmed from these calls for the fixture tests go under `apps/server/test/fixtures/calls/<fixture-name>/` per `structure.md`, each under 1 MB, from our own demo helpline only.
+  - Example tests: the menu TwiML for each key path, the repeat-then-main-menu fallback, and a stored clip served with no ElevenLabs request (the fake counts zero calls).
+  - Read the staged diff, commit "Add demo helpline" and push to `origin main`.
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 11.13_
+
+- [ ] 4. The engine's state machine and events, pure, with the six properties.
+  - `apps/server/src/calls/reduce.ts` and `state.ts`: `(state, EngineInput) -> { state, effects }` with the `EngineInput`, `Effect` and `CallState` types in design.md; no I/O. Covers the Allow_List lookup at create-call time, `From` as the Assistant_Line, `TimeLimit` equal to Call_Length_Cap (240 s), one live call per Anonymous_Id and at most 2 per company, the Notice before any ring, no frame to STT after join or Objection, Hold_Cap (180 s, non-demo), and Masked_Numbers in every log, event and record. Call_Events carry `callId` and a `seq` from 0.
+  - Six fast-check properties in `apps/server/test/*.property.test.ts`, each at least 100 runs against the real reducer with only `providers/` faked, tagged "Feature: call-engine, Property N":
+    - Property 1: a number off the allow-list is never dialled (Req 5.5, 5.6, 11.2).
+    - Property 2: the Notice always plays before the user is connected (Req 8.1, 8.2, 11.3).
+    - Property 3: nothing is transcribed after the user joins or after an Objection (Req 8.3, 8.8, 11.4).
+    - Property 4: no call outlives its cap (Req 5.6, 10.7, 11.5).
+    - Property 5: a user never has two live calls, and no company more than Company_Concurrency_Cap (Req 10.2, 10.3, 11.6).
+    - Property 6: no full phone number in a log, Call_Event, App_Socket message or Call_Record (Req 4.10, 10.8, 11.7).
+  - Generators produce random sequences of start requests (off-list company ids included), silent and speech frames, STT texts, model answers, status events, clock ticks, join and Objection messages. Every shrunk counterexample is kept as one regression test in `apps/server/test/regressions/`.
+  - Read the staged diff, commit "Add call engine state machine and safety properties" and push to `origin main`.
+  - _Requirements: 4.10, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8_
+
+- [ ] 5. The audio path: μ-law, the silence gate and the segments, with example tests on the fixture clips, and the replay runner.
+  - `apps/server/src/audio/silence-gate.ts`: decode each 20 ms μ-law frame to PCM16 and mark it silent when its RMS level is below −45 dBFS, from level alone (no VAD, no music detector). `segment.ts`: a Segment starts at the first non-silent frame with 100 ms (5 frames) of pre-roll and ends after 600 ms of silent frames or at 15 s; only a Segment's frames go to STT, committed at its end.
+  - Example tests on the Fixture_Clips from task 3 and on frames just above and below −45 dBFS: silence gives no Segment, and the music, announcement and agent greeting each give the Segments their recorded timings expect.
+  - Replay_Runner: feeds each `apps/server/test/fixtures/calls/<name>/` (`audio.ulaw`, `events.jsonl`, `README.md`) through the frame handler and the real engine faster than real time, with `providers/` fakes playing back the fixture. It fails, naming the fixture and the Segment, on a wrong key, a missed person, or a Segment labelled `person` before the agent greeting (a false alarm).
+  - The Join_Window expiry example (Req 11.10) drives the same engine past 30 s with no join and expects the Apology, the end of the call and `call_ended` `missed`.
+  - The runner runs in CI on every push with no keys and no network.
+  - Read the staged diff, commit "Add audio path and replay runner" and push to `origin main`.
+  - _Requirements: 7.1, 7.2, 7.3, 7.4, 11.9 (silence-gate half), 11.10, 11.11, 11.12_
+
+- [ ] 6. The replay hook and the Stop gate.
+  - Replay_Hook: a free command hook `.kiro/hooks/replay-on-save.json` on `PostFileSave`, matcher `(^|/)apps/server/(src|test/fixtures)/`, that runs the replay suite and writes the result to a log file, in the house style of `design-check.json`.
+  - Stop_Gate: a command hook `.kiro/hooks/replay-stop.json` on `Stop` running `replay-stop.sh`. When call-engine files under `apps/server/` changed in the session, it runs the replay suite and the safety properties; if either is red it prints `{"decision":"block","reason":…}` with the failing case. A counter keyed by `session_id` in `${TMPDIR}`, as in `design-check-stop.sh`, blocks at most twice in a row, then lets Kiro stop and report.
+  - Prove both by planting a wrong key choice in a replay: show the Replay_Hook's report and the Stop_Gate's block, then revert the plant.
+  - From here on, every engine task finishes behind this gate. Before each commit from task 7 on, run the Safety_Reviewer on the task's diff, fix what it finds, and say "safety review: none" or list the fixes.
+  - Read the staged diff, commit "Add replay hook and stop gate" and push to `origin main`.
+  - _Requirements: 12.3, 12.4, 12.5_
+
+- [ ] 7. The Twilio side: placing the call, the stream, `<Play digits>`, `SendDigits` for a saved route, signature checks.
+  - `config.ts` is the only reader of env and refuses to start on a missing or malformed variable, printing its name only. `index.ts` is the one Node process serving HTTP, webhooks and the media WebSocket.
+  - `providers/twilio.ts`: create-call with `From` the Assistant_Line, `To` from the Allow_List (`demo-helpline` only) at send time, `TimeLimit` 240; `<Start><Stream track="inbound_track">` for the Listen_Stream; Key_Press_Update with `<Play digits>` and Clip_Update with `<Play>`, both leaving the stream running; `SendDigits` built from a trusted keys-only Saved_Route with `W` pauses (demo: `WWWWWWWWWWWW2WWWW1`, at most 32 chars); a Twilio refusal ends the call `cut_off` and logs the error code.
+  - Start request validation: exactly `companyId` and `reason` (1 to 200 characters trimmed), else 400 naming the field; the Planning_Model returns one Goal_Label before dialling; a prompt that does not match the route's next Heard_Item drops to working the menu.
+  - Signature checks: `validateRequest` from `twilio` 6.3.1 on every webhook and on the media-WS upgrade (retrying with a trailing `/`); a failure answers 403 or closes the socket and acts on nothing.
+  - Prove it on one real demo-helpline call under the run's spend rules; log the call and its cost in `docs/runs.md`.
+  - Stop_Gate green; Safety_Reviewer on the diff ("safety review: none" or the fixes). Read the staged diff, commit "Add Twilio call placement and stream" and push to `origin main`.
+  - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11_
+
+- [ ] 8. Speech-to-text, the key choice, the recording-or-person decision, each step merged into the tree.
+  - `providers/elevenlabs-stt.ts`: realtime `scribe_v3_live`, `audio_format=ulaw_8000`, `commit_strategy=manual`; confidence from word `logprob` as `exp(logprob)` clamped to 0–1. `providers/anthropic.ts`: `claude-haiku-5-5` for the fast choices, `claude-sonnet-5-5` for planning, Model_Timeout 4000 ms.
+  - Key choice: each pre-hold committed Segment gives `menu_heard` and one Fast_Model ask (reason, Goal_Label, Active_Path) for one Action with a one-line reason of at most 120 characters; Key_Action → one Key_Press_Update and `key_pressed`; Speech_Action → one Clip_Update and `speech_said`; a queue → one `on_hold`; sensitive asks are never keyed or said; a timeout → Wait_Action.
+  - Recording-or-person, stopping at the first step that decides: loop check on Normal_Form, Recording_Phrases, the Fast_Model answer (`recording` needs an evidence phrase the text contains, else `unsure`; `menu` goes back to the menu step), and confirmation of `person` by a trailing question plus 1000 ms of silence or the Confirmation_Clip and a new Segment within 3000 ms, at most 2 clips per hold. `recording` → `transcript_line` speaker `menu`; a confirmed `person` → `person_detected`.
+  - Example tests for the Recording_Or_Person_Check on the same Fixture_Clips as task 5 (the other half of Req 11.9): the announcement is labelled `recording`, the music is never labelled `person`, and the agent greeting is labelled `person` after step 4 confirms it.
+  - Each completed Path_Step is merged into the Menu_Store (`providers/store.ts`, `serializeTree` files under a git-ignored `data/` folder, reloaded with `loadTree` at startup); a Path_Error is logged with its step index and the call goes on.
+  - Prove it on one real demo-helpline call under the run's spend rules; log the call and its cost in `docs/runs.md`.
+  - Stop_Gate green; Safety_Reviewer on the diff ("safety review: none" or the fixes). Read the staged diff, commit "Add speech-to-text, key choice and person check" and push to `origin main`.
+  - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.14, 7.15, 7.16, 7.17, 9.1, 9.2, 11.9_
+
+- [ ] 9. The person-answered path: the notice, the alert, the browser join, the stream stopped, the apology on time-out.
+  - `calls/handover.ts`: play the Notice (`DEMO_NOTICE`) by one Clip_Update, then ring the Browser_Leg with `<Dial><Client>` only after it finishes; an Objection stops the Listen_Stream within 1 s and still rings; "are you a machine" before the join plays the Automated_Answer; only the four allowed clips are said to a person.
+  - Access_Token: HS256 JWT signed with `TWILIO_API_KEY_SECRET`, `iss` `TWILIO_API_KEY_SID`, only the grant `voice.incoming.allow`, identity from the Anonymous_Id, 15 min expiry.
+  - Join_Window of 30 s from the `ringing` callback: a join within it stops the Listen_Stream before bridging and sends `user_joined`; a time-out, no answer, decline or failure plays the Apology, ends the call and sends `call_ended` `missed`. The `person_detected` event drives the alert in the web app.
+  - At the end: the ≤60-word summary (or one built from the Call_Path on timeout) and a Call_Record with Cost_Lines, no number and no audio, priced from Twilio usage records when they arrive and labelled estimates until then; transcript lines deleted after 7 days.
+  - Prove it on one real demo-helpline call under the run's spend rules, joined from the browser; log the call and its cost in `docs/runs.md`.
+  - Stop_Gate green; Safety_Reviewer on the diff ("safety review: none" or the fixes). Read the staged diff, commit "Add person-answered hand-over" and push to `origin main`.
+  - _Requirements: 4.11, 4.12, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 10.8, 10.9, 10.10, 10.11_
+
+- [ ] 10. The app on the live WebSocket, in place of the replay, with "Call again" following the saved route.
+  - `apps/web/src/calls/live-source.ts` implements the existing `EventSource` over the App_Socket and the start and token endpoints, replacing `ReplaySource`; it reconnects with the last `seq`. The server sends a call's events only to the Anonymous_Id that started it, each accepted by the Event_Parser.
+  - "Call again": the demo tree is kept per Anonymous_Id (`demo-helpline#<anonId>`), so a first call works the menu and a later one dials with `SendDigits` from the saved route, with no effect on any other Anonymous_Id.
+  - The HTTP edge: the Anonymous_Id cookie (`HttpOnly; Secure; SameSite=Strict`, at least 128 bits), the caps, rate limits and Off_Switch in `limits/`, each refusal naming the cap and its reset time, daily counters reset at 00:00 UTC.
+  - UI additions: the keep-page-open line, the tab title, the alert sound once (page alert and title still shown if the sound is blocked), and join-from-browser. Required Impeccable steps per `ui-design.md`, in the pwa's "Table Buzzer" direction: `/impeccable shape`, build with the skill, `/impeccable critique` and `/impeccable audit` with their findings fixed, then `/impeccable polish`.
+  - Stop_Gate green; Safety_Reviewer on the diff ("safety review: none" or the fixes). Read the staged diff, commit "Connect the app to live calls" and push to `origin main`.
+  - _Requirements: 4.6, 4.7, 4.8, 4.9, 8.10, 8.11, 8.12, 9.3, 9.4, 9.5, 9.6, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7_
+
+- [ ] 11. Checkpoint, with the calls left under the run's cap.
+  - Ensure all tests pass, ask the user if questions arise.
+  - Run the app through a `cloudflared` quick tunnel. The user taps "Try it" on their phone, watches the map draw itself, hears the menu, the hold and the agent, and joins from the browser; then a second call on the saved route.
+  - Before each call, check the run's spend rules (see Notes); restore the Demo_Number's voice URL when the run ends.
+  - Log every call and its cost in `docs/runs.md` (date, target, attempt, result, successes out of attempts, no number), and give the measured cost of a held minute with the hold seconds it was measured over, any unmeasured part labelled an estimate.
+  - Read the staged diff, commit "Record real-call checkpoint" and push to `origin main`. Stop.
+  - _Requirements: 12.6, 12.7, 12.8, 12.9, 12.10_
+
+## Notes
+
+- **All required.** All eleven tasks are required; none is optional and none has sub-tasks. The six Safety_Properties in task 4 are part of that task.
+- **Green at every commit.** Each task ends with lint, typecheck, tests and the phone check passing, then its own commit and push to `origin main`, per the workflow steering. Read the staged diff before each commit. Messages are short and imperative, with no co-author or tool trailers. Never commit `.env`, phone numbers, recordings of real people or large binaries.
+- **Guards.** From task 6 on, every engine task finishes behind the Stop_Gate. From task 7 on, the Safety_Reviewer runs on each task's diff before its commit, and the report says "safety review: none" or lists the fixes.
+- **The run's spend rules.**
+  - At most 10 calls in all, each with `TimeLimit` 240, with no retries.
+  - Only `ASSISTANT_PHONE_NUMBER` to `DEMO_HELPLINE_PHONE_NUMBER`, plus the browser leg.
+  - Stop if Twilio's usage records pass $1.00 for the run, counting each call not yet priced at its worst case ($0.40) until it is priced.
+  - Every call and its cost is logged in `docs/runs.md`.
+  - Split: task 3 at most 3 calls; tasks 7, 8 and 9 one real call each (`testing.md`: a call-flow feature is done only when it has worked on a real call); task 11 the rest (2 to 4).
+- **Real calls stop for the user.** Tasks 3, 7, 8, 9 and 11 place real calls, so each stops for the user if the budget is reached.
+- **UI work.** The UI work in task 10 follows `ui-design.md`: Impeccable shape, build, critique and audit, polish, as required steps inside the task.
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1"] },
+    { "id": 1, "tasks": ["2"] },
+    { "id": 2, "tasks": ["3"] },
+    { "id": 3, "tasks": ["4"] },
+    { "id": 4, "tasks": ["5"] },
+    { "id": 5, "tasks": ["6"] },
+    { "id": 6, "tasks": ["7"] },
+    { "id": 7, "tasks": ["8"] },
+    { "id": 8, "tasks": ["9"] },
+    { "id": 9, "tasks": ["10"] },
+    { "id": 10, "tasks": ["11"] }
+  ]
+}
+```

@@ -47,7 +47,7 @@ describe('Opening splash', () => {
     expect(screen.getByText(SPLASH_TEXT)).toBeTruthy();
     // The start screen and its demo button are rendered behind it.
     expect(screen.getByRole('button', { name: 'Call Cobweb Lane' })).toBeTruthy();
-    expect(SPLASH_MS).toBeLessThanOrEqual(1500);
+    expect(SPLASH_MS).toBeLessThanOrEqual(3000);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SPLASH_MS);
     });

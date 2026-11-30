@@ -1,4 +1,4 @@
-// The opening splash: what On Hold does, in one motion of about 1.2 s. A line
+// The opening splash: what On Hold does, in one motion of about 2.8 s. A line
 // runs from your phone to their robot; On Hold's green-eyed robot pops in
 // between, key ticks fly down the line and the amber hold ring turns once;
 // then the line flashes green and races on to a person in a headset, the
@@ -10,9 +10,9 @@ import { useReducedMotion } from './use-reduced-motion.ts';
 
 export const SPLASH_KEY = 'on-hold:splash-seen';
 export const SPLASH_TEXT = 'On Hold: its robot deals with theirs and hands you the person';
-export const SPLASH_MS = 1200; // the whole motion, fade included; never more than 1500
-export const SPLASH_STILL_MS = 700; // how long the still frame shows under reduced motion
-export const SPLASH_LEAVE_MS = 1020; // the fade starts: taps pass through to the start screen from here
+export const SPLASH_MS = 2800; // the whole motion, fade included; never more than 3000
+export const SPLASH_STILL_MS = 1000; // how long the still frame shows under reduced motion
+export const SPLASH_LEAVE_MS = 2500; // the fade starts: taps pass through to the start screen from here
 
 // Once per visit (this tab's session), and only when the visit opens on the
 // start screen: a deep link to a call or a saved menu goes straight there.

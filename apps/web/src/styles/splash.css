@@ -1,7 +1,10 @@
-/* The opening splash: one 1.2 s motion over the bench, then a 200 ms fade.
+/* The opening splash: one 2.8 s motion over the bench, each beat long enough
+   to read: the line to their robot (0-0.6 s), On Hold's robot working it with
+   two key presses and the hold ring (0.6-1.6 s), the green line through to the
+   person and the wordmark (1.6-2.2 s), a held final frame, then a 300 ms fade.
    Base styles are the final frame, which is also what reduced motion shows;
    the keyframes (fill: both) start each part from its first state. Percentages
-   are of 1200 ms: 1% = 12 ms. */
+   are of 2800 ms: 1% = 28 ms. */
 .splash {
   position: fixed;
   inset: 0;
@@ -18,11 +21,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 .splash[data-motion='on'] {
-  animation: sp-fade 1.2s linear both;
+  animation: sp-fade 2.8s linear both;
 }
 @keyframes sp-fade {
   0%,
-  85% {
+  89.29% {
     opacity: 1;
   }
   100% {
@@ -34,14 +37,14 @@
 }
 /* The scene leaves first, so it never prints over the start screen. */
 .splash[data-motion='on'] .splash__stage {
-  animation: sp-stage 1.2s linear both;
+  animation: sp-stage 2.8s linear both;
 }
 @keyframes sp-stage {
   0%,
-  85% {
+  89.29% {
     opacity: 1;
   }
-  93%,
+  97.14%,
   100% {
     opacity: 0;
   }
@@ -99,63 +102,63 @@
   opacity: 0;
 }
 .splash[data-motion='on'] .sp-wire {
-  animation: sp-wire 1.2s linear both;
+  animation: sp-wire 2.8s linear both;
 }
 @keyframes sp-wire {
   0% {
     stroke-dashoffset: 166;
     opacity: 1;
   }
-  29% {
+  21.43% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
-  74% {
+  61.43% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
-  76%,
+  62.86%,
   100% {
     stroke-dashoffset: 0;
     opacity: 0;
   }
 }
 .splash[data-motion='on'] .sp-live {
-  animation: sp-live 1.2s linear both;
+  animation: sp-live 2.8s linear both;
 }
 @keyframes sp-live {
   0%,
-  66.7% {
+  57.14% {
     stroke-dashoffset: 280;
     opacity: 0;
   }
-  67% {
+  57.5% {
     stroke-dashoffset: 280;
     opacity: 1;
   }
-  73.3%,
+  71.43%,
   100% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
 }
 .splash[data-motion='on'] .sp-racer {
-  animation: sp-racer 1.2s linear both;
+  animation: sp-racer 2.8s linear both;
 }
 @keyframes sp-racer {
   0%,
-  66.7% {
+  57.14% {
     stroke-dashoffset: 26;
     opacity: 0;
   }
-  68% {
+  58.57% {
     opacity: 1;
   }
-  73.3% {
+  71.43% {
     stroke-dashoffset: -254;
     opacity: 1;
   }
-  76%,
+  74.29%,
   100% {
     stroke-dashoffset: -280;
     opacity: 0;
@@ -183,13 +186,13 @@
   stroke-width: 1.2;
 }
 .splash[data-motion='on'] .sp-theirs {
-  animation: sp-appear 1.2s var(--ease-out) both;
+  animation: sp-appear 2.8s var(--ease-out) both;
 }
 @keyframes sp-appear {
   0% {
     opacity: 0;
   }
-  18%,
+  8.93%,
   100% {
     opacity: 1;
   }
@@ -201,18 +204,18 @@
   stroke: var(--amber);
 }
 .splash[data-motion='on'] .sp-key--2 {
-  animation: sp-key-2 1.2s linear both;
+  animation: sp-key-2 2.8s linear both;
 }
 .splash[data-motion='on'] .sp-key--1 {
-  animation: sp-key-1 1.2s linear both;
+  animation: sp-key-1 2.8s linear both;
 }
 @keyframes sp-key-2 {
   0%,
-  44% {
+  38.93% {
     fill: var(--panel-2);
     stroke: var(--line-3);
   }
-  45%,
+  39.64%,
   100% {
     fill: var(--amber);
     stroke: var(--amber);
@@ -220,11 +223,11 @@
 }
 @keyframes sp-key-1 {
   0%,
-  52% {
+  49.64% {
     fill: var(--panel-2);
     stroke: var(--line-3);
   }
-  53%,
+  50.36%,
   100% {
     fill: var(--amber);
     stroke: var(--amber);
@@ -241,18 +244,18 @@
   opacity: 0;
 }
 .splash[data-motion='on'] .sp-ring {
-  animation: sp-ring 1.2s linear both;
+  animation: sp-ring 2.8s linear both;
 }
 @keyframes sp-ring {
   0%,
-  44% {
+  37.5% {
     opacity: 0;
   }
-  46%,
-  64% {
+  39.64%,
+  55.71% {
     opacity: 1;
   }
-  67%,
+  58.57%,
   100% {
     opacity: 0;
   }
@@ -260,18 +263,18 @@
 /* One light runs once around, the way the pager ring chases on hold. */
 .splash[data-motion='on'] .sp-ring circle {
   opacity: 0.25;
-  animation: sp-chase 1.2s linear both;
-  animation-delay: calc(var(--i) * 15ms);
+  animation: sp-chase 2.8s linear both;
+  animation-delay: calc(var(--i) * 33ms);
 }
 @keyframes sp-chase {
   0%,
-  46% {
+  41.07% {
     opacity: 0.25;
   }
-  47% {
+  41.96% {
     opacity: 1;
   }
-  52%,
+  46.07%,
   100% {
     opacity: 0.25;
   }
@@ -289,27 +292,27 @@
   font: 800 9.5px var(--font);
 }
 .splash[data-motion='on'] .sp-tick--2 {
-  animation: sp-tick-2 1.2s cubic-bezier(0.5, 0, 0.7, 1) both;
+  animation: sp-tick-2 2.8s cubic-bezier(0.5, 0, 0.7, 1) both;
 }
 .splash[data-motion='on'] .sp-tick--1 {
-  animation: sp-tick-1 1.2s cubic-bezier(0.5, 0, 0.7, 1) both;
+  animation: sp-tick-1 2.8s cubic-bezier(0.5, 0, 0.7, 1) both;
 }
 /* Along the line, then down onto the key: (178, 98) to key 2 at (250, 122.5). */
 @keyframes sp-tick-2 {
   0%,
-  35% {
+  30.36% {
     opacity: 0;
     transform: translate(0, 0) scale(0.6);
   }
-  37% {
+  32.14% {
     opacity: 1;
     transform: translate(0, 0) scale(1);
   }
-  44% {
+  39.29% {
     opacity: 1;
     transform: translate(72px, 24.5px) scale(0.75);
   }
-  46%,
+  41.43%,
   100% {
     opacity: 0;
     transform: translate(72px, 24.5px) scale(0.5);
@@ -317,19 +320,19 @@
 }
 @keyframes sp-tick-1 {
   0%,
-  43% {
+  41.07% {
     opacity: 0;
     transform: translate(0, 0) scale(0.6);
   }
-  45% {
+  42.86% {
     opacity: 1;
     transform: translate(0, 0) scale(1);
   }
-  52% {
+  50% {
     opacity: 1;
     transform: translate(60px, 24.5px) scale(0.75);
   }
-  54%,
+  52.14%,
   100% {
     opacity: 0;
     transform: translate(60px, 24.5px) scale(0.5);
@@ -353,19 +356,19 @@
   fill: var(--green);
 }
 .splash[data-motion='on'] .sp-ours {
-  animation: sp-pop 1.2s var(--ease-out) both;
+  animation: sp-pop 2.8s var(--ease-out) both;
 }
 @keyframes sp-pop {
   0%,
-  29% {
+  21.43% {
     opacity: 0;
     transform: scale(0.4);
   }
-  34% {
+  25.71% {
     opacity: 1;
     transform: scale(1.12);
   }
-  39%,
+  30%,
   100% {
     opacity: 1;
     transform: scale(1);
@@ -386,19 +389,19 @@
   fill: var(--paper);
 }
 .splash[data-motion='on'] .sp-person {
-  animation: sp-person 1.2s var(--ease-out) both;
+  animation: sp-person 2.8s var(--ease-out) both;
 }
 @keyframes sp-person {
   0%,
-  70% {
+  69.29% {
     opacity: 0;
     transform: scale(0.6);
   }
-  73.3% {
+  73.57% {
     opacity: 1;
     transform: scale(1.12);
   }
-  75%,
+  77.14%,
   100% {
     opacity: 1;
     transform: scale(1);
@@ -428,15 +431,15 @@
   background: var(--green);
 }
 .splash[data-motion='on'] .splash__word {
-  animation: sp-word 1.2s var(--ease-out) both;
+  animation: sp-word 2.8s var(--ease-out) both;
 }
 @keyframes sp-word {
   0%,
-  68% {
+  67.14% {
     opacity: 0;
     transform: translateY(10px);
   }
-  76.7%,
+  78.57%,
   100% {
     opacity: 1;
     transform: translateY(0);

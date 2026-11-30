@@ -1,3 +1,19 @@
 {"type":"heard","atMs":0,"endMs":380,"kind":"music","heard":"[music]","constant":null}
 {"type":"heard","atMs":380,"endMs":4520,"kind":"speech","heard":"All our agents are out checking the street lanterns. Please stay on the line.","constant":"DEMO_HOLD_MESSAGES[0]"}
 {"type":"heard","atMs":4520,"endMs":5000,"kind":"music","heard":"[music]","constant":null}
+{"type":"word","atMs":0,"endMs":320,"text":"[music]","logprob":-0.3526136380872534}
+{"type":"word","atMs":380,"endMs":520,"text":"All","logprob":-0.00015114595589693636}
+{"type":"word","atMs":560,"endMs":660,"text":"our","logprob":-0.000004172316494077677}
+{"type":"word","atMs":760,"endMs":1140,"text":"agents","logprob":-0.000051616290875244886}
+{"type":"word","atMs":1160,"endMs":1260,"text":"are","logprob":-0.0000027418097943154862}
+{"type":"word","atMs":1320,"endMs":1500,"text":"out","logprob":-9.536738616588991e-7}
+{"type":"word","atMs":1560,"endMs":1900,"text":"checking","logprob":-0.00003814624506048858}
+{"type":"word","atMs":1940,"endMs":2020,"text":"the","logprob":-1.1920928244535389e-7}
+{"type":"word","atMs":2100,"endMs":2340,"text":"street","logprob":-0.000025629668016335927}
+{"type":"word","atMs":2400,"endMs":2900,"text":"lanterns.","logprob":-0.00024365718511237193}
+{"type":"word","atMs":3240,"endMs":3480,"text":"Please","logprob":-0.000007986990567587782}
+{"type":"word","atMs":3540,"endMs":3780,"text":"stay","logprob":-0.000042437604861333966}
+{"type":"word","atMs":3840,"endMs":3960,"text":"on","logprob":-2.3841855067985307e-7}
+{"type":"word","atMs":4000,"endMs":4060,"text":"the","logprob":0}
+{"type":"word","atMs":4120,"endMs":4520,"text":"line.","logprob":-0.00007185274153016507}
+{"type":"word","atMs":4520,"endMs":5000,"text":"[music]","logprob":-0.0037342505529522896}

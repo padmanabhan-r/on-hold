@@ -1,3 +1,16 @@
 {"type":"silence","atMs":0,"endMs":544}
 {"type":"heard","atMs":540,"endMs":3940,"kind":"speech","heard":"Hello, refunds team. This is Morgan. How can I help you tonight?","constant":"DEMO_AGENT_GREETING"}
 {"type":"silence","atMs":3955,"endMs":6000}
+{"type":"word","atMs":0,"endMs":480,"text":"[music]","logprob":-0.0037342505529522896}
+{"type":"word","atMs":540,"endMs":780,"text":"Hello,","logprob":-0.00034246089186732814}
+{"type":"word","atMs":1000,"endMs":1400,"text":"refunds","logprob":-0.03546219691634178}
+{"type":"word","atMs":1480,"endMs":1720,"text":"team.","logprob":-0.0019819778608507477}
+{"type":"word","atMs":1880,"endMs":2000,"text":"This","logprob":-0.00000834461570775602}
+{"type":"word","atMs":2040,"endMs":2160,"text":"is","logprob":-3.576278118089249e-7}
+{"type":"word","atMs":2200,"endMs":2540,"text":"Morgan.","logprob":-0.00009851242651036176}
+{"type":"word","atMs":2900,"endMs":3000,"text":"How","logprob":-0.000006198863957251888}
+{"type":"word","atMs":3040,"endMs":3140,"text":"can","logprob":-0.0000015497195136049413}
+{"type":"word","atMs":3200,"endMs":3220,"text":"I","logprob":-5.960462772236497e-7}
+{"type":"word","atMs":3260,"endMs":3440,"text":"help","logprob":-0.000005245195097813848}
+{"type":"word","atMs":3480,"endMs":3560,"text":"you","logprob":-8.344646857949556e-7}
+{"type":"word","atMs":3600,"endMs":3940,"text":"tonight?","logprob":-0.000009775113881005382}

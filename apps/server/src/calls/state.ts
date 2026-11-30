@@ -284,6 +284,12 @@ export interface Step {
   readonly effects: readonly Effect[];
 }
 
+// The Menu_Store key: a demo tree per Anonymous_Id, a real company's by its
+// Company_Id (design.md, "Menu_Store").
+export function storeKeyFor(companyId: string, anonId: string): string {
+  return companyId === DEMO_COMPANY ? `${DEMO_COMPANY}#${anonId}` : companyId;
+}
+
 // A call is live from its start until it ends (Req 10.2, 11.6).
 export function isLive(call: CallState): boolean {
   return call.phase !== 'ended';

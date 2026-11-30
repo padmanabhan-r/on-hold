@@ -1,0 +1,224 @@
+// The call runner: the thin loop around the pure reducer. It stamps each
+// input with the clock, runs reduce, and carries out the Effects through the
+// providers/ ports, feeding what comes back in as new inputs. Inputs that
+// arrive while one is being handled wait their turn, so the reducer sees one
+// input at a time in arrival order. The same runner serves live calls and
+// the replays, which give it fakes that play a fixture back.
+import { Buffer } from 'node:buffer';
+import { FrameSplitter } from '../audio/frames.ts';
+import { isSilentFrame } from '../audio/silence-gate.ts';
+import type { Logger } from '../log.ts';
+import type { CallControl, CallRecords, Clock, EventSink, MenuStore, Models, SpeechToText, SttSession } from '../providers/ports.ts';
+import { reduce } from './reduce.ts';
+import {
+  INITIAL_STATE,
+  storeKeyFor,
+  type CallLegStatus,
+  type Effect,
+  type EngineContext,
+  type EngineInput,
+  type EngineState,
+  type StartRefusalReason,
+} from './state.ts';
+
+export interface RunnerDeps {
+  readonly ctx: EngineContext;
+  readonly control: CallControl;
+  readonly stt: SpeechToText;
+  readonly models: Models;
+  readonly store: MenuStore;
+  readonly records: CallRecords;
+  readonly events: EventSink;
+  readonly logger: Logger;
+  readonly clock: Clock;
+}
+
+export interface StartRequestFor {
+  readonly callId: string;
+  readonly anonId: string;
+  readonly companyId: string;
+  readonly reason: string;
+}
+
+export type StartOutcome = { readonly ok: true; readonly callId: string } | { readonly ok: false; readonly reason: StartRefusalReason };
+
+type InputWithoutTime = EngineInput extends infer I ? (I extends EngineInput ? Omit<I, 'nowMs'> : never) : never;
+
+export class CallRunner {
+  private state: EngineState = INITIAL_STATE;
+  private readonly queue: EngineInput[] = [];
+  private busy = false;
+  private readonly sessions = new Map<string, SttSession>();
+  private readonly splitters = new Map<string, FrameSplitter>();
+  private readonly sids = new Map<string, string>(); // callId → Twilio Call SID
+  private lastStart: StartOutcome | null = null;
+
+  private readonly deps: RunnerDeps;
+
+  constructor(deps: RunnerDeps) {
+    this.deps = deps;
+  }
+
+  get engineState(): EngineState {
+    return this.state;
+  }
+
+  sidOf(callId: string): string | undefined {
+    return this.sids.get(callId);
+  }
+
+  callIdOfSid(sid: string): string | undefined {
+    for (const [callId, s] of this.sids) if (s === sid) return callId;
+    return undefined;
+  }
+
+  start(req: StartRequestFor): StartOutcome {
+    const tree = this.deps.store.get(storeKeyFor(req.companyId, req.anonId));
+    this.lastStart = null;
+    this.dispatch({ kind: 'start', ...req, tree });
+    return this.lastStart ?? { ok: false, reason: 'duplicate_call_id' };
+  }
+
+  callStatus(callId: string, status: CallLegStatus): void {
+    this.dispatch({ kind: 'callStatus', callId, status });
+  }
+
+  streamStarted(callId: string): void {
+    this.splitters.set(callId, new FrameSplitter());
+    this.dispatch({ kind: 'streamStart', callId });
+  }
+
+  streamStopped(callId: string): void {
+    this.splitters.delete(callId);
+    this.dispatch({ kind: 'streamStop', callId });
+  }
+
+  // One Media Stream `media` message: base64 μ-law, cut into Frames and gated.
+  media(callId: string, payloadBase64: string): void {
+    const splitter = this.splitters.get(callId);
+    if (splitter === undefined) return;
+    for (const frame of splitter.push(Buffer.from(payloadBase64, 'base64'))) {
+      this.dispatch({ kind: 'frame', callId, ulaw: Buffer.from(frame).toString('base64'), silent: isSilentFrame(frame) });
+    }
+  }
+
+  clipFinished(callId: string, clipId: number): void {
+    this.dispatch({ kind: 'clipFinished', callId, clipId });
+  }
+
+  browserLeg(callId: string, dialId: number, status: CallLegStatus): void {
+    this.dispatch({ kind: 'browserLeg', callId, dialId, status });
+  }
+
+  endByUser(callId: string, anonId: string): void {
+    this.dispatch({ kind: 'appMessage', callId, anonId, message: 'end' });
+  }
+
+  tick(): void {
+    this.dispatch({ kind: 'tick' });
+  }
+
+  private dispatch(input: InputWithoutTime): void {
+    this.queue.push({ ...input, nowMs: this.deps.clock.now() } as EngineInput);
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      for (let next = this.queue.shift(); next !== undefined; next = this.queue.shift()) {
+        const step = reduce(this.deps.ctx, this.state, next);
+        this.state = step.state;
+        for (const effect of step.effects) this.run(effect);
+      }
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private warn(message: string, error: unknown, callId: string): void {
+    this.deps.logger.warn(message, { callId, error: error instanceof Error ? error.message : String(error) });
+  }
+
+  private run(e: Effect): void {
+    const { control, logger } = this.deps;
+    switch (e.kind) {
+      case 'startAccepted':
+        this.lastStart = { ok: true, callId: e.callId };
+        return;
+      case 'startRefused':
+        this.lastStart = { ok: false, reason: e.reason };
+        return;
+      case 'createCall':
+        control
+          .createCall({ callId: e.callId, to: e.to, from: e.from, timeLimit: e.timeLimit, sendDigits: e.sendDigits })
+          .then((result) => {
+            if (result.ok) {
+              this.sids.set(e.callId, result.sid);
+              this.dispatch({ kind: 'created', callId: e.callId });
+            } else this.dispatch({ kind: 'createFailed', callId: e.callId, code: result.code });
+          })
+          .catch((error: unknown) => {
+            this.warn('create-call failed', error, e.callId);
+            this.dispatch({ kind: 'createFailed', callId: e.callId, code: null });
+          });
+        return;
+      case 'keyUpdate':
+        control.pressKeys(e.callId, e.keys).catch((error: unknown) => this.warn('key press failed', error, e.callId));
+        return;
+      case 'clipUpdate':
+        control.playClip(e.callId, e.clipId, e.clip, e.then).catch((error: unknown) => this.warn('clip update failed', error, e.callId));
+        return;
+      case 'stopStream':
+        control.stopStream(e.callId).catch((error: unknown) => this.warn('stream stop failed', error, e.callId));
+        return;
+      case 'hangUp':
+        control.hangUp(e.callId).catch((error: unknown) => this.warn('hang-up failed', error, e.callId));
+        return;
+      case 'dialBrowser':
+        control.dialBrowser(e.callId, e.identity, e.dialId).catch((error: unknown) => this.warn('browser dial failed', error, e.callId));
+        return;
+      case 'sttSend':
+        this.session(e.callId).send(e.ulaw);
+        return;
+      case 'sttCommit':
+        this.sessions.get(e.callId)?.commit();
+        return;
+      case 'sttClose':
+        this.sessions.get(e.callId)?.close();
+        this.sessions.delete(e.callId);
+        return;
+      case 'askModel':
+        this.deps.models
+          .ask(e.model, e.ask)
+          .then((reply) => this.dispatch({ kind: 'modelAnswer', callId: e.callId, askId: e.askId, answer: reply.answer, usage: reply.usage }))
+          .catch((error: unknown) => {
+            this.warn('model ask failed', error, e.callId);
+            this.dispatch({ kind: 'modelAnswer', callId: e.callId, askId: e.askId, answer: null, usage: null });
+          });
+        return;
+      case 'emit':
+        this.deps.events.deliver(e.anonId, e.event);
+        return;
+      case 'merge': {
+        const merged = this.deps.store.merge(e.storeKey, e.path);
+        // A Path_Error is logged with its step index, and the call goes on (Req 6.11).
+        if (!merged.ok) logger.warn('merge refused the path', { callId: e.callId, code: merged.error.code, stepIndex: merged.error.stepIndex });
+        return;
+      }
+      case 'writeRecord':
+        this.deps.records.write(e.record);
+        this.sids.delete(e.record.callId);
+        return;
+      case 'log':
+        if (e.level === 'warn') logger.warn(e.message, e.fields);
+        else logger.info(e.message, e.fields);
+        return;
+    }
+  }
+
+  private session(callId: string): SttSession {
+    const open = this.sessions.get(callId);
+    if (open !== undefined) return open;
+    const session = this.deps.stt.open(callId, (text, confidence) => this.dispatch({ kind: 'sttCommitted', callId, text, confidence }));
+    this.sessions.set(callId, session);
+    return session;
+  }
+}

@@ -3,10 +3,15 @@
 // one folder per clip under apps/server/test/fixtures/calls/<name>/:
 //
 //   audio.ulaw    the inbound μ-law (8 kHz, 1 byte per sample), cut on 20 ms frames
-//   events.jsonl  the heard lines, silences and keys inside the clip, from eventsWithin
+//   events.jsonl  the heard lines, silences and keys inside the clip, from
+//                 eventsWithin, then the recorded STT words wholly inside it
 //   README.md     the date recorded, what the clip covers, and its window
 //
-//   node apps/server/scripts/trim-fixtures.ts apps/server/.recordings/<file>.ulaw
+//   node apps/server/scripts/trim-fixtures.ts <recording.ulaw> <recording.stt.json>
+//
+// The recording can be the saved call or the whole-call fixture's own
+// audio.ulaw, which starts at 0 and stops 11 ms short of the call's end. The
+// STT file is the batch transcript call-demo.ts saved beside the recording.
 //
 // The recording holds only our own generated voices and music (Req 11.13). It
 // holds no phone number; the folders written here hold no call SID either.
@@ -30,19 +35,50 @@ function readme(clip: FixtureClip, bytes: number): string {
     `- **Covers:** ${clip.covers}.`,
     `- **Window:** ${clip.fromMs}–${clip.toMs} ms of the ${call.durationMs} ms recording (${(clip.toMs - clip.fromMs) / 1000} s), cut on 20 ms frames.`,
     `- **audio.ulaw:** the one-way stream of the inbound audio as Twilio sent it, 8 kHz μ-law, no header, ${bytes} bytes.`,
-    `- **events.jsonl:** one event a line, offsets in ms from the start of this clip: \`heard\` (batch STT \`${call.sttModel}\` text and the constant played), \`silence\` (${call.silenceRule}) and \`key\` (a key the recording call planned; the stream carries only the helpline, so the tone is not heard).`,
+    `- **events.jsonl:** one event a line, offsets in ms from the start of this clip: \`heard\` (batch STT \`${call.sttModel}\` text and the constant played), \`silence\` (${call.silenceRule}), \`key\` (a key the recording call planned; the stream carries only the helpline, so the tone is not heard), then \`word\` (each word batch STT heard wholly inside the clip, and each sound tag cut to it, with its log-probability).`,
     '- The text half, with every timing, is `DEMO_HELPLINE_CALL` in `packages/protocol/src/recordings/demo-helpline-call.ts`.',
     '- No phone number, call SID or key.',
     '',
   ].join('\n');
 }
 
-function main(source: string | undefined): number {
-  if (source === undefined) {
-    console.error('Usage: node apps/server/scripts/trim-fixtures.ts <recording.ulaw>');
+// One entry of the saved batch transcript's `words`.
+interface SttWord {
+  readonly text: string;
+  readonly type: string; // 'word', 'spacing' or 'audio_event'
+  readonly start: number | null; // seconds
+  readonly end: number | null;
+  readonly logprob?: number;
+}
+
+// A word or sound tag batch STT heard, in ms from the start of the clip.
+export interface WordEvent {
+  readonly type: 'word';
+  readonly atMs: number;
+  readonly endMs: number;
+  readonly text: string;
+  readonly logprob: number;
+}
+
+function wordsWithin(words: readonly SttWord[], fromMs: number, toMs: number): WordEvent[] {
+  return words.flatMap((w) => {
+    if (w.type === 'spacing' || w.start === null || w.end === null) return [];
+    let atMs = Math.round(w.start * 1000);
+    let endMs = Math.round(w.end * 1000);
+    // A sound tag ("[music]") is cut to the clip; a word must lie wholly inside.
+    if (w.type === 'audio_event' && endMs > fromMs && atMs < toMs) [atMs, endMs] = [Math.max(atMs, fromMs), Math.min(endMs, toMs)];
+    if (atMs < fromMs || endMs > toMs) return [];
+    return [{ type: 'word' as const, atMs: atMs - fromMs, endMs: endMs - fromMs, text: w.text, logprob: w.logprob ?? 0 }];
+  });
+}
+
+function main(source: string | undefined, sttFile: string | undefined): number {
+  if (source === undefined || sttFile === undefined) {
+    console.error('Usage: node apps/server/scripts/trim-fixtures.ts <recording.ulaw> <recording.stt.json>');
     return 2;
   }
-  const audio = readFileSync(source);
+  const audio = Buffer.from(readFileSync(source));
+  const words = (JSON.parse(readFileSync(sttFile, 'utf8')) as { words: SttWord[] }).words;
   const expected = DEMO_HELPLINE_CALL.durationMs * BYTES_PER_MS;
   if (Math.abs(audio.length - expected) > FRAME_MS * BYTES_PER_MS) {
     console.error(`The recording is ${audio.length} bytes; DEMO_HELPLINE_CALL expects about ${expected}.`);
@@ -56,7 +92,7 @@ function main(source: string | undefined): number {
     const dir = join(FIXTURES_DIR, clip.name);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'audio.ulaw'), cut);
-    const events = eventsWithin(DEMO_HELPLINE_CALL, clip.fromMs, clip.toMs);
+    const events = [...eventsWithin(DEMO_HELPLINE_CALL, clip.fromMs, clip.toMs), ...wordsWithin(words, clip.fromMs, clip.toMs)];
     writeFileSync(join(dir, 'events.jsonl'), events.map((e) => JSON.stringify(e)).join('\n') + '\n');
     writeFileSync(join(dir, 'README.md'), readme(clip, cut.length));
     console.log(`${clip.name}: ${statSync(join(dir, 'audio.ulaw')).size} bytes, ${events.length} events`);
@@ -64,4 +100,4 @@ function main(source: string | undefined): number {
   return 0;
 }
 
-process.exitCode = main(process.argv[2]);
+process.exitCode = main(process.argv[2], process.argv[3]);

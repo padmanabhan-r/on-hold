@@ -1,6 +1,6 @@
 // The Fixture_Clips cut from task 3's recording (Req 11.13): one folder per
 // clip in DEMO_HELPLINE_CALL, each audio file under 1 MB and the right length,
-// and its events the protocol's own. The phone check (`pnpm check:phones`)
+// its events the protocol's own, and its recorded STT words inside it. The phone check (`pnpm check:phones`)
 // scans the text files with every other file.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,9 +27,17 @@ describe('demo helpline Fixture_Clips', () => {
         expect(bytes).toBe((clip.toMs - clip.fromMs) * 8);
         expect(bytes).toBeLessThan(1_000_000);
       });
+      const events = readFileSync(join(dir, 'events.jsonl'), 'utf8')
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line) as { type: string; atMs: number; endMs: number });
       it('keeps the events the protocol fixture gives for its window', () => {
-        const lines = readFileSync(join(dir, 'events.jsonl'), 'utf8').trim().split('\n');
-        expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual(eventsWithin(DEMO_HELPLINE_CALL, clip.fromMs, clip.toMs));
+        expect(events.filter((e) => e.type !== 'word')).toEqual(eventsWithin(DEMO_HELPLINE_CALL, clip.fromMs, clip.toMs));
+      });
+      it("keeps batch STT's words inside the window, in time order", () => {
+        const words = events.filter((e) => e.type === 'word');
+        expect(words.every((w) => w.atMs >= 0 && w.endMs <= clip.toMs - clip.fromMs && w.atMs <= w.endMs)).toBe(true);
+        expect(words.map((w) => w.atMs)).toEqual([...words.map((w) => w.atMs)].sort((a, b) => a - b));
       });
     });
   }

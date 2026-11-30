@@ -30,6 +30,7 @@ import {
   HOLD_CAP_MS,
   isLive,
   JOIN_WINDOW_MS,
+  storeKeyFor,
   MAX_REASON_CHARS,
   MODEL_TIMEOUT_MS,
   QUESTION_SILENCE_MS,
@@ -58,6 +59,8 @@ const SUMMARY_MAX_WORDS = 60;
 // The most keys one Key_Action may press: an option or a short extension,
 // never a card, account or phone number.
 const MAX_KEYS = 6;
+// The most of the menu's words since the last Action that go to the Fast_Model.
+const MAX_HEARD_CHARS = 1_200;
 const RECORDING_FORMS = RECORDING_PHRASES.map(normalForm);
 // Asks a menu may make that the engine never answers (Req 6.9).
 const SENSITIVE =
@@ -267,7 +270,7 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     anonId,
     companyId,
     reason: input.reason,
-    storeKey: companyId === DEMO_COMPANY ? `${DEMO_COMPANY}#${anonId}` : companyId,
+    storeKey: storeKeyFor(companyId, anonId),
     tree: input.tree,
     phase: 'planning',
     goalLabel: UNKNOWN_GOAL,
@@ -395,7 +398,7 @@ function menuSegment(c: CallState, text: string, confidence: number, heardAtMs: 
   if (c.route !== null && c.route.prompts.some((p) => sameText(p, text))) return c; // already keyed by the route
   const next: CallState = {
     ...c,
-    heard: c.heard === '' ? text : `${c.heard} ${text}`,
+    heard: (c.heard === '' ? text : `${c.heard} ${text}`).slice(-MAX_HEARD_CHARS),
     heardConfidence: Math.min(c.heard === '' ? 1 : c.heardConfidence, confidence),
     heardStartMs: c.heardStartMs ?? heardAtMs,
   };
@@ -630,8 +633,10 @@ function segmentText(c: CallState, raw: string, confidence: number, now: number,
   const heardAtMs = first?.atMs ?? now;
   const serial = first?.serial ?? c.segmentSerial;
   let next: CallState = { ...c, segmentStarts: rest };
-  const text = spoken(raw);
-  if (!hasWords(text) || !next.listening) return next;
+  // Sound tags alone ("[music]") need no model on hold. Before the hold they
+  // may be the queue's music, so the menu step hears them as they are.
+  const text = next.phase === 'menu' && !hasWords(spoken(raw)) && /\[[^\]]+\]/.test(raw) ? raw.trim() : spoken(raw);
+  if (text === '' || (!hasWords(text) && next.phase !== 'menu') || !next.listening) return next;
   const form = normalForm(text);
   const seenBefore = next.segmentsHeard.includes(form);
   next = { ...next, segmentsHeard: [...next.segmentsHeard, form].slice(-50) };

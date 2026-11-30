@@ -5,6 +5,6 @@ Recorded 2026-11-30 on task 3's second proof call to our own demo helpline (Cobw
 - **Covers:** the whole call: fictional line, greeting, both menus, queue, hold with its announcement, agent, goodbye.
 - **Window:** 0–93600 ms of the 93611 ms recording (93.6 s), cut on 20 ms frames.
 - **audio.ulaw:** the one-way stream of the inbound audio as Twilio sent it, 8 kHz μ-law, no header, 748800 bytes.
-- **events.jsonl:** one event a line, offsets in ms from the start of this clip: `heard` (batch STT `scribe_v3` text and the constant played), `silence` (ffmpeg silencedetect, noise -50 dB, at least 0.5 s) and `key` (a key the recording call planned; the stream carries only the helpline, so the tone is not heard).
+- **events.jsonl:** one event a line, offsets in ms from the start of this clip: `heard` (batch STT `scribe_v3` text and the constant played), `silence` (ffmpeg silencedetect, noise -50 dB, at least 0.5 s), `key` (a key the recording call planned; the stream carries only the helpline, so the tone is not heard), then `word` (each word batch STT heard wholly inside the clip, and each sound tag cut to it, with its log-probability).
 - The text half, with every timing, is `DEMO_HELPLINE_CALL` in `packages/protocol/src/recordings/demo-helpline-call.ts`.
 - No phone number, call SID or key.

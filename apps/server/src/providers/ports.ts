@@ -1,0 +1,69 @@
+// The providers/ boundary (call-engine design, "Providers boundary"): what the
+// call runner needs from Twilio, ElevenLabs, Anthropic and the stores, as
+// interfaces. The real wrappers implement them in this folder; the replay and
+// the tests implement them with fakes that play back a fixture. Nothing in
+// calls/ talks to an outside service except through these.
+import type { CallPath, MenuTree, PathError, Result } from '@on-hold/menu-map';
+import type { CallEvent } from '@on-hold/protocol';
+import type { AfterClip, CallRecord, ClipRef, ModelAnswer, ModelAsk, ModelUsage } from '../calls/state.ts';
+
+export interface CreateCallRequest {
+  readonly callId: string;
+  readonly to: string;
+  readonly from: string;
+  readonly timeLimit: number;
+  readonly sendDigits: string | null;
+}
+
+export type CreateCallResult = { readonly ok: true; readonly sid: string } | { readonly ok: false; readonly code: number | null };
+
+// Twilio: the Live_Call's own leg.
+export interface CallControl {
+  createCall(request: CreateCallRequest): Promise<CreateCallResult>;
+  pressKeys(callId: string, keys: string): Promise<void>; // a Key_Press_Update
+  playClip(callId: string, clipId: number, clip: ClipRef, then: AfterClip): Promise<void>; // a Clip_Update
+  stopStream(callId: string): Promise<void>;
+  dialBrowser(callId: string, identity: string, dialId: number): Promise<void>;
+  hangUp(callId: string): Promise<void>;
+}
+
+// ElevenLabs realtime STT, one session per Live_Call. Exactly one committed
+// result comes back for each commit, empty when nothing was heard.
+export interface SttSession {
+  send(ulawBase64: string): void;
+  commit(): void;
+  close(): void;
+}
+
+export interface SpeechToText {
+  open(callId: string, onCommitted: (text: string, confidence: number) => void): SttSession;
+}
+
+export interface ModelReply {
+  readonly answer: ModelAnswer | null; // null when the reply was not valid
+  readonly usage: ModelUsage | null;
+}
+
+// Anthropic: the Fast_Model and the Planning_Model.
+export interface Models {
+  ask(model: 'fast' | 'planning', ask: ModelAsk): Promise<ModelReply>;
+}
+
+// The Menu_Store: one Menu_Tree per key.
+export interface MenuStore {
+  get(key: string): MenuTree | null;
+  merge(key: string, path: CallPath): Result<MenuTree, PathError>;
+}
+
+export interface CallRecords {
+  write(record: CallRecord): void;
+}
+
+// The App_Socket side: a Call_Event for the Anonymous_Id that started the call.
+export interface EventSink {
+  deliver(anonId: string, event: CallEvent): void;
+}
+
+export interface Clock {
+  now(): number;
+}

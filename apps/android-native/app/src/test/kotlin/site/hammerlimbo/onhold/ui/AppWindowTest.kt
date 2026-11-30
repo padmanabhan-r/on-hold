@@ -33,6 +33,16 @@ class AppWindowTest {
     }
 
     @Test
+    fun theLiveCallStacksOnAPhoneAndUsesTheSidePanelOnEveryWideWindow() {
+        for (height in listOf(WindowHeightSizeClass.Compact, WindowHeightSizeClass.Medium, WindowHeightSizeClass.Expanded)) {
+            assertEquals(LiveLayout.Stacked, appWindow(WindowWidthSizeClass.Compact, height).live)
+            // 7- and 10-inch portrait (medium), tablet landscape (expanded) and phone landscape (medium, compact height).
+            assertEquals(LiveLayout.SidePanel, appWindow(WindowWidthSizeClass.Medium, height).live)
+            assertEquals(LiveLayout.SidePanel, appWindow(WindowWidthSizeClass.Expanded, height).live)
+        }
+    }
+
+    @Test
     fun theCardDocksUpToFortyPercentOfTheRoom() {
         assertTrue(shouldDock(cardHeightPx = 400, roomHeightPx = 1000))
         assertFalse(shouldDock(cardHeightPx = 401, roomHeightPx = 1000))

@@ -39,6 +39,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,8 +65,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.serialization.Serializable
 import site.hammerlimbo.onhold.R
+import site.hammerlimbo.onhold.call.CallService
 import site.hammerlimbo.onhold.call.CallViewModel
-import site.hammerlimbo.onhold.ui.live.LiveCallPlaceholder
+import site.hammerlimbo.onhold.ui.live.LiveCallScreen
 import site.hammerlimbo.onhold.ui.motion.rememberReducedMotion
 import site.hammerlimbo.onhold.ui.start.StartScreen
 import site.hammerlimbo.onhold.ui.start.openNotificationSettings
@@ -109,11 +111,28 @@ private fun NavHostController.openDestination(route: Any) {
     }
 }
 
+/**
+ * @param openLiveCall true after a call notification was tapped: the live call
+ * opens (when there is a call to show) and [onLiveCallOpened] clears the request.
+ */
 @Composable
-fun OnHoldApp(window: AppWindow, callViewModel: CallViewModel) {
+fun OnHoldApp(
+    window: AppWindow,
+    callViewModel: CallViewModel,
+    openLiveCall: Boolean = false,
+    onLiveCallOpened: () -> Unit = {},
+) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
+    LaunchedEffect(openLiveCall) {
+        if (!openLiveCall) return@LaunchedEffect
+        // After the process was gone the session is new, with no call: stay on Start.
+        if (callViewModel.liveCallId.value != null || callViewModel.delivered.isNotEmpty()) {
+            nav.navigate(LiveCallRoute) { launchSingleTop = true }
+        }
+        onLiveCallOpened()
+    }
     val showNavigation = !destination.isOn(LiveCallRoute)
     val open: (Any) -> Unit = { nav.openDestination(it) }
     // The bench and its grid run edge to edge, under the system bars, the bar and the rail.
@@ -190,7 +209,11 @@ private fun AppNavHost(
             // so one tap never starts two replays (the brief's "Starting" state).
             var starting by remember { mutableStateOf(false) }
             val openCall = {
-                if (callViewModel.liveCallId.value == null) callViewModel.start()
+                // Still on screen here (the tap, or the permission dialog just closed), so the
+                // foreground service may start; it keeps the call running in the background.
+                if (callViewModel.liveCallId.value == null && callViewModel.start() != null) {
+                    CallService.start(context)
+                }
                 nav.navigate(LiveCallRoute) { launchSingleTop = true }
             }
             // Whatever the answer to the system dialog, the call starts: the tap still counts as the one tap.
@@ -209,8 +232,10 @@ private fun AppNavHost(
             )
         }
         composable<LiveCallRoute> {
-            LiveCallPlaceholder(
+            // System Back pops to Start with the call still running; only End call ends it.
+            LiveCallScreen(
                 viewModel = callViewModel,
+                layout = window.live,
                 onBackToStart = { nav.popBackStack(StartRoute, inclusive = false) },
             )
         }

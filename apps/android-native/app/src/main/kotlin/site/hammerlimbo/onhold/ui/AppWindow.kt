@@ -17,15 +17,30 @@ enum class StartLayout {
     TwoColumns,
 }
 
+/** How the live call screen arranges the map and its panels (Requirement 9.1). */
+enum class LiveLayout {
+    /** A phone: the map on top, the panels scrolling under it, the bottom band below. */
+    Stacked,
+
+    /**
+     * A Wide_Window, portrait or landscape: the map fills the main area and the
+     * timer, waveform, transcript, path and Join sit in a side panel behind a
+     * vertical seam. Full screen like the phone's, with no navigation rail.
+     */
+    SidePanel,
+}
+
 /** The arrangement the app uses for one window. */
 data class AppWindow(
     /** A Wide_Window (medium or expanded width): a navigation rail instead of a bar. */
     val wide: Boolean,
     val start: StartLayout,
+    val live: LiveLayout,
 )
 
 fun appWindow(width: WindowWidthSizeClass, height: WindowHeightSizeClass): AppWindow = AppWindow(
     wide = width != WindowWidthSizeClass.Compact,
+    live = if (width == WindowWidthSizeClass.Compact) LiveLayout.Stacked else LiveLayout.SidePanel,
     start = when {
         height == WindowHeightSizeClass.Compact || width == WindowWidthSizeClass.Expanded -> StartLayout.TwoColumns
         width == WindowWidthSizeClass.Medium -> StartLayout.WideColumn

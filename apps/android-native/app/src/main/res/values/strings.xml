@@ -43,18 +43,51 @@
     <string name="notify_off">Notifications are off. Keep On Hold open to see the person answer.</string>
     <string name="notify_turn_on">Turn on</string>
     <string name="notify_turn_on_description">Turn on notifications in settings</string>
+    <!-- Notifications posted by the call's foreground service -->
+    <string name="channel_ongoing_name">Demo call in progress</string>
+    <string name="channel_ongoing_description">Shown while the recorded demo call plays, so it keeps going with the screen off.</string>
+    <string name="channel_person_name">A person answered</string>
+    <string name="channel_person_description">Sounds when the simulated agent answers the demo call and On Hold isn\'t on screen.</string>
+    <string name="notify_ongoing_title">Demo call in progress</string>
+    <string name="notify_ongoing_text">Recorded demo with Cobweb Lane, a fictional company. No phone call is placed.</string>
+    <string name="notify_person_title">A person answered</string>
+    <string name="notify_person_text">The simulated agent at Cobweb Lane (fictional) answered the recorded demo. Open On Hold to join within %1$d s.</string>
 
     <!-- Navigation -->
     <string name="nav_call">Call</string>
     <string name="nav_saved">Saved</string>
     <string name="nav_plans">Plans</string>
 
-    <!-- Placeholders, replaced by tasks 4 and 5 -->
-    <string name="live_placeholder_note">The full live call screen is not built yet. This screen shows the replay\'s status.</string>
-    <string name="live_hold_time">On hold %1$s</string>
-    <string name="live_join_simulated">Join (simulated, no audio)</string>
-    <string name="live_join_note">Join in this version is simulated: it plays the recording\'s ending and connects no audio.</string>
+    <!-- The live call screen -->
+    <string name="live_demo_note">Recorded demo. No phone call is placed.</string>
+    <string name="live_map_label">Menu map of Cobweb Lane Power and Light, a fictional company. The same path is listed under The path so far.</string>
+    <string name="live_hold_spoken">%1$s, %2$s</string>
+    <string name="live_transcript_nothing">Nothing said yet</string>
+    <string name="live_transcript_stopped">Transcription stopped</string>
+    <string name="live_path_title">The path so far</string>
+    <string name="live_path_empty">Nothing heard yet.</string>
+    <string name="live_foot_text">You can put your phone down.</string>
+    <string name="live_foot_back">Back keeps the call running. Only End call ends it.</string>
+    <string name="live_foot_joined">You joined. The assistant handed the call over to you.</string>
+    <string name="live_foot_joined_note">Simulated join: no audio is connected in this version.</string>
     <string name="live_end">End call</string>
+    <string name="live_end_title">End the call?</string>
+    <string name="live_end_note">The assistant hangs up and you lose your place in the queue.</string>
+    <string name="live_end_keep">Keep waiting</string>
+    <string name="live_join_title">A person answered</string>
+    <string name="live_join_within">Join within %1$s s</string>
+    <plurals name="live_join_within_spoken">
+        <item quantity="one">Join within %1$d second</item>
+        <item quantity="other">Join within %1$d seconds</item>
+    </plurals>
+    <string name="live_joining">Joining…</string>
+    <string name="live_join_note">The assistant tells them it is an automated assistant calling for you, then hands over.</string>
+    <string name="live_join">Join</string>
+    <string name="live_join_simulated">Simulated · no audio</string>
+    <string name="live_join_description">Join, a simulated join with no audio connection</string>
+    <string name="live_join_closed_description">Join, no longer available</string>
+    <string name="live_summary_title">Summary</string>
+    <string name="live_ended_fictional">Cobweb Lane Power and Light is a fictional company and its agent is simulated.</string>
     <string name="live_back_to_start">Back to start</string>
     <string name="saved_title">Saved</string>
     <string name="saved_placeholder">Saved menus and past calls will appear here. This screen is not built yet.</string>

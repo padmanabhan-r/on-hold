@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The status bar icon: the launcher icon's ring of twelve dots and its box (ic_launcher_foreground.xml) in one colour, as status bar icons must be, with larger dots so they read at 24 dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M226.0,80.0a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z M314.0,103.6a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z M378.4,168.0a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z M402.0,256.0a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z M378.4,344.0a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z M314.0,408.4a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z M226.0,432.0a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z M138.0,408.4a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z M73.6,344.0a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z M50.0,256.0a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z M73.6,168.0a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z M138.0,103.6a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M196,204h120a18,18 0 0 1 18,18v68a18,18 0 0 1 -18,18h-120a18,18 0 0 1 -18,-18v-68a18,18 0 0 1 18,-18z" />
+</vector>

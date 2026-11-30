@@ -3,6 +3,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Android 13+: asked on the first tap of the demo card, so a person answering can be announced with the screen off. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- CallService keeps the demo call running with the screen off. A shortService needs only
+         FOREGROUND_SERVICE, no type-specific permission. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- A partial wake lock, held only while the demo call is live and for at most 3 minutes. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Predictive Back needs no opt-in: it is on by default when targeting API 36. -->
     <application
@@ -22,5 +27,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".call.CallService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
     </application>
 </manifest>

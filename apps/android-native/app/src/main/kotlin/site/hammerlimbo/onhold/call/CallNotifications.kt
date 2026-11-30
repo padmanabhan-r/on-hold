@@ -1,0 +1,133 @@
+// The demo call's two notifications, each on its own channel: the quiet
+// ongoing one the foreground service must show, and the loud one when a person
+// answers while the app is not on screen (Requirement 6.2). Tapping either
+// opens the app at the live call. The words say what is real: a recorded demo,
+// a fictional company and a simulated agent. No phone number appears.
+package site.hammerlimbo.onhold.call
+
+import android.Manifest
+import android.app.Notification
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import site.hammerlimbo.onhold.MainActivity
+import site.hammerlimbo.onhold.R
+
+object CallNotifications {
+    /** Low importance: no sound, no pop-up. Required while the service runs. */
+    const val ONGOING_CHANNEL = "demo_call"
+
+    /** High importance, with sound and vibration. */
+    const val PERSON_CHANNEL = "person_answered"
+
+    const val ONGOING_ID = 1
+    const val PERSON_ID = 2
+
+    /** The action of the intent both notifications open, read by MainActivity. */
+    const val ACTION_OPEN_LIVE_CALL = "site.hammerlimbo.onhold.action.OPEN_LIVE_CALL"
+
+    private val VIBRATION = longArrayOf(0, 250, 150, 250)
+
+    /** Creates both channels; safe to call again (the system keeps the user's changes). */
+    fun ensureChannels(context: Context) {
+        val manager = NotificationManagerCompat.from(context)
+        manager.createNotificationChannelsCompat(
+            listOf(
+                NotificationChannelCompat.Builder(ONGOING_CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW)
+                    .setName(context.getString(R.string.channel_ongoing_name))
+                    .setDescription(context.getString(R.string.channel_ongoing_description))
+                    .setShowBadge(false)
+                    .build(),
+                // IMPORTANCE_HIGH sounds the default notification sound and pops up.
+                NotificationChannelCompat.Builder(PERSON_CHANNEL, NotificationManagerCompat.IMPORTANCE_HIGH)
+                    .setName(context.getString(R.string.channel_person_name))
+                    .setDescription(context.getString(R.string.channel_person_description))
+                    .setVibrationEnabled(true)
+                    .setVibrationPattern(VIBRATION)
+                    .build(),
+            ),
+        )
+    }
+
+    /** Whether a notification posted now would be shown (the Android 13+ permission, or the user's switch). */
+    fun canPost(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        return NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
+    /** The foreground service's notification. */
+    fun ongoing(context: Context): Notification =
+        NotificationCompat.Builder(context, ONGOING_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notify_ongoing_title))
+            .setContentText(context.getString(R.string.notify_ongoing_text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.notify_ongoing_text)))
+            .setContentIntent(openLiveCall(context))
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
+
+    /**
+     * Posts "A person answered", which times out with the Join_Window, or
+     * does nothing when notifications are off (Requirement 6.5: the replay
+     * and the in-app green moment run either way).
+     */
+    fun postPersonAnswered(context: Context) {
+        if (!canPost(context)) return
+        val text = context.getString(R.string.notify_person_text, BackgroundCallLimits.JOIN_WINDOW_MS / 1_000)
+        val notification = NotificationCompat.Builder(context, PERSON_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notify_person_title))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openLiveCall(context))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            // Below Android 8 the channel's settings don't exist; minSdk 26 has them, these match.
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND)
+            .setVibrate(VIBRATION)
+            .setTimeoutAfter(BackgroundCallLimits.JOIN_WINDOW_MS)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(PERSON_ID, notification)
+        } catch (_: SecurityException) {
+            // The permission was revoked between the check and the post: the in-app moment still shows.
+        }
+    }
+
+    fun cancelPersonAnswered(context: Context) {
+        NotificationManagerCompat.from(context).cancel(PERSON_ID)
+    }
+
+    /** Whether [intent] came from one of these notifications. */
+    fun opensLiveCall(intent: Intent?): Boolean = intent?.action == ACTION_OPEN_LIVE_CALL
+
+    private fun openLiveCall(context: Context): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+            .setAction(ACTION_OPEN_LIVE_CALL)
+            // Reuse the running activity (onNewIntent) instead of stacking a second one.
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        return PendingIntent.getActivity(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+}

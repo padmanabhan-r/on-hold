@@ -14,6 +14,7 @@ import {
   nothingTranscribedAfterJoin,
   oneLiveCallPerUser,
   phoneRingOnlyToVerified,
+  theUserLineIsTheirs,
 } from './support/safety-checks.ts';
 
 function check(property: (driver: EngineDriver) => void): void {
@@ -59,5 +60,10 @@ describe('call-engine Safety_Properties', () => {
   // Task 15; safety.md, "Whose phone can be rung"
   it("Feature: call-engine, Property 7: The phone ring goes only to the caller's verified number", () => {
     check(phoneRingOnlyToVerified);
+  });
+
+  // Take over and hand back (1 Dec 2026); safety.md, "Notice to the person who answers"
+  it("Feature: call-engine, Property 9: While the user has the line, On Hold leaves it alone", () => {
+    check(theUserLineIsTheirs);
   });
 });

@@ -50,6 +50,9 @@ function recordingControl(log: string[]): CallControl {
     stopStream: (...args) => note('stopStream', args),
     dialBrowser: (...args) => note('dialBrowser', args),
     dialPhone: (...args) => note('dialPhone', args),
+    dropUserLeg: (...args) => note('dropUserLeg', args).then(() => true),
+    listenAgain: (...args) => note('listenAgain', args),
+    waitAgain: (...args) => note('waitAgain', args),
     hangUp: (...args) => note('hangUp', args),
   };
 }

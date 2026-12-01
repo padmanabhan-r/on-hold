@@ -1,7 +1,7 @@
 // The Safety_Properties are only as strong as the runs they see. This checks
 // that the generated command lists reach every part of a call the properties
 // are about: dialling, the hold, a person, the Notice, the join, an Objection,
-// a missed join, both caps and a refused start.
+// a missed join, both caps, a refused start, and a take-over handed back.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { commandsArb, EngineDriver } from './support/engine-driver.ts';
@@ -37,7 +37,9 @@ function tally(driver: EngineDriver, seen: Seen): void {
 describe('engine driver coverage', () => {
   it('reaches every part of a call in some of the generated runs', () => {
     const seen: Seen = {};
-    for (const commands of fc.sample(commandsArb, { numRuns: NUM_RUNS, seed: 42 })) tally(new EngineDriver().run(commands), seen);
+    // Twice the properties' runs: the rarest parts (a number the dial rules
+    // refuse at the create-call) need more of them since take-overs joined the mix.
+    for (const commands of fc.sample(commandsArb, { numRuns: NUM_RUNS * 2, seed: 42 })) tally(new EngineDriver().run(commands), seen);
     const needed = [
       'dialled',
       'dialled with SendDigits',
@@ -67,6 +69,8 @@ describe('engine driver coverage', () => {
       'record written',
       'call length cap reached',
       'hold cap reached',
+      'user_took_over',
+      'handed_back',
     ];
     const missing = needed.filter((key) => (seen[key] ?? 0) === 0);
     expect(missing, JSON.stringify(seen)).toEqual([]);

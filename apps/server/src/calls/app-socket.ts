@@ -7,10 +7,12 @@
 //   {"type":"resume","callId":"…","afterSeq":n}  the call's events after seq n, in order
 //   {"type":"end","callId":"…"}                  end the call (only the Anonymous_Id that started it)
 //   {"type":"listen","callId":"…","on":true}     Listen in on or off (task 16)
+//   {"type":"take_over","callId":"…"}            put the user on the line before a person answers
+//   {"type":"hand_back","callId":"…"}            leave the line and let On Hold wait again
 // To the page, besides Call_Events, while Listen in is on:
 //   {"type":"listen_audio","callId":"…","seq":n,"format":"mulaw_8000","payload":"…"}  100 ms of the call's audio
 // Nothing the page sends ever reaches the call: binary messages are dropped,
-// and the three text messages above are all the socket reads.
+// and the five text messages above are all the socket reads.
 import { LISTEN_FRAMES_PER_MESSAGE, parseCallEvent, type CallEvent, type ListenAudio } from '@on-hold/protocol';
 import type { WebSocket } from 'ws';
 import type { EventLog } from './event-log.ts';
@@ -21,7 +23,7 @@ const MAX_MESSAGE_BYTES = 1_024;
 
 export interface AppSocketDeps {
   readonly events: Pick<EventLog, 'since' | 'subscribe' | 'subscribeAudio'>;
-  readonly runner: Pick<CallRunner, 'endByUser' | 'listenByUser'>;
+  readonly runner: Pick<CallRunner, 'endByUser' | 'listenByUser' | 'takeOverByUser' | 'handBackByUser'>;
 }
 
 function sendEvent(ws: WebSocket, event: CallEvent): void {
@@ -62,6 +64,11 @@ export function handleAppSocket(deps: AppSocketDeps, ws: WebSocket, anonId: stri
     } else if (message.type === 'listen' && typeof message.on === 'boolean') {
       // Likewise, it lets only that Anonymous_Id listen in.
       deps.runner.listenByUser(message.callId, anonId, message.on);
+    } else if (message.type === 'take_over') {
+      // Only the Anonymous_Id that started the call can take it over, or hand it back.
+      deps.runner.takeOverByUser(message.callId, anonId);
+    } else if (message.type === 'hand_back') {
+      deps.runner.handBackByUser(message.callId, anonId);
     }
   });
   ws.on('close', () => {

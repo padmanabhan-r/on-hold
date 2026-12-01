@@ -53,6 +53,11 @@ class FakeTwilio implements CallControl, WebhookControl {
   readonly phoneDials: [string, string, number][] = [];
   dialPhone = async (callId: string, to: string, dialId: number): Promise<void> => void this.phoneDials.push([callId, to, dialId]);
   hangUp = async (): Promise<void> => undefined;
+  readonly drops: [string, number][] = [];
+  dropUserLeg = async (callId: string, dialId: number): Promise<boolean> => (this.drops.push([callId, dialId]), true);
+  readonly relistens: string[] = [];
+  listenAgain = async (callId: string): Promise<void> => void this.relistens.push(callId);
+  waitAgain = async (): Promise<void> => undefined;
   hasCall(callId: string, sid: string): boolean {
     return this.sids.get(callId) === sid;
   }
@@ -66,7 +71,7 @@ class FakeTwilio implements CallControl, WebhookControl {
   stopped(): Promise<void> {
     return Promise.resolve();
   }
-  noteBrowserLeg(callId: string, sid: string): void {
+  noteBrowserLeg(callId: string, sid: string, _dialId?: number): void {
     this.browserLegs.push([callId, sid]);
   }
 }
@@ -591,6 +596,55 @@ describe('the App_Socket (Req 4.6 to 4.8)', () => {
       await settle(80);
       expect(got.map((e) => e.type)).toEqual(['call_started', 'call_ended', 'summary']);
       expect(theirsGot).toEqual([]);
+    } finally {
+      mine.terminate();
+      theirs.terminate();
+    }
+  });
+});
+
+describe('Take over and hand back (1 Dec 2026)', () => {
+  function openApp(port: number, cookie: string): WebSocket {
+    return new WebSocket(`ws://127.0.0.1:${port}${APP_SOCKET_PATH}`, { headers: { Origin: TEST_BASE_URL, Cookie: cookie } });
+  }
+
+  it('takes the line only for the page that started the call, and the Dial’s end after a hand-back is answered by listening again', async () => {
+    const { origin, port, runner, twilioFake } = await start();
+    const started = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' });
+    const cookie = (started.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    await settle();
+    await postSigned(origin, '/twilio/calls/call-0/status', answered);
+    const mine = openApp(port, cookie);
+    const theirs = openApp(port, `onhold_anon=${'b'.repeat(32)}`);
+    await Promise.all([new Promise((r) => mine.on('open', r)), new Promise((r) => theirs.on('open', r))]);
+    try {
+      theirs.send(JSON.stringify({ type: 'take_over', callId: 'call-0' }));
+      await settle(60);
+      expect(runner.engineState.calls['call-0']?.phase).toBe('menu');
+
+      mine.send(JSON.stringify({ type: 'take_over', callId: 'call-0' }));
+      await settle(60);
+      const call = runner.engineState.calls['call-0'];
+      expect(call?.phase).toBe('taking_over');
+      const dial = call?.dialId ?? -1;
+      // The user's browser answers: bridged as a take-over, not a join.
+      await postSigned(origin, `/twilio/calls/call-0/whisper?dial=${dial}`, { CallSid: OTHER_SID, ParentCallSid: SID });
+      expect(runner.engineState.calls['call-0']?.phase).toBe('taken_over');
+
+      theirs.send(JSON.stringify({ type: 'hand_back', callId: 'call-0' }));
+      await settle(60);
+      expect(twilioFake.drops).toEqual([]);
+      mine.send(JSON.stringify({ type: 'hand_back', callId: 'call-0' }));
+      await settle(60);
+      expect(twilioFake.drops).toEqual([['call-0', dial]]);
+
+      // The leg's own completed callback changes nothing; the Dial's end does.
+      await postSigned(origin, `/twilio/calls/call-0/dial-status?dial=${dial}`, { CallSid: OTHER_SID, ParentCallSid: SID, CallStatus: 'completed' });
+      expect(runner.engineState.calls['call-0']?.phase).toBe('handing_back');
+      const done = await postSigned(origin, `/twilio/calls/call-0/dial-done?dial=${dial}`, { CallSid: SID, DialCallStatus: 'completed' });
+      expect(done.status).toBe(200);
+      expect(runner.engineState.calls['call-0']?.phase).toBe('hold');
+      expect(twilioFake.relistens).toEqual(['call-0']);
     } finally {
       mine.terminate();
       theirs.terminate();

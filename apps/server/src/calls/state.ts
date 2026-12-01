@@ -21,6 +21,8 @@ export const QUESTION_SILENCE_MS = 1_000;
 export const CONFIRMATION_WAIT_MS = 3_000;
 export const CONFIRMATION_LIMIT = 2;
 export const JOIN_WINDOW_MS = 30_000;
+// Take over (1 Dec 2026): how many times a call may be taken over and handed back.
+export { TAKE_OVER_LIMIT } from '@on-hold/protocol';
 export const ROUTE_TRUST_THRESHOLD = 0.5;
 export const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_REASON_CHARS = 120; // the Fast_Model's one-line reason
@@ -102,6 +104,7 @@ export type ModelAsk =
       readonly path: CallPath | null;
       readonly status: FinalCallStatus;
       readonly holdSeconds: number; // as the Call_Record keeps it
+      readonly tookOver?: boolean; // the user took the line themselves at some point
     };
 export type ModelPurpose = ModelAsk['purpose'];
 
@@ -165,8 +168,17 @@ export type EngineInput =
   | { readonly kind: 'sttCommitted'; readonly nowMs: TimeValue; readonly callId: string; readonly text: string; readonly confidence: number }
   | { readonly kind: 'modelAnswer'; readonly nowMs: TimeValue; readonly callId: string; readonly askId: number; readonly answer: ModelAnswer | null; readonly usage: ModelUsage | null }
   | { readonly kind: 'clipFinished'; readonly nowMs: TimeValue; readonly callId: string; readonly clipId: number }
-  | { readonly kind: 'browserLeg'; readonly nowMs: TimeValue; readonly callId: string; readonly dialId: number; readonly status: CallLegStatus }
-  | { readonly kind: 'appMessage'; readonly nowMs: TimeValue; readonly callId: string; readonly anonId: string; readonly message: 'end' | 'listen' | 'unlisten' }
+  // `via`: 'action' when the user's Dial is over (its action URL), the one
+  // report the call's next TwiML can answer; 'status' (the default) for the
+  // user's own leg's status callbacks and the whisper.
+  | { readonly kind: 'browserLeg'; readonly nowMs: TimeValue; readonly callId: string; readonly dialId: number; readonly status: CallLegStatus; readonly via?: 'status' | 'action' }
+  | {
+      readonly kind: 'appMessage';
+      readonly nowMs: TimeValue;
+      readonly callId: string;
+      readonly anonId: string;
+      readonly message: 'end' | 'listen' | 'unlisten' | 'take_over' | 'hand_back';
+    }
   | { readonly kind: 'tick'; readonly nowMs: TimeValue };
 
 export type StartRefusalReason = 'not_on_allow_list' | 'dial_rule' | 'one_call_per_user' | 'company_concurrency' | 'duplicate_call_id';
@@ -187,6 +199,12 @@ export type Effect =
   | { readonly kind: 'askModel'; readonly callId: string; readonly askId: number; readonly model: 'fast' | 'planning'; readonly ask: ModelAsk }
   | { readonly kind: 'dialBrowser'; readonly callId: string; readonly identity: string; readonly dialId: number }
   | { readonly kind: 'dialPhone'; readonly callId: string; readonly to: string; readonly dialId: number }
+  // Hand back: end the user's leg of this Dial, so the Dial is over and the call goes on.
+  | { readonly kind: 'dropUserLeg'; readonly callId: string; readonly dialId: number }
+  // The call listens again: a new Listen_Stream, then the wait.
+  | { readonly kind: 'listenAgain'; readonly callId: string }
+  // The wait, with the Listen_Stream left as it is: the reply to a late Dial end.
+  | { readonly kind: 'waitAgain'; readonly callId: string }
   | { readonly kind: 'emit'; readonly callId: string; readonly anonId: string; readonly event: CallEvent }
   // Listen in (task 16): one Frame of the call's inbound audio, for the page of the Anonymous_Id that started it.
   | { readonly kind: 'listenAudio'; readonly callId: string; readonly anonId: string; readonly ulaw: string }
@@ -202,6 +220,11 @@ export type Phase =
   | 'notice' // a person answered; the Notice is playing
   | 'ringing' // the Browser_Leg is being rung
   | 'joined' // the user is on the call; nothing is transcribed
+  // Take over (1 Dec 2026), before a person answers: nothing is transcribed
+  // and no key is pressed in any of these.
+  | 'taking_over' // the user's leg is being rung
+  | 'taken_over' // the user is on the line themselves
+  | 'handing_back' // the user's leg is being dropped; then the call listens again
   | 'ended'; // over; waiting only for the summary
 
 export interface TranscriptLine {
@@ -330,6 +353,11 @@ export interface CallState {
   readonly machineAsked: boolean; // "are you a machine?" heard during the Notice
   readonly dialId: number | null; // the Browser_Leg being rung
   readonly joinDeadlineMs: TimeValue | null;
+  readonly takeOvers: number; // take-overs so far, at most TAKE_OVER_LIMIT
+  readonly onLine: boolean; // the user's take-over leg was bridged and hasn't been handed back
+  readonly tookOverAtMs: TimeValue | null; // the first time the user took the line
+  readonly resumePhase: 'menu' | 'hold' | null; // where a take-over that never reached the user goes back to
+  readonly takeOverDials: readonly number[]; // the take-over Dials that are over, for a late action
   readonly steps: readonly PathStep[]; // the Active_Path
   readonly pendingAction: { readonly action: Action; readonly at: TimeValue } | null;
   readonly pathBroken: boolean; // a saved route that didn't land: nothing more is merged

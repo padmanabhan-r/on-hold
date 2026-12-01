@@ -39,6 +39,14 @@ The user may type an optional account or reference number beside the reason (own
 - Before the user is connected, the assistant tells the person who picked up that an automated assistant placed this call for a customer, and that the call up to this point may have been transcribed.
 - A notice played to the menu at the start of the call reaches no one, so it does not count.
 - Transcription stops when the user joins, unless a later spec decides otherwise and says how both people are told.
+- Take over and hand back (owner's request, 1 Dec 2026). Before a person answers, the user may take the line
+  themselves: listening and transcription stop first, before their leg is rung, and the engine presses no key while
+  they have it. No Notice is played then, because no person is on the line yet and nobody was transcribed; a person who
+  answers talks with the customer directly. Their own key presses go straight down their leg and are never sent to the
+  server, transcribed or saved (they could be an account number), so the saved route stops where they took over.
+  Transcription stays off while they have the line and starts again only after their leg has ended, when they hand the
+  call back. A person who answers after that gets the Notice before the user is rung again, as above. Only the caller's
+  own page can take over or hand back, never after a person-answered join, and at most three times a call.
 
 ## If the user doesn't join
 - After a person answers, the user has a short, stated time to join (the `call-engine` spec sets the number of seconds).

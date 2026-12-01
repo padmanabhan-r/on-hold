@@ -110,6 +110,9 @@ describe("the Real_Call_Run's spend gate on create-call", () => {
       playClip: async () => undefined,
       stopStream: async () => undefined,
       dialBrowser: async () => undefined,
+      dropUserLeg: async () => false,
+      listenAgain: async () => undefined,
+      waitAgain: async () => undefined,
       dialPhone: async () => undefined,
       hangUp: async () => undefined,
     };

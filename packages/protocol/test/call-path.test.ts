@@ -87,6 +87,26 @@ describe('toCallPath', () => {
     expect(path?.steps.at(-1)?.heard).toMatchObject({ outcome: 'person', heardAt: 4000, confidence: 0.9 });
   });
 
+  it('stops where the user took over: their own keys and anything after a hand-back are never placed', () => {
+    const path = toCallPath(
+      events(
+        [0, STARTED],
+        [1000, menu('A')],
+        [1500, key('2')],
+        [3000, menu('B')],
+        [4000, { type: 'user_took_over' }],
+        [9000, { type: 'handed_back' }],
+        [9000, { type: 'on_hold' }],
+        [12000, menu('C')],
+        [20000, { type: 'person_detected', confidence: 0.9 }],
+      ),
+    );
+    expect(path?.steps.map((step) => [step.action, step.heard.kind])).toEqual([
+      [{ kind: 'connect' }, 'prompt'],
+      [{ kind: 'key', keys: '2' }, 'prompt'],
+    ]);
+  });
+
   it('gives the First_Recording a three-step path ending at a person', () => {
     const expected: CallPath = {
       companyId: 'demo-helpline',

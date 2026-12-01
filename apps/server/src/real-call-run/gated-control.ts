@@ -67,6 +67,9 @@ export function gatedCallControl(
     stopStream: (callId) => inner.stopStream(callId),
     dialBrowser: (callId, identity, dialId) => inner.dialBrowser(callId, identity, dialId),
     dialPhone: (callId, to, dialId) => inner.dialPhone(callId, to, dialId),
+    dropUserLeg: (callId, dialId) => inner.dropUserLeg(callId, dialId),
+    listenAgain: (callId) => inner.listenAgain(callId),
+    waitAgain: (callId) => inner.waitAgain(callId),
     hangUp: (callId) => inner.hangUp(callId),
   };
 }

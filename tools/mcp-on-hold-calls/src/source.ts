@@ -71,6 +71,10 @@ function describeEvent(event: CallEvent): string {
       return `a person answered (confidence ${event.confidence.toFixed(2)})`;
     case 'user_joined':
       return 'the user joined';
+    case 'user_took_over':
+      return 'the user took over the line before a person answered';
+    case 'handed_back':
+      return 'the user handed the call back; On Hold listens again';
     case 'call_ended':
       return `status ${event.status}`;
     case 'summary':

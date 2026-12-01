@@ -25,6 +25,11 @@ export interface CallControl {
   stopStream(callId: string): Promise<void>;
   dialBrowser(callId: string, identity: string, dialId: number): Promise<void>;
   dialPhone(callId: string, to: string, dialId: number): Promise<void>; // the user's verified phone only
+  // Hand back (1 Dec 2026): ends the user's leg of that Dial. False when the
+  // leg isn't known yet, so nothing was ended.
+  dropUserLeg(callId: string, dialId: number): Promise<boolean>;
+  listenAgain(callId: string): Promise<void>; // a new Listen_Stream, then the wait
+  waitAgain(callId: string): Promise<void>; // the wait, the stream left as it is
   hangUp(callId: string): Promise<void>;
 }
 

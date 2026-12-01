@@ -220,6 +220,16 @@ class FixtureTwilio implements CallControl {
     this.note('hangup', '');
     return Promise.resolve();
   }
+  dropUserLeg(): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+  listenAgain(): Promise<void> {
+    this.streamOn = true;
+    return Promise.resolve();
+  }
+  waitAgain(): Promise<void> {
+    return Promise.resolve();
+  }
   private ring(callId: string, dialId: number): void {
     this.clock.after(300, () => this.runner?.browserLeg(callId, dialId, 'ringing'));
     if (this.browser === 'join') this.clock.after(3_000, () => this.runner?.browserLeg(callId, dialId, 'in-progress'));

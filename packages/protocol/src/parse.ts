@@ -68,6 +68,8 @@ const BODY_FIELDS: Readonly<Record<CallEventType, Fields>> = {
   on_hold: [],
   person_detected: [['confidence', confidence]],
   user_joined: [],
+  user_took_over: [],
+  handed_back: [],
   call_ended: [['status', oneOf(['ended', 'missed', 'cut_off'])]],
   summary: [['text', text]],
 };

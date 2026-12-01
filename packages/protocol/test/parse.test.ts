@@ -14,6 +14,8 @@ const VALID: readonly CallEvent[] = [
   { ...META, type: 'on_hold' },
   { ...META, type: 'person_detected', confidence: 1 },
   { ...META, type: 'user_joined' },
+  { ...META, type: 'user_took_over' },
+  { ...META, type: 'handed_back' },
   { ...META, type: 'call_ended', status: 'cut_off' },
   { ...META, type: 'summary', text: 'Reached refunds.' },
 ];

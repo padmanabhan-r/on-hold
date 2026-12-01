@@ -6,7 +6,7 @@
 // numbers. The one number query here filters by the exact number.
 import twilio from 'twilio';
 import type { AfterClip, ClipRef } from '../calls/state.ts';
-import { clipTwiml, dialTwiml, hangUpTwiml, keysTwiml, LISTEN_STREAM_NAME, listenTwiml, phoneDialTwiml, type EngineUrls } from '../calls/twiml.ts';
+import { clipTwiml, dialTwiml, hangUpTwiml, keysTwiml, LISTEN_STREAM_NAME, listenTwiml, phoneDialTwiml, waitTwiml, type EngineUrls } from '../calls/twiml.ts';
 import type { CallControl, CreateCallRequest, CreateCallResult } from './ports.ts';
 
 // X-Twilio-Signature check (call-engine Req 4.4, 4.5), with twilio's own
@@ -151,6 +151,8 @@ export class TwilioCallControl implements CallControl {
   private readonly afterClip = new Map<string, AfterClip>();
   private readonly stopping = new Map<string, Promise<void>>();
   private readonly browserLegs = new Map<string, string[]>();
+  // The user's leg of each Dial, by `${callId}#${dialId}`, so a hand-back can end it.
+  private readonly userLegs = new Map<string, string>();
 
   constructor(deps: EngineTwilioDeps) {
     this.deps = deps;
@@ -187,8 +189,9 @@ export class TwilioCallControl implements CallControl {
     return this.sids.get(callId) ?? null;
   }
 
-  noteBrowserLeg(callId: string, sid: string): void {
+  noteBrowserLeg(callId: string, sid: string, dialId?: number): void {
     if (!/^CA[0-9a-f]{32}$/.test(sid) || !this.sids.has(callId)) return;
+    if (dialId !== undefined && Number.isSafeInteger(dialId)) this.userLegs.set(`${callId}#${dialId}`, sid);
     const legs = this.browserLegs.get(callId) ?? [];
     if (!legs.includes(sid)) this.browserLegs.set(callId, [...legs, sid]);
   }
@@ -268,6 +271,30 @@ export class TwilioCallControl implements CallControl {
     return this.send(callId, phoneDialTwiml(this.deps.urls, callId, dialId, to, this.deps.callerId));
   }
 
+  // Ends the user's leg of a Dial: `canceled` while it rings, `completed`
+  // once answered. The Dial is then over and its action URL carries on.
+  async dropUserLeg(callId: string, dialId: number): Promise<boolean> {
+    const sid = this.userLegs.get(`${callId}#${dialId}`);
+    if (sid === undefined) return false;
+    for (const status of ['completed', 'canceled'] as const) {
+      try {
+        await this.client.calls(sid).update({ status });
+        return true;
+      } catch {
+        // the other status fits the leg's state
+      }
+    }
+    return false;
+  }
+
+  listenAgain(callId: string): Promise<void> {
+    return this.send(callId, listenTwiml(this.deps.urls, callId));
+  }
+
+  waitAgain(callId: string): Promise<void> {
+    return this.send(callId, waitTwiml());
+  }
+
   async hangUp(callId: string): Promise<void> {
     const sid = this.sids.get(callId);
     if (sid === undefined) return;
@@ -283,6 +310,7 @@ export class TwilioCallControl implements CallControl {
     this.sids.delete(callId);
     this.stopping.delete(callId);
     this.browserLegs.delete(callId);
+    for (const key of this.userLegs.keys()) if (key.startsWith(`${callId}#`)) this.userLegs.delete(key);
     for (const key of this.afterClip.keys()) if (key.startsWith(`${callId}#`)) this.afterClip.delete(key);
   }
 }

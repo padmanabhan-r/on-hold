@@ -27,6 +27,9 @@ export function toCallPath(events: readonly CallEvent[]): CallPath | null {
   }
 
   for (const event of events) {
+    // Once the user takes over, they press their own keys, which are never
+    // sent or kept: the path stops where they took the line.
+    if (event.type === 'user_took_over' && companyId !== null) break;
     if (event.type === 'call_started') {
       if (companyId !== null) continue;
       companyId = event.companyId;

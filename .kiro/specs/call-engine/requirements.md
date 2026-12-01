@@ -234,6 +234,14 @@ Menu_Tree, Call_Path, Path_Step, Active_Path, Action, Key_Action, Speech_Action,
 11. IF the browser blocks the alert sound, THEN THE Web_App SHALL still show the page alert and the tab title.
 12. WHILE a Live_Call is in a Call_Status before `joined`, THE Web_App SHALL show a line telling the user to keep the page open so that the call can ring there.
 
+Take over and hand back (added 1 Dec 2026, the owner's request):
+
+13. WHEN the user asks to take over a Live_Call during the menu or the hold, before a person is detected, THE Call_Engine SHALL stop the Listen_Stream and STT, press no further key, and ask no model about the call before ringing the user the way a join does, with no Notice and no Join_Window; WHEN the user's leg answers, THE Call_Engine SHALL send a user took over Call_Event.
+14. WHILE the user has the line after a take-over, THE Call_Engine SHALL send no Frame to STT, play no clip, press no key, and merge nothing into the Menu_Store; the user's own key presses go down their leg and never reach the Server, so the Call_Path stops at the take-over and nothing after it is merged for the rest of the call.
+15. WHEN the user hands a taken-over call back, or a take-over's leg ends before the user answered, THE Call_Engine SHALL end the user's leg, start a new Listen_Stream once that leg has ended, send a handed back Call_Event, and wait again from the hold (or, if the user never reached the line, from where the call was), so that a person who answers later gets the whole of Requirement 8.
+16. IF the user's leg ends while they have the line and they did not hand the call back, THEN THE Call_Engine SHALL end the Live_Call with Call_Status `ended`.
+17. THE Call_Engine SHALL accept a take-over or a hand-back only from the Anonymous_Id that started the Live_Call, never after a person-answered join, and at most `TAKE_OVER_LIMIT` (3) take-overs a call; the Call_Length_Cap still applies, and the Hold_Cap counts again from a hand-back.
+
 ### Requirement 9: Saved menus and the demo tree
 
 **User Story:** As a hackathon judge, I want my first demo call to draw the menu map and a later one to go straight to the right department, so that I see both halves of the product.

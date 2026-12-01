@@ -48,6 +48,9 @@ function run(choices: MenuChoice[], account: { value: string; kind: 'digits' | '
     },
     stopStream: async () => undefined,
     dialBrowser: async () => undefined,
+    dropUserLeg: async () => false,
+    listenAgain: async () => undefined,
+    waitAgain: async () => undefined,
     dialPhone: async () => undefined,
     hangUp: async () => undefined,
   };

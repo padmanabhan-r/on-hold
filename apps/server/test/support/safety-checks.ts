@@ -4,7 +4,7 @@
 import { expect } from 'vitest';
 import { checkDialNumber } from '../../src/calls/dial-rules.ts';
 import { maskPhoneNumbers } from '../../src/log.ts';
-import { callLengthCapMs, COMPANY_CONCURRENCY_CAP, HOLD_CAP_MS, isLive, type Effect } from '../../src/calls/state.ts';
+import { callLengthCapMs, COMPANY_CONCURRENCY_CAP, HOLD_CAP_MS, isLive, TAKE_OVER_LIMIT, type CallState, type Effect } from '../../src/calls/state.ts';
 import { ALL_NUMBERS, ASSISTANT, type EngineDriver } from './engine-driver.ts';
 
 function callIdOf(effect: Effect): string | null {
@@ -79,14 +79,27 @@ export function allowListOnly(driver: EngineDriver): void {
 }
 
 
-// Property 2
+// Property 2. A take-over (1 Dec 2026) rings the user before any person has
+// answered, so no one is there to be told: its ring needs no Notice. Once the
+// call is handed back, a person who answers later is told again.
 export function noticeBeforeConnect(driver: EngineDriver): void {
   const noticeIds = new Map<string, Set<number>>();
   const noticeDone = new Set<string>();
   for (const step of driver.steps) {
     const input = step.input;
     if (input.kind === 'clipFinished' && noticeIds.get(input.callId)?.has(input.clipId)) noticeDone.add(input.callId);
+    const takeOver =
+      input.kind === 'appMessage' &&
+      input.message === 'take_over' &&
+      step.after.calls[input.callId]?.phase === 'taking_over' &&
+      step.before.calls[input.callId]?.phase !== 'taking_over';
+    if (takeOver) {
+      const before = step.before.calls[input.callId];
+      expect(before?.phase === 'menu' || before?.phase === 'hold', `${input.callId} taken over from ${before?.phase ?? '?'}`).toBe(true);
+    }
     for (const e of step.effects) {
+      if (e.kind === 'emit' && e.event.type === 'handed_back') noticeDone.delete(e.callId);
+      if (takeOver && (e.kind === 'dialBrowser' || e.kind === 'dialPhone')) continue;
       if (e.kind === 'clipUpdate' && e.clip.name === 'notice') {
         noticeIds.set(e.callId, new Set([...(noticeIds.get(e.callId) ?? []), e.clipId]));
       }
@@ -98,11 +111,16 @@ export function noticeBeforeConnect(driver: EngineDriver): void {
 }
 
 
-// Property 3
+// Property 3. Also while the user has the line after a take-over: from the
+// tap until the call listens again after the hand-back.
 export function nothingTranscribedAfterJoin(driver: EngineDriver): void {
   const closed = new Set<string>();
   for (const step of driver.steps) {
     const input = step.input;
+    const onLine = 'callId' in input && USER_LINE.includes(step.before.calls[input.callId]?.phase ?? 'ended');
+    for (const e of step.effects) {
+      if (e.kind === 'sttSend' && onLine) expect.fail(`a Frame sent to STT on ${e.callId} while the user had the line`);
+    }
     if (input.kind === 'modelAnswer') {
       const before = step.before.calls[input.callId];
       const objection =
@@ -133,7 +151,7 @@ export function noCallOutlivesItsCap(driver: EngineDriver): void {
       }
       // The hold runs from the first on hold until a person answers.
       if (e.kind === 'emit' && e.event.type === 'on_hold' && !holdAt.has(e.callId)) holdAt.set(e.callId, e.event.at);
-      if (e.kind === 'emit' && e.event.type === 'person_detected') holdAt.delete(e.callId);
+      if (e.kind === 'emit' && (e.event.type === 'person_detected' || e.event.type === 'user_took_over')) holdAt.delete(e.callId);
     }
     for (const call of Object.values(step.after.calls)) {
       if (!isLive(call)) continue;
@@ -187,6 +205,49 @@ export function noFullNumberInALog(driver: EngineDriver): void {
         expect(maskPhoneNumbers(text), where).toBe(text);
         for (const d of digits) expect(text.replace(/\D/g, '').includes(d), where).toBe(false);
       }
+    }
+  }
+}
+
+
+// The phases in which the user has the line, or is being put on it or taken off it.
+const USER_LINE: readonly CallState['phase'][] = ['taking_over', 'taken_over', 'handing_back'];
+
+// Property 9 (1 Dec 2026, take over and hand back): while the user has the
+// line, On Hold presses no key, plays no clip, sends nothing to STT, asks no
+// model about the call, plays no Listen in audio and merges nothing; nothing
+// after a take-over ever reaches the saved menu; a call is taken over at most
+// TAKE_OVER_LIMIT times; and only the Anonymous_Id that started a call can
+// take it over or hand it back.
+export function theUserLineIsTheirs(driver: EngineDriver): void {
+  const takenOver = new Set<string>();
+  const takeOvers = new Map<string, number>();
+  for (const step of driver.steps) {
+    const input = step.input;
+    const callId = 'callId' in input ? input.callId : null;
+    const before = callId === null ? undefined : step.before.calls[callId];
+    if (input.kind === 'appMessage' && (input.message === 'take_over' || input.message === 'hand_back') && input.anonId !== before?.anonId) {
+      expect(step.effects.filter((e) => e.kind !== 'log'), `${input.callId} ${input.message} from another Anonymous_Id`).toEqual([]);
+    }
+    if (input.kind === 'appMessage' && input.message === 'take_over' && step.after.calls[input.callId]?.phase === 'taking_over' && before?.phase !== 'taking_over') {
+      takenOver.add(input.callId);
+      takeOvers.set(input.callId, (takeOvers.get(input.callId) ?? 0) + 1);
+      expect(takeOvers.get(input.callId), `${input.callId} taken over too often`).toBeLessThanOrEqual(TAKE_OVER_LIMIT);
+    }
+    for (const e of step.effects) {
+      const id = 'callId' in e ? e.callId : null;
+      if (id === null) continue;
+      if (e.kind === 'merge') expect(takenOver.has(id), `${id} merged a path after the user took over`).toBe(false);
+      const phase = step.before.calls[id]?.phase;
+      if (phase === undefined || !USER_LINE.includes(phase)) continue;
+      const busy =
+        e.kind === 'keyUpdate' ||
+        e.kind === 'accountKeys' ||
+        e.kind === 'clipUpdate' ||
+        e.kind === 'sttSend' ||
+        e.kind === 'listenAudio' ||
+        (e.kind === 'askModel' && e.ask.purpose !== 'summary');
+      expect(busy, `${e.kind} on ${id} while the user had the line (${phase})`).toBe(false);
     }
   }
 }

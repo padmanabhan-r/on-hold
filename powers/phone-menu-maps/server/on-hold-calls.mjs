@@ -52,6 +52,7 @@ function toCallPath(events) {
 		pending = null;
 	}
 	for (const event of events) {
+		if (event.type === "user_took_over" && companyId !== null) break;
 		if (event.type === "call_started") {
 			if (companyId !== null) continue;
 			companyId = event.companyId;
@@ -134,6 +135,7 @@ function toCallPath(events) {
 }
 Object.freeze([
 	"call_started",
+	"call_answered",
 	"menu_heard",
 	"key_pressed",
 	"speech_said",
@@ -141,6 +143,8 @@ Object.freeze([
 	"on_hold",
 	"person_detected",
 	"user_joined",
+	"user_took_over",
+	"handed_back",
 	"call_ended",
 	"summary"
 ]);
@@ -2258,6 +2262,7 @@ function quote(text) {
 function describeEvent(event) {
 	switch (event.type) {
 		case "call_started": return `company ${event.companyId}, goal ${quote(event.goalLabel)}`;
+		case "call_answered": return "the line answered";
 		case "menu_heard": return `${quote(event.text)} (confidence ${event.confidence.toFixed(2)})`;
 		case "key_pressed": return `pressed ${event.keys}: ${event.reason}`;
 		case "speech_said": return quote(event.text);
@@ -2265,6 +2270,8 @@ function describeEvent(event) {
 		case "on_hold": return "on hold";
 		case "person_detected": return `a person answered (confidence ${event.confidence.toFixed(2)})`;
 		case "user_joined": return "the user joined";
+		case "user_took_over": return "the user took over the line before a person answered";
+		case "handed_back": return "the user handed the call back; On Hold listens again";
 		case "call_ended": return `status ${event.status}`;
 		case "summary": return quote(event.text);
 	}

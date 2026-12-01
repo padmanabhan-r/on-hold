@@ -15,7 +15,7 @@
 // 5. One live call per Anonymous_Id, at most Company_Concurrency_Cap per company.
 // 6. Every text in a log, Call_Event or Call_Record goes through the masker.
 import { normalForm, sameText, type Action, type CallPath, type HeardItem, type PathStep } from '@on-hold/menu-map';
-import { DEMO_APOLOGY, DEMO_NOTICE, parseMenuOptions, type CallEventBody, type DialRule, type FinalCallStatus, type Speaker } from '@on-hold/protocol';
+import { DEMO_APOLOGY, DEMO_NOTICE, parseMenuOptions, TAKE_OVER_LIMIT, type CallEventBody, type DialRule, type FinalCallStatus, type Speaker } from '@on-hold/protocol';
 import { CLOSED, stepSegment } from '../audio/segment.ts';
 import { maskPhoneNumbers } from '../log.ts';
 import { costLines } from './cost.ts';
@@ -135,7 +135,18 @@ function emit(c: CallState, body: CallEventBody, now: number, fx: Fx): CallState
 }
 
 // The Call_Events that change the status the app shows (pwa Req 5.1).
-const STATUS_EVENTS: ReadonlySet<string> = new Set(['call_started', 'call_answered', 'menu_heard', 'key_pressed', 'on_hold', 'person_detected', 'user_joined', 'call_ended']);
+// Taking the line ends the hold; a hand-back opens it again with on hold.
+const STATUS_EVENTS: ReadonlySet<string> = new Set([
+  'call_started',
+  'call_answered',
+  'menu_heard',
+  'key_pressed',
+  'on_hold',
+  'person_detected',
+  'user_joined',
+  'user_took_over',
+  'call_ended',
+]);
 
 // Hold time counted the way the app counts it (pwa Req 5.3), so the
 // Call_Record and the screen agree: a hold ends at the next Call_Event that
@@ -234,7 +245,13 @@ function endCall(c: CallState, status: FinalCallStatus, now: number, fx: Fx, han
   next = emit(next, { type: 'call_ended', status }, now, fx);
   next = { ...next, phase: 'ended', endedAtMs: now, finalStatus: status, queued: [] };
   log(fx, 'info', 'call ended', { callId: c.callId, status });
-  return ask(next, 'planning', { purpose: 'summary', transcript: next.transcript, path: path(next), status, holdSeconds: holdSecondsOf(next, now) }, now, fx);
+  return ask(
+    next,
+    'planning',
+    { purpose: 'summary', transcript: next.transcript, path: path(next), status, holdSeconds: holdSecondsOf(next, now), tookOver: next.takeOvers > 0 && next.tookOverAtMs !== null },
+    now,
+    fx,
+  );
 }
 
 // A summary built from the Call_Path and the final Call_Status (Req 4.12).
@@ -245,7 +262,14 @@ export function fallbackSummary(c: CallState): string {
   const pressed = keys.length === 0 ? 'Pressed no keys' : `Pressed ${keys.join(', then ')}`;
   const held = c.holdStartedAtMs === null ? '' : ', waited on hold';
   const end: Record<FinalCallStatus, string> = {
-    ended: c.joinedAtMs !== null ? 'You joined the call.' : 'The call ended.',
+    ended:
+      c.joinedAtMs !== null
+        ? c.tookOverAtMs !== null
+          ? 'You took over the call, then joined when a person answered.'
+          : 'You joined the call.'
+        : c.tookOverAtMs !== null
+          ? 'You took over the call.'
+          : 'The call ended.',
     missed: "A person answered, but you didn't join in time, so the call was ended with an apology.",
     cut_off: 'The call was cut off.',
   };
@@ -343,6 +367,11 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     machineAsked: false,
     dialId: null,
     joinDeadlineMs: null,
+    takeOvers: 0,
+    onLine: false,
+    tookOverAtMs: null,
+    resumePhase: null,
+    takeOverDials: [],
     steps: [],
     pendingAction: null,
     pathBroken: false,
@@ -687,7 +716,14 @@ function missed(c: CallState, now: number, fx: Fx): CallState {
   return endCall(next, 'missed', now, fx, false);
 }
 
-function browserLeg(c: CallState, status: CallLegStatus, dialId: number, now: number, fx: Fx): CallState {
+function browserLeg(c: CallState, status: CallLegStatus, dialId: number, via: 'status' | 'action', now: number, fx: Fx): CallState {
+  if (TAKE_OVER_PHASES.includes(c.phase)) return takeOverLeg(c, status, dialId, via, now, fx);
+  // The end of a take-over's Dial that is already over, arriving late: the
+  // call is listening again, so its reply only waits (never a hang-up).
+  if (via === 'action' && c.takeOverDials.includes(dialId) && (c.phase === 'menu' || c.phase === 'hold')) {
+    fx.push({ kind: 'waitAgain', callId: c.callId });
+    return c;
+  }
   if (c.phase !== 'ringing' || dialId !== c.dialId || !c.noticeDone) return c;
   switch (status) {
     case 'ringing':
@@ -706,6 +742,112 @@ function browserLeg(c: CallState, status: CallLegStatus, dialId: number, now: nu
     case 'canceled':
       return missed(c, now, fx);
   }
+}
+
+// ---- Take over and hand back (1 Dec 2026) --------------------------------
+//
+// Before a person answers, the user may put themselves on the line. The
+// Listen_Stream and STT stop first, so nothing they say is transcribed, and
+// the engine presses no more keys and asks no model. Their leg is rung the
+// way a join is (the browser, or their verified phone), with no Notice, since
+// no person is on the line yet, and no Join_Window. Their own key presses go
+// straight down the line and are never seen here, so nothing after the
+// take-over is merged into the tree. Handing back drops their leg; once its
+// Dial is over the call listens again, and a person who answers later gets
+// the whole hand-over: the Notice, the ring, the Join_Window, the apology.
+
+const TAKE_OVER_PHASES: readonly CallState['phase'][] = ['taking_over', 'taken_over', 'handing_back'];
+
+function takeOver(ctx: EngineContext, c: CallState, now: number, fx: Fx): CallState {
+  if ((c.phase !== 'menu' && c.phase !== 'hold') || c.answeredAtMs === null || c.takeOvers >= TAKE_OVER_LIMIT) return c;
+  const quiet = stopListening(c, fx);
+  let next: CallState = {
+    ...quiet,
+    ask: null,
+    queued: [],
+    confirming: null,
+    pendingPersonText: null,
+    segmentStarts: [],
+    heard: '',
+    heardPieces: [],
+    heardStartMs: null,
+    pendingAction: null,
+    pathBroken: true,
+    takeOvers: c.takeOvers + 1,
+    resumePhase: c.phase,
+  };
+  const [c1, dialId] = nextId(next);
+  const target = joinTarget(ctx, c1, dialId);
+  if (target.kind === 'dial_phone') fx.push({ kind: 'dialPhone', callId: c.callId, to: target.to, dialId });
+  else fx.push({ kind: 'dialBrowser', callId: c.callId, identity: target.identity, dialId });
+  log(fx, 'info', 'user taking over', { callId: c.callId, by: target.kind === 'dial_phone' ? 'phone' : 'browser' });
+  next = { ...c1, phase: 'taking_over', dialId, joinDeadlineMs: null };
+  return next;
+}
+
+function handBack(c: CallState, fx: Fx): CallState {
+  if ((c.phase !== 'taking_over' && c.phase !== 'taken_over') || c.dialId === null) return c;
+  fx.push({ kind: 'dropUserLeg', callId: c.callId, dialId: c.dialId });
+  log(fx, 'info', 'user handing back', { callId: c.callId });
+  return { ...c, phase: 'handing_back' };
+}
+
+const FINAL_LEG: ReadonlySet<CallLegStatus> = new Set(['completed', 'busy', 'failed', 'no-answer', 'canceled']);
+
+function takeOverLeg(c: CallState, status: CallLegStatus, dialId: number, via: 'status' | 'action', now: number, fx: Fx): CallState {
+  if (dialId !== c.dialId) return c;
+  // Only the Dial's end decides: its action is the one report the call's next TwiML answers.
+  const over = FINAL_LEG.has(status) && via === 'action';
+  switch (c.phase) {
+    case 'taking_over':
+      if (status === 'in-progress') {
+        // The user's leg answered; the stream stopped at the tap, before it rang.
+        const joined = emit(c, { type: 'user_took_over' }, now, fx);
+        log(fx, 'info', 'user took over', { callId: c.callId });
+        return { ...joined, phase: 'taken_over', onLine: true, tookOverAtMs: c.tookOverAtMs ?? now };
+      }
+      return over ? listenAgain(c, now, fx) : c;
+    case 'taken_over':
+      // The user left the line without handing it back: the call ends with them.
+      return over ? endCall(c, 'ended', now, fx, false) : c;
+    case 'handing_back':
+      return over ? listenAgain(c, now, fx) : c;
+    default:
+      return c;
+  }
+}
+
+// The call listens again: from the hold once the user has been on the line,
+// else from where it was when they asked to take over.
+function listenAgain(c: CallState, now: number, fx: Fx): CallState {
+  const phase = c.onLine ? 'hold' : (c.resumePhase ?? 'hold');
+  fx.push({ kind: 'listenAgain', callId: c.callId });
+  log(fx, 'info', 'listening again', { callId: c.callId, phase });
+  let next: CallState = {
+    ...c,
+    phase,
+    listening: true,
+    streamLive: false,
+    segmenter: CLOSED,
+    dialId: null,
+    joinDeadlineMs: null,
+    noticeClipId: null,
+    noticeDone: false,
+    machineAsked: false,
+    confirming: null,
+    confirmationsUsed: 0,
+    pendingPersonText: null,
+    queued: [],
+    segmentStarts: [],
+    takeOverDials: c.dialId === null ? c.takeOverDials : [...c.takeOverDials, c.dialId],
+    onLine: false,
+    resumePhase: null,
+    // On Hold waits again: the Hold_Cap counts from the hand-back.
+    holdStartedAtMs: c.onLine ? now : c.holdStartedAtMs,
+  };
+  next = emit(next, { type: 'handed_back' }, now, fx);
+  if (phase === 'hold' && next.holdOpenAtMs === null) next = emit(next, { type: 'on_hold' }, now, fx);
+  return next;
 }
 
 // ---- Listen in (task 16) --------------------------------------------------
@@ -847,8 +989,10 @@ function expire(ctx: EngineContext, calls: Record<string, CallState>, c: CallSta
   }
   // The Hold_Cap, for every company but the demo helpline (Req 10.7). The
   // hold runs from the first on hold Call_Event, through any menu heard on
-  // the way, until a person answers.
-  if (next.companyId !== DEMO_COMPANY && next.holdStartedAtMs !== null && (next.phase === 'hold' || next.phase === 'menu')) {
+  // the way, until a person answers or the user takes the line (a take-over
+  // still ringing them, or being handed back, is still On Hold's wait).
+  const waiting = next.phase === 'hold' || next.phase === 'menu' || next.phase === 'taking_over' || next.phase === 'handing_back';
+  if (next.companyId !== DEMO_COMPANY && next.holdStartedAtMs !== null && waiting) {
     if (now >= next.holdStartedAtMs + HOLD_CAP_MS) {
       log(fx, 'info', 'hold cap reached', { callId: c.callId });
       return endCall(next, 'ended', now, fx, true);
@@ -900,9 +1044,11 @@ function onCall(
     case 'clipFinished':
       return clipFinished(ctx, c, input.clipId, now, fx);
     case 'browserLeg':
-      return browserLeg(c, input.status, input.dialId, now, fx);
+      return browserLeg(c, input.status, input.dialId, input.via ?? 'status', now, fx);
     case 'appMessage':
       if (input.anonId !== c.anonId || c.phase === 'ended') return c;
+      if (input.message === 'take_over') return takeOver(ctx, c, now, fx);
+      if (input.message === 'hand_back') return handBack(c, fx);
       if (input.message === 'listen' || input.message === 'unlisten') {
         const on = input.message === 'listen' && LISTEN_IN_PHASES.includes(c.phase);
         if (on !== c.listenIn) log(fx, 'info', on ? 'listen in on' : 'listen in off', { callId: c.callId });
@@ -921,7 +1067,7 @@ function callStatus(c: CallState, status: CallLegStatus, now: number, fx: Fx): C
     case 'in-progress':
       return c.phase === 'dialling' ? answered(c, now, fx) : c;
     case 'completed':
-      return endCall(c, c.phase === 'joined' ? 'ended' : 'cut_off', now, fx, false);
+      return endCall(c, c.phase === 'joined' || c.phase === 'taken_over' ? 'ended' : 'cut_off', now, fx, false);
     case 'busy':
     case 'failed':
     case 'no-answer':

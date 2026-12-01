@@ -135,8 +135,9 @@ export class CallRunner {
     this.dispatch({ kind: 'clipFinished', callId, clipId });
   }
 
-  browserLeg(callId: string, dialId: number, status: CallLegStatus): void {
-    this.dispatch({ kind: 'browserLeg', callId, dialId, status });
+  // `via`: 'action' for the Dial's end (its action URL), else the leg's own callbacks.
+  browserLeg(callId: string, dialId: number, status: CallLegStatus, via: 'status' | 'action' = 'status'): void {
+    this.dispatch({ kind: 'browserLeg', callId, dialId, status, via });
   }
 
   endByUser(callId: string, anonId: string): void {
@@ -146,6 +147,15 @@ export class CallRunner {
   // Listen in on or off, for a call this Anonymous_Id started (task 16).
   listenByUser(callId: string, anonId: string, on: boolean): void {
     this.dispatch({ kind: 'appMessage', callId, anonId, message: on ? 'listen' : 'unlisten' });
+  }
+
+  // Take over and hand back (1 Dec 2026), for a call this Anonymous_Id started.
+  takeOverByUser(callId: string, anonId: string): void {
+    this.dispatch({ kind: 'appMessage', callId, anonId, message: 'take_over' });
+  }
+
+  handBackByUser(callId: string, anonId: string): void {
+    this.dispatch({ kind: 'appMessage', callId, anonId, message: 'hand_back' });
   }
 
   tick(): void {
@@ -230,6 +240,24 @@ export class CallRunner {
         return;
       case 'dialPhone':
         control.dialPhone(e.callId, e.to, e.dialId).catch((error: unknown) => this.warn('phone dial failed', error, e.callId));
+        return;
+      case 'dropUserLeg':
+        control
+          .dropUserLeg(e.callId, e.dialId)
+          .then((dropped) => {
+            // The user's leg wasn't known yet: end the Dial here, and the call listens again by an update.
+            if (!dropped) this.dispatch({ kind: 'browserLeg', callId: e.callId, dialId: e.dialId, status: 'canceled', via: 'action' });
+          })
+          .catch((error: unknown) => {
+            this.warn('dropping the user leg failed', error, e.callId);
+            this.dispatch({ kind: 'browserLeg', callId: e.callId, dialId: e.dialId, status: 'canceled', via: 'action' });
+          });
+        return;
+      case 'listenAgain':
+        control.listenAgain(e.callId).catch((error: unknown) => this.warn('listening again failed', error, e.callId));
+        return;
+      case 'waitAgain':
+        control.waitAgain(e.callId).catch((error: unknown) => this.warn('wait failed', error, e.callId));
         return;
       case 'sttSend':
         this.session(e.callId).send(e.ulaw);

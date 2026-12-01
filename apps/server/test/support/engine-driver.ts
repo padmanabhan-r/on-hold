@@ -101,12 +101,14 @@ export type Command =
   | { readonly k: 'advance'; readonly ms: number }
   | { readonly k: 'auto'; readonly call: number; readonly variant: number }
   | { readonly k: 'status'; readonly call: number; readonly status: number }
-  | { readonly k: 'browser'; readonly call: number; readonly status: number; readonly stale: boolean }
+  | { readonly k: 'browser'; readonly call: number; readonly status: number; readonly stale: boolean; readonly action?: boolean }
   | { readonly k: 'frames'; readonly call: number; readonly n: number; readonly silent: boolean }
   | { readonly k: 'stt'; readonly call: number; readonly text: number }
   | { readonly k: 'answer'; readonly call: number; readonly variant: number }
   | { readonly k: 'clip'; readonly call: number; readonly which: number }
   | { readonly k: 'end'; readonly call: number; readonly own: boolean }
+  | { readonly k: 'takeover'; readonly call: number; readonly own: boolean }
+  | { readonly k: 'handback'; readonly call: number; readonly own: boolean }
   | { readonly k: 'allow'; readonly company: number; readonly on: boolean }
   | { readonly k: 'stray'; readonly variant: number };
 
@@ -119,7 +121,10 @@ export const commandArb: fc.Arbitrary<Command> = fc.oneof(
   { weight: 2, arbitrary: fc.record({ k: fc.constant('advance' as const), ms: fc.oneof({ weight: 6, arbitrary: nat(1_500) }, { weight: 2, arbitrary: nat(20_000) }, { weight: 1, arbitrary: fc.constant(181_000) }, { weight: 1, arbitrary: fc.constant(HOLD_CAP_MS + 1_000) }, { weight: 1, arbitrary: fc.constant(REAL_CALL_LENGTH_CAP_MS + 1_000) }) }) },
   { weight: 24, arbitrary: fc.record({ k: fc.constant('auto' as const), call: nat(3), variant: nat(1_000) }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant('status' as const), call: nat(3), status: nat(STATUSES.length - 1) }) },
-  { weight: 1, arbitrary: fc.record({ k: fc.constant('browser' as const), call: nat(3), status: nat(STATUSES.length - 1), stale: fc.boolean() }) },
+  { weight: 1, arbitrary: fc.record({ k: fc.constant('browser' as const), call: nat(3), status: nat(STATUSES.length - 1), stale: fc.boolean(), action: fc.boolean() }) },
+  // Kept runs don't use these, so their 'auto' steps still do what they did.
+  { weight: 2, arbitrary: fc.record({ k: fc.constant('takeover' as const), call: nat(3), own: fc.boolean() }) },
+  { weight: 1, arbitrary: fc.record({ k: fc.constant('handback' as const), call: nat(3), own: fc.boolean() }) },
   { weight: 2, arbitrary: fc.record({ k: fc.constant('frames' as const), call: nat(3), n: fc.integer({ min: 1, max: 90 }), silent: fc.boolean() }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant('stt' as const), call: nat(3), text: nat(TEXTS.length - 1) }) },
   { weight: 2, arbitrary: fc.record({ k: fc.constant('answer' as const), call: nat(3), variant: nat(1_000) }) },
@@ -259,9 +264,19 @@ export class EngineDriver {
         return;
       case 'browser': {
         const dialId = (this.dials.get(callId) ?? 0) + (cmd.stale ? -1 : 0);
-        this.feed({ kind: 'browserLeg', nowMs: now, callId, dialId, status: STATUSES[cmd.status] ?? 'ringing' });
+        this.feed({ kind: 'browserLeg', nowMs: now, callId, dialId, status: STATUSES[cmd.status] ?? 'ringing', via: cmd.action === true ? 'action' : 'status' });
         return;
       }
+      case 'takeover':
+      case 'handback':
+        this.feed({
+          kind: 'appMessage',
+          nowMs: now,
+          callId,
+          anonId: cmd.own ? (this.anonOf.get(callId) ?? '') : 'anon-z',
+          message: cmd.k === 'takeover' ? 'take_over' : 'hand_back',
+        });
+        return;
       case 'frames':
         this.frames(callId, cmd.n, cmd.silent);
         return;
@@ -312,6 +327,22 @@ export class EngineDriver {
     switch (c.phase) {
       case 'planning':
         this.answer(callId, variant);
+        return;
+      case 'taking_over': {
+        const dialId = c.dialId ?? 0;
+        if (variant % 4 === 0) this.feed({ kind: 'appMessage', nowMs: now, callId, anonId: c.anonId, message: 'hand_back' });
+        else if (variant % 4 === 1) this.feed({ kind: 'browserLeg', nowMs: now, callId, dialId, status: 'no-answer', via: 'action' });
+        else this.feed({ kind: 'browserLeg', nowMs: now, callId, dialId, status: 'in-progress' });
+        return;
+      }
+      case 'taken_over':
+        if (variant % 3 === 0) this.feed({ kind: 'browserLeg', nowMs: now, callId, dialId: c.dialId ?? 0, status: 'completed', via: 'action' });
+        else if (variant % 3 === 1) this.feed({ kind: 'appMessage', nowMs: now, callId, anonId: c.anonId, message: 'hand_back' });
+        else this.frames(callId, 20, false); // the user talking: never transcribed
+        return;
+      case 'handing_back':
+        this.feed({ kind: 'browserLeg', nowMs: now, callId, dialId: c.dialId ?? 0, status: variant % 2 === 0 ? 'completed' : 'canceled', via: 'action' });
+        if (variant % 3 === 0) this.feed({ kind: 'streamStart', nowMs: now + 300, callId });
         return;
       case 'dialling':
         if (variant % 13 === 0) this.feed({ kind: 'createFailed', nowMs: now, callId, code: 21_216 });

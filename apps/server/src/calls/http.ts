@@ -45,7 +45,7 @@ export interface WebhookControl {
   takeAfterClip(callId: string, clipId: number): AfterClip | null;
   stopped(callId: string): Promise<void>;
   // The Browser_Leg's own SID, from its status callbacks, so it can be priced.
-  noteBrowserLeg(callId: string, sid: string): void;
+  noteBrowserLeg(callId: string, sid: string, dialId?: number): void;
 }
 
 export interface EngineHttpDeps {
@@ -260,7 +260,7 @@ function twilioWebhook(deps: EngineHttpDeps, res: ServerResponse, callId: string
     }
     case 'dial-status': {
       const status = legStatus(params.CallStatus);
-      if (params.ParentCallSid !== undefined && params.CallSid !== undefined) control.noteBrowserLeg(callId, params.CallSid);
+      if (params.ParentCallSid !== undefined && params.CallSid !== undefined) control.noteBrowserLeg(callId, params.CallSid, id);
       // `in-progress` comes through the whisper URL, before the bridge.
       if (status !== null && status !== 'in-progress') runner.browserLeg(callId, id, status);
       return reply(res, 204, '', 'text/plain');
@@ -268,7 +268,8 @@ function twilioWebhook(deps: EngineHttpDeps, res: ServerResponse, callId: string
     case 'dial-done': {
       const status = legStatus(params.DialCallStatus === 'answered' ? 'completed' : params.DialCallStatus);
       const twiml = control.answerWebhook(callId, () => {
-        if (status !== null) runner.browserLeg(callId, id, status);
+        // The Dial is over: a hand-back's reply is the call listening again.
+        if (status !== null) runner.browserLeg(callId, id, status, 'action');
       });
       return xml(res, twiml ?? hangUpTwiml());
     }

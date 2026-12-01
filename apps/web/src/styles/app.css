@@ -329,15 +329,17 @@ li {
 }
 .field-hint {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   color: var(--text-2);
   font-size: 13px;
   font-weight: 600;
 }
 .field-hint__mark {
+  flex: none;
   width: 7px;
   height: 7px;
+  margin-top: 0.42em;
   border-radius: 50%;
   background: var(--text-3);
 }
@@ -2823,11 +2825,11 @@ li {
   border-color: var(--text-3);
   background: var(--panel-2);
 }
-.listen-in__button[aria-pressed='true'] {
+.listen-in__button[data-on='yes'] {
   border-color: var(--amber);
   background: var(--amber-soft);
 }
-.listen-in__button[aria-pressed='true'] .listen-in__mark {
+.listen-in__button[data-on='yes'] .listen-in__mark {
   color: var(--amber);
 }
 .listen-in__mark {
@@ -2882,7 +2884,17 @@ li {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--green);
+  background: var(--text-3);
+}
+.sign-in__who:focus-visible {
+  outline-offset: 4px;
+}
+/* A request in flight: the button says so without moving. */
+.button[aria-busy='true'],
+.demo-card__call[aria-busy='true'],
+.try__call[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.72;
 }
 .sign-in__in > .button {
   align-self: flex-start;
@@ -3428,6 +3440,28 @@ dd.call-detail__hold {
   }
   .wave {
     height: 34px;
+  }
+}
+
+/* Listen in's row on a phone: the reason quote takes one line and the head
+   tightens, so the row costs the hold time nothing and the map keeps its height. */
+@media (max-width: 959px) {
+  .live:has(.listen-in) .call-head {
+    padding-bottom: 6px;
+  }
+  .live:has(.listen-in) .call-head__reason {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  .live:has(.listen-in) .foot[data-ready='two'] {
+    gap: 8px;
+    padding-top: 12px;
+  }
+}
+/* A short phone with Listen in: the map gives up the row it takes, so the hold time stays nearer view. */
+@media (max-width: 959px) and (max-height: 700px) {
+  .live:not(.live--compact):has(.listen-in) {
+    --map-height: max(226px, calc(100dvh - 414px));
   }
 }
 

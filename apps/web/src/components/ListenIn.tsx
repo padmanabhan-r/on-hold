@@ -8,19 +8,28 @@ import { createListenPlayer, type ListenPlayer } from '../calls/listen-player.ts
 
 export const LISTEN_BUTTON = 'Listen in';
 export const STOP_LISTENING_BUTTON = 'Stop listening';
-export const LISTENING_NOTE = 'Listening, half a second behind. Your microphone stays off.';
-const LISTEN_HINT = 'Plays the call on this page. Your microphone stays off.';
+export const LISTENING_NOTE = 'Listening only. No one on the call hears you.';
+const LISTEN_HINT = 'Plays the call on this page, about half a second behind. No one on the call hears you.';
 export const LISTEN_UNAVAILABLE_TEXT = 'This browser can’t play the call.';
 
 function SpeakerMark({ on }: { readonly on: boolean }) {
   return (
-    <svg className="listen-in__mark" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-      <path d="M3 8h3l4-3.5v11L6 12H3z" fill="currentColor" />
-      {on ? (
-        <path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      ) : (
-        <path d="M13.5 7.5l4 5M17.5 7.5l-4 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      )}
+    <svg
+      className="listen-in__mark"
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M3 8h3l4-3.5v11L6 12H3z" />
+      <path d="M13 7.5a3.5 3.5 0 0 1 0 5" />
+      {on && <path d="M15.5 5a7 7 0 0 1 0 10" />}
     </svg>
   );
 }
@@ -50,7 +59,8 @@ export function ListenIn({ active, note }: { readonly active: boolean; readonly 
   useEffect(() => {
     if (!active && player.current !== null) stop(false);
   }, [active, stop]);
-  useEffect(() => () => stop(false), [stop]);
+  // Leaving the call's page stops it too, and tells the server to stop sending.
+  useEffect(() => () => stop(player.current !== null), [stop]);
 
   if (!canListen || !active) return <p className="call-head__demo">{note}</p>;
 
@@ -69,26 +79,28 @@ export function ListenIn({ active, note }: { readonly active: boolean; readonly 
   }
 
   return (
-    <div className="listen-in">
+    <div className="listen-in" data-on={on ? 'yes' : 'no'}>
       <p className="call-head__demo listen-in__note" aria-live="polite">
         {unavailable ? LISTEN_UNAVAILABLE_TEXT : on ? LISTENING_NOTE : note}
       </p>
       <span className="sr-only" id={hintId}>
         {LISTEN_HINT}
       </span>
-      <button
-        type="button"
-        className="listen-in__button"
-        aria-pressed={on}
-        aria-describedby={hintId}
-        onClick={() => {
-          if (on) stop(true);
-          else start();
-        }}
-      >
-        <SpeakerMark on={on} />
-        {on ? STOP_LISTENING_BUTTON : LISTEN_BUTTON}
-      </button>
+      {!unavailable && (
+        <button
+          type="button"
+          className="listen-in__button"
+          data-on={on ? 'yes' : 'no'}
+          aria-describedby={hintId}
+          onClick={() => {
+            if (on) stop(true);
+            else start();
+          }}
+        >
+          <SpeakerMark on={on} />
+          {on ? STOP_LISTENING_BUTTON : LISTEN_BUTTON}
+        </button>
+      )}
     </div>
   );
 }

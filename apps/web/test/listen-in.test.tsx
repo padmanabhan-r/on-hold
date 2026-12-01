@@ -6,7 +6,7 @@ import { act, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { base64Bytes, createListenPlayer, LISTEN_DELAY_S, type PlayerContext } from '../src/calls/listen-player.ts';
-import { LISTEN_BUTTON, LISTEN_UNAVAILABLE_TEXT, STOP_LISTENING_BUTTON } from '../src/components/ListenIn.tsx';
+import { LISTEN_BUTTON, LISTEN_UNAVAILABLE_TEXT, LISTENING_NOTE, STOP_LISTENING_BUTTON } from '../src/components/ListenIn.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
 import { renderApp } from './support/render-app.tsx';
 
@@ -80,11 +80,12 @@ describe('Listen in', () => {
     const context = new FakeContext();
     const { user, source } = await onHold({ live: true, context: () => context });
     const button = screen.getByRole('button', { name: LISTEN_BUTTON });
-    expect(button.getAttribute('aria-pressed')).toBe('false');
+    // One state, said once: the label changes; no pressed state on top of it.
+    expect(button.getAttribute('aria-pressed')).toBeNull();
     expect(source.listenRequests).toEqual([]);
     await user.click(button);
     expect(source.listenRequests).toEqual([true]);
-    expect(screen.getByRole('button', { name: STOP_LISTENING_BUTTON }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText(LISTENING_NOTE)).toBeTruthy();
     act(() => {
       source.emitAudio(piece(0));
       source.emitAudio(piece(1));
@@ -96,6 +97,26 @@ describe('Listen in', () => {
     act(() => source.emitAudio(piece(2)));
     expect(context.started).toHaveLength(2);
     expect(getUserMedia).not.toHaveBeenCalled();
+  });
+
+  it('stops when you leave the call’s page, telling the server', async () => {
+    const context = new FakeContext();
+    const { user, source } = await onHold({ live: true, context: () => context });
+    await user.click(screen.getByRole('button', { name: LISTEN_BUTTON }));
+    await user.click(screen.getByRole('link', { name: 'On Hold' }));
+    expect(window.location.pathname).toBe('/app');
+    expect(source.listenRequests).toEqual([true, false]);
+    expect(context.closed).toBe(true);
+  });
+
+  it('stops at the Join tap, before the call is handed over', async () => {
+    const context = new FakeContext();
+    const { user, source } = await onHold({ live: true, context: () => context });
+    await user.click(screen.getByRole('button', { name: LISTEN_BUTTON }));
+    act(() => void source.emit({ type: 'person_detected', confidence: 0.97 }));
+    await user.click(screen.getByRole('button', { name: 'Join' }));
+    expect(screen.queryByRole('button', { name: STOP_LISTENING_BUTTON })).toBeNull();
+    expect(context.closed).toBe(true);
   });
 
   it('stops by itself when you join, and is gone after', async () => {
@@ -117,6 +138,7 @@ describe('Listen in', () => {
     await user.click(screen.getByRole('button', { name: LISTEN_BUTTON }));
     expect(screen.getByText(LISTEN_UNAVAILABLE_TEXT)).toBeTruthy();
     expect(source.listenRequests).toEqual([]);
+    expect(screen.queryByRole('button', { name: LISTEN_BUTTON })).toBeNull();
   });
 });
 

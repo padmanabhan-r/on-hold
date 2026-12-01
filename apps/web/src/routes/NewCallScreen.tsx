@@ -2,7 +2,7 @@
 // glowing, as the main action, then your own call with the company list.
 // While a call is live, Back to your call takes the demo card's place.
 import { DIAL_RULE_TEXT, startRefusalText, type StartByNumberRequest, type StartRefusal, type StartRequest } from '@on-hold/protocol';
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useCall } from '../calls/CallProvider.tsx';
 import { DEMO_COMPANY, REASON_MAX, REASON_MIN, reasonIsValid } from '../companies.ts';
 import type { StartProblem } from '../calls/event-source.ts';
@@ -26,6 +26,8 @@ export const OWN_BAD_NUMBER_TEXT = 'Type a 10-digit US or Canadian number, or pi
 export const OWN_UNKNOWN_TEXT = "That company isn't on the list yet. Type its customer-service number instead.";
 export const SIGN_IN_REQUIRED_TEXT = 'Real helplines need you signed in first. The demo needs no sign-in.';
 export const DEMO_ONLY_TEXT = 'This account can place demo calls only.';
+export const SIGN_IN_FIRST_TEXT = 'Real helplines need sign-in first, above. The demo never does.';
+export const NUMBER_WAY_OUT_TEXT = 'Pick a company from the list, or try the Cobweb Lane demo.';
 export const OWN_NUMBER_TEXT =
   'Calls to a number you type open with sign-up, which isn’t ready yet. Before it dials, On Hold checks every number against its list of customer-service lines. Until then, try the Cobweb Lane demo.';
 
@@ -39,8 +41,10 @@ export function refusalText(refusal: StartRefusal): string {
 // number broke, or sign-in.
 export function problemText(problem: StartProblem): string {
   switch (problem.kind) {
-    case 'cap':
-      return startRefusalText(problem.cap, problem.resetsAt === null ? null : formatTime(problem.resetsAt));
+    case 'cap': {
+      const text = startRefusalText(problem.cap, problem.resetsAt === null ? null : formatTime(problem.resetsAt));
+      return problem.cap === 'free_call_used' ? `${text} The demo still works, free.` : text;
+    }
     case 'dial_rule':
       return DIAL_RULE_TEXT[problem.rule];
     case 'not_listed':
@@ -169,8 +173,14 @@ function DemoCard() {
   );
 }
 
+// A refusal of the number typed: shown at the number field, with a way on.
+function numberProblem(problem: StartProblem | null): boolean {
+  return problem?.kind === 'dial_rule' || problem?.kind === 'not_listed';
+}
+
 function OwnCall() {
   const { live, companies, dialsNumbers } = useCall();
+  const signedOut = useAccount().state.status === 'signed-out';
   const { starting, outcome, run, runNumber } = useStarter();
   const [target, setTarget] = useState('');
   const [reason, setReason] = useState('');
@@ -193,6 +203,13 @@ function OwnCall() {
     setNote({ tone: 'error', text, field });
     fields[field].current?.focus();
   }
+  // The server refused the typed number: say why at the field, and how to go on.
+  const targetField = fields.target;
+  useEffect(() => {
+    if (outcome.problem === null || !numberProblem(outcome.problem)) return;
+    setNote({ tone: 'error', text: `${problemText(outcome.problem)} ${NUMBER_WAY_OUT_TEXT}`, field: 'target' });
+    targetField.current?.focus();
+  }, [outcome, targetField]);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (live || starting) return;
@@ -251,7 +268,7 @@ function OwnCall() {
             type="text"
             inputMode="text"
             autoComplete="off"
-            placeholder="Cobweb Lane, or a +1 number"
+            placeholder={dialsNumbers ? 'Cobweb Lane, or a toll-free number' : 'Cobweb Lane, or a +1 number'}
             value={target}
             aria-invalid={note?.tone === 'error' && note.field === 'target'}
             aria-describedby={note?.field === 'target' ? `${ids.coverage} ${ids.note}` : ids.coverage}
@@ -314,7 +331,13 @@ function OwnCall() {
             <Banner tone={note.tone}>{note.text}</Banner>
           </div>
         )}
-        <OutcomeBanners outcome={outcome} />
+        <OutcomeBanners outcome={numberProblem(outcome.problem) ? { ...outcome, problem: null } : outcome} />
+        {signedOut && !live && (
+          <p className="field-hint">
+            <span className="field-hint__mark" aria-hidden="true" />
+            {SIGN_IN_FIRST_TEXT}
+          </p>
+        )}
         <div className="own-call__go">
           <button type="submit" className="button button--primary" disabled={live} aria-busy={starting}>
             Start my call
@@ -340,8 +363,8 @@ export function NewCallScreen({ secureContext }: NewCallScreenProps) {
       <div className="new-call__demo">
         <DemoCard />
       </div>
-      <OwnCall />
       <SignIn />
+      <OwnCall />
       {!secureContext && <Banner tone="info">{INSECURE_TEXT}</Banner>}
     </main>
   );

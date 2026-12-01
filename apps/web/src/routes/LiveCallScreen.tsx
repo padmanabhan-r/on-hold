@@ -34,7 +34,7 @@ export const SAVE_FAILED_TEXT = "Couldn't save this call on this device";
 export const TREE_CLEARED_TEXT = "A saved menu couldn't be read and was cleared";
 export const DEMO_NOTE = 'Recorded demo. No phone call is placed.';
 // One line, like the recorded demo's note: the Fictional tag beside the name says the rest.
-export const liveNote = (demo: boolean) => (demo ? "A real call to On Hold's own demo line." : 'A real call.');
+export const liveNote = (demo: boolean) => (demo ? 'A real call to On Hold’s own demo line.' : 'A real call.');
 // While a live call runs and the user hasn't joined, the page must stay open
 // so the call can ring here (call-engine Req 8.12).
 export const KEEP_OPEN_TEXT = 'Keep this page open.';
@@ -272,7 +272,10 @@ export function LiveCallScreen() {
           <p className="call-head__reason">
             <q>{session.reason}</q>
           </p>
-          <ListenIn active={!ended && status !== 'joined'} note={joinsInBrowser ? liveNote(company?.fictional === true) : DEMO_NOTE} />
+          <ListenIn
+            // Until you join: it stops at the Join tap, and when your phone rings for a real call.
+            active={!ended && status !== 'joined' && !call.joinRequested && !(byPhone && answered)}
+            note={joinsInBrowser ? liveNote(company?.fictional === true) : DEMO_NOTE} />
         </header>
         <div className="live__banners">
           {connection === 'lost' && <Banner tone="error">{CONNECTION_LOST_TEXT}</Banner>}

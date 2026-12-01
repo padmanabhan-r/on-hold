@@ -16,6 +16,7 @@ import {
   OWN_REASON_TEXT,
   REASON_ERROR,
   refusalText,
+  NUMBER_WAY_OUT_TEXT,
   SIGN_IN_REQUIRED_TEXT,
 } from '../src/routes/NewCallScreen.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
@@ -239,7 +240,11 @@ describe('New call on a live build', () => {
     await user.type(screen.getByRole('textbox', { name: 'Company or customer-service number' }), tollFree());
     await user.type(screen.getByRole('textbox', { name: 'What it’s about, in one line' }), 'A refund');
     await user.click(screen.getByRole('button', { name: 'Start my call' }));
-    expect(screen.getByRole('alert').textContent).toBe(DIAL_RULE_TEXT.not_on_list);
+    const field = screen.getByRole('textbox', { name: 'Company or customer-service number' });
+    expect((await screen.findByRole('alert')).textContent).toBe(`${DIAL_RULE_TEXT.not_on_list} ${NUMBER_WAY_OUT_TEXT}`);
+    // At the number field: marked, described and focused.
+    expect(document.activeElement).toBe(field);
+    expect(field.getAttribute('aria-invalid')).toBe('true');
     expect(window.location.pathname).toBe('/app');
   });
 

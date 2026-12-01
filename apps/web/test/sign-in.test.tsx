@@ -8,8 +8,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { httpAccountApi, type AccountApi, type AccountView, type CodeProblem, type JoinBy } from '../src/calls/account.ts';
 import { DEMO_COMPANY, rememberCompanies } from '../src/companies.ts';
 import { JOIN_PHONE_TEXT } from '../src/components/JoinPanel.tsx';
-import { codeProblemText, SEND_CODE_BUTTON, SIGN_IN_BUTTON, SIGN_IN_TITLE, WRONG_CODE_TEXT } from '../src/components/SignIn.tsx';
+import { codeProblemText, endingIn, RESEND_BUTTON, SEND_CODE_BUTTON, SIGN_IN_BUTTON, SIGN_IN_TITLE, WRONG_CODE_TEXT } from '../src/components/SignIn.tsx';
 import { MIC_BUTTON, PHONE_RINGS_TEXT } from '../src/routes/LiveCallScreen.tsx';
+import { SIGN_IN_FIRST_TEXT } from '../src/routes/NewCallScreen.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
 import { renderApp } from './support/render-app.tsx';
 
@@ -77,14 +78,36 @@ describe('Sign-in for real calls', () => {
     expect(accounts.codes).toEqual([MOBILE]);
     const code = await region.findByRole('textbox', { name: 'The code from the text' });
     expect(document.activeElement).toBe(code);
+    expect(region.getByRole('status').textContent).toContain('the number ending in 42');
+    await user.click(region.getByRole('button', { name: RESEND_BUTTON }));
+    expect(accounts.codes).toEqual([MOBILE, MOBILE]);
+    expect(region.getByRole('status').textContent).toContain('A new code is on its way');
     await user.type(code, '999999');
     await user.click(region.getByRole('button', { name: SIGN_IN_BUTTON }));
     expect(region.getByText(WRONG_CODE_TEXT)).toBeTruthy();
     await user.clear(code);
     await user.type(code, '123456');
     await user.click(region.getByRole('button', { name: SIGN_IN_BUTTON }));
-    expect(await region.findByText(MASKED)).toBeTruthy();
+    const who = await region.findByText(/Signed in with the number ending in 42/);
+    // The Sign in button is gone; focus lands on what replaced it.
+    expect(document.activeElement).toBe(who);
     expect(region.getByRole('radio', { name: /Ring my phone/ })).toHaveProperty('checked', true);
+  });
+
+  it('shows a number by its last two digits only', () => {
+    expect(endingIn(MASKED)).toBe('the number ending in 42');
+    expect(endingIn(MOBILE)).toBe('the number ending in 42');
+    expect(endingIn('')).toBe('your number');
+  });
+
+  it('says before Start my call that real helplines need sign-in, while signed out', async () => {
+    renderApp({ account: new FakeAccounts() });
+    await section();
+    expect(screen.getByText(SIGN_IN_FIRST_TEXT)).toBeTruthy();
+    // Sign-in comes before the form it gates.
+    const signIn = document.getElementById('sign-in') as HTMLElement;
+    const start = screen.getByRole('button', { name: 'Start my call' });
+    expect(signIn.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('names why a code could not be sent', async () => {

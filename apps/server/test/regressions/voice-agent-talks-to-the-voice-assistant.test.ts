@@ -330,3 +330,79 @@ describe('the runner', () => {
     expect(without.requests).toEqual([]);
   });
 });
+
+// Regression, from the owner's live Costco call (1 Dec 2026, call 4f9931c…):
+// the menu choice came at 15:15:52.365, ElevenLabs' TwiML at 52.693, and the
+// line went to the agent at once, as Costco's bot finished "...Tell me, how
+// can I help you?". The owner: "Initially there was a bit of overlap. I
+// heard a couple of voices talking over each other." The agent opens about a
+// second after its TwiML lands, so the line must have been quiet for a full
+// second first, and no clip of the engine's own may play once it has handed over.
+describe('the hand-off waits for the line to be quiet (Costco call 4f9931c)', () => {
+  const COSTCO = '... rules, executive rewards information, and more. Tell me, how can I help you?';
+
+  function loud(call: Call, ms: number): void {
+    for (let t = 0; t < ms; t += 20) call.feed({ kind: 'frame', nowMs: call.later(20), callId: call.id, ulaw: LOUD, silent: false });
+  }
+
+  it("doesn't hand over while the bot is still talking, nor until it has been quiet for a full second", () => {
+    const call = new Call();
+    call.answered();
+    call.segment(COSTCO, 3_000);
+    call.answer(say(FIRST));
+    const connect = call.of('connectAgent')[0];
+    // The bot goes on talking as ElevenLabs answers, 0.33 s after the choice.
+    loud(call, 200);
+    call.feed({ kind: 'agentReady', nowMs: call.later(130), callId: call.id, connectId: connect?.connectId ?? -1, twiml: CONNECT });
+    loud(call, 1_200);
+    expect(call.of('agentTwiml')).toEqual([]);
+    // Its words come back from STT 0.7 s after it stops: not yet a full second of quiet.
+    call.quiet(700);
+    call.feed({ kind: 'sttCommitted', nowMs: call.later(0), callId: call.id, text: 'For example, you can say membership renewal.', confidence: 0.9 });
+    call.quiet(200);
+    expect(call.of('agentTwiml')).toEqual([]); // 0.9 s of quiet: the agent would open into the bot's next breath
+    call.quiet(160);
+    expect(call.of('agentTwiml')).toHaveLength(1);
+  });
+
+  it('hands over at the cap if the line never falls quiet', () => {
+    const call = new Call();
+    call.answered();
+    call.segment(COSTCO, 3_000);
+    call.answer(say(FIRST));
+    const connect = call.of('connectAgent')[0];
+    loud(call, 200);
+    call.feed({ kind: 'agentReady', nowMs: call.later(130), callId: call.id, connectId: connect?.connectId ?? -1, twiml: CONNECT });
+    loud(call, 5_700);
+    expect(call.of('agentTwiml')).toEqual([]);
+    loud(call, 400);
+    expect(call.of('agentTwiml')).toHaveLength(1);
+  });
+
+  it('only one On Hold voice: no clip of its own while the agent is being connected or has the line, nor after it lets go', () => {
+    const call = new Call();
+    call.answered();
+    call.segment(COSTCO, 3_000);
+    call.answer(say(FIRST));
+    const connect = call.of('connectAgent')[0];
+    // A new question while ElevenLabs connects: no clip.
+    call.segment(seg(11), 2_500);
+    call.answer(say('No, thank you.'));
+    call.quiet(2_000);
+    call.feed({ kind: 'agentReady', nowMs: call.later(100), callId: call.id, connectId: connect?.connectId ?? -1, twiml: CONNECT });
+    call.quiet(1_200);
+    expect(call.of('agentTwiml')).toHaveLength(1);
+    // A question while the agent has the line: no clip.
+    call.segment(seg(14), 2_500);
+    call.answer(say("I'm not sure."));
+    call.quiet(8_000);
+    // The agent lets go: the next spoken answer goes back to the agent, never to a clip.
+    call.feed({ kind: 'agentEnded', nowMs: call.later(100), callId: call.id });
+    call.segment(seg(7), 2_500);
+    call.answer(say('A question about booking a room.'));
+    call.quiet(8_000);
+    expect(call.of('connectAgent')).toHaveLength(2);
+    expect(call.of('clipUpdate')).toEqual([]);
+    expect(call.d.state.calls[call.id]?.speaking).toBeNull();
+  });
+});

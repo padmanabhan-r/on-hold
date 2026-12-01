@@ -309,6 +309,7 @@ function lineQuiet(c: CallState, now: number): boolean {
 function trySpeak(c: CallState, now: number, fx: Fx): CallState {
   const s = c.speaking;
   if (s?.stage !== 'waiting') return c;
+  if (c.agent.mode !== 'off') return { ...c, speaking: null }; // the voice agent has, or is taking, the line
   if (c.phase !== 'menu' || !c.listening) return { ...c, speaking: null };
   if (!lineQuiet(c, now) && now < s.capMs) return c;
   const [c1, clipId] = playClip(c, { name: 'phrase', text: s.phrase }, LISTEN, fx);
@@ -1281,6 +1282,15 @@ function expire(ctx: EngineContext, calls: Record<string, CallState>, c: CallSta
 
 const AGENT_MAX_CONNECTS = 3;
 const AGENT_WAIT_CAP_MS = SPEAK_WAIT_CAP_MS;
+// The agent opens about a second after its TwiML lands, so the line must
+// have been quiet longer than a spoken clip needs (Costco call 4f9931c,
+// where two voices overlapped at the hand-off).
+const AGENT_QUIET_MS = 1_000;
+
+function agentLineQuiet(c: CallState, now: number): boolean {
+  if (c.segmenter.open || c.segmentStarts.length > 0) return false;
+  return c.lastSoundMs === null || now - c.lastSoundMs >= AGENT_QUIET_MS;
+}
 // Every Effect that replaces the call's TwiML, and so takes the line back.
 const TAKES_THE_LINE: readonly Effect['kind'][] = ['keyUpdate', 'accountKeys', 'clipUpdate', 'dialBrowser', 'dialPhone', 'listenAgain', 'waitAgain', 'hangUp'];
 
@@ -1295,6 +1305,8 @@ function handToAgent(c: CallState, phrase: string, botSaid: string, now: number,
   return {
     ...c,
     nextId: c.nextId + 1,
+    // Only one On Hold voice: nothing of the engine's own waits to be played after the agent.
+    speaking: null,
     agent: { ...c.agent, mode: 'connecting', connects: c.agent.connects + 1, connectId, firstReply: phrase, pendingTwiml: null, readySinceMs: null },
     spokenAnswers: c.spokenAnswers + 1,
     saidPhrases: [...c.saidPhrases, normalForm(phrase)].slice(-10),
@@ -1314,7 +1326,7 @@ function tryAgent(c: CallState, now: number, fx: Fx): CallState {
   const a = c.agent;
   if (a.mode !== 'connecting' || a.pendingTwiml === null) return c;
   if (c.phase !== 'menu' || !c.listening) return { ...c, agent: { ...a, mode: 'off', pendingTwiml: null, readySinceMs: null, firstReply: null } };
-  if (!lineQuiet(c, now) && now < (a.readySinceMs ?? now) + AGENT_WAIT_CAP_MS) return c;
+  if (!agentLineQuiet(c, now) && now < (a.readySinceMs ?? now) + AGENT_WAIT_CAP_MS) return c;
   fx.push({ kind: 'agentTwiml', callId: c.callId, twiml: a.pendingTwiml });
   log(fx, 'info', 'voice agent has the line', { callId: c.callId });
   const next: CallState = { ...c, agent: { ...a, mode: 'on', pendingTwiml: null, readySinceMs: null, firstReply: null } };

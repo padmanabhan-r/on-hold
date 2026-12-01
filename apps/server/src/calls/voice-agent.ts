@@ -93,8 +93,11 @@ export function voiceAgentBody() {
     tags: ['on-hold', 'voice-assistant'],
     conversation_config: {
       asr: { user_input_audio_format: 'ulaw_8000' },
-      // Patient: a phone bot pauses mid-sentence; the agent waits for the end of its turn.
-      turn: { turn_eagerness: 'patient', silence_end_call_timeout: -1 },
+      // Patient: a phone bot pauses mid-sentence; the agent waits for the end of
+      // its turn. No speculative replies started before the bot has finished,
+      // and no re-prompting of a bot that is quiet (Costco call 4f9931c, where
+      // two voices overlapped at the hand-off).
+      turn: { turn_eagerness: 'patient', speculative_turn: false, turn_timeout: 30, silence_end_call_timeout: -1 },
       tts: {
         voice_id: DEFAULT_VOICE_IDS.assistant,
         model_id: 'eleven_v4_turbo',
@@ -106,6 +109,8 @@ export function voiceAgentBody() {
       agent: {
         // It joins right after the bot asked something: it opens with the reply the engine chose for it.
         first_message: '{{first_reply}}',
+        // If the bot speaks over the opening line, the agent stops and listens.
+        disable_first_message_interruptions: false,
         language: 'en',
         dynamic_variables: {
           dynamic_variable_placeholders: { company: 'the company', reason: 'a customer-service question', bot_said: '', has_account_number: 'no', first_reply: '' },

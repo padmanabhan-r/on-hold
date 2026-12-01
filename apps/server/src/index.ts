@@ -17,6 +17,7 @@ import { CompanyListError, type CompanyEntry } from './calls/company-list.ts';
 import { createLogger } from './log.ts';
 import { anthropicFastModel } from './providers/anthropic.ts';
 import { textToSpeech } from './providers/elevenlabs.ts';
+import { ONCE_CLIP_PATH, OnceClips } from './calls/once-clips.ts';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -130,6 +131,22 @@ async function start(): Promise<void> {
         ).audio,
     },
   });
+  // The caller's Account_Number said to a menu: made for that call in the
+  // assistant's voice and kept in memory only, never stored (safety.md).
+  const onceClips = new OnceClips(async (text) => {
+    const voice = config.voices.assistant;
+    return (
+      await textToSpeech({
+        apiKey: config.elevenLabsApiKey,
+        voiceId: voice.id,
+        voiceSettings: { ...voice.settings },
+        text,
+        modelId: TTS_MODEL_ID,
+        outputFormat: TTS_OUTPUT_FORMAT,
+        signal: AbortSignal.timeout(LIVE_TTS_TIMEOUT_MS),
+      })
+    ).audio;
+  });
   const missing = clips.missingFixed();
   if (missing.length > 0) {
     console.error(
@@ -181,9 +198,11 @@ async function start(): Promise<void> {
     statusCallback: urls.status,
     callerId: config.assistantNumber,
     clipUrl: (clip) =>
-      clip.name === 'phrase'
-        ? clips.ensure(clip.text, 'assistant').then((file) => `${config.publicBaseUrl}/clips/${file}`)
-        : `${config.publicBaseUrl}/clips/${clips.fileName(ENGINE_CLIP_TEXT[clip.name], 'assistant')}`,
+      clip.name === 'account'
+        ? onceClips.make(clip.text ?? '').then((file) => `${config.publicBaseUrl}${ONCE_CLIP_PATH}${file}`)
+        : clip.name === 'phrase'
+          ? clips.ensure(clip.text, 'assistant').then((file) => `${config.publicBaseUrl}/clips/${file}`)
+          : `${config.publicBaseUrl}/clips/${clips.fileName(ENGINE_CLIP_TEXT[clip.name], 'assistant')}`,
   });
   // The Allow_List: the demo helpline and the company list (task 12).
   const listSource = { demoNumber: config.demoNumber, companies };
@@ -305,6 +324,7 @@ async function start(): Promise<void> {
     authToken: config.twilioAuthToken,
     publicBaseUrl: config.publicBaseUrl,
     clips,
+    onceClips,
     agent,
     agentGreetingDelayMs: greetingDelayMs,
     log,

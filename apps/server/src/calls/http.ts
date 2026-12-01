@@ -208,6 +208,7 @@ async function startCall(deps: EngineHttpDeps, req: IncomingMessage, res: Server
     anonId,
     companyId,
     reason: check.reason,
+    accountNumber: check.account,
     accountId: account?.accountId ?? null,
     joinBy: demo || account === null ? 'browser' : account.joinBy,
   });

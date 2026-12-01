@@ -1,6 +1,15 @@
 // Public exports of @on-hold/protocol: the Call_Event types and parser, the
 // start request, the Recording type, the recorded demo calls and the
 // Call_Fixture heard on a real call to the demo helpline.
+export {
+  ACCOUNT_NUMBER_MAX,
+  ACCOUNT_NUMBER_MAX_CHARS,
+  ACCOUNT_NUMBER_MIN,
+  ACCOUNT_NUMBER_PROBLEM_TEXT,
+  checkAccountNumber,
+  spokenAccountNumber,
+} from './account-number.ts';
+export type { AccountNumberCheck, AccountNumberKind, AccountNumberProblem } from './account-number.ts';
 export { eventsWithin } from './call-fixture.ts';
 export type {
   CallFixture,

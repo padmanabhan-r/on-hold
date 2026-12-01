@@ -1,10 +1,13 @@
 // What the screens send to start a call, and what comes back (Req 2.1, 2.6).
-// The request carries a Company_Id, never a number to dial.
+// The request carries a Company_Id, never a number to dial. An optional
+// Account_Number (account-number.ts) is used only on this call, only when the
+// menu asks for it, and is never stored.
 import type { TimeValue } from '@on-hold/menu-map';
 
 export interface StartRequest {
   readonly companyId: string;
   readonly reason: string;
+  readonly accountNumber?: string;
 }
 
 // Each Cap a start request can meet, and the Off_Switch (call-engine Req

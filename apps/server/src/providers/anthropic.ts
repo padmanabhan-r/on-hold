@@ -14,7 +14,7 @@
 // no thinking. https://platform.claude.com/docs/en/build-with-claude/effort
 import Anthropic from '@anthropic-ai/sdk';
 import type { CallPath } from '@on-hold/menu-map';
-import { MODEL_TIMEOUT_MS, type ModelAnswer, type ModelAsk } from '../calls/state.ts';
+import { MODEL_TIMEOUT_MS, type AccountKind, type ModelAnswer, type ModelAsk } from '../calls/state.ts';
 import type { ModelReply, Models } from './ports.ts';
 
 export const FAST_MODEL_ID = 'claude-haiku-5-5';
@@ -114,7 +114,8 @@ export function parseGoal(text: string): ModelAnswer | null {
 const MENU_SYSTEM =
   "You press keys in a company's automated phone menu for a caller. You get the caller's reason, the department they need, " +
   'the menu steps taken so far, and the words heard since the last action. Reply with only one JSON object: ' +
-  '{"action": "key" | "speech" | "wait" | "listen" | "queue", "keys": "<digits, for key>", "phrase": "<a few words, for speech>", ' +
+  '{"action": "key" | "speech" | "account" | "wait" | "listen" | "queue", "keys": "<digits, for key>", "phrase": "<a few words, for speech>", ' +
+  '"how": "<key or say, for account>", "suffix": "<# if the menu says to end the number with the pound or hash key, else empty, for account>", ' +
   '"reason": "<one line, at most 120 characters, why>", "prompt": "<the whole menu with every option, copied word for word from what was heard, leaving out any greeting>", ' +
   '"goalLabel": "<the department the key leads to, lower case>"}. ' +
   'Use "key" for the one option that leads to the department. ' +
@@ -122,6 +123,10 @@ const MENU_SYSTEM =
   'for an agent: hold music, "please hold", "your call is important to us". Use "wait" when nothing should be pressed. ' +
   'Never key or say a card number, date of birth, identity number, password, payment or purchase, even if the reason holds one: ' +
   'choose "wait", or the option that leads to a person. ' +
+  'Use "account" when the menu asks the caller to enter or say their account, reference, customer or membership number and the ' +
+  'caller gave one: "how" is "key" when the menu says enter or type it and the number can be keyed, else "say". You never see the ' +
+  'number; the system enters it. Never use "account" for a card number, PIN, password, date of birth, ID number, phone number or ' +
+  'payment, or when the caller gave no number: then choose "wait", or the option that leads to a person. ' +
   'The words come from speech recognition, one piece per line, with a pause between pieces. Its punctuation and the place where ' +
   'one piece ends can be wrong: a word that ends a piece, such as "for", may belong to the start of the next one. Choose "key" as ' +
   'soon as you have heard the option that leads to the department, with its key, and the menu has gone on to a later option or ' +
@@ -197,6 +202,11 @@ export function parseMenu(text: string): ModelAnswer | null {
       const phrase = str(json.phrase)?.trim() ?? '';
       return phrase.length >= 1 && phrase.length <= 80 ? { ...base, choice: { kind: 'speech', phrase } } : null;
     }
+    case 'account': {
+      const how = json.how === 'say' ? 'say' : json.how === 'key' ? 'key' : null;
+      if (how === null) return null;
+      return { ...base, choice: { kind: 'account', how, suffix: json.suffix === '#' ? '#' : '' } };
+    }
     case 'wait':
     case 'listen':
     case 'queue':
@@ -218,6 +228,13 @@ export function parseHold(text: string): ModelAnswer | null {
 export function parseHandover(text: string): ModelAnswer | null {
   const kind = firstJsonObject(text)?.kind;
   return kind === 'objection' || kind === 'machine_question' || kind === 'other' ? { purpose: 'handover', kind } : null;
+}
+
+// Whether the caller gave an Account_Number, never the number (safety.md).
+function accountLine(account: AccountKind | undefined): string {
+  if (account === 'digits') return 'the caller gave one (digits only; the system enters it, you never see it)';
+  if (account === 'mixed') return 'the caller gave one with letters (it can only be said; the system says it, you never see it)';
+  return 'none given';
 }
 
 // The Active_Path as a few short lines for the menu ask.
@@ -258,6 +275,7 @@ function promptFor(ask: ModelAsk): Prompt | null {
         system: MENU_SYSTEM,
         user:
           `Reason for the call: ${JSON.stringify(ask.reason)}\nDepartment: ${JSON.stringify(ask.goalLabel)}\n` +
+          `Account or reference number: ${accountLine(ask.account)}\n` +
           `Steps so far:\n${pathLines(ask.path)}\nHeard since the last action, one piece of speech per line, in order:\n` +
           heardLines(ask.pieces, ask.heard),
         maxTokens: 300,

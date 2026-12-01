@@ -160,7 +160,7 @@ Menu_Tree, Call_Path, Path_Step, Active_Path, Action, Key_Action, Speech_Action,
 #### Acceptance Criteria
 
 1. WHEN the Server receives a start request, THE Server SHALL accept it only if it holds exactly the fields `companyId` and `reason`, and the reason is 1 to 200 characters after leading and trailing whitespace is removed.
-2. IF a start request has any other field, or a reason outside 1 to 200 characters, THEN THE Server SHALL refuse it with HTTP status 400 naming the field, and SHALL place no call.
+2. IF a start request has any other field, or a reason outside 1 to 200 characters, THEN THE Server SHALL refuse it with HTTP status 400 naming the field, and SHALL place no call. (1 Dec 2026, the owner's decision: a start request may also carry an optional `accountNumber`, the caller's account or reference number, checked by `checkAccountNumber`; one the check refuses is refused the same way, naming `accountNumber`.)
 3. THE Allow_List SHALL hold only the Company_Id `demo-helpline`, mapped to the `DEMO_HELPLINE_PHONE_NUMBER` Config value.
 4. IF the start request's Company_Id is not on the Allow_List, THEN THE Server SHALL refuse the start request and place no call.
 5. WHEN the Call_Engine is about to send a create-call request, THE Call_Engine SHALL look up the Company_Id on the Allow_List at that moment and use the number from that lookup as the request's only `To` value.
@@ -186,7 +186,7 @@ Menu_Tree, Call_Path, Path_Step, Active_Path, Action, Key_Action, Speech_Action,
 6. THE Call_Engine SHALL make every key press through a Key_Press_Update or through Send_Digits.
 7. WHEN the Fast_Model chooses a Speech_Action because the menu asks for speech and offers no key, THE Call_Engine SHALL say the phrase by one Clip_Update and send a speech said Call_Event.
 8. WHEN the Fast_Model judges that the heard text puts the caller in a queue, THE Call_Engine SHALL send one on hold Call_Event and listen as Requirement 7 sets.
-9. IF a menu asks for a card number, date of birth, identity number, password, payment or purchase, THEN THE Call_Engine SHALL key and say none of it, even when the reason holds such data, and SHALL choose a Wait_Action or an option that leads to a person.
+9. IF a menu asks for a card number, date of birth, identity number, password, payment or purchase, THEN THE Call_Engine SHALL key and say none of it, even when the reason holds such data, and SHALL choose a Wait_Action or an option that leads to a person. (1 Dec 2026: WHEN a menu asks for an account, reference, customer or membership number and the caller gave an Account_Number for this call, THE Call_Engine SHALL key it, or say it when it holds letters, and SHALL never store, log, transcribe, summarise or send it to a model; see safety.md, "The account or reference number".)
 10. WHEN a Path_Step completes, THE Call_Engine SHALL Merge the Active_Path into the Menu_Tree in the Menu_Store.
 11. IF the Merge returns a Path_Error, THEN THE Call_Engine SHALL log the error's reason and Path_Step index and continue the Live_Call.
 12. IF the Fast_Model returns no valid Action within the Model_Timeout, THEN THE Call_Engine SHALL take a Wait_Action and act on the next committed Segment.

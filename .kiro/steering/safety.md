@@ -22,6 +22,19 @@ These rules outrank features, demos and deadlines. If a design can't meet one, s
 - It never claims to be a person. If asked, it says it is an automated assistant calling for a customer.
 - It shares nothing about the user beyond what the user typed for this call.
 
+## The account or reference number
+The user may type an optional account or reference number beside the reason (owner's decision, 1 Dec 2026).
+- It is keyed or said only when the phone menu asks for an account, reference, customer or membership number, and
+  only on this call. A menu that asks for anything else gets nothing from it.
+- Never for a card number, PIN, password, date of birth, ID or Social Security number, phone number or payment. The
+  field refuses anything shaped like a card number (13 to 19 digits that pass the Luhn check), a phone number or a
+  Social Security number.
+- It is never stored: not in the Call_Record, the menu tree, a table, the Call_Events, the run files or a saved
+  route. It is never logged, never in a transcript line or the summary (a menu that reads it back shows
+  "[account number]"), and never sent to a model as text: the model is told only that one was given. The server
+  holds it in memory for the call alone and lets it go when the call ends.
+- A spoken number is made for that one call and kept in memory only, never in the stored clips.
+
 ## Notice to the person who answers
 - Before the user is connected, the assistant tells the person who picked up that an automated assistant placed this call for a customer, and that the call up to this point may have been transcribed.
 - A notice played to the menu at the start of the call reaches no one, so it does not count.

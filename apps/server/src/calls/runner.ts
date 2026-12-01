@@ -5,7 +5,7 @@
 // input at a time in arrival order. The same runner serves live calls and
 // the replays, which give it fakes that play a fixture back.
 import { Buffer } from 'node:buffer';
-import type { DialRule } from '@on-hold/protocol';
+import { spokenAccountNumber, type AccountNumberKind, type DialRule } from '@on-hold/protocol';
 import { FrameSplitter } from '../audio/frames.ts';
 import { isSilentFrame } from '../audio/silence-gate.ts';
 import type { Logger } from '../log.ts';
@@ -42,6 +42,10 @@ export interface StartRequestFor {
   readonly reason: string;
   readonly accountId?: string | null;
   readonly joinBy?: JoinBy;
+  // The caller's Account_Number for this call only (safety.md): held here, in
+  // memory, never passed to the engine, a model, a log, a record or an event,
+  // and dropped when the call ends.
+  readonly accountNumber?: { readonly value: string; readonly kind: AccountNumberKind } | null;
 }
 
 export type StartOutcome =
@@ -57,6 +61,7 @@ export class CallRunner {
   private readonly sessions = new Map<string, SttSession>();
   private readonly splitters = new Map<string, FrameSplitter>();
   private readonly sids = new Map<string, string>(); // callId → Twilio Call SID
+  private readonly accounts = new Map<string, string>(); // callId → Account_Number, for the call's life only
   private lastStart: StartOutcome | null = null;
 
   private readonly deps: RunnerDeps;
@@ -79,10 +84,28 @@ export class CallRunner {
   }
 
   start(req: StartRequestFor): StartOutcome {
-    const tree = this.deps.store.get(storeKeyFor(req.companyId, req.anonId));
+    const { accountNumber, ...rest } = req;
+    const tree = this.deps.store.get(storeKeyFor(rest.companyId, rest.anonId));
     this.lastStart = null;
-    this.dispatch({ kind: 'start', ...req, tree });
-    return this.lastStart ?? { ok: false, reason: 'duplicate_call_id', rule: null };
+    if (accountNumber !== undefined && accountNumber !== null && !this.accounts.has(rest.callId)) this.accounts.set(rest.callId, accountNumber.value);
+    this.dispatch({ kind: 'start', ...rest, tree, accountKind: accountNumber?.kind ?? 'none' });
+    const outcome: StartOutcome = this.lastStart ?? { ok: false, reason: 'duplicate_call_id', rule: null };
+    if (!outcome.ok && outcome.reason !== 'duplicate_call_id') this.accounts.delete(rest.callId);
+    return outcome;
+  }
+
+  // Whether the runner still holds an Account_Number for the call (for tests).
+  holdsAccountNumber(callId: string): boolean {
+    return this.accounts.has(callId);
+  }
+
+  // Text from the call with the caller's Account_Number replaced, however it
+  // is spaced or dashed: a menu that reads it back, or an error that echoes it.
+  private maskAccount(callId: string, text: string): string {
+    const value = this.accounts.get(callId);
+    if (value === undefined) return text;
+    const pattern = new RegExp([...value].map((ch) => ch.replace(/[^A-Za-z0-9]/g, '')).join('[\\s,.-]*'), 'gi');
+    return text.replace(pattern, '[account number]');
   }
 
   callStatus(callId: string, status: CallLegStatus): void {
@@ -145,7 +168,7 @@ export class CallRunner {
   }
 
   private warn(message: string, error: unknown, callId: string): void {
-    this.deps.logger.warn(message, { callId, error: error instanceof Error ? error.message : String(error) });
+    this.deps.logger.warn(message, { callId, error: this.maskAccount(callId, error instanceof Error ? error.message : String(error)) });
   }
 
   private run(e: Effect): void {
@@ -174,9 +197,28 @@ export class CallRunner {
       case 'keyUpdate':
         control.pressKeys(e.callId, e.keys).catch((error: unknown) => this.warn('key press failed', error, e.callId));
         return;
-      case 'clipUpdate':
-        control.playClip(e.callId, e.clipId, e.clip, e.then).catch((error: unknown) => this.warn('clip update failed', error, e.callId));
+      case 'accountKeys': {
+        const value = this.accounts.get(e.callId);
+        if (value === undefined || !/^\d+$/.test(value)) {
+          logger.warn('no account number to key', { callId: e.callId });
+          return;
+        }
+        control.pressKeys(e.callId, `${value}${e.suffix}`).catch((error: unknown) => this.warn('account key press failed', error, e.callId));
         return;
+      }
+      case 'clipUpdate': {
+        let clip = e.clip;
+        if (clip.name === 'account') {
+          const value = this.accounts.get(e.callId);
+          if (value === undefined) {
+            logger.warn('no account number to say', { callId: e.callId });
+            return;
+          }
+          clip = { name: 'account', text: spokenAccountNumber(value) };
+        }
+        control.playClip(e.callId, e.clipId, clip, e.then).catch((error: unknown) => this.warn('clip update failed', error, e.callId));
+        return;
+      }
       case 'stopStream':
         control.stopStream(e.callId).catch((error: unknown) => this.warn('stream stop failed', error, e.callId));
         return;
@@ -228,6 +270,7 @@ export class CallRunner {
       case 'writeRecord':
         this.deps.records.write(e.record);
         this.sids.delete(e.record.callId);
+        this.accounts.delete(e.record.callId); // the call is over: the number goes with it
         return;
       case 'log':
         if (e.level === 'warn') logger.warn(e.message, e.fields);
@@ -239,7 +282,9 @@ export class CallRunner {
   private session(callId: string): SttSession {
     const open = this.sessions.get(callId);
     if (open !== undefined) return open;
-    const session = this.deps.stt.open(callId, (text, confidence) => this.dispatch({ kind: 'sttCommitted', callId, text, confidence }));
+    const session = this.deps.stt.open(callId, (text, confidence) =>
+      this.dispatch({ kind: 'sttCommitted', callId, text: this.maskAccount(callId, text), confidence }),
+    );
     this.sessions.set(callId, session);
     return session;
   }

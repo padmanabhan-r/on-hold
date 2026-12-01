@@ -20,6 +20,7 @@ import { recordStream } from './recorder/stream-recorder.ts';
 import { handleAppSocket } from './calls/app-socket.ts';
 import { APP_SOCKET_PATH, handleEngine, handleMediaSocket, MEDIA_PATH, type EngineHttpDeps } from './calls/http.ts';
 import { readAnonymousId } from './calls/identity.ts';
+import { ONCE_CLIP_PATH, type OnceClips } from './calls/once-clips.ts';
 import { isLive } from './calls/state.ts';
 
 export const RECORDER_PATH = '/recorder/stream';
@@ -32,6 +33,8 @@ export interface AppDeps {
   readonly authToken: string;
   readonly publicBaseUrl: string;
   readonly clips: ClipStore;
+  // The caller's Account_Number said to a menu, kept in memory for one call (safety.md).
+  readonly onceClips?: OnceClips;
   readonly agent: SimulatedAgent;
   // How long the queue message and the hold track play (see routes.ts).
   readonly agentGreetingDelayMs: number;
@@ -154,6 +157,14 @@ async function handle(deps: AppDeps, ctx: HelplineContext, req: IncomingMessage,
     if (req.method !== 'GET' || deps.engine === undefined || !isLocalRequest(req)) return send(res, 404, 'not found');
     const live = Object.values(deps.engine.runner.engineState.calls).filter(isLive).length;
     return send(res, 200, JSON.stringify({ live }), 'application/json; charset=utf-8');
+  }
+  if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith(ONCE_CLIP_PATH)) {
+    // Only GET reads it: a HEAD would use up one of its few fetches for nothing.
+    const audio = req.method === 'GET' ? (deps.onceClips?.take(url.pathname.slice(ONCE_CLIP_PATH.length)) ?? null) : null;
+    if (audio === null) return send(res, 404, 'not found');
+    res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Length': audio.byteLength, 'Cache-Control': 'no-store' });
+    res.end(Buffer.from(audio));
+    return;
   }
   if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/clips/')) {
     return serveClip(deps, url.pathname.slice('/clips/'.length), req, res);

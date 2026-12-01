@@ -65,6 +65,12 @@ const RECORDING_FORMS = RECORDING_PHRASES.map(normalForm);
 // Asks a menu may make that the engine never answers (Req 6.9).
 const SENSITIVE =
   /\b(card|credit|debit|date of birth|birth ?date|birthday|social security|ssn|identity|id number|passport|password|passcode|pin|security code|payment|pay|purchase|buy|account number)\b/i;
+// What the caller's Account_Number may answer (safety.md): a menu asking for
+// an account, reference, customer, membership or policy number, and nothing
+// that asks for anything SENSITIVE beyond that.
+const ACCOUNT_ASK = /\b(account|reference|customer|membership|member|policy|case|ticket|order)\b[\s\w-]{0,20}?\b(number|no\.?|id|code)\b|\b(account|reference|customer)\b/i;
+const NEVER_FOR_ACCOUNT =
+  /\b(card|credit|debit|date of birth|birth ?date|birthday|social security|ssn|identity|id number|passport|password|passcode|pin|security code|payment|pay|purchase|buy|zip|postal|phone number)\b/i;
 
 type Fx = Effect[];
 
@@ -80,10 +86,13 @@ function oneLine(text: string, max: number): string {
   return line.length <= max ? line : `${line.slice(0, max - 1).trimEnd()}…`;
 }
 
-// STT text with its sound tags ("[music]", "(laughs)") taken out.
+// STT text with its sound tags ("[music]", "(laughs)") taken out. The
+// runner's "[account number]" mark (a menu reading the caller's number back)
+// is not a sound tag, so it stays.
+const ACCOUNT_MARK = '[account number]';
 function spoken(text: string): string {
   return text
-    .replace(/\[[^\]]*\]|\([^)]*\)|♪/g, ' ')
+    .replace(/\[[^\]]*\]|\([^)]*\)|♪/g, (tag) => (tag === ACCOUNT_MARK ? tag : ' '))
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -294,6 +303,7 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     joinBy: accountId === null ? 'browser' : (input.joinBy ?? 'browser'),
     companyId,
     reason: input.reason,
+    accountKind: input.accountKind ?? 'none',
     storeKey: storeKeyFor(companyId, anonId),
     tree: input.tree,
     phase: 'planning',
@@ -411,6 +421,13 @@ function isSensitive(text: string): boolean {
 // sensitive prompt asks for beyond one offered option that is not itself
 // sensitive, and any run of the caller's own digits.
 function refusedChoice(c: CallState, heard: string, choice: Extract<ModelAnswer, { purpose: 'menu' }>['choice']): string | null {
+  if (choice.kind === 'account') {
+    if (c.accountKind === 'none') return 'no account number was given';
+    if (choice.how === 'key' && c.accountKind === 'mixed') return 'an account number with letters can only be said';
+    if (!ACCOUNT_ASK.test(heard)) return 'the menu did not ask for an account number';
+    if (NEVER_FOR_ACCOUNT.test(heard)) return 'a sensitive prompt';
+    return null;
+  }
   if (choice.kind === 'key') {
     if (choice.keys.length > MAX_KEYS) return 'more keys than a menu option takes';
     const reasonDigits = c.reason.replace(/\D/g, '');
@@ -459,7 +476,7 @@ function menuSegment(c: CallState, text: string, confidence: number, heardAtMs: 
   return ask(
     next,
     'fast',
-    { purpose: 'menu', reason: c.reason, goalLabel: c.goalLabel, path: path(c), heard: next.heard, pieces: next.heardPieces },
+    { purpose: 'menu', reason: c.reason, goalLabel: c.goalLabel, path: path(c), heard: next.heard, pieces: next.heardPieces, account: c.accountKind },
     now,
     fx,
     text,
@@ -498,6 +515,19 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
       const [c1] = playClip(next, { name: 'phrase', text: choice.phrase }, LISTEN, fx);
       next = emit(c1, { type: 'speech_said', text: choice.phrase }, now, fx);
       return { ...next, pendingAction: { action: { kind: 'speech', phrase: mask(choice.phrase) }, at: now } };
+    }
+    case 'account': {
+      // The number itself never enters the engine: the runner keys or says the
+      // one it holds for this call. The map records a Wait_Action, so no saved
+      // route ever carries it (safety.md).
+      if (choice.how === 'key') {
+        fx.push({ kind: 'accountKeys', callId: c.callId, suffix: choice.suffix });
+        next = emit(next, { type: 'transcript_line', speaker: 'assistant', text: 'Keyed in your account number.' }, now, fx);
+      } else {
+        const [c1] = playClip(next, { name: 'account' }, LISTEN, fx);
+        next = emit(c1, { type: 'transcript_line', speaker: 'assistant', text: 'Said your account number.' }, now, fx);
+      }
+      return { ...next, pendingAction: { action: { kind: 'wait' }, at: now } };
     }
     case 'wait':
       return { ...next, pendingAction: { action: { kind: 'wait' }, at: now } };

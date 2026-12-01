@@ -41,6 +41,7 @@ export const DIAL_RULE_TEXT: Readonly<Record<DialRule, string>> = {
 export interface StartByNumberRequest {
   readonly number: string;
   readonly reason: string;
+  readonly accountNumber?: string;
 }
 
 // A company the screens may offer: its name and Company_Id, never its number.

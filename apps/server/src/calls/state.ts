@@ -67,7 +67,13 @@ export const AUTOMATED_ANSWER_TEXT = "I'm an automated assistant calling for a c
 // The four things the engine ever says to a person (Req 8.5), and a phrase to
 // a menu that asks for speech (Req 6.7).
 export type FixedClip = 'confirmation' | 'notice' | 'automated_answer' | 'apology';
-export type ClipRef = { readonly name: FixedClip } | { readonly name: 'phrase'; readonly text: string };
+// `account`: the caller's Account_Number, said one character at a time. The
+// engine never holds the number: its Effect carries no text, and the runner
+// fills it in from the number it holds for the call (safety.md).
+export type ClipRef =
+  | { readonly name: FixedClip }
+  | { readonly name: 'phrase'; readonly text: string }
+  | { readonly name: 'account'; readonly text?: string };
 // What the call's TwiML does once the clip has played: keep listening, ring
 // the Browser_Leg (the clip replaced any Dial), or hang up.
 export type AfterClip =
@@ -85,6 +91,8 @@ export type ModelAsk =
       readonly path: CallPath | null;
       readonly heard: string; // every Segment since the last Action, in order
       readonly pieces?: readonly string[]; // the same Segments one by one: a Segment can end mid-sentence
+      // Whether the caller gave an Account_Number, and if it can be keyed: never the number itself.
+      readonly account?: AccountKind;
     }
   | { readonly purpose: 'hold'; readonly text: string; readonly announcements: readonly string[] }
   | { readonly purpose: 'handover'; readonly text: string }
@@ -103,8 +111,14 @@ export interface ModelUsage {
   readonly outputTokens: number;
 }
 
+// Whether the caller gave an Account_Number for this call: 'digits' can be
+// keyed or said, 'mixed' (it has letters) can only be said.
+export type AccountKind = 'none' | 'digits' | 'mixed';
+
 export type MenuChoice =
   | { readonly kind: 'key'; readonly keys: string }
+  // The caller's Account_Number, keyed (then `suffix`, '#' or nothing) or said.
+  | { readonly kind: 'account'; readonly how: 'key' | 'say'; readonly suffix: '' | '#' }
   | { readonly kind: 'speech'; readonly phrase: string }
   | { readonly kind: 'wait' } // a whole prompt where waiting is right
   | { readonly kind: 'listen' } // the prompt isn't finished: hear the next Segment
@@ -141,6 +155,7 @@ export type EngineInput =
       readonly tree: MenuTree | null;
       readonly accountId?: string | null; // a signed-in account; one live call each
       readonly joinBy?: JoinBy; // 'phone' needs an account
+      readonly accountKind?: AccountKind; // an Account_Number was given; the number stays with the runner
     }
   | { readonly kind: 'created'; readonly nowMs: TimeValue; readonly callId: string }
   | { readonly kind: 'createFailed'; readonly nowMs: TimeValue; readonly callId: string; readonly code: number | null }
@@ -162,6 +177,8 @@ export type Effect =
   | { readonly kind: 'createCall'; readonly callId: string; readonly to: string; readonly from: string; readonly timeLimit: number; readonly sendDigits: string | null }
   | { readonly kind: 'hangUp'; readonly callId: string }
   | { readonly kind: 'keyUpdate'; readonly callId: string; readonly keys: string }
+  // Key the caller's Account_Number, then `suffix`: the runner holds the digits.
+  | { readonly kind: 'accountKeys'; readonly callId: string; readonly suffix: '' | '#' }
   | { readonly kind: 'clipUpdate'; readonly callId: string; readonly clipId: number; readonly clip: ClipRef; readonly then: AfterClip }
   | { readonly kind: 'stopStream'; readonly callId: string }
   | { readonly kind: 'sttSend'; readonly callId: string; readonly ulaw: string }
@@ -268,6 +285,7 @@ export interface CallState {
   readonly joinBy: JoinBy;
   readonly companyId: string;
   readonly reason: string; // as the user typed it; masked wherever it is written down
+  readonly accountKind: AccountKind; // never the number itself
   readonly storeKey: string; // the Menu_Store key: `demo-helpline#<anonId>` or the Company_Id
   readonly tree: MenuTree | null; // the stored tree when the call started
   readonly phase: Phase;

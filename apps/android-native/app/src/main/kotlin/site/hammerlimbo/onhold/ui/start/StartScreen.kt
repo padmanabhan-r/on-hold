@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import site.hammerlimbo.onhold.R
+import site.hammerlimbo.onhold.ui.motion.pressFeedback
 import site.hammerlimbo.onhold.ui.AppIcons
 import site.hammerlimbo.onhold.ui.StartLayout
 import site.hammerlimbo.onhold.ui.components.HonestTag
@@ -161,9 +162,10 @@ fun StartScreen(
     onTurnOnNotifications: () -> Unit,
     modifier: Modifier = Modifier,
     script: PreviewScript = rememberPreviewScript(),
+    onRealCall: (() -> Unit)? = null,
 ) {
     val demo: @Composable (Modifier, Boolean) -> Unit = { blockModifier, compact ->
-        DemoBlock(callLive, notificationAccess, onCall, onTurnOnNotifications, compact, blockModifier)
+        DemoBlock(callLive, notificationAccess, onCall, onTurnOnNotifications, compact, blockModifier, onRealCall)
     }
     val preview: @Composable (Modifier) -> Unit = { previewModifier -> MapPreview(script, previewModifier) }
     val fit = rememberHeaderFit()
@@ -521,10 +523,22 @@ private fun DemoBlock(
     onTurnOn: () -> Unit,
     compact: Boolean,
     modifier: Modifier = Modifier,
+    onRealCall: (() -> Unit)? = null,
 ) {
     Column(modifier.fillMaxWidth()) {
         DemoCard(callLive, compact, onCall)
         NotificationNotice(access, compact, onTurnOn)
+        if (onRealCall != null && !callLive) {
+            // The way to a real company: the Call tab's second page (NewCallScreen).
+            val press = remember { MutableInteractionSource() }
+            TextButton(
+                onClick = onRealCall,
+                interactionSource = press,
+                modifier = Modifier.pressFeedback(press).heightIn(min = 48.dp).padding(top = if (compact) 2.dp else 6.dp),
+            ) {
+                Text(stringResource(R.string.start_real_call), style = MaterialTheme.typography.titleSmall, color = OnHoldColors.Text)
+            }
+        }
     }
 }
 

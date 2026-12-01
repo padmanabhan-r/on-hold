@@ -86,7 +86,16 @@ import site.hammerlimbo.onhold.OnHoldApplication
 import site.hammerlimbo.onhold.R
 import site.hammerlimbo.onhold.call.CallService
 import site.hammerlimbo.onhold.call.CallViewModel
+import site.hammerlimbo.onhold.live.Connection
+import site.hammerlimbo.onhold.live.LiveCallSession
+import site.hammerlimbo.onhold.net.StartResult
 import site.hammerlimbo.onhold.ui.live.LiveCallScreen
+import site.hammerlimbo.onhold.ui.live.LocalCallCopy
+import site.hammerlimbo.onhold.ui.live.realCopy
+import site.hammerlimbo.onhold.ui.live.sampleCopy
+import site.hammerlimbo.onhold.ui.newcall.NewCallModel
+import site.hammerlimbo.onhold.ui.newcall.NewCallScreen
+import androidx.compose.runtime.CompositionLocalProvider
 import site.hammerlimbo.onhold.ui.motion.rememberReducedMotion
 import site.hammerlimbo.onhold.ui.pastcalls.PastCallScreen
 import site.hammerlimbo.onhold.ui.pastcalls.PastCallsScreen
@@ -103,6 +112,10 @@ import site.hammerlimbo.onhold.ui.theme.stitchedSeam
 /** The Call destination: the start screen. */
 @Serializable
 data object StartRoute
+
+/** The real-call page of the Call tab: sign in, choose a company, call. */
+@Serializable
+data object NewCallRoute
 
 /** The live call, full screen, above the destinations. */
 @Serializable
@@ -128,7 +141,7 @@ enum class AppTab(
     val icon: ImageVector,
     val within: List<KClass<*>> = listOf(route::class),
 ) {
-    Call(StartRoute, R.string.nav_call, AppIcons.Handset),
+    Call(StartRoute, R.string.nav_call, AppIcons.Handset, listOf(StartRoute::class, NewCallRoute::class)),
     SavedMenus(SavedRoute, R.string.nav_saved, AppIcons.MapCards),
     PastCalls(PastCallsRoute, R.string.nav_past_calls, AppIcons.History, listOf(PastCallsRoute::class, PastCallRoute::class)),
     Plans(PlansRoute, R.string.nav_plans, AppIcons.PriceTag),
@@ -272,6 +285,15 @@ private fun AppNavHost(
     val storeScope = rememberCoroutineScope()
     val forget: () -> Unit = { storeScope.launch { app.savedStore.forgetAll() } }
     val axis = with(LocalDensity.current) { SHARED_AXIS_DISTANCE.roundToPx() }
+    // The Call tab's real-call flow, kept for the whole app so a step survives moving between tabs.
+    val modelScope = rememberCoroutineScope()
+    val newCallModel = remember(app) {
+        NewCallModel(app.server, modelScope) { request, company ->
+            val result = app.liveSession.start(request, company)
+            if (result is StartResult.Started) app.activeCall.show(app.liveSession)
+            result
+        }
+    }
     NavHost(
         navController = nav,
         startDestination = StartRoute,
@@ -308,17 +330,42 @@ private fun AppNavHost(
                     }
                 },
                 onTurnOnNotifications = { openNotificationSettings(context) },
+                onRealCall = { nav.navigate(NewCallRoute) { launchSingleTop = true } },
+            )
+        }
+        composable<NewCallRoute> {
+            val context = LocalContext.current
+            val liveCallId by callViewModel.liveCallId.collectAsStateWithLifecycle()
+            NewCallScreen(
+                model = newCallModel,
+                wide = window.wide,
+                callLive = liveCallId != null,
+                onSample = {
+                    if (callViewModel.liveCallId.value == null && callViewModel.start() != null) CallService.start(context)
+                    nav.navigate(LiveCallRoute) { launchSingleTop = true }
+                },
+                onBackToCall = { nav.navigate(LiveCallRoute) { launchSingleTop = true } },
+                onStarted = {
+                    CallService.start(context)
+                    nav.navigate(LiveCallRoute) { launchSingleTop = true }
+                },
             )
         }
         composable<LiveCallRoute> {
-            // System Back pops to Start with the call still running; only End call ends it.
-            LiveCallScreen(
-                viewModel = callViewModel,
-                layout = window.live,
-                onBackToStart = { nav.popBackStack(StartRoute, inclusive = false) },
-                // The ended call is saved: its tab opens with the new call on top.
-                onSeePastCalls = { nav.openDestination(PastCallsRoute) },
-            )
+            val host by callViewModel.host.collectAsStateWithLifecycle()
+            val real = host as? LiveCallSession
+            val connection = real?.connection?.collectAsStateWithLifecycle()?.value
+            val copy = real?.let { realCopy(it.companyName ?: "the company", reconnecting = connection == Connection.Reconnecting) } ?: sampleCopy()
+            // System Back pops to where the call was started from, with the call still running; only End call ends it.
+            CompositionLocalProvider(LocalCallCopy provides copy) {
+                LiveCallScreen(
+                    viewModel = callViewModel,
+                    layout = window.live,
+                    onBackToStart = { if (!nav.popBackStack()) nav.navigate(StartRoute) },
+                    // The ended call is saved: its tab opens with the new call on top.
+                    onSeePastCalls = { nav.openDestination(PastCallsRoute) },
+                )
+            }
         }
         composable<SavedRoute> {
             SavedMenusScreen(

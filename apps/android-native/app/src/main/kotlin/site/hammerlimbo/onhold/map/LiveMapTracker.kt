@@ -35,6 +35,8 @@ data class LiveMapFrame(
 class LiveMapTracker(
     private val startView: MapView,
     private val views: MapViewSource,
+    /** The sample's agent and join are simulated; a real call's aren't. */
+    private val simulated: Boolean = true,
 ) {
     /** A tracker over a Recording: each event's view is the exported one at its position. */
     constructor(startView: MapView, viewAt: (RecordingPosition) -> MapView) : this(
@@ -125,7 +127,7 @@ class LiveMapTracker(
             appearedAt = HashMap(appearedAt),
             still = false,
         )
-        return LiveMapFrame(scene, status, MapNodeLabels.of(scene, status), lastEventAt)
+        return LiveMapFrame(scene, status, MapNodeLabels.of(scene, status, simulated), lastEventAt)
     }
 
     companion object {
@@ -136,7 +138,7 @@ class LiveMapTracker(
         /** A tracker over a real call: its own path, built from its events. */
         fun live(): LiveMapTracker {
             val path = LivePathView()
-            return LiveMapTracker(path.startView(), path)
+            return LiveMapTracker(path.startView(), path, simulated = false)
         }
     }
 }

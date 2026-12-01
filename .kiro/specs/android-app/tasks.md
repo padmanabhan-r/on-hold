@@ -220,12 +220,13 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5_
   - Done: the four event types and `Connected`/`TakenOver`; `core/LiveEvents.kt` (the protocol's parse rules, an unknown type skipped); `live/AppSocket.kt` and `live/LiveCallSession.kt` (resume, gap re-ask, reconnect back-off, the server-time skew, end/listen/take over/hand back); `map/LivePathView.kt` behind a `MapViewSource` the tracker reads, so a real call draws only its own path ("Every call must have a new map", the owner's decision); `CallHost`/`ActiveCall`, and `CallViewModel` reading the active call straight through; `CallSaver` keeps a real call's company, name and length. Tests: `LiveCallSessionTest` (7), `LivePathViewTest` (2); every unit test green.
 
-- [ ] 10. Start real calls from the Call tab
+- [x] 10. Start real calls from the Call tab
   - The sample sticker, the sign-in card, the New call form and the Call button on the Call tab, phone and Wide_Window, in the ZeroBars motion bar (AnimatedContent between signed out, code sent and signed in; spring press; haptics; a still version with animations off).
   - The live call screen for a real call: honest status, the phone-ring join panel counting down from `join_window_opened`, End call.
   - Robolectric tests for the form (validation, refusals, the sticker starting the sample) and Roborazzi screenshots of the new screens on a phone and a tablet.
   - Commit step: "Start real calls from the Call tab on Android".
   - _Requirements: 12.1, 12.2, 12.3, 12.4, 13.4_
+  - Done: `ui/newcall/NewCallModel.kt` and `NewCallScreen.kt` (the sticker, AnimatedContent across loading, signed out, code sent and signed in, the "Choose a company" ExposedDropdownMenuBox, alphabetical, real companies only, with typing a number as its own option, the expandable account number, the green "Call {Company}" button with spring press and haptics, refusals next to their field); `core/StartTexts.kt` (the protocol's refusal and dial-rule texts); `NewCallRoute` under the Call tab and "Call a real company" on Start; `ui/live/CallCopy.kt`, so a real call shows its company, no Fictional tag, no "simulated", a phone-ring join panel that says the phone will ring until `join_window_opened` and then counts down, and a reconnecting line. Tests: `NewCallModelTest` (4), `NewCallScreenTest` (3), `RealCallScreenTest` (1); `store/*/08-call-a-company.png` on the phone and both tablets; lint and all 199 unit tests green.
 
 - [ ] 11. Listen in, Take over and the call in the background
   - `core/Mulaw.kt`, `live/ListenPlayer.kt`, the who's-talking pills, Take over and Hand back with the hint, `CallService` as `dataSync` for real calls, the person-answered alert with a full-screen intent where allowed.

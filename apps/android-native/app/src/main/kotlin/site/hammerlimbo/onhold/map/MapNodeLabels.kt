@@ -13,7 +13,7 @@ import site.hammerlimbo.onhold.core.OutcomeKind
 data class MapNodeLabel(val id: String, val box: MapRect, val text: String)
 
 object MapNodeLabels {
-    fun of(scene: MapScene, status: CallStatus?): List<MapNodeLabel> {
+    fun of(scene: MapScene, status: CallStatus?, simulated: Boolean = true): List<MapNodeLabel> {
         val geometry = scene.geometry
         val edgeTo = geometry.edges.associateBy { it.childId }
         // Under each node: its child nodes and its options not taken, ordered by column.
@@ -27,7 +27,7 @@ object MapNodeLabels {
         val visited = HashSet<String>()
         fun visit(node: PlacedNode) {
             if (!visited.add(node.id)) return
-            labels += MapNodeLabel(node.id, node.box, nodeText(node, edgeTo[node.id], scene, status))
+            labels += MapNodeLabel(node.id, node.box, nodeText(node, edgeTo[node.id], scene, status, simulated))
             for ((_, item) in under[node.id].orEmpty().sortedBy { it.first }) {
                 when (item) {
                     is PlacedNode -> visit(item)
@@ -41,7 +41,7 @@ object MapNodeLabels {
         return labels
     }
 
-    private fun nodeText(placed: PlacedNode, edge: PlacedEdge?, scene: MapScene, status: CallStatus?): String {
+    private fun nodeText(placed: PlacedNode, edge: PlacedEdge?, scene: MapScene, status: CallStatus?, simulated: Boolean): String {
         val node = placed.node
         val parts = mutableListOf<String>()
         val prefix = when (val action = edge?.action) {
@@ -53,24 +53,24 @@ object MapNodeLabels {
             NodeKind.Start -> "Call start"
             NodeKind.Prompt -> "$prefix${placed.name}, heard"
             NodeKind.Outcome -> when (node.outcome) {
-                OutcomeKind.Person -> "${prefix}Person answered, simulated agent"
+                OutcomeKind.Person -> if (simulated) "${prefix}Person answered, simulated agent" else "${prefix}Person answered"
                 else -> "$prefix${placed.name}"
             }
         }
         if (edge?.superseded == true) parts += "an older route"
-        if (node.here) here(node.kind, scene, status)?.let { parts += it }
+        if (node.here) here(node.kind, scene, status, simulated)?.let { parts += it }
         return parts.joinToString(", ")
     }
 
     /** How the call stands at the node it is at now. */
-    private fun here(kind: NodeKind, scene: MapScene, status: CallStatus?): String? = when (status) {
+    private fun here(kind: NodeKind, scene: MapScene, status: CallStatus?, simulated: Boolean): String? = when (status) {
         null, CallStatus.Dialling -> if (kind == NodeKind.Start) "dialling" else "the call is here"
         CallStatus.Connected -> "connected, listening to the menu"
         CallStatus.TakenOver -> "you took over here"
         CallStatus.InMenu -> scene.pendingKey?.let { "pressed $it" } ?: "the call is here"
         CallStatus.OnHold -> "on hold"
         CallStatus.PersonAnswered -> "the call is here"
-        CallStatus.Joined -> "joined, simulated"
+        CallStatus.Joined -> if (simulated) "joined, simulated" else "joined"
         CallStatus.Missed, CallStatus.Ended, CallStatus.CutOff -> "the call ended here"
     }
 

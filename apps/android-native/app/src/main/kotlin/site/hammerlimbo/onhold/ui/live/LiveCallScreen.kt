@@ -16,6 +16,8 @@
 // once, above either layout, so a haptic or the chime never fires twice.
 package site.hammerlimbo.onhold.ui.live
 
+
+import site.hammerlimbo.onhold.call.CallKind
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -509,7 +511,8 @@ private fun LiveBand(
     val ended = outcome != null
     when {
         state.status == CallStatus.PersonAnswered && !ended -> JoinPanel(
-            secondsLeft = state.joinSecondsLeft ?: 0,
+            // -1: a real call whose window hasn't opened yet (the notice is still playing).
+            secondsLeft = state.joinSecondsLeft ?: if (viewModel.kind == CallKind.Real) -1 else 0,
             requested = state.joinRequested,
             onJoin = { viewModel.join() },
             sinceAnswerMs = answeredAt?.let { viewModel.now() - it } ?: Long.MAX_VALUE,

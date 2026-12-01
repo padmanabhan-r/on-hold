@@ -86,7 +86,8 @@ import site.hammerlimbo.onhold.ui.theme.OnHoldTheme
  */
 @Composable
 fun CallHeader(modifier: Modifier = Modifier, note: Boolean = true, onEnd: (() -> Unit)? = null) {
-    val company = stringResource(R.string.demo_company)
+    val copy = callCopy()
+    val company = copy.company
     val fictional = stringResource(R.string.tag_fictional)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -104,11 +105,19 @@ fun CallHeader(modifier: Modifier = Modifier, note: Boolean = true, onEnd: (() -
                     ),
                     color = OnHoldColors.Text,
                 )
-                HonestTag(fictional)
+                if (copy.fictional) HonestTag(fictional)
             }
-            if (note) {
+            if (copy.reconnecting) {
+                // The connection to the server dropped; the call itself goes on and the events resume.
                 Text(
-                    text = stringResource(R.string.live_demo_note),
+                    text = stringResource(R.string.real_reconnecting),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight(650)),
+                    color = OnHoldColors.Amber,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            } else if (note && copy.note != null) {
+                Text(
+                    text = copy.note,
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight(650)),
                     color = OnHoldColors.Text3,
                 )
@@ -163,7 +172,7 @@ fun MapPane(
             MapCanvas(
                 frame = frame,
                 clock = viewModel::now,
-                label = stringResource(R.string.live_map_label),
+                label = callCopy().mapLabel,
                 focus = focus,
                 reducedMotion = reducedMotion,
                 modifier = Modifier.fillMaxSize(),
@@ -434,11 +443,13 @@ fun EndedPanel(
             color = OnHoldColors.Text2,
         )
         Text(text = summary, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp), color = OnHoldColors.Text)
-        Text(
-            text = stringResource(R.string.live_ended_fictional),
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight(600)),
-            color = OnHoldColors.Text3,
-        )
+        callCopy().endedNote?.let { honest ->
+            Text(
+                text = honest,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight(600)),
+                color = OnHoldColors.Text3,
+            )
+        }
         if (onSeePastCalls != null) {
             // The payoff: the call and its menu are kept (the web's "saved on this device").
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -493,21 +504,20 @@ fun LiveFooter(
     stacked: Boolean = false,
 ) {
     val context = LocalContext.current
+    val copy = callCopy()
     val words: @Composable (Modifier) -> Unit = { wordsModifier ->
         Column(wordsModifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = stringResource(
-                    when {
-                        joined -> R.string.live_foot_joined
-                        canNotify -> R.string.live_foot_text
-                        else -> R.string.live_foot_keep_open
-                    },
-                ),
+                text = when {
+                    joined -> copy.footJoined
+                    canNotify -> stringResource(R.string.live_foot_text)
+                    else -> stringResource(R.string.live_foot_keep_open)
+                },
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight(600)),
                 color = OnHoldColors.Text,
             )
             Text(
-                text = stringResource(if (joined) R.string.live_foot_joined_note else R.string.live_foot_back),
+                text = if (joined) copy.footJoinedNote else stringResource(R.string.live_foot_back),
                 style = MaterialTheme.typography.bodySmall,
                 color = OnHoldColors.Text3,
             )

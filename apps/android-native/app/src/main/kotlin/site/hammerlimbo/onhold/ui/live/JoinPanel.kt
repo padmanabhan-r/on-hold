@@ -7,6 +7,7 @@
 // so a rotation never plays them again; under Reduced_Motion neither runs.
 package site.hammerlimbo.onhold.ui.live
 
+import androidx.compose.foundation.focusable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -96,6 +97,9 @@ fun JoinPanel(
     // Join takes focus when it appears, so a keyboard's Enter joins at once (JoinPanel.tsx).
     LaunchedEffect(Unit) { runCatching { join.requestFocus() } }
     val closed = requested || secondsLeft <= 0
+    val copy = callCopy()
+    // A real call's window opens when the phone is rung, after the notice: until then, say so.
+    val waiting = copy.phoneRing && secondsLeft < 0
 
     Column(
         modifier
@@ -118,9 +122,15 @@ fun JoinPanel(
                 color = signals.onGreen,
                 modifier = Modifier.semantics { heading() },
             )
-            val spoken = if (requested) stringResource(R.string.live_joining) else pluralStringResource(R.plurals.live_join_within_spoken, secondsLeft, secondsLeft)
+            val spoken = when {
+                waiting -> stringResource(R.string.real_join_telling)
+                requested -> stringResource(R.string.live_joining)
+                else -> pluralStringResource(R.plurals.live_join_within_spoken, secondsLeft.coerceAtLeast(0), secondsLeft.coerceAtLeast(0))
+            }
             Text(
-                text = if (requested) {
+                text = if (waiting) {
+                    buildAnnotatedString { append(stringResource(R.string.real_join_telling)) }
+                } else if (requested) {
                     buildAnnotatedString { append(stringResource(R.string.live_joining)) }
                 } else {
                     countdown(stringResource(R.string.live_join_within, secondsLeft.toString()), secondsLeft.toString(), short)
@@ -133,10 +143,20 @@ fun JoinPanel(
         }
         if (!short) {
             Text(
-                text = stringResource(R.string.live_join_note),
+                text = copy.joinNote,
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, fontWeight = FontWeight(600)),
                 color = signals.onGreen2,
             )
+        }
+        if (copy.phoneRing) {
+            // A real call: the server rings this phone; answering it and pressing 1 is the join.
+            Text(
+                text = stringResource(if (waiting) R.string.real_join_soon else R.string.real_join_answer),
+                style = if (short) type.join.copy(fontSize = 26.sp) else type.join.copy(fontSize = 32.sp),
+                color = signals.onGreen,
+                modifier = Modifier.fillMaxWidth().focusRequester(join).focusable(),
+            )
+            return@Column
         }
         val description = stringResource(if (closed) R.string.live_join_closed_description else R.string.live_join_description)
         val press = remember { MutableInteractionSource() }

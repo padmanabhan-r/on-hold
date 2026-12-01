@@ -235,7 +235,11 @@ class LiveCallSession(
     }
 
     private fun publish() {
-        _state.value = progress.screenAt(clock.millis())
+        val screen = progress.screenAt(clock.millis())
+        // A real call's Join_Window opens when the server rings the phone (join_window_opened), after
+        // the notice: until then there is no countdown, so the screen can say the person is being told.
+        val opened = _delivered.any { it.event is CallEventBody.JoinWindowOpened }
+        _state.value = if (opened) screen else screen.copy(joinSecondsLeft = null)
     }
 
     private fun startTicker() {

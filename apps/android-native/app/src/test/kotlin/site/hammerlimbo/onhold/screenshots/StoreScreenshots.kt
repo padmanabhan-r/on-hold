@@ -10,6 +10,16 @@
 // hold, the green race to the person) come out the same every time.
 package site.hammerlimbo.onhold.screenshots
 
+import okhttp3.OkHttpClient
+import site.hammerlimbo.onhold.net.Account
+import site.hammerlimbo.onhold.net.Company
+import site.hammerlimbo.onhold.net.JoinBy
+import site.hammerlimbo.onhold.net.ServerApi
+import site.hammerlimbo.onhold.net.StartResult
+import site.hammerlimbo.onhold.ui.newcall.CallForm
+import site.hammerlimbo.onhold.ui.newcall.NewCallModel
+import site.hammerlimbo.onhold.ui.newcall.NewCallScreen
+import site.hammerlimbo.onhold.ui.newcall.SignIn
 import android.Manifest
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -176,6 +186,28 @@ abstract class StoreScreenshots(private val device: String) {
     @Test
     fun s7_plans() = shoot("07-plans") { window ->
         Tab(window, AppTab.Plans) { modifier -> PlansScreen(wide = window.wide, onTryDemo = {}, modifier = modifier) }
+    }
+
+    @Test
+    fun s8_callACompany() = shoot("08-call-a-company") { window ->
+        val model = NewCallModel(ServerApi(OkHttpClient()), TestScope()) { _, _ -> StartResult.Offline }
+        model.readsServer = false
+        model.show(
+            SignIn.SignedIn(Account("+•••••••34", JoinBy.Phone, reviewer = false)),
+            listOf(Company("westjet", "WestJet", false, true), Company("apple-support", "Apple Support", false, true)),
+        )
+        Tab(window, AppTab.Call) { modifier ->
+            NewCallScreen(
+                model = model,
+                wide = window.wide,
+                callLive = false,
+                onSample = {},
+                onBackToCall = {},
+                onStarted = {},
+                modifier = modifier,
+                initialForm = CallForm(companyId = "westjet", reason = "Move my flight to Friday morning"),
+            )
+        }
     }
 
     private companion object {

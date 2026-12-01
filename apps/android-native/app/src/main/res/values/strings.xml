@@ -138,6 +138,16 @@
     <string name="past_call_simulated">The agent is simulated.</string>
     <string name="past_call_spoken">%1$s. %2$s. %3$s. On hold %4$s.</string>
     <string name="past_call_no_summary">No summary: the call ended before one was written.</string>
+    <string name="start_real_call">Call a real company  →</string>
+    <string name="real_reconnecting">Reconnecting… On Hold is still on the call.</string>
+    <string name="real_call_note">A real call. On Hold is on the line for you.</string>
+    <string name="real_map_label">Menu map of this call to %1$s. The same path is listed under The path so far.</string>
+    <string name="real_join_note">They’ve been told an assistant is calling for you.</string>
+    <string name="real_join_telling">Telling them you’re joining…</string>
+    <string name="real_join_soon">Your phone will ring. Answer it and press 1 to join.</string>
+    <string name="real_join_answer">Your phone is ringing. Answer it and press 1 to join.</string>
+    <string name="real_foot_joined">You joined on your phone. On Hold stopped listening.</string>
+    <string name="real_foot_joined_note">You’re talking to them directly. End the call from your phone.</string>
     <string name="live_saved_note">Saved on this phone.</string>
     <string name="live_see_past_calls">See past calls</string>
 

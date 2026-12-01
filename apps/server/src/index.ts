@@ -57,10 +57,6 @@ import { isRunCall, recordInboundLeg, RUN_DIR } from './real-call-run/ledger.ts'
 const LIVE_TTS_TIMEOUT_MS = 6000;
 const WEB_LIVE_DIR = join(REPO_ROOT, 'apps/web/dist-live');
 const TICK_MS = 200;
-// Until the call-engine checkpoint (task 11) ends, every Live_Call is part of
-// the Real_Call_Run: it goes through the run's spend gate, and its Call_Events
-// are written to the git-ignored run folder so the run can be logged.
-const REAL_CALL_RUN = true;
 // The Cap counters: DynamoDB once deployed (COUNTERS_TABLE), else in memory.
 // The AWS SDK is loaded only when it is used.
 async function counterStore(counters: ServerConfig['counters']): Promise<CounterStore> {
@@ -172,7 +168,12 @@ async function start(): Promise<void> {
   if (companies.length > 0) log.info('company list loaded', { companies: companies.length });
   const store = new FileMenuStore();
   for (const name of store.unreadable) log.warn('a stored menu tree could not be read and is left out', { file: name });
-  const events = new EventLog({ log, now: Date.now, runDir: REAL_CALL_RUN ? RUN_DIR : null });
+  // With REAL_CALL_RUN set (a laptop run, never the deployed server), every
+  // Live_Call is part of the Real_Call_Run: it goes through the run's spend
+  // gate, and its Call_Events are written to the git-ignored run folder.
+  const realCallRun = config.realCallRun;
+  if (realCallRun) log.info('real call run: every call goes through the spend gate');
+  const events = new EventLog({ log, now: Date.now, runDir: realCallRun ? RUN_DIR : null });
   const records = new MemoryCallRecords();
   const caps = new Caps(await counterStore(config.counters), Date.now, {
     ...DEFAULT_CAPS,
@@ -197,7 +198,7 @@ async function start(): Promise<void> {
       allowList: allowList(listSource),
       verifiedNumber: (accountId) => accounts?.verifiedNumber(accountId) ?? null,
     },
-    control: REAL_CALL_RUN
+    control: realCallRun
       ? gatedCallControl(control, { api: callApi, log, now: Date.now })
       : control,
     stt: elevenLabsStt({ apiKey: config.elevenLabsApiKey, log }),
@@ -289,11 +290,11 @@ async function start(): Promise<void> {
     // The web app's live build (`pnpm --filter @on-hold/web build:live`), when there is one.
     webDir: existsSync(WEB_LIVE_DIR) ? WEB_LIVE_DIR : null,
     requestRate: { limiter: new RateLimiter(REQUESTS_PER_MINUTE_PER_IP, Date.now), clientIp },
-    isRunCall: (sid) => isRunCall(sid),
+    isRunCall: (sid) => realCallRun && isRunCall(sid),
     onAnswer: (callSid, from) => {
       log.info('demo helpline answered a call', { callSid });
       if (from === config.assistantNumber) {
-        recordInboundLeg({ sid: callSid, atMs: Date.now() });
+        if (realCallRun) recordInboundLeg({ sid: callSid, atMs: Date.now() });
         inboundLegs.note(callSid, Date.now());
       }
     },

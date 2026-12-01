@@ -111,6 +111,15 @@ describe('the deployed container (task 17)', () => {
     expect(problemsOf(loadServerConfig, { ...validEnv(), LISTEN_HOST: 'example.test' })).toEqual(['LISTEN_HOST malformed']);
   });
 
+  it("keeps the Real_Call_Run's spend gate off unless REAL_CALL_RUN is 1 or true", () => {
+    expect(loadServerConfig(validEnv()).realCallRun).toBe(false);
+    expect(loadServerConfig({ ...validEnv(), REAL_CALL_RUN: '1' }).realCallRun).toBe(true);
+    expect(loadServerConfig({ ...validEnv(), REAL_CALL_RUN: 'TRUE' }).realCallRun).toBe(true);
+    expect(loadServerConfig({ ...validEnv(), REAL_CALL_RUN: 'false' }).realCallRun).toBe(false);
+    expect(loadServerConfig({ ...validEnv(), REAL_CALL_RUN: '0' }).realCallRun).toBe(false);
+    expect(problemsOf(loadServerConfig, { ...validEnv(), REAL_CALL_RUN: 'yes' })).toEqual(['REAL_CALL_RUN malformed']);
+  });
+
   it('reads AWS_REGION only when a DynamoDB table is set', () => {
     expect(loadServerConfig({ ...validEnv(), AWS_REGION: 'nowhere' }).counters).toBeNull();
     expect(problemsOf(loadServerConfig, { ...validEnv(), COUNTERS_TABLE: 'on-hold-counters' })).toEqual(['AWS_REGION missing']);

@@ -34,6 +34,10 @@ const rules = {
   LISTEN_HOST: (v: string) => v === '127.0.0.1' || v === '0.0.0.0',
   // The Off_Switch (call-engine Req 10.4): on refuses every new call.
   ON_HOLD_OFF: (v: string) => /^(on|off|true|false|1|0)$/i.test(v),
+  // The Real_Call_Run (call-engine Req 12.6 to 12.10): 1 or true sends every
+  // call through the run's spend gate and writes its Call_Events to the
+  // git-ignored run folder. Off unless set, and never set on the deployed server.
+  REAL_CALL_RUN: (v: string) => /^(true|false|1|0)$/i.test(v),
   // The real companies on the Allow_List (task 12): a JSON list in the
   // variable itself (the deployed task, from Secrets Manager), or a path to
   // a JSON file. Checked by company-list.ts; never logged.
@@ -157,6 +161,8 @@ export interface ServerConfig {
   readonly port: number;
   readonly host: '127.0.0.1' | '0.0.0.0';
   readonly offSwitch: boolean;
+  // Every call through the Real_Call_Run's spend gate (a laptop run only).
+  readonly realCallRun: boolean;
   readonly dailyTwilioLimitUsd: number;
   readonly serviceMinutesPerDay: number;
   readonly trustedProxy: 'cloudflare' | 'alb';
@@ -193,6 +199,7 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
       'PORT',
       'LISTEN_HOST',
       'ON_HOLD_OFF',
+      'REAL_CALL_RUN',
       'DAILY_TWILIO_LIMIT_USD',
       'SERVICE_MINUTES_PER_DAY',
       'TRUSTED_PROXY',
@@ -225,6 +232,7 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
     port: v.PORT === undefined ? DEFAULT_PORT : Number(v.PORT),
     host: v.LISTEN_HOST === '0.0.0.0' ? '0.0.0.0' : '127.0.0.1',
     offSwitch: /^(on|true|1)$/i.test(v.ON_HOLD_OFF ?? 'off'),
+    realCallRun: /^(true|1)$/i.test(v.REAL_CALL_RUN ?? 'false'),
     dailyTwilioLimitUsd: v.DAILY_TWILIO_LIMIT_USD === undefined ? DAILY_TWILIO_LIMIT_USD : Number(v.DAILY_TWILIO_LIMIT_USD),
     serviceMinutesPerDay: v.SERVICE_MINUTES_PER_DAY === undefined ? SERVICE_MINUTES_PER_DAY : Number(v.SERVICE_MINUTES_PER_DAY),
     trustedProxy: v.TRUSTED_PROXY === 'alb' ? 'alb' : 'cloudflare',

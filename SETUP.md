@@ -101,6 +101,7 @@ cp .env.example .env
 | `ANTHROPIC_API_KEY` | [Claude Console](https://platform.claude.com/settings/keys) → API keys |
 | `PUBLIC_BASE_URL` | The HTTPS address Twilio and your phone reach: the tunnel address below, with no trailing slash |
 | `ON_HOLD_OFF` | Optional. `on` refuses every new call |
+| `REAL_CALL_RUN` | Optional, on this machine only. `1` counts every call against the spend gate described under "Run it" below; never set it on the deployed server |
 | `COMPANY_LIST`, `COMPANY_LIST_FILE` | Optional. The real companies On Hold may call; see "Add a company" below |
 | `DAILY_TWILIO_LIMIT_USD`, `SERVICE_MINUTES_PER_DAY` | Optional. No new call once the day's Twilio cost reaches the limit (default `1.00`); the whole service's call minutes a day (default `60`) |
 | `SESSION_SECRET` | Optional. Turns on sign-in for real helplines: 32 or more random characters, e.g. from `openssl rand -base64 48` |
@@ -183,8 +184,10 @@ file), or in `COMPANY_LIST` as one line of JSON, or point `COMPANY_LIST_FILE` at
    node apps/server/scripts/point-voice-url.ts restore
    ```
 
-The server counts every call against a spend gate (at most 10 calls and $1.00 of Twilio cost, counted from the calls
-it has placed, in `apps/server/.run/`). `node apps/server/scripts/price-run.ts` shows what Twilio has billed so far.
+With `REAL_CALL_RUN=1` in `.env`, the server counts every call against a spend gate (at most 10 calls and $1.00 of
+Twilio cost, counted from the calls it has placed, in `apps/server/.run/`), and refuses a call that could pass it.
+`node apps/server/scripts/price-run.ts` shows what Twilio has billed so far. Without it, the daily dollar limit
+(`DAILY_TWILIO_LIMIT_USD`) is the only spending check, as on the deployed server.
 
 ## 7. Deploy on AWS
 

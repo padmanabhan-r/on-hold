@@ -47,6 +47,16 @@ test('the keys come from Secrets Manager, never from plain environment values', 
   for (const env of container.Environment) assert.ok(!(SECRET_KEYS as readonly string[]).includes(env.Name), `${env.Name} is a plain value`);
 });
 
+test("the deployed server is never part of the Real_Call_Run's spend gate", () => {
+  const task = Object.values(template.findResources('AWS::ECS::TaskDefinition'))[0] as {
+    Properties: { ContainerDefinitions: { Environment: { Name: string }[]; Secrets: { Name: string }[] }[] };
+  };
+  const container = task.Properties.ContainerDefinitions[0];
+  assert.ok(container !== undefined);
+  const names = [...container.Environment.map((e) => e.Name), ...container.Secrets.map((s) => s.Name)];
+  assert.ok(!names.includes('REAL_CALL_RUN'), 'REAL_CALL_RUN is set on the deployed server');
+});
+
 test('an ACM certificate for the subdomain, validated by DNS', () => {
   template.hasResourceProperties('AWS::CertificateManager::Certificate', { DomainName: 'call.example.com', ValidationMethod: 'DNS' });
   template.hasResourceProperties('AWS::ElasticLoadBalancingV2::Listener', { Port: 443, Protocol: 'HTTPS' });

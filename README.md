@@ -13,7 +13,7 @@
 [![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#kiroween-2026)
 [![Live](https://img.shields.io/badge/live-onhold.hammerlimbo.site-2fd16a?style=flat-square&labelColor=1c1e21)](https://onhold.hammerlimbo.site)
 [![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
-[![Tests](https://img.shields.io/badge/tests-782_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
+[![Tests](https://img.shields.io/badge/tests-806_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
 [![Licence](https://img.shields.io/badge/licence-MIT-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
 
 <table align="center">
@@ -155,7 +155,7 @@ these.
 | 1 Dec 2026 | A whole call to the demo helpline: hearing the menu, choosing the keys, waiting, spotting the person | 3 of 3 calls pressed 2, then 1, each 1.3 to 1.4 s after the menu was heard, and reached the queue; 3 of 3 knew the agent's greeting for a person (0.93 to 0.95), and no hold announcement was taken for one | [`docs/runs.md`](docs/runs.md) |
 | 1 Dec 2026 | Joining when the person answers, from a browser and from a phone | 2 of 3 joined, 1.1 and 2.0 s after the ring; listening stopped 0.25 to 0.7 s after the join. The third, a phone's first visit, found a defect that is fixed and has its own test | same |
 | 1 Dec 2026 | The cost of a held minute, from Twilio's prices for those calls | $0.0184 a minute on a real helpline: $0.0140 for the outbound leg, from Twilio's prices, and $0.0044 for the audio stream, an estimate at list price. Measured over 107.5 s on hold | same |
-| 1 Dec 2026 | The test suite | 782 tests in 95 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| 1 Dec 2026 | The test suite | 806 tests in 99 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
 The call engine's own figures, each with its N (keys pressed and how many were right, people detected and false
 alarms, seconds saved on a saved route, time on hold, cost per call), are in [`docs/results.md`](docs/results.md),
@@ -292,7 +292,7 @@ hackathon:
 ```bash
 pnpm lint          # ESLint, no warnings allowed
 pnpm typecheck     # TypeScript, every package
-pnpm test          # Vitest, 782 tests
+pnpm test          # Vitest, 806 tests
 pnpm check:phones  # no phone numbers in tracked files
 pnpm build         # the web app
 ```

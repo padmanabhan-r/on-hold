@@ -244,7 +244,7 @@ describe('the agent and its hand-off', () => {
   it('tells the agent to stay silent for statements, never repeat itself, say it is automated, and only "One moment" to a person', () => {
     const p = voiceAgentPrompt();
     expect(p).toMatch(/skip_turn/);
-    expect(p).toMatch(/Never say the same sentence twice/);
+    expect(p).toMatch(/never say the same sentence twice/i);
     expect(p).toMatch(/I'm an automated assistant calling for a customer/);
     expect(p).toMatch(/real person[\s\S]*"One moment, please\."[\s\S]*silent/);
     expect(p).toMatch(/Never give personal details/);

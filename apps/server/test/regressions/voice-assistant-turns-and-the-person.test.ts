@@ -107,15 +107,16 @@ describe('a voice assistant that mixes questions and announcements, then a perso
     expect(call.said()).toEqual(['A question about booking a room in Chicago.']);
   });
 
-  it('asks for a person once, again only when the line asks again what is needed, and never a third time', () => {
+  it('explains the problem first, asks for a person once, and never in two answers in a row', () => {
     const call = new Call();
     call.answered();
+    // The owner's rule (1 Dec 2026): a first answer that only asks for a person says the problem instead.
     call.turn(seg(7), say(AGENT));
-    // "...what are you calling about?": asked again, so a second request is fine.
+    // "...what are you calling about?": the problem was explained, so a request now is fine.
     call.turn(seg(8), say('Booking a room. Could I speak with an agent, please?'));
-    // A new question: the answer is said, a third request is taken out.
+    // A new question straight after the request: answered, the request taken out.
     call.turn(seg(11), say('No, thank you. May I speak to a representative?'));
-    expect(call.said()).toEqual([AGENT, 'Booking a room. Could I speak with an agent, please?', 'No, thank you.']);
+    expect(call.said()).toEqual([`${MARRIOTT.reason.charAt(0).toUpperCase()}${MARRIOTT.reason.slice(1)}.`, 'Booking a room. Could I speak with an agent, please?', 'No, thank you.']);
   });
 
   it("answers a new question without asking for a person again, once it has asked", () => {
@@ -124,7 +125,8 @@ describe('a voice assistant that mixes questions and announcements, then a perso
     call.turn(seg(4), say(`Booking a room in Chicago next month. ${AGENT}`));
     call.turn(seg(11), say(`No, thank you. ${AGENT}`));
     call.turn(seg(14), say(AGENT));
-    expect(call.said()).toEqual([`Booking a room in Chicago next month. ${AGENT}`, 'No, thank you.']);
+    // The first answer explains only; the request comes with the next answer, and not again.
+    expect(call.said()).toEqual(['Booking a room in Chicago next month.', `No, thank you. ${AGENT}`]);
   });
 
   it('tells the model every sentence it has already said', () => {

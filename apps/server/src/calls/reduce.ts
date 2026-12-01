@@ -90,6 +90,17 @@ const ASKS_AGAIN = /\b(not sure (i|we) understand|didn'?t (get|catch|understand)
 
 // A spoken answer with any request for a person taken out, sentence by
 // sentence, or '' when nothing else is left.
+// The caller's problem as one spoken sentence, for a first answer that asked
+// only for a person (owner, 1 Dec 2026: "It has to explain the problem and
+// then at the right time it should ask if it can talk to an agent"). Empty
+// when the reason can't be said safely (digits, or words the engine never says).
+function explainReason(reason: string): string {
+  const text = oneLine(reason, 140).replace(/\s+/g, ' ').trim();
+  if (text === '' || /\d{4,}/.test(text.replace(/\s/g, '')) || SENSITIVE.test(text)) return '';
+  const sentence = text.charAt(0).toUpperCase() + text.slice(1);
+  return /[.?!]$/.test(sentence) ? sentence : `${sentence}.`;
+}
+
 function withoutAgentAsk(phrase: string): string {
   return phrase
     .split(/(?<=[.?!])\s+/)
@@ -744,10 +755,15 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
       // Never the same sentence twice, and a person asked for at most twice
       // a call (Marriott call 3786dfaf); the model is told what was said.
       const agentAsks = next.saidTexts.filter((t) => AGENT_ASK.test(t)).length;
-      // A person already asked for: only again when the line didn't understand
-      // or asks again what is needed, and never more than AGENT_ASK_LIMIT.
-      const askAgain = agentAsks === 0 || (agentAsks < AGENT_ASK_LIMIT && ASKS_AGAIN.test(heard));
-      const phrase = AGENT_ASK.test(choice.phrase) && !askAgain ? withoutAgentAsk(choice.phrase) : choice.phrase;
+      // The problem is explained first, and a person is never asked for in
+      // two answers in a row (owner, 1 Dec 2026). After that, a person already
+      // asked for: only again when the line didn't understand or asks again
+      // what is needed, and never more than AGENT_ASK_LIMIT.
+      const firstAnswer = next.saidTexts.length === 0;
+      const lastAsked = AGENT_ASK.test(next.saidTexts.at(-1) ?? '');
+      const askAgain = !firstAnswer && !lastAsked && (agentAsks === 0 || (agentAsks < AGENT_ASK_LIMIT && ASKS_AGAIN.test(heard)));
+      const chosen = AGENT_ASK.test(choice.phrase) && !askAgain ? withoutAgentAsk(choice.phrase) : choice.phrase;
+      const phrase = chosen === '' && firstAnswer ? explainReason(next.reason) : chosen;
       const repeat = next.saidPhrases.includes(normalForm(phrase)) || (next.speaking?.stage === 'waiting' && sameText(next.speaking.phrase, phrase));
       if (phrase === '' || repeat) {
         log(fx, 'info', repeat ? 'spoken answer not said: said before' : 'spoken answer not said: a person already asked for', { callId: c.callId });

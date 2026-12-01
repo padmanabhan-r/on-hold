@@ -161,9 +161,13 @@ const MENU_SYSTEM =
   'the caller\'s reason only: "What are you calling about?" gets the reason in a few words; an offer such as a text message, a ' +
   'link or the app gets "No, thank you."; a yes-or-no question the reason does not answer gets "I\'m not sure."; a question for ' +
   'details the reason does not hold, such as a model, a date, a name, a serial or order number, gets "I\'m not sure." Never guess. ' +
-  'Ask to speak with a person once, in words that fit the department ("I\'d like to speak with a reservations agent, please."), ' +
-  'joined to your answer when it helps ("No, thank you. I\'d like to speak with an agent, please."), when the line offers one or ' +
-  'after you have answered two questions. Once anything you said asked for a person, do not ask again: answer only the question ' +
+  'Explain the problem first: your first spoken answer explains the caller\'s problem in one natural sentence from the reason, ' +
+  'such as "I have a question about AppleCare+ coverage for my iPhone.", and never asks for a person. Ask to speak with a person ' +
+  'only at the right time: when the line offers a transfer or an agent, says it cannot help, or offers self-service the caller ' +
+  'does not need (a text, a link, the app) after you have explained the problem, or after about two exchanges that got nowhere. ' +
+  'Then ask once, politely, in words that fit the department and the moment ("Thanks. Could I speak with someone in reservations ' +
+  'about this, please?"), joined to your answer when it helps ("No, thank you. Could I speak with someone about this, please?"). ' +
+  'Never ask for a person in two answers in a row. Once anything you said asked for a person, do not ask again: answer only the question ' +
   '("No, thank you.", "I\'m not sure."), unless the line says it did not understand or asks again what you need, and then ' +
   'in different words. Never say a sentence you have already said on this call. If the line asks whether it is ' +
   'talking to a person, a bot or a machine, say "I\'m an automated assistant calling for a customer." ' +

@@ -99,11 +99,11 @@ than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.busi
 6. **Next time, the saved route.** Every menu it works through is saved, so the next call to that company skips the
    menu.
 
-| Start | On hold | A person answered | Saved menus |
+| Landing page | On hold | A person answered | Saved menus |
 |---|---|---|---|
-| <img src="assets/screens/phone-start.jpg" width="200" alt="Start screen with the Try it button and the reason for calling"> | <img src="assets/screens/phone-hold.jpg" width="200" alt="Live call on hold: the menu map with the refund queue ringed in amber, and the hold timer"> | <img src="assets/screens/phone-person.jpg" width="200" alt="A person answered: the map's last node ringed in green, the hold time and the Join button"> | <img src="assets/screens/phone-saved.jpg" width="200" alt="Saved menus and past calls: the company's saved menu, and the past call with its hold time and summary"> |
+| <img src="assets/screens/phone-start.jpg" width="200" alt="The landing page: the headline, the green Try the demo call button and the demo's map drawing itself"> | <img src="assets/screens/phone-hold.jpg" width="200" alt="Live call on hold: the menu map with the refund queue ringed in amber, and the hold timer"> | <img src="assets/screens/phone-person.jpg" width="200" alt="A person answered: the map's last node ringed in green, the hold time and the Join button"> | <img src="assets/screens/phone-saved.jpg" width="200" alt="Saved menus: the company's card with its map in miniature and when each branch was last confirmed, above the app's tabs"> |
 
-<img src="assets/screens/laptop-person.jpg" width="100%" alt="The live call on a laptop: the branching menu map on the left, the hold time, the assistant's notice and the path so far on the right, and the green Join bar along the bottom">
+<img src="assets/screens/laptop-person.jpg" width="100%" alt="The live call on a laptop, beside the app's sidebar: the branching menu map, the hold time, the assistant's notice and the path so far, and the green Join bar along the bottom">
 
 ## Kiroween 2026
 
@@ -169,7 +169,7 @@ written by `pnpm measure` from the recorded calls and `docs/runs.md`.
 | Joining | Twilio Voice JavaScript SDK; a call to your phone | Brings you into the call in the browser, or on your phone | [`spikes/2026-11-24-ring-back`](spikes/2026-11-24-ring-back) |
 | Menu map | TypeScript with no I/O; fast-check | Merges each call's path into the company's menu tree and finds the saved route | [`packages/menu-map`](packages/menu-map) |
 | Call events | TypeScript | The events the server sends and the app draws, and the recorded demo call | [`packages/protocol`](packages/protocol) |
-| Web app | React 19, Vite 8, React Flow 13 (`@xyflow/react`), Archivo | An installable web app: start a call, watch it live, see saved menus | [`apps/web`](apps/web) |
+| Web app | React 19, Vite 8, React Flow 13 (`@xyflow/react`), Archivo | A landing page at `/` and an installable app under `/app`: start a call, watch it live, get called back in when a person answers, see saved menus and past calls | [`apps/web`](apps/web) |
 | Sign-up | Twilio Verify | A phone number confirmed by a one-time code, for real calls | Being built |
 | Hosting | AWS Fargate behind an Application Load Balancer, DynamoDB, Secrets Manager, AWS CDK, in `us-east-1` | One always-on server that holds a call's audio stream for an hour | Being built |
 | Checks | GitHub Actions | Build, lint, typecheck, tests and a check that no phone number is committed, on every push | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |

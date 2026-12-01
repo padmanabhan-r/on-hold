@@ -13,7 +13,7 @@
 [![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#kiroween-2026)
 [![Live](https://img.shields.io/badge/live-onhold.hammerlimbo.site-2fd16a?style=flat-square&labelColor=1c1e21)](https://onhold.hammerlimbo.site)
 [![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
-[![Tests](https://img.shields.io/badge/tests-806_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
+[![Tests](https://img.shields.io/badge/tests-885_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
 [![Licence](https://img.shields.io/badge/licence-MIT-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
 
 <table align="center">
@@ -94,7 +94,9 @@ than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.busi
 3. **The map draws itself.** Each menu becomes a node, each option heard a branch, and the key pressed sits on the
    line it took. The options it didn't take stay on the map as faint stubs.
 4. **It waits on hold.** It tells hold music and "your call is important to us" recordings from a real person. You
-   can put your phone down, or tap **Listen in** to hear the call as it goes, with your microphone off.
+   can put your phone down, or tap **Listen in** to hear the call as it goes, with your microphone off. Want to handle
+   it yourself? Tap **Take over** and you're on the line, with a keypad. Tap **Hand back** and On Hold goes back to
+   waiting.
 5. **A person answers, and you join.** The assistant first tells them it is an automated assistant connecting a
    customer. Then it rings you: in the browser, or on your phone for real calls. It stops listening the moment you
    join.
@@ -155,7 +157,7 @@ these.
 | 1 Dec 2026 | A whole call to the demo helpline: hearing the menu, choosing the keys, waiting, spotting the person | 3 of 3 calls pressed 2, then 1, each 1.3 to 1.4 s after the menu was heard, and reached the queue; 3 of 3 knew the agent's greeting for a person (0.93 to 0.95), and no hold announcement was taken for one | [`docs/runs.md`](docs/runs.md) |
 | 1 Dec 2026 | Joining when the person answers, from a browser and from a phone | 2 of 3 joined, 1.1 and 2.0 s after the ring; listening stopped 0.25 to 0.7 s after the join. The third, a phone's first visit, found a defect that is fixed and has its own test | same |
 | 1 Dec 2026 | The cost of a held minute, from Twilio's prices for those calls | $0.0184 a minute on a real helpline: $0.0140 for the outbound leg, from Twilio's prices, and $0.0044 for the audio stream, an estimate at list price. Measured over 107.5 s on hold | same |
-| 1 Dec 2026 | The test suite | 806 tests in 99 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| 1 Dec 2026 | The test suite | 885 tests in 110 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
 The call engine's own figures, each with its N (keys pressed and how many were right, people detected and false
 alarms, seconds saved on a saved route, time on hold, cost per call), are in [`docs/results.md`](docs/results.md),
@@ -246,8 +248,8 @@ Working today: the web app, live at [onhold.hammerlimbo.site](https://onhold.ham
 timer, the person-answered alert and saved menus; the menu-map library with its 14 properties. The call engine works
 whole live calls to the demo helpline, proven on real calls: it hears the menu, presses the keys, waits on hold, knows
 the person, and rings the page that started the call, on a laptop or a phone. Listen in, sign-up and ringing your
-phone number are built too. The engine runs on our own server for now; next it moves to AWS, so the live site places
-live calls.
+phone number are built too, with Take over and Hand back, and an optional account number keyed only when a menu
+asks for it and never kept. The engine runs on AWS at [call.hammerlimbo.site](https://call.hammerlimbo.site).
 
 - On Hold calls customer-service lines in the US and Canada (+1), checked by the server at the moment it dials:
   never emergency, premium-rate, tax, benefits or bank lines. A typed number must be toll-free and on On Hold's
@@ -292,7 +294,7 @@ hackathon:
 ```bash
 pnpm lint          # ESLint, no warnings allowed
 pnpm typecheck     # TypeScript, every package
-pnpm test          # Vitest, 806 tests
+pnpm test          # Vitest, 885 tests
 pnpm check:phones  # no phone numbers in tracked files
 pnpm build         # the web app
 ```

@@ -164,3 +164,19 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
 - **After:** the demo number's voice URL was restored to its earlier, empty value.
 - **Cost:** not priced by Twilio at the time of writing. Outside Twilio: STT of the Segments, one Planning_Model goal ask, five Fast_Model menu asks, one summary.
 - **Real_Call_Run so far:** 5 of 10 calls; $0.159 priced, one busy call settled at $0.00, this call unpriced.
+- **Later:** Twilio priced the call: outbound $0.0280 and the helpline's inbound $0.0170, 87 s each, with the stream estimated at $0.0080, $0.0530 in all.
+## 1 Dec 2026: menu, hold and a person, joined from the browser (`call-engine` tasks 8 and 9)
+- **Target:** the demo helpline (Cobweb Lane Power and Light, fictional), from the assistant's line, through the engine with thinking off for every model ask, from a new browser id with no saved tree. A headless browser with a fake microphone was registered to take the Browser_Leg and tapped Join 2 s after it rang. No real helpline was called.
+- **Spend gate before placing:** $0.212 priced over 5 calls, plus $0.57 worst case for this call: $0.782 of $1.00.
+- **Result:** 1 of 1. Two keys pressed, the queue reached, a person detected, the notice said, the browser joined.
+- **What happened** (seconds after the start request):
+  - STT heard the fictional-company line, the greeting and the main menu as two Segments (26.3 s and 32.9 s). No key was pressed on that split first hearing; on the helpline's repeat (50.5 s) the Fast_Model pressed 2 for billing and refunds, 1.4 s after the Segment.
+  - The billing menu (65.6 s): it pressed 1 for a refund, 1.4 s after the Segment, with the reason "Caller needs a refund for a double charge; refund option is press one."
+  - "Please hold for the refunds team" (71.4 s), then `on_hold` (72.6 s). Two hold announcements were labelled `menu` and never taken for a person.
+  - The agent's greeting (109.1 s) was taken for a person at 0.95 confidence; the notice was said by one clip, and the Browser_Leg rang only after it finished (122.2 s).
+  - The browser joined 2.0 s after the ring (124.2 s); the server sent `user_joined` and stopped the Listen_Stream 0.25 s later, after 5,764 media messages with no gap. The browser heard the far end at 125.8 s.
+  - The call ended at 156.9 s (`ended`), and the Planning_Model wrote the summary 1.6 s later. The Call_Record holds 84 s on hold, no number and no audio.
+  - The route (2, then 1, then the queue, then a person) was merged into this browser's saved tree. No model reply came back without an answer; every webhook passed its signature check.
+- **After:** the demo number's voice URL was restored to its earlier, empty value.
+- **Cost:** $0.0795 for the Twilio legs the run counts, priced by Twilio: outbound $0.0420 and the helpline's inbound $0.0255, 147 s each, with the stream estimated at $0.0120. Outside Twilio: STT of the Segments, one Planning_Model goal ask, the Fast_Model menu and hold asks, one summary.
+- **Real_Call_Run so far:** 6 of 10 calls, $0.2915 of the $1.00 cap.

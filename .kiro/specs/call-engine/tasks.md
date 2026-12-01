@@ -74,7 +74,7 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Stop_Gate green; Safety_Reviewer on the diff ("safety review: none" or the fixes). Read the staged diff, commit "Add Twilio call placement and stream" and push to `origin main`.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11_
 
-- [ ] 8. Speech-to-text, the key choice, the recording-or-person decision, each step merged into the tree.
+- [x] 8. Speech-to-text, the key choice, the recording-or-person decision, each step merged into the tree.
   - `providers/elevenlabs-stt.ts`: realtime `scribe_v3_live`, `audio_format=ulaw_8000`, `commit_strategy=manual`; confidence from word `logprob` as `exp(logprob)` clamped to 0–1. `providers/anthropic.ts`: `claude-haiku-5-5` for the fast choices, `claude-sonnet-5-5` for planning, Model_Timeout 4000 ms.
   - Key choice: each pre-hold committed Segment gives `menu_heard` and one Fast_Model ask (reason, Goal_Label, Active_Path) for one Action with a one-line reason of at most 120 characters; Key_Action → one Key_Press_Update and `key_pressed`; Speech_Action → one Clip_Update and `speech_said`; a queue → one `on_hold`; sensitive asks are never keyed or said; a timeout → Wait_Action.
   - Recording-or-person, stopping at the first step that decides: loop check on Normal_Form, Recording_Phrases, the Fast_Model answer (`recording` needs an evidence phrase the text contains, else `unsure`; `menu` goes back to the menu step), and confirmation of `person` by a trailing question plus 1000 ms of silence or the Confirmation_Clip and a new Segment within 3000 ms, at most 2 clips per hold. `recording` → `transcript_line` speaker `menu`; a confirmed `person` → `person_detected`.
@@ -83,8 +83,9 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Prove it on one real demo-helpline call under the run's spend rules; log the call and its cost in `docs/runs.md`.
   - Stop_Gate green; Safety_Reviewer on the diff ("safety review: none" or the fixes). Read the staged diff, commit "Add speech-to-text, key choice and person check" and push to `origin main`.
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.14, 7.15, 7.16, 7.17, 9.1, 9.2, 11.9_
+  - Done: proven on the 1 Dec 2026 demo-helpline call in `docs/runs.md` (2, then 1, the queue, a person at 0.95, the route merged into the saved tree), after attempt 2 found the thinking defect fixed in task 24. On the first, split hearing of the main menu no key was pressed; the key came on the helpline's repeat.
 
-- [ ] 9. The person-answered path: the notice, the alert, the browser join, the stream stopped, the apology on time-out.
+- [x] 9. The person-answered path: the notice, the alert, the browser join, the stream stopped, the apology on time-out.
   - `calls/handover.ts`: play the Notice (`DEMO_NOTICE`) by one Clip_Update, then ring the Browser_Leg with `<Dial><Client>` only after it finishes; an Objection stops the Listen_Stream within 1 s and still rings; "are you a machine" before the join plays the Automated_Answer; only the four allowed clips are said to a person.
   - Access_Token: HS256 JWT signed with `TWILIO_API_KEY_SECRET`, `iss` `TWILIO_API_KEY_SID`, only the grant `voice.incoming.allow`, identity from the Anonymous_Id, 15 min expiry.
   - Join_Window of 30 s from the `ringing` callback: a join within it stops the Listen_Stream before bridging and sends `user_joined`; a time-out, no answer, decline or failure plays the Apology, ends the call and sends `call_ended` `missed`. The `person_detected` event drives the alert in the web app.
@@ -92,6 +93,7 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Prove it on one real demo-helpline call under the run's spend rules, joined from the browser; log the call and its cost in `docs/runs.md`.
   - Stop_Gate green; Safety_Reviewer on the diff ("safety review: none" or the fixes). Read the staged diff, commit "Add person-answered hand-over" and push to `origin main`.
   - _Requirements: 4.11, 4.12, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 10.8, 10.9, 10.10, 10.11_
+  - Done: proven on the same call, joined from a headless browser 2.0 s after the Browser_Leg rang; the Listen_Stream stopped 0.25 s after `user_joined`, and the summary and Call_Record followed the end. The time-out apology is covered by the tests, not by a real call.
 
 - [x] 10. The app on the live WebSocket, in place of the replay, with "Call again" following the saved route.
   - `apps/web/src/calls/live-source.ts` implements the existing `EventSource` over the App_Socket and the start and token endpoints, replacing `ReplaySource`; it reconnects with the last `seq`. The server sends a call's events only to the Anonymous_Id that started it, each accepted by the Event_Parser.

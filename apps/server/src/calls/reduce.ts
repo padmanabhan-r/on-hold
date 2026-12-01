@@ -15,7 +15,7 @@
 // 5. One live call per Anonymous_Id, at most Company_Concurrency_Cap per company.
 // 6. Every text in a log, Call_Event or Call_Record goes through the masker.
 import type { Speakers } from '../audio/mix.ts';
-import { normalForm, sameText, type Action, type CallPath, type HeardItem, type PathStep } from '@on-hold/menu-map';
+import { normalForm, sameText, type Action, type CallPath, type HeardItem, type MenuTree, type PathStep } from '@on-hold/menu-map';
 import {
   DEMO_APOLOGY,
   DEMO_NOTICE,
@@ -621,6 +621,15 @@ function answered(c: CallState, now: number, fx: Fx): CallState {
       }
     }
     next = { ...next, steps, pendingAction: { action: c.route.lastKey.action, at: now + c.route.lastKey.at } };
+  }
+  // A line known to open on a voice assistant, reached without keys: the
+  // agent joins now and hears the bot from its first word, so its first
+  // reply comes when the bot's first question ends, with no hand-off gap.
+  if ((c.route === null || c.route.sendDigits === '') && agentCanTake(next) && startsWithVoiceAssistant(c.tree)) {
+    const heardItem: HeardItem = { kind: 'prompt', text: VOICE_ASSISTANT_PROMPT, heardAt: now, confidence: 1, goalLabels: [] };
+    next = emit(next, { type: 'menu_heard', text: VOICE_ASSISTANT_PROMPT, confidence: 1 }, now, fx);
+    next = addStep({ ...next, route: null }, heardItem, now, fx);
+    next = handToAgent(next, '', '', now, fx);
   }
   return next;
 }
@@ -1307,15 +1316,22 @@ function expire(ctx: EngineContext, calls: Record<string, CallState>, c: CallSta
 // If ElevenLabs can't take the line, the engine says the answer itself.
 
 const AGENT_MAX_CONNECTS = 3;
-const AGENT_WAIT_CAP_MS = SPEAK_WAIT_CAP_MS;
-// The agent opens about a second after its TwiML lands, so the line must
-// have been quiet longer than a spoken clip needs (Costco call 4f9931c,
-// where two voices overlapped at the hand-off).
-const AGENT_QUIET_MS = 1_000;
+// The line goes to the agent the moment ElevenLabs is ready, and the agent
+// opens with nothing: it listens, and its own turn detection replies about a
+// second after the bot's turn ends (or after a short silence if the bot has
+// already asked and is waiting). The engine no longer waits for quiet first:
+// on Apple's line it never heard quiet, ran to its 6 s cap and handed over
+// just as the bot re-prompted (call eee1b729, 1 Dec 2026), and on Costco's a
+// quiet gap still let the agent open into the bot's next sentence (4f9931c).
 
-function agentLineQuiet(c: CallState, now: number): boolean {
-  if (c.segmenter.open || c.segmentStarts.length > 0) return false;
-  return c.lastSoundMs === null || now - c.lastSoundMs >= AGENT_QUIET_MS;
+// A company whose saved tree begins with a voice assistant: the agent can be
+// connected as soon as the line answers, to hear the bot from its first word.
+function startsWithVoiceAssistant(tree: MenuTree | null): boolean {
+  if (tree === null) return false;
+  const start = tree.nodes.find((n) => n.kind === 'start');
+  if (start === undefined) return false;
+  const firstPrompts = new Set(tree.edges.filter((e) => e.parent === start.id).map((e) => e.child));
+  return tree.nodes.some((n) => firstPrompts.has(n.id) && n.kind === 'prompt' && isVoiceAssistantPrompt(n.text));
 }
 // Every Effect that replaces the call's TwiML, and so takes the line back.
 const TAKES_THE_LINE: readonly Effect['kind'][] = ['keyUpdate', 'accountKeys', 'clipUpdate', 'dialBrowser', 'dialPhone', 'listenAgain', 'waitAgain', 'hangUp'];
@@ -1328,15 +1344,14 @@ function handToAgent(c: CallState, phrase: string, botSaid: string, now: number,
   const connectId = c.nextId;
   fx.push({ kind: 'connectAgent', callId: c.callId, connectId, companyId: c.companyId, reason: c.reason, botSaid: mask(botSaid), firstReply: phrase });
   log(fx, 'info', 'voice agent asked to take the line', { callId: c.callId, connect: c.agent.connects + 1 });
+  const said = phrase === '' ? {} : { spokenAnswers: c.spokenAnswers + 1, saidPhrases: [...c.saidPhrases, normalForm(phrase)].slice(-10), saidTexts: [...c.saidTexts, mask(phrase)].slice(-10) };
   return {
     ...c,
     nextId: c.nextId + 1,
     // Only one On Hold voice: nothing of the engine's own waits to be played after the agent.
     speaking: null,
     agent: { ...c.agent, mode: 'connecting', connects: c.agent.connects + 1, connectId, firstReply: phrase, pendingTwiml: null, readySinceMs: null },
-    spokenAnswers: c.spokenAnswers + 1,
-    saidPhrases: [...c.saidPhrases, normalForm(phrase)].slice(-10),
-    saidTexts: [...c.saidTexts, mask(phrase)].slice(-10),
+    ...said,
     // As a spoken answer: the voice assistant is one step on the map, and what follows hangs off it by a wait.
     pendingAction: { action: { kind: 'wait' }, at: now },
   };
@@ -1347,16 +1362,16 @@ function agentReady(c: CallState, connectId: number, twiml: string, now: number,
   return tryAgent({ ...c, agent: { ...c.agent, pendingTwiml: twiml, readySinceMs: now } }, now, fx);
 }
 
-// Hands the line over once it is quiet, as a spoken answer waits its turn.
+// Hands the line over as soon as ElevenLabs is ready: the agent, which opens
+// silent and takes its turn when the bot's turn ends, does the waiting.
 function tryAgent(c: CallState, now: number, fx: Fx): CallState {
   const a = c.agent;
   if (a.mode !== 'connecting' || a.pendingTwiml === null) return c;
   if (c.phase !== 'menu' || !c.listening) return { ...c, agent: { ...a, mode: 'off', pendingTwiml: null, readySinceMs: null, firstReply: null } };
-  if (!agentLineQuiet(c, now) && now < (a.readySinceMs ?? now) + AGENT_WAIT_CAP_MS) return c;
   fx.push({ kind: 'agentTwiml', callId: c.callId, twiml: a.pendingTwiml });
   log(fx, 'info', 'voice agent has the line', { callId: c.callId });
   const next: CallState = { ...c, agent: { ...a, mode: 'on', pendingTwiml: null, readySinceMs: null, firstReply: null } };
-  // The agent opens with this answer: the page shows it as On Hold's line.
+  // The agent's first reply, when the engine chose one: the page shows it as On Hold's line.
   return a.firstReply === null || a.firstReply === '' ? next : emit(next, { type: 'speech_said', text: a.firstReply }, now, fx);
 }
 

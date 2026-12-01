@@ -43,6 +43,10 @@ export function voiceAgentPrompt(): string {
     "The customer's reason for calling: {{reason}}",
     "You are talking with {{company}}'s automated voice assistant, a phone bot. It last said: {{bot_said}}",
     'Your one goal is to get the call through to a human agent who can help with the reason. You are not the customer.',
+    'When you join, the bot may still be talking: never speak while it is talking, and never start your first reply',
+    'until its turn has ended. Your first reply, when your turn comes (the bot has finished, or the line has gone quiet',
+    'after its question): if this is not empty, say exactly this: "{{first_reply}}"; if it is empty, explain the reason in',
+    'one natural sentence. If the bot has said nothing new since your last reply, call skip_turn and stay silent.',
     'How to talk:',
     'Before every reply, decide one thing: did the bot just finish asking you a question, or asking you to say, choose or',
     'press something? If not, call the skip_turn tool and say nothing at all. Statements, announcements, adverts, privacy',
@@ -94,10 +98,12 @@ export function voiceAgentBody() {
     conversation_config: {
       asr: { user_input_audio_format: 'ulaw_8000' },
       // Patient: a phone bot pauses mid-sentence; the agent waits for the end of
-      // its turn. No speculative replies started before the bot has finished,
-      // and no re-prompting of a bot that is quiet (Costco call 4f9931c, where
-      // two voices overlapped at the hand-off).
-      turn: { turn_eagerness: 'patient', speculative_turn: false, turn_timeout: 30, silence_end_call_timeout: -1 },
+      // its turn, with no speculative reply started before the bot has finished
+      // (Costco call 4f9931c). It joins silent, so when the bot has already
+      // asked and is waiting, a short silence (turn_timeout, 2 s) is its turn to
+      // give the first reply; after that, silence gets skip_turn (Apple call
+      // eee1b729, where a fixed engine wait handed over as the bot re-prompted).
+      turn: { turn_eagerness: 'patient', speculative_turn: false, turn_timeout: 2, silence_end_call_timeout: -1 },
       tts: {
         voice_id: DEFAULT_VOICE_IDS.assistant,
         model_id: 'eleven_v4_turbo',
@@ -107,9 +113,10 @@ export function voiceAgentBody() {
       },
       conversation: { max_duration_seconds: VOICE_AGENT_MAX_SECONDS },
       agent: {
-        // It joins right after the bot asked something: it opens with the reply the engine chose for it.
-        first_message: '{{first_reply}}',
-        // If the bot speaks over the opening line, the agent stops and listens.
+        // It joins silent and listens; its first reply comes on its own turn
+        // detection, never over the bot (the prompt carries {{first_reply}}).
+        first_message: '',
+        // If the bot speaks over the agent, the agent stops and listens.
         disable_first_message_interruptions: false,
         language: 'en',
         dynamic_variables: {

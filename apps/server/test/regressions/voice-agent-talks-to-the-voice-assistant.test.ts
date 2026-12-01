@@ -15,6 +15,8 @@ import type { EngineContext, Effect, ModelAnswer } from '../../src/calls/state.t
 import { agentTwiml, waitTwiml } from '../../src/calls/twiml.ts';
 import { registerVoiceAgentCall, voiceAgentBody, voiceAgentPrompt, voiceAgentVariables } from '../../src/calls/voice-agent.ts';
 import { CallRunner } from '../../src/calls/runner.ts';
+import { emptyTree, merge } from '@on-hold/menu-map';
+import { VOICE_ASSISTANT_PROMPT } from '@on-hold/protocol';
 import type { CallControl, VoiceAgentRequest } from '../../src/providers/ports.ts';
 import { ASSISTANT, EngineDriver, OTHER_NUMBER } from '../support/engine-driver.ts';
 
@@ -236,7 +238,9 @@ describe('the agent and its hand-off', () => {
     expect(body.platform_settings.privacy).toEqual({ record_voice: false, zero_retention_mode: true, retention_days: -1 });
     const tools = Object.keys(body.conversation_config.agent.prompt.built_in_tools);
     expect(tools.sort()).toEqual(['play_keypad_touch_tone', 'skip_turn']);
-    expect(body.conversation_config.agent.first_message).toBe('{{first_reply}}');
+    // It joins silent and replies on its own turn detection; the engine's chosen reply rides in the prompt.
+    expect(body.conversation_config.agent.first_message).toBe('');
+    expect(body.conversation_config.agent.prompt.prompt).toContain('{{first_reply}}');
     expect(body.conversation_config.tts.voice_id).toBe('HdI8DDQNjJGf1UOh1gG0');
     expect(body.conversation_config.asr.user_input_audio_format).toBe('ulaw_8000');
   });
@@ -331,51 +335,46 @@ describe('the runner', () => {
   });
 });
 
-// Regression, from the owner's live Costco call (1 Dec 2026, call 4f9931c…):
-// the menu choice came at 15:15:52.365, ElevenLabs' TwiML at 52.693, and the
-// line went to the agent at once, as Costco's bot finished "...Tell me, how
-// can I help you?". The owner: "Initially there was a bit of overlap. I
-// heard a couple of voices talking over each other." The agent opens about a
-// second after its TwiML lands, so the line must have been quiet for a full
-// second first, and no clip of the engine's own may play once it has handed over.
-describe('the hand-off waits for the line to be quiet (Costco call 4f9931c)', () => {
+// Regressions, from the owner's live calls (1 Dec 2026). Costco (4f9931c…):
+// the agent opened into the bot's next sentence ("I heard a couple of voices
+// talking over each other"). Apple (eee1b729…): the engine waited for a
+// second of quiet that Apple's line never gave, ran to its 6 s cap and handed
+// over just as the bot re-prompted ("The opening was still not very clean").
+// Now the line goes to the agent the moment ElevenLabs is ready, and the
+// agent joins silent: it never talks over the bot, and replies on its own
+// turn detection when the bot's turn ends (or after a short silence).
+describe('the hand-off: the agent joins at once and silent (Costco 4f9931c, Apple eee1b729)', () => {
   const COSTCO = '... rules, executive rewards information, and more. Tell me, how can I help you?';
+  const APPLE = "Hi there. I'm Apple's automated support assistant. What Apple product can I help you with today?";
 
   function loud(call: Call, ms: number): void {
     for (let t = 0; t < ms; t += 20) call.feed({ kind: 'frame', nowMs: call.later(20), callId: call.id, ulaw: LOUD, silent: false });
   }
 
-  it("doesn't hand over while the bot is still talking, nor until it has been quiet for a full second", () => {
+  it('hands over the moment ElevenLabs is ready, even while the bot is still talking (Costco timing)', () => {
     const call = new Call();
     call.answered();
     call.segment(COSTCO, 3_000);
     call.answer(say(FIRST));
     const connect = call.of('connectAgent')[0];
-    // The bot goes on talking as ElevenLabs answers, 0.33 s after the choice.
     loud(call, 200);
     call.feed({ kind: 'agentReady', nowMs: call.later(130), callId: call.id, connectId: connect?.connectId ?? -1, twiml: CONNECT });
-    loud(call, 1_200);
-    expect(call.of('agentTwiml')).toEqual([]);
-    // Its words come back from STT 0.7 s after it stops: not yet a full second of quiet.
-    call.quiet(700);
-    call.feed({ kind: 'sttCommitted', nowMs: call.later(0), callId: call.id, text: 'For example, you can say membership renewal.', confidence: 0.9 });
-    call.quiet(200);
-    expect(call.of('agentTwiml')).toEqual([]); // 0.9 s of quiet: the agent would open into the bot's next breath
-    call.quiet(160);
+    // No engine wait: the agent, joined silent, waits for the bot itself.
     expect(call.of('agentTwiml')).toHaveLength(1);
+    loud(call, 1_200);
+    expect(call.of('clipUpdate')).toEqual([]);
   });
 
-  it('hands over at the cap if the line never falls quiet', () => {
+  it("never runs to a cap on a line that is never quiet (Apple timing: ready, then the bot's line hums on)", () => {
     const call = new Call();
     call.answered();
-    call.segment(COSTCO, 3_000);
-    call.answer(say(FIRST));
+    call.segment(APPLE, 3_000);
+    call.answer(say('My iPhone battery drains quickly.'));
     const connect = call.of('connectAgent')[0];
-    loud(call, 200);
-    call.feed({ kind: 'agentReady', nowMs: call.later(130), callId: call.id, connectId: connect?.connectId ?? -1, twiml: CONNECT });
-    loud(call, 5_700);
-    expect(call.of('agentTwiml')).toEqual([]);
     loud(call, 400);
+    call.feed({ kind: 'agentReady', nowMs: call.later(100), callId: call.id, connectId: connect?.connectId ?? -1, twiml: CONNECT });
+    expect(call.of('agentTwiml')).toHaveLength(1); // at once, not 6 s later
+    loud(call, 6_000);
     expect(call.of('agentTwiml')).toHaveLength(1);
   });
 
@@ -390,7 +389,6 @@ describe('the hand-off waits for the line to be quiet (Costco call 4f9931c)', ()
     call.answer(say('No, thank you.'));
     call.quiet(2_000);
     call.feed({ kind: 'agentReady', nowMs: call.later(100), callId: call.id, connectId: connect?.connectId ?? -1, twiml: CONNECT });
-    call.quiet(1_200);
     expect(call.of('agentTwiml')).toHaveLength(1);
     // A question while the agent has the line: no clip.
     call.segment(seg(14), 2_500);
@@ -404,5 +402,61 @@ describe('the hand-off waits for the line to be quiet (Costco call 4f9931c)', ()
     expect(call.of('connectAgent')).toHaveLength(2);
     expect(call.of('clipUpdate')).toEqual([]);
     expect(call.d.state.calls[call.id]?.speaking).toBeNull();
+  });
+});
+
+describe('a line known to open on a voice assistant: the agent joins as the line answers', () => {
+  // A saved tree whose first step is the voice assistant (merged from an earlier call).
+  function treeWithVoiceAssistant(companyId: string) {
+    const empty = emptyTree(companyId);
+    if (!empty.ok) throw new Error('tree');
+    const merged = merge(empty.value, {
+      companyId,
+      steps: [
+        { action: { kind: 'connect' }, at: 1_000, heard: { kind: 'prompt', text: VOICE_ASSISTANT_PROMPT, heardAt: 1_000, confidence: 1, goalLabels: [] } },
+        { action: { kind: 'wait' }, at: 30_000, heard: { kind: 'outcome', outcome: 'queue', heardAt: 30_000, confidence: 1, goalLabels: ['support'] } },
+      ],
+    });
+    if (!merged.ok) throw new Error('merge');
+    return merged.value.tree;
+  }
+
+  function answeredWith(tree: ReturnType<typeof treeWithVoiceAssistant> | null): Call {
+    const call = new Call();
+    call.feed({ kind: 'start', nowMs: call.later(0), callId: call.id, anonId: 'anon-a', companyId: 'company-a', reason: MARRIOTT.reason, tree });
+    call.answer({ purpose: 'goal', goalLabel: 'unknown' });
+    call.feed({ kind: 'created', nowMs: call.later(300), callId: call.id });
+    call.feed({ kind: 'callStatus', nowMs: call.later(2_000), callId: call.id, status: 'in-progress' });
+    return call;
+  }
+
+  it('asks ElevenLabs for the agent at the answer, draws the voice-assistant step, and opens with nothing', () => {
+    const call = answeredWith(treeWithVoiceAssistant('company-a'));
+    const [connect] = call.of('connectAgent');
+    expect(connect).toMatchObject({ firstReply: '' });
+    const heard = call.fx.flatMap((e) => (e.kind === 'emit' && e.event.type === 'menu_heard' ? [e.event.text] : []));
+    expect(heard).toEqual([VOICE_ASSISTANT_PROMPT]);
+    call.feed({ kind: 'agentReady', nowMs: call.later(400), callId: call.id, connectId: connect?.connectId ?? -1, twiml: CONNECT });
+    expect(call.of('agentTwiml')).toHaveLength(1);
+    expect(call.said()).toEqual([]); // nothing claimed as said: the agent speaks when its turn comes
+    // The bot's greeting and question: the engine still listens, but leaves the talking to the agent.
+    call.segment("Welcome to Apple Support. What Apple product can I help you with today?", 3_000);
+    call.answer(say('My iPhone battery drains quickly.'));
+    expect(call.of('connectAgent')).toHaveLength(1);
+    expect(call.of('clipUpdate')).toEqual([]);
+  });
+
+  it('still finds a person and cuts the agent off', () => {
+    const call = answeredWith(treeWithVoiceAssistant('company-a'));
+    const [connect] = call.of('connectAgent');
+    call.feed({ kind: 'agentReady', nowMs: call.later(400), callId: call.id, connectId: connect?.connectId ?? -1, twiml: CONNECT });
+    call.segment(seg(18), 3_000);
+    call.answer(menu({ kind: 'person' }));
+    call.quiet(1_200);
+    expect(call.agent()?.mode).toBe('off');
+  });
+
+  it('waits for the first question as before when the saved tree starts with a keypad menu, or there is none', () => {
+    expect(answeredWith(null).of('connectAgent')).toEqual([]);
   });
 });

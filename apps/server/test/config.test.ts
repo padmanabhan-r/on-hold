@@ -125,6 +125,16 @@ describe('the deployed container (task 17)', () => {
     expect(problemsOf(loadServerConfig, { ...validEnv(), COUNTERS_TABLE: 'on-hold-counters' })).toEqual(['AWS_REGION missing']);
     expect(loadServerConfig({ ...validEnv(), COUNTERS_TABLE: 'on-hold-counters', AWS_REGION: 'us-east-1' }).counters).toEqual({ table: 'on-hold-counters', region: 'us-east-1' });
   });
+
+  it('keeps menu trees in files and records in memory unless their DynamoDB tables are set', () => {
+    const local = loadServerConfig(validEnv());
+    expect([local.menus, local.calls]).toEqual([null, null]);
+    expect(problemsOf(loadServerConfig, { ...validEnv(), MENUS_TABLE: 'on-hold-menus' })).toEqual(['AWS_REGION missing']);
+    expect(problemsOf(loadServerConfig, { ...validEnv(), CALLS_TABLE: 'bad table!', AWS_REGION: 'us-east-1' })).toEqual(['CALLS_TABLE malformed']);
+    const deployed = loadServerConfig({ ...validEnv(), MENUS_TABLE: 'on-hold-menus', CALLS_TABLE: 'on-hold-calls', AWS_REGION: 'us-east-1' });
+    expect(deployed.menus).toEqual({ table: 'on-hold-menus', region: 'us-east-1' });
+    expect(deployed.calls).toEqual({ table: 'on-hold-calls', region: 'us-east-1' });
+  });
 });
 
 describe('the company list (task 12)', () => {

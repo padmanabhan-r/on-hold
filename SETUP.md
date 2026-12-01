@@ -240,7 +240,8 @@ The call server runs on AWS as one Fargate task behind a load balancer in `us-ea
 5. Point the subdomain at the load balancer: a `CNAME` from `call.example.com` to the `LoadBalancerDns` value, DNS
    only again. Then `https://call.example.com/health` answers `ok`.
 
-The deployed server keeps the caps and accounts in DynamoDB, listens on every address inside its container
+The deployed server keeps the caps, accounts, saved menus and call records in DynamoDB, so a redeploy forgets none of
+them (a call's transcript lines expire after 7 days by DynamoDB's TTL). It listens on every address inside its container
 (`LISTEN_HOST=0.0.0.0`), and trusts only the load balancer's `X-Forwarded-For` entry for the caller's address
 (`TRUSTED_PROXY=alb`). A deploy replaces the one task, so wait until no call is live before you deploy.
 

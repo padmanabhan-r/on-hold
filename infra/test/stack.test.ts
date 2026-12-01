@@ -47,6 +47,24 @@ test('the keys come from Secrets Manager, never from plain environment values', 
   for (const env of container.Environment) assert.ok(!(SECRET_KEYS as readonly string[]).includes(env.Name), `${env.Name} is a plain value`);
 });
 
+test('the task may scan, read and write the menu and call tables, as the server does', () => {
+  const policies = Object.values(template.findResources('AWS::IAM::Policy')) as {
+    Properties: { PolicyDocument: { Statement: { Action: string | string[]; Resource: unknown }[] } };
+  }[];
+  const tables = template.findResources('AWS::DynamoDB::Table');
+  for (const logicalId of ['Menus', 'Calls']) {
+    const id = Object.keys(tables).find((k) => k.startsWith(logicalId));
+    assert.ok(id !== undefined, `no ${logicalId} table`);
+    const granted = policies
+      .flatMap((p) => p.Properties.PolicyDocument.Statement)
+      .filter((st) => JSON.stringify(st.Resource).includes(id))
+      .flatMap((st) => (Array.isArray(st.Action) ? st.Action : [st.Action]));
+    for (const action of ['dynamodb:Scan', 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem']) {
+      assert.ok(granted.includes(action), `${action} on ${logicalId}`);
+    }
+  }
+});
+
 test("the deployed server is never part of the Real_Call_Run's spend gate", () => {
   const task = Object.values(template.findResources('AWS::ECS::TaskDefinition'))[0] as {
     Properties: { ContainerDefinitions: { Environment: { Name: string }[]; Secrets: { Name: string }[] }[] };

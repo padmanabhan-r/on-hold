@@ -177,7 +177,7 @@ written by `pnpm measure` from the recorded calls and `docs/runs.md`.
 | Call events | TypeScript | The events the server sends and the app draws, and the recorded demo call | [`packages/protocol`](packages/protocol) |
 | Web app | React 19, Vite 8, React Flow 13 (`@xyflow/react`), Archivo | A landing page at `/` and an installable app under `/app`: start a call, watch it live, get called back in when a person answers, see saved menus and past calls | [`apps/web`](apps/web) |
 | Sign-up | Twilio Verify | A phone number confirmed by a one-time code, for real calls | [`apps/server/src/accounts`](apps/server/src/accounts) |
-| Hosting | AWS Fargate behind an Application Load Balancer, DynamoDB, Secrets Manager, AWS CDK, in `us-east-1` | One always-on server that holds a call's audio stream for an hour | [`infra/`](infra) |
+| Hosting | One AWS EC2 instance (`t4g.micro`, Graviton) with Caddy for HTTPS, DynamoDB, Parameter Store, AWS CDK, in `us-east-1` | One always-on server that holds a call's audio stream for an hour, for about $10.50 a month | [`infra/`](infra) |
 | Checks | GitHub Actions | Build, lint, typecheck, tests and a check that no phone number is committed, on every push | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
 ## Run it yourself
@@ -279,7 +279,7 @@ hackathon:
 | [`apps/web`](apps/web) | The web app: React, Vite, React Flow |
 | [`apps/server`](apps/server) | The call server: the call engine, the demo helpline, sign-up and the caps |
 | [`apps/android-native`](apps/android-native) | The native Android app |
-| [`infra/`](infra) | The AWS stack, in AWS CDK |
+| [`infra/`](infra) | The AWS stack in AWS CDK, and the scripts that put its keys and restart the server |
 | [`packages/menu-map`](packages/menu-map) | The menu map: merging calls into a company's tree, saved routes, property tests |
 | [`packages/protocol`](packages/protocol) | Call events and the recorded demo call |
 | [`spikes/`](spikes) | The two measured experiments: pressing keys, and bringing the user in |

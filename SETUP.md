@@ -191,59 +191,85 @@ Twilio cost, counted from the calls it has placed, in `apps/server/.run/`), and 
 
 ## 7. Deploy on AWS
 
-The call server runs on AWS as one Fargate task behind a load balancer in `us-east-1`, defined with AWS CDK in
-[`infra/`](infra/). `infra/` is installed on its own, outside the workspace. You need the AWS CLI, Docker running
-(the deploy builds the server's image), and a subdomain whose DNS you control; the example below uses
+The call server runs on AWS as one small EC2 instance in `us-east-1`, defined with AWS CDK in [`infra/`](infra/).
+Caddy on the instance serves HTTPS with a free Let's Encrypt certificate and passes calls, pages and WebSockets to the
+server's container. `infra/` is installed on its own, outside the workspace. You need the AWS CLI (2.32 or later),
+Docker running (the deploy builds the server's image), and a subdomain whose DNS you control; the steps use
 `call.example.com`.
+
+What it costs a month, at on-demand prices in `us-east-1`:
+
+| Part | Price | A month |
+|---|---|---|
+| EC2 `t4g.micro`, CPU credits set to standard so it never bills past its baseline | $0.0084 an hour | $6.13 |
+| Its Elastic IP (a public IPv4 address) | $0.005 an hour | $3.65 |
+| 8 GB `gp3` disk | $0.08 a GB | $0.64 |
+| The server's image in ECR, about 0.5 GB, one more for each deploy until cleaned up | $0.10 a GB | about $0.05 |
+| CloudWatch Logs, with US phone numbers masked | 5 GB a month free; masking $0.12 a GB scanned | under $0.01 |
+| DynamoDB, four tables provisioned at 24 read and 24 write units in all | inside the always-free 25 and 25 | $0 |
+| Parameter Store (standard), Run Command, Session Manager | free | $0 |
+| Data out | the first 100 GB a month free | $0 |
+| **In all** | | **about $10.50** |
+
+On AWS's free account plan, that comes out of the sign-up credits and nothing is charged to a card.
 
 1. Sign in to AWS and check it. Set a budget alarm in the console (Billing → Budgets) while you're there.
 
    ```bash
-   aws configure sso            # or `aws configure` with an IAM user's access key
+   aws login                    # or `aws configure sso`, or `aws configure` with an IAM user's access key
    aws sts get-caller-identity  # prints your account ID
    ```
 
-2. Install the CDK app, check it, and prepare the account once:
+   If you signed in with `aws login`, hand the session to the CDK CLI in this terminal before step 3:
+
+   ```bash
+   eval "$(aws configure export-credentials --format env)"
+   ```
+
+2. Install the CDK app and check it:
 
    ```bash
    cd infra
    pnpm install --ignore-workspace
-   pnpm test && npx cdk synth --quiet
+   pnpm test && npx cdk synth --quiet -c domain=call.example.com
+   ```
+
+3. Put the keys in Parameter Store, from your `.env`, before the first deploy. Add `SESSION_SECRET`,
+   `TWILIO_VERIFY_SERVICE_SID` and the others to `.env` first if you use sign-in. The script prints the names it put
+   and the names that are missing, never a value; `--dry-run` shows the names without putting anything.
+
+   ```bash
+   node scripts/put-params.ts
+   ```
+
+4. Prepare the account once, then deploy with your subdomain:
+
+   ```bash
    npx cdk bootstrap aws://ACCOUNT_ID/us-east-1
-   ```
-
-3. Put the keys in AWS Secrets Manager as one JSON secret named `on-hold/server`, read from your `.env` without
-   printing them (add `SESSION_SECRET`, `TWILIO_VERIFY_SERVICE_SID` and the others to `.env` first if you use sign-in):
-
-   ```bash
-   node -e "process.loadEnvFile('../.env'); const k = ['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_API_KEY_SID','TWILIO_API_KEY_SECRET','ASSISTANT_PHONE_NUMBER','DEMO_HELPLINE_PHONE_NUMBER','ELEVENLABS_API_KEY','ANTHROPIC_API_KEY','SESSION_SECRET','TWILIO_VERIFY_SERVICE_SID','REVIEWER_PHONE_NUMBER','REVIEWER_CODE','OWNER_PHONE_NUMBER','COMPANY_LIST']; require('fs').writeFileSync('/tmp/on-hold-secret.json', JSON.stringify(Object.fromEntries(k.map((x) => [x, process.env[x] ?? '']))), { mode: 0o600 })"
-   aws secretsmanager create-secret --region us-east-1 --name on-hold/server --secret-string file:///tmp/on-hold-secret.json
-   rm /tmp/on-hold-secret.json
-   ```
-
-4. Deploy, with your subdomain:
-
-   ```bash
    npx cdk deploy -c domain=call.example.com
    ```
 
-   The deploy waits for the certificate. In a second terminal, read the record that proves the domain is yours:
+   It prints `ElasticIp`. The instance installs Docker and starts the server and Caddy by itself.
+
+5. Point the subdomain at that address: an `A` record from `call.example.com` to the `ElasticIp` value. On Cloudflare,
+   make it **DNS only** (the grey cloud), so Caddy can get its certificate. Within a few minutes
+   `https://call.example.com/health` answers `ok`.
+
+6. For every later deploy, deploy, then restart the server on the new image. The restart waits for no call to be
+   live, because a restart drops a call in flight:
 
    ```bash
-   ARN=$(aws acm list-certificates --region us-east-1 --query "CertificateSummaryList[?DomainName=='call.example.com'].CertificateArn" --output text)
-   aws acm describe-certificate --region us-east-1 --certificate-arn "$ARN" --query "Certificate.DomainValidationOptions[0].ResourceRecord"
+   npx cdk deploy -c domain=call.example.com
+   node scripts/update-server.ts
    ```
 
-   Add it at your DNS host as a `CNAME`, its `Name` pointing to its `Value` (on Cloudflare: **DNS only**, the grey
-   cloud). The deploy carries on within a few minutes and prints `LoadBalancerDns`.
+   Run `node scripts/update-server.ts` on its own after changing a key with `put-params.ts`.
 
-5. Point the subdomain at the load balancer: a `CNAME` from `call.example.com` to the `LoadBalancerDns` value, DNS
-   only again. Then `https://call.example.com/health` answers `ok`.
-
-The deployed server keeps the caps, accounts, saved menus and call records in DynamoDB, so a redeploy forgets none of
-them (a call's transcript lines expire after 7 days by DynamoDB's TTL). It listens on every address inside its container
-(`LISTEN_HOST=0.0.0.0`), and trusts only the load balancer's `X-Forwarded-For` entry for the caller's address
-(`TRUSTED_PROXY=alb`). A deploy replaces the one task, so wait until no call is live before you deploy.
+The deployed server keeps the caps, accounts, saved menus and call records in DynamoDB, so a restart forgets none of
+them (a call's transcript lines expire after 7 days by DynamoDB's TTL). It listens on every address of its private
+Docker network (`LISTEN_HOST=0.0.0.0`), where only Caddy can reach it, and trusts only the `X-Forwarded-For` entry Caddy
+adds for the caller's address (`TRUSTED_PROXY=proxy`). The instance has no SSH; open a shell on it from the console
+(Systems Manager → Session Manager) if you ever need one. Its logs are in CloudWatch, in the log group the deploy prints.
 
 ## Troubleshooting
 

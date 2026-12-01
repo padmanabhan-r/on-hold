@@ -15,9 +15,10 @@ new OnHoldStack(app, 'OnHold', {
   // us-east-1, next to Twilio's US1 region (tech.md).
   env: { region: 'us-east-1', ...(process.env.CDK_DEFAULT_ACCOUNT === undefined ? {} : { account: process.env.CDK_DEFAULT_ACCOUNT }) },
   domain: context('domain'),
-  secretName: context('secretName'),
+  amiId: context('amiId'),
+  availabilityZone: context('availabilityZone'),
   dailyTwilioLimitUsd: context('dailyTwilioLimitUsd'),
   serviceMinutesPerDay: context('serviceMinutesPerDay'),
   repoRoot: fileURLToPath(new URL('../../', import.meta.url)),
-  description: 'On Hold: the call server, one Fargate task behind a load balancer, with DynamoDB and Secrets Manager.',
+  description: 'On Hold: the call server on one small EC2 instance with Caddy, DynamoDB and Parameter Store.',
 });

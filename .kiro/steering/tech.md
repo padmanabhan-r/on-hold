@@ -5,7 +5,7 @@ inclusion: always
 
 ## Rules
 - **Kiro is the build tool only.** The running app never calls Kiro. Runtime services: Twilio, ElevenLabs, the Anthropic API (our own key) and AWS.
-- Keys live server-side only: `.env` locally, AWS Secrets Manager in the deployed task. Never committed, logged or sent to the browser. Validate `X-Twilio-Signature` on every Twilio webhook and stream.
+- Keys live server-side only: `.env` locally, AWS Systems Manager Parameter Store (SecureString) for the deployed server. Never committed, logged or sent to the browser. Validate `X-Twilio-Signature` on every Twilio webhook and stream.
 - Check model IDs, SDK versions and API shapes against current docs before relying on them, and link the docs in the design.
 
 ## Stack
@@ -14,7 +14,7 @@ inclusion: always
 - Web: installable PWA in React and Vite, on Cloudflare Pages at `onhold.hammerlimbo.site`. React Flow draws the menu map. Live updates over WebSocket. No web push.
 - Storage: until deploy, menu trees are JSON files on the server and cap counters and call records are held in memory; at deploy they move to DynamoDB, with users.
 - AWS region: `us-east-1` (N. Virginia), because the helplines we call are in the US and Twilio handles their calls in its default region, US1, in the eastern US; a server next to US1 keeps the audio round trip short. [[regions]](https://www.twilio.com/docs/global-infrastructure/understanding-twilio-regions)
-- Hosting: one always-on Fargate task behind an Application Load Balancer, defined with AWS CDK. Serverless functions can't hold a call's WebSocket for an hour.
+- Hosting: one always-on EC2 instance (`t4g.micro`) with Caddy in front for HTTPS, defined with AWS CDK, sized to run on the account's free credits. Serverless functions can't hold a call's WebSocket for an hour.
 
 ## Call pipeline
 1. The server creates the outbound call from the assistant's number with Twilio's REST API, setting `TimeLimit` as a hard backstop on call length. [[call]](https://www.twilio.com/docs/voice/api/call-resource)
@@ -40,6 +40,6 @@ inclusion: always
 
 ## Cost and caps
 - A hold can last an hour, so a held minute must stay cheap: silence never goes to speech-to-text, and models run only on committed segments.
-- Cost per held minute: **not measured yet.** Measure it on a real demo-helpline call (Twilio minutes, speech-to-text seconds, tokens, Fargate share), record it in `docs/runs.md`, and quote only that figure.
+- Cost per held minute: **not measured yet.** Measure it on a real demo-helpline call (Twilio minutes, speech-to-text seconds, tokens, the server's share), record it in `docs/runs.md`, and quote only that figure.
 - Caps (values set in the `call-engine` spec): call length, calls per user per day, minutes for the whole service per day, a rate limit on every endpoint, and a clear message when a cap is hit. Cap counters are held in memory, so a server restart resets them; `TimeLimit` stays the hard backstop.
 - If replies feel slow, the fallback is a realtime speech model from another provider. Note it; don't build it.

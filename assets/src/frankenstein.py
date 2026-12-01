@@ -35,7 +35,7 @@ patches = [
     ('THE EARS AND VOICE', 'elevenlabs', 'ElevenLabs', ['Realtime speech-to-text hears the menu;', 'it voices the demo helpline too.']),
     ('THE BRAIN', 'claude', 'Claude Haiku 5.5', ['Picks the right key, and tells a', 'recording from a real person.']),
     ('THE FACE', 'react', 'React + React Flow', ['A web app that draws the phone', 'menu as a map while you wait.']),
-    ('THE SKELETON', 'aws', 'AWS', ['Fargate, DynamoDB and CDK keep the', 'line open for as long as the hold.']),
+    ('THE SKELETON', 'aws', 'AWS', ['EC2, DynamoDB and CDK keep the', 'line open for as long as the hold.']),
 ]
 # where each patch flies in from
 starts = [(-260, -180, -14), (0, -320, 9), (280, -200, 16), (-300, 160, 11), (0, 300, -10), (300, 220, -15)]

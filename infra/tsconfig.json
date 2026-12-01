@@ -6,5 +6,5 @@
     "skipLibCheck": true,
     "exactOptionalPropertyTypes": false
   },
-  "include": ["bin", "lib", "test"]
+  "include": ["bin", "lib", "test", "scripts"]
 }

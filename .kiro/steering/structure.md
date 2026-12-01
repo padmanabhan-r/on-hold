@@ -26,7 +26,7 @@ packages/
     test/                 *.property.test.ts, *.test.ts
       regressions/        shrunk counterexamples, one test each
   protocol/               message types shared by server and web
-infra/                    AWS CDK app: Fargate, load balancer, DynamoDB, secrets
+infra/                    AWS CDK app: one EC2 instance with Caddy, DynamoDB, Parameter Store; deploy scripts
 scripts/                  repo tooling, not a package: phone-number check, lint plugin, CI helpers
   ci/                     run-offline.sh and the network self-check for the test step
   test/                   tests of the scripts themselves

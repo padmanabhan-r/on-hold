@@ -70,7 +70,7 @@ Our Twilio account
 2. A break is something the diff does or makes possible that a rule forbids, or something a rule requires that the diff removes or skips. Don't report style, naming or anything outside `safety.md`.
 3. Two rules from other steering files guard the same data, so report them the same way:
    - P1 (`structure.md`): a phone number written into source, a fixture or a doc. Numbers come from env or DynamoDB.
-   - K1 (`tech.md`): a key, token or `.env` file in the diff. Keys live in `.env` or AWS Secrets Manager only.
+   - K1 (`tech.md`): a key, token or `.env` file in the diff. Keys live in `.env` or AWS Parameter Store only.
 4. Never repeat a phone number, key or token from the diff in your answer. Write a number as `+1XXXXXXXXXX` and a key as `<key>`.
 
 ## Answer

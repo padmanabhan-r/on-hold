@@ -2,7 +2,8 @@
   "app": "node bin/on-hold.ts",
   "context": {
     "domain": "call.hammerlimbo.site",
-    "secretName": "on-hold/server",
+    "amiId": "ami-0358f644d7299878d",
+    "availabilityZone": "us-east-1a",
     "dailyTwilioLimitUsd": "1.00",
     "serviceMinutesPerDay": "60",
     "@aws-cdk/core:newStyleStackSynthesis": true

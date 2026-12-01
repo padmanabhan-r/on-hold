@@ -68,7 +68,23 @@ const MAX_KEYS = 6;
 // The most of the menu's words since the last Action that go to the Fast_Model.
 const MAX_HEARD_CHARS = 1_200;
 // What the assistant says to a voice assistant that asks again (1 Dec 2026).
-export const ADVISOR_PHRASE = 'Can I speak to an advisor, please?';
+// A spoken answer that asks for a person. At most AGENT_ASK_LIMIT a call
+// (Marriott call 3786dfaf: "Can I speak to an advisor, please?" again and again).
+const AGENT_ASK = /\b(advisor|adviser|agent|representative|associate|operator|real person|a person|someone)\b/i;
+export const AGENT_ASK_LIMIT = 2;
+// The line didn't understand, or asks again what the caller needs: the only
+// times a second request for a person is made.
+const ASKS_AGAIN = /\b(not sure (i|we) understand|didn'?t (get|catch|understand)|did not (get|catch|understand)|sorry|say that again|repeat that|what (are|were) you calling|what would you like|how (can|may) (i|we) help|what can (i|we) help|tell me (what|why)|what do you need)\b/i;
+
+// A spoken answer with any request for a person taken out, sentence by
+// sentence, or '' when nothing else is left.
+function withoutAgentAsk(phrase: string): string {
+  return phrase
+    .split(/(?<=[.?!])\s+/)
+    .filter((sentence) => !AGENT_ASK.test(sentence))
+    .join(' ')
+    .trim();
+}
 const RECORDING_FORMS = RECORDING_PHRASES.map(normalForm);
 // Asks a menu may make that the engine never answers (Req 6.9).
 const SENSITIVE =
@@ -274,7 +290,12 @@ function trySpeak(c: CallState, now: number, fx: Fx): CallState {
   if (!lineQuiet(c, now) && now < s.capMs) return c;
   const [c1, clipId] = playClip(c, { name: 'phrase', text: s.phrase }, LISTEN, fx);
   let next = emit(c1, { type: 'speech_said', text: s.phrase }, now, fx);
-  next = { ...next, spokenAnswers: next.spokenAnswers + 1, saidPhrases: [...next.saidPhrases, normalForm(s.phrase)].slice(-10) };
+  next = {
+    ...next,
+    spokenAnswers: next.spokenAnswers + 1,
+    saidPhrases: [...next.saidPhrases, normalForm(s.phrase)].slice(-10),
+    saidTexts: [...next.saidTexts, mask(s.phrase)].slice(-10),
+  };
   return { ...next, speaking: { stage: 'playing', clipId, capMs: now + SPEAK_PLAY_CAP_MS } };
 }
 
@@ -283,6 +304,9 @@ function trySpeak(c: CallState, now: number, fx: Fx): CallState {
 // A Segment's start includes its pre-roll, and the clip-done webhook arrives
 // a little after the clip ends, hence the grace.
 const SPOKEN_OVER_GRACE_MS = 250;
+
+// How sure the menu ask is when it says a person picked up.
+const PERSON_FROM_MENU_CONFIDENCE = 0.9;
 
 function spokenOver(c: CallState, heardAtMs: number): boolean {
   const began = heardAtMs + SPOKEN_OVER_GRACE_MS;
@@ -464,6 +488,7 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     heardPieces: [],
     spokenAnswers: 0,
     saidPhrases: [],
+    saidTexts: [],
     speaking: null,
     spokeUntilMs: null,
     heardConfidence: 1,
@@ -626,7 +651,7 @@ function menuSegment(c: CallState, text: string, confidence: number, heardAtMs: 
   return ask(
     next,
     'fast',
-    { purpose: 'menu', reason: c.reason, goalLabel: c.goalLabel, path: path(c), heard: next.heard, pieces: next.heardPieces, account: c.accountKind, spoken: c.spokenAnswers },
+    { purpose: 'menu', reason: c.reason, goalLabel: c.goalLabel, path: path(c), heard: next.heard, pieces: next.heardPieces, account: c.accountKind, spoken: c.spokenAnswers, said: c.saidTexts },
     now,
     fx,
     text,
@@ -648,6 +673,13 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     log(fx, 'warn', 'menu choice refused', { callId: c.callId, why: refused });
     choice = { kind: 'wait' };
   }
+  if (choice.kind === 'person') {
+    // A live person picked up during the menu or a voice assistant, or after
+    // a hold that went back to the menu: the person check, never speech.
+    const text = next.heardPieces.at(-1) ?? heard;
+    next = { ...next, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null, speaking: null, route: null };
+    return confirmPerson(next, text, PERSON_FROM_MENU_CONFIDENCE, next.segmentSerial, now, fx);
+  }
   if (choice.kind !== 'queue') {
     const text = promptText(heard, answer.prompt);
     if (!hasWords(text)) return next;
@@ -668,9 +700,18 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
       if (next.goalLabel === UNKNOWN_GOAL) next = { ...next, goalLabel: cleanGoal(answer.goalLabel) ?? UNKNOWN_GOAL };
       return { ...next, pendingAction: { action: { kind: 'key', keys: choice.keys }, at: now } };
     case 'speech': {
-      // A voice assistant that asks again gets something new: an answer
-      // already said once becomes a request for a person.
-      const phrase = next.saidPhrases.includes(normalForm(choice.phrase)) ? ADVISOR_PHRASE : choice.phrase;
+      // Never the same sentence twice, and a person asked for at most twice
+      // a call (Marriott call 3786dfaf); the model is told what was said.
+      const agentAsks = next.saidTexts.filter((t) => AGENT_ASK.test(t)).length;
+      // A person already asked for: only again when the line didn't understand
+      // or asks again what is needed, and never more than AGENT_ASK_LIMIT.
+      const askAgain = agentAsks === 0 || (agentAsks < AGENT_ASK_LIMIT && ASKS_AGAIN.test(heard));
+      const phrase = AGENT_ASK.test(choice.phrase) && !askAgain ? withoutAgentAsk(choice.phrase) : choice.phrase;
+      const repeat = next.saidPhrases.includes(normalForm(phrase)) || (next.speaking?.stage === 'waiting' && sameText(next.speaking.phrase, phrase));
+      if (phrase === '' || repeat) {
+        log(fx, 'info', repeat ? 'spoken answer not said: said before' : 'spoken answer not said: a person already asked for', { callId: c.callId });
+        return { ...next, pendingAction: { action: { kind: 'wait' }, at: now } };
+      }
       // It waits its turn: played once the line falls quiet (call 2a76eb21).
       const speaking = {
         stage: 'waiting' as const,

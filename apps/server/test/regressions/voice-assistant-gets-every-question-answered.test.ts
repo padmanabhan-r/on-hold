@@ -19,7 +19,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SERVER_ROOT } from '../../src/config.ts';
-import { ADVISOR_PHRASE } from '../../src/calls/reduce.ts';
 import type { Effect, ModelAnswer, ModelAsk } from '../../src/calls/state.ts';
 import { anthropicModels, firstJsonObject, type CreateMessage, type MessageRequest } from '../../src/providers/anthropic.ts';
 import { EngineDriver } from '../support/engine-driver.ts';
@@ -107,7 +106,7 @@ describe('a voice assistant that asks questions out loud', () => {
     expect(asks.at(-1)?.pieces).toEqual([seg(3), seg(4), seg(5), seg(6)]);
   });
 
-  it('never says the same answer twice: a repeat becomes a request for an advisor', () => {
+  it('never says the same answer twice (Marriott call 3786dfaf: a repeat is not said at all)', () => {
     const call = new Call();
     call.answered();
     call.segment(seg(1), 8_000);
@@ -115,7 +114,7 @@ describe('a voice assistant that asks questions out loud', () => {
     call.clipDone();
     call.segment(seg(7), 8_000);
     call.answer(speech('A question about AppleCare+ for my iPhone!'));
-    expect(call.said()).toEqual(['A question about AppleCare+ for my iPhone.', ADVISOR_PHRASE]);
+    expect(call.said()).toEqual(['A question about AppleCare+ for my iPhone.']);
   });
 
   it('gives the model the rules for spoken questions, and how many answers it has given', async () => {
@@ -127,10 +126,10 @@ describe('a voice assistant that asks questions out loud', () => {
     const reply = await anthropicModels('test-key', capture).ask('fast', { purpose: 'menu', reason: APPLE.reason, goalLabel: 'applecare support', path: null, heard: seg(6), pieces: [seg(6)], spoken: 1 });
     expect(reply.answer).toMatchObject({ purpose: 'menu', choice: { kind: 'speech', phrase: 'AppleCare+ for my iPhone.' } });
     const system = String(seen[0]?.system ?? '');
-    expect(system).toContain('answer at once with "speech"');
-    expect(system).toContain('never guess');
+    expect(system).toContain('answer with "speech" only when the newest piece asks the caller a question');
+    expect(system).toContain('Never guess');
     expect(system).toContain("I'm an automated assistant calling for a customer.");
-    expect(system).toContain('Can I speak to an advisor, please?');
+    expect(system).toContain('Never say a sentence you have already said on this call');
     expect(String(seen[0]?.messages[0]?.content ?? '')).toContain('Spoken answers given so far on this call: 1');
   });
 

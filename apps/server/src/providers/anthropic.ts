@@ -134,9 +134,10 @@ export function parseGoal(text: string): ModelAnswer | null {
 
 const MENU_SYSTEM =
   "You work a company's automated phone line for a caller. The line is either a keyed menu (\"press 1 for billing\") or a " +
-  'voice assistant that asks questions out loud, or both. You get the caller\'s reason, the department they need, the steps ' +
-  'taken so far, how many spoken answers you have given, and the words heard since the last action. Reply with only one JSON object: ' +
-  '{"reason": "<one line, at most 120 characters, why; decide this first>", "action": "key" | "speech" | "account" | "wait" | "listen" | "queue", ' +
+  'voice assistant that asks questions out loud, or both, and in the end a live person picks up. You get the caller\'s reason, ' +
+  'the department they need, the steps taken so far, how many spoken answers you have given, everything you have already said, ' +
+  'and the words heard since the last action. Reply with only one JSON object: ' +
+  '{"reason": "<one line, at most 120 characters, why; decide this first>", "action": "key" | "speech" | "account" | "wait" | "listen" | "queue" | "person", ' +
   '"keys": "<digits, for key>", "phrase": "<what to say, for speech, matching the reason above>", ' +
   '"how": "<key or say, for account>", "suffix": "<# if the menu says to end the number with the pound or hash key, else empty, for account>", ' +
   '"prompt": "<for a keyed menu, the whole menu with every option, copied word for word ' +
@@ -147,22 +148,36 @@ const MENU_SYSTEM =
   'one piece ends can be wrong: a word that ends a piece, such as "for", may belong to the start of the next one. Choose "key" as ' +
   'soon as you have heard the option that leads to the department, with its key, and the menu has gone on to a later option or ' +
   'paused after it; you do not need the menu to finish or repeat. ' +
-  'Spoken questions: when the line asks the caller a question or asks them to say something, such as "What can I help you with ' +
-  'today?", "Are you still there?" or "Is this for a new phone or one you already own?", answer at once with "speech", even when ' +
-  'it also offered a key for another language. The phrase is a short, natural spoken answer of at most 12 words, taken only from ' +
-  'the caller\'s reason. Answer only what the reason says. When the question asks for something the reason does not say, such as ' +
-  'which model, a new or an existing device, a serial number, an order number or a date, never guess and do not just repeat the ' +
-  'reason: say "I\'m not sure. Can I speak to an advisor, please?". Once you have given two spoken answers, or whenever the line offers an advisor, agent or representative, ' +
-  'ask for one: "Can I speak to an advisor, please?". If the line asks whether it is talking to a person, a bot or a machine, ' +
-  'say "I\'m an automated assistant calling for a customer." ' +
+  'Optional extras, such as a survey, a callback or a text message ("press one for a short survey", "to decline, press two or ' +
+  'stay on the line"), get "wait" unless the reason asks for them. ' +
+  'Spoken lines: answer with "speech" only when the newest piece asks the caller a question or asks them to say or choose ' +
+  'something, such as "How may I help you today?", "What are you calling about?", "Would you like me to send you a text?", ' +
+  '"Are you a member?" or "Are you still there?", even when a key is offered for another language. Never answer a statement, an ' +
+  'announcement, a promise, an offer made without a question or an advert, such as "Okay.", "One moment.", "I can send you a ' +
+  'text message with a link", "Just so you know, the best way is online", "Currently, text messaging is only available on US ' +
+  'numbers" or "Calls may be recorded": choose "wait", or "queue" when it says it is ' +
+  'transferring you or asks you to hold. Answer the question actually asked, briefly and truthfully, in at most 16 words in all, ' +
+  'a request for a person included, from ' +
+  'the caller\'s reason only: "What are you calling about?" gets the reason in a few words; an offer such as a text message, a ' +
+  'link or the app gets "No, thank you."; a yes-or-no question the reason does not answer gets "I\'m not sure."; a question for ' +
+  'details the reason does not hold, such as a model, a date, a name, a serial or order number, gets "I\'m not sure." Never guess. ' +
+  'Ask to speak with a person once, in words that fit the department ("I\'d like to speak with a reservations agent, please."), ' +
+  'joined to your answer when it helps ("No, thank you. I\'d like to speak with an agent, please."), when the line offers one or ' +
+  'after you have answered two questions. Once anything you said asked for a person, do not ask again: answer only the question ' +
+  '("No, thank you.", "I\'m not sure."), unless the line says it did not understand or asks again what you need, and then ' +
+  'in different words. Never say a sentence you have already said on this call. If the line asks whether it is ' +
+  'talking to a person, a bot or a machine, say "I\'m an automated assistant calling for a customer." ' +
+  'Use "person" when a live person has picked up and is speaking to the caller: they give their own name, say how they can ' +
+  'help, or ask for the caller\'s name or details the way a person would, such as "Thank you for calling. My name is James. May ' +
+  'I have your first and last name, please?". Never answer a person with "speech". ' +
   'Use "queue" when the caller is now waiting for an agent: hold music, "please hold", "your call is important to us", ' +
-  '"let me connect you". Use "wait" when nothing should be pressed or said. ' +
+  '"let me connect you", "one moment while I transfer you". Use "wait" when nothing should be pressed or said. ' +
   'Never key or say a card number, date of birth, identity number, password, payment or purchase, even if the reason holds one: ' +
-  'choose "wait", or ask for an advisor, or the option that leads to a person. ' +
+  'choose "wait", or ask for a person, or the option that leads to a person. ' +
   'Use "account" when the line asks the caller to enter or say their account, reference, customer or membership number and the ' +
   'caller gave one: "how" is "key" when it says enter or type it and the number can be keyed, else "say". You never see the ' +
   'number; the system enters it. Never use "account" for a card number, PIN, password, date of birth, ID number, phone number or ' +
-  'payment, or when the caller gave no number: then choose "wait", or ask for an advisor, or the option that leads to a person. ' +
+  'payment, or when the caller gave no number: then choose "wait", or ask for a person, or the option that leads to a person. ' +
   'Use "listen" only while a keyed menu is still reading and the department\'s option has not been heard yet, or while a voice ' +
   'assistant is still talking and has not asked anything yet.';
 
@@ -193,6 +208,12 @@ const SUMMARY_SYSTEM =
   "company's question. Use the ending exactly as given; never call an ending normal. " +
   'Say only what you are given, and never remark on anything that is missing or not shown. ' +
   'Put no phone number or personal detail in it.';
+
+// What On Hold has already said on this call, one per line, so the model
+// never says the same sentence twice (Marriott call 3786dfaf).
+function saidLines(said: readonly string[] | undefined): string {
+  return said === undefined || said.length === 0 ? '(nothing yet)' : said.map((t) => `- ${JSON.stringify(t)}`).join('\n');
+}
 
 // The Segments heard since the last action, one per line as `- "text"`: run
 // together, a Segment that ends mid-sentence ("press one for") reads as part
@@ -235,6 +256,8 @@ const ENDINGS = {
   cut_off: 'the call was cut off',
 } as const;
 
+export const MAX_PHRASE_CHARS = 140;
+
 export function parseMenu(text: string): ModelAnswer | null {
   const json = firstJsonObject(text);
   if (json === null) return null;
@@ -249,7 +272,8 @@ export function parseMenu(text: string): ModelAnswer | null {
     }
     case 'speech': {
       const phrase = str(json.phrase)?.trim() ?? '';
-      return phrase.length >= 1 && phrase.length <= 80 ? { ...base, choice: { kind: 'speech', phrase } } : null;
+      // Up to two short sentences: an answer and a request for a person.
+      return phrase.length >= 1 && phrase.length <= MAX_PHRASE_CHARS ? { ...base, choice: { kind: 'speech', phrase } } : null;
     }
     case 'account': {
       const how = json.how === 'say' ? 'say' : json.how === 'key' ? 'key' : null;
@@ -259,6 +283,7 @@ export function parseMenu(text: string): ModelAnswer | null {
     case 'wait':
     case 'listen':
     case 'queue':
+    case 'person':
       return { ...base, choice: { kind: json.action } };
     default:
       return null;
@@ -326,6 +351,7 @@ function promptFor(ask: ModelAsk): Prompt | null {
           `Reason for the call: ${JSON.stringify(ask.reason)}\nDepartment: ${JSON.stringify(ask.goalLabel)}\n` +
           `Account or reference number: ${accountLine(ask.account)}\n` +
           `Spoken answers given so far on this call: ${String(ask.spoken ?? 0)}\n` +
+          `What you have already said on this call (never say any of it again):\n${saidLines(ask.said)}\n` +
           `Steps so far:\n${pathLines(ask.path)}\nHeard since the last action, one piece of speech per line, in order:\n` +
           heardLines(ask.pieces, ask.heard),
         maxTokens: 300,

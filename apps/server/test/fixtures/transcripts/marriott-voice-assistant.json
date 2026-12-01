@@ -1,0 +1,97 @@
+{
+  "about": "The third real helpline call (1 Dec 2026, Marriott Reservations, US, call 3786dfaf): what speech-to-text committed, Segment by Segment, with when each was committed in seconds after the Listen_Stream started. A voice assistant asked questions between announcements; the engine answered almost every Segment, statements included (spokenAt), asked for an advisor again and again, went on hold at 56.8 s, pressed a survey key at 82.4 s, and answered the agent's greeting (Segment 18) with speech instead of finding a person. No number was spoken; none is kept.",
+  "reason": "I have a question about booking a room in Chicago next month",
+  "spokenAt": [
+    33.68,
+    42.58,
+    44.96,
+    53.11,
+    62.78,
+    78.19,
+    82.73,
+    85.39,
+    96.23,
+    104.06,
+    106.89,
+    157.5
+  ],
+  "onHoldAt": 56.85,
+  "segments": [
+    {
+      "at": 2.42,
+      "text": "Thanks for calling Marriott."
+    },
+    {
+      "at": 8.92,
+      "text": "Pour le service en français, appuyez sur le 3."
+    },
+    {
+      "at": 23.0,
+      "text": "Please note that this call may be monitored, recorded, transcribed, and analyzed using artificial intelligence to help improve our service and assist our associates."
+    },
+    {
+      "at": 31.11,
+      "text": "For more information about how Marriott processes personal information, visit our Privacy Center at marriott.com."
+    },
+    {
+      "at": 33.0,
+      "text": "How may I help you today?"
+    },
+    {
+      "at": 41.79,
+      "text": "I am not sure I understand."
+    },
+    {
+      "at": 44.24,
+      "text": "You can say things like, \"Cancel reserv-\""
+    },
+    {
+      "at": 52.29,
+      "text": "What would you like to speak to our agents about?"
+    },
+    {
+      "at": 61.9,
+      "text": "To get you to the right agent, please tell me, what are you calling about?"
+    },
+    {
+      "at": 76.81,
+      "text": "I can send you a text message with a direct link to complete your reservation on marriott.com"
+    },
+    {
+      "at": 81.98,
+      "text": "Currently, text messaging is only available on US-based phone numbers"
+    },
+    {
+      "at": 84.55,
+      "text": "Would you like me to send you a text?"
+    },
+    {
+      "at": 95.36,
+      "text": "Okay."
+    },
+    {
+      "at": 103.25,
+      "text": "Just so you know, the best way to book a reservation is online at marriott.com or on the Marriott mobile app."
+    },
+    {
+      "at": 106.16,
+      "text": "Are you currently a Marriott Envoy member?"
+    },
+    {
+      "at": 116.26,
+      "text": "One moment while I transfer you to an associate"
+    },
+    {
+      "at": 131.46,
+      "text": "Travel is better as a Marriott Bonvoy member. Access exclusive room rights, earn points toward free nights, and enjoy complimentary wifi during your stays. Ask our representative to enroll you today."
+    },
+    {
+      "at": 141.63,
+      "text": "To evaluate today's experience using a short survey at the end of the call, please press one now. To decline, press two or stay on the line."
+    },
+    {
+      "at": 156.7,
+      "text": "Thank you for calling Marriott Reservations. My name is James. May I have your first and last name, please?"
+    }
+  ]
+}

@@ -104,6 +104,7 @@ export type ModelAsk =
       // Whether the caller gave an Account_Number, and if it can be keyed: never the number itself.
       readonly account?: AccountKind;
       readonly spoken?: number; // spoken answers given so far on this call
+      readonly said?: readonly string[]; // what On Hold has already said on this call, masked, so it never repeats itself
     }
   | { readonly purpose: 'hold'; readonly text: string; readonly announcements: readonly string[] }
   | { readonly purpose: 'handover'; readonly text: string }
@@ -138,7 +139,8 @@ export type MenuChoice =
   | { readonly kind: 'speech'; readonly phrase: string }
   | { readonly kind: 'wait' } // a whole prompt where waiting is right
   | { readonly kind: 'listen' } // the prompt isn't finished: hear the next Segment
-  | { readonly kind: 'queue' }; // the caller is now in a queue
+  | { readonly kind: 'queue' } // the caller is now in a queue
+  | { readonly kind: 'person' }; // a live person has picked up and is talking to the caller
 
 export type ModelAnswer =
   | { readonly purpose: 'goal'; readonly goalLabel: string }
@@ -391,6 +393,7 @@ export interface CallState {
   readonly heardPieces: readonly string[]; // the same Segments, one by one
   readonly spokenAnswers: number; // speech Actions said to the line so far
   readonly saidPhrases: readonly string[]; // their Normal_Forms, so the same answer is never said twice
+  readonly saidTexts: readonly string[]; // the same answers as said, masked, for the menu ask
   // A spoken answer chosen but not yet played (waiting for the line to fall
   // quiet), or playing now. What the line began saying before the answer
   // finished playing is kept in the transcript but never answered again.

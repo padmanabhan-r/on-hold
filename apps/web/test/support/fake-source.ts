@@ -28,6 +28,27 @@ export class FakeEventSource implements EventSource {
     };
   }
 
+  // Set by offerTakeOver(): Take over, Hand back and the keypad, as a live call offers them.
+  takeOver?: () => boolean;
+  handBack?: () => void;
+  sendDigits?: (digits: string) => void;
+  takeOvers = 0;
+  handBacks = 0;
+  readonly digits: string[] = [];
+
+  offerTakeOver(): void {
+    this.takeOver = () => {
+      this.takeOvers += 1;
+      return true;
+    };
+    this.handBack = () => {
+      this.handBacks += 1;
+    };
+    this.sendDigits = (digits) => {
+      this.digits.push(digits);
+    };
+  }
+
   // Delivers 100 ms of the call's audio to whoever listens.
   emitAudio(audio: ListenAudio): void {
     for (const listener of [...this.#audio]) listener(audio);

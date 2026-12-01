@@ -15,7 +15,7 @@ import { useReducedMotion } from './use-reduced-motion.ts';
 const RADIUS = { start: 16, prompt: 10, outcome: 34 } as const;
 
 export function MenuNodeView({ data }: NodeProps<MenuFlowNode>) {
-  const { node, name, ring, confirmed, signal, sources } = data;
+  const { node, name, ring, confirmed, signal, sources, flag } = data;
   const reducedMotion = useReducedMotion();
   const first = useFirstDraw(`node:${node.id}`);
   const size = nodeSize(node.kind);
@@ -49,6 +49,11 @@ export function MenuNodeView({ data }: NodeProps<MenuFlowNode>) {
           radius={RADIUS[node.kind]}
           reducedMotion={reducedMotion}
         />
+      )}
+      {flag !== null && (
+        <span className="mnode__flag" aria-hidden="true">
+          {flag}
+        </span>
       )}
       <span className="mnode__body">
         {body}

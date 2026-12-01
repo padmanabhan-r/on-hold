@@ -57,6 +57,9 @@ export interface VoiceJoin {
   accept(): boolean;
   // Hangs up this browser's leg, if it joined.
   leave(): void;
+  // Plays key tones down this browser's leg, once it has the line (take over):
+  // straight to the company, never through the server.
+  sendDigits(digits: string): void;
 }
 
 export interface LiveTimers {
@@ -260,6 +263,31 @@ export class LiveSource implements EventSource {
     this.#accept();
   }
 
+  // Take over (1 Dec 2026): asks the server to put this page on the line now,
+  // before a person answers, and answers the ring that follows. False when the
+  // request couldn't be sent (the App_Socket is down), so nothing changed.
+  takeOver(): boolean {
+    if (this.#callId === null || this.#ended || this.#socket?.readyState !== OPEN) return false;
+    this.#wantJoin = true;
+    if (this.#ring === 'failed') this.#prepare();
+    this.#send({ type: 'take_over', callId: this.#callId });
+    return true;
+  }
+
+  // Hand back: the server drops this page's leg and the call listens again.
+  // The page never hangs up first: a leg that ends without a hand-back ends the call.
+  handBack(): void {
+    if (this.#callId === null || this.#ended) return;
+    this.#wantJoin = false;
+    this.#send({ type: 'hand_back', callId: this.#callId });
+  }
+
+  // The user's own key presses, after taking over: their tones go down the
+  // line from this page, and nothing about them reaches the server.
+  sendDigits(digits: string): void {
+    if (/^[0-9*#]$/.test(digits)) this.#options.voice.sendDigits(digits);
+  }
+
   // The App_Socket, and the registration for the Browser_Leg: registering
   // takes a moment, and the person answers a minute or more later.
   #follow(): void {
@@ -354,7 +382,7 @@ export class LiveSource implements EventSource {
     }
     this.#lastSeq = event.seq;
     if (event.type === 'call_ended') this.#ended = true;
-    if (event.type === 'call_ended' || event.type === 'user_joined') this.#wantJoin = false;
+    if (event.type === 'call_ended' || event.type === 'user_joined' || event.type === 'user_took_over' || event.type === 'handed_back') this.#wantJoin = false;
     for (const listener of [...this.#eventListeners]) listener(event);
   }
 

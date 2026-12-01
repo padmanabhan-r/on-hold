@@ -21,6 +21,7 @@ import { BackMark } from '../components/NavIcons.tsx';
 import { NotifyControl } from '../components/NotifyControl.tsx';
 import { useMicrophone, useWakeLock, type MicState } from '../components/use-live-page.ts';
 import { StatusPanel } from '../components/StatusPanel.tsx';
+import { OnLinePanel, TakeOverControl } from '../components/TakeOver.tsx';
 import { TranscriptLine } from '../components/TranscriptLine.tsx';
 import { useMedia } from '../components/use-media.ts';
 import type { Layout } from '../map/grid-layout.ts';
@@ -43,10 +44,12 @@ export const RING_FAILED_TEXT = "This page couldn't get ready to ring. It tries 
 export const MIC_BLOCKED_TEXT = "The microphone is blocked, so you can't join here. Allow it for this site in the browser's settings.";
 export const MIC_BUTTON = 'Allow the microphone';
 export const GET_READY_LABEL = 'Get ready for the person';
+// On the map, where the user took the line (take over, 1 Dec 2026).
+export const TOOK_OVER_FLAG = 'You took over here';
 
 function lightTone(status: CallStatus | null, ended: boolean): LightTone {
   if (ended) return 'idle';
-  return status === 'person_answered' || status === 'joined' ? 'answered' : 'working';
+  return status === 'person_answered' || status === 'joined' || status === 'taken_over' ? 'answered' : 'working';
 }
 
 // The head line (Req 4.5): the short name of each active node after the
@@ -234,7 +237,9 @@ export function LiveCallScreen() {
   const status = call.status;
   const company = findCompany(session.companyId);
   const answered = status === 'person_answered';
-  const showHead = status === 'in_menu' || status === 'on_hold' || status === 'person_answered';
+  // You have the line yourself, after Take over, until it is handed back.
+  const onLine = !ended && (call.takeOver === 'on_line' || call.takeOver === 'handing_back');
+  const showHead = status === 'in_menu' || status === 'on_hold' || status === 'person_answered' || status === 'taken_over';
   const endCall = ended ? null : <EndCallButton ref={endButton} expanded={confirming} onClick={() => setConfirming(true)} />;
 
   return (
@@ -273,9 +278,10 @@ export function LiveCallScreen() {
             <q>{session.reason}</q>
           </p>
           <ListenIn
-            // Until you join: it stops at the Join tap, and when your phone rings for a real call.
-            active={!ended && status !== 'joined' && !call.joinRequested && !(byPhone && answered)}
+            // Until you join: it stops at the Join tap, at Take over, and when your phone rings for a real call.
+            active={!ended && status !== 'joined' && !call.joinRequested && call.takeOver === 'none' && status !== 'taken_over' && !(byPhone && answered)}
             note={joinsInBrowser ? liveNote(company?.fictional === true) : DEMO_NOTE} />
+          {!ended && <TakeOverControl byPhone={byPhone} />}
         </header>
         <div className="live__banners">
           {connection === 'lost' && <Banner tone="error">{CONNECTION_LOST_TEXT}</Banner>}
@@ -293,13 +299,16 @@ export function LiveCallScreen() {
             ring={ringFor(status)}
             signal={signalFor(status)}
             pendingKey={pendingKey(call.events)}
-            focus={answered && phone ? 'here' : 'all'}
+            hereFlag={call.tookOverAt === null ? null : TOOK_OVER_FLAG}
+            focus={(answered || onLine) && phone ? 'here' : 'all'}
             label={`Menu map of ${companyName(session.companyId)}. The same path is listed under The path so far.`}
           />
         </section>
         <div className="side">
           <StatusPanel status={status} holdSeconds={holdSeconds(call)} ended={ended} />
-          <TranscriptLine line={call.transcript} stopped={call.userJoined} />
+          {/* On a laptop the keypad sits beside the map; on a phone it takes the footer's place. */}
+          {onLine && !answered && !phone && <OnLinePanel byPhone={byPhone} />}
+          <TranscriptLine line={call.transcript} stopped={call.userJoined || onLine} />
           {ended && (
             <EndedPanel
               summary={call.summary}
@@ -321,7 +330,8 @@ export function LiveCallScreen() {
           onJoin={join}
         />
       )}
-      {!answered && !ended && <Footer status={status} inBrowser={ringsHere} byPhone={byPhone} mic={mic} onMic={() => void askMic()} />}
+      {onLine && !answered && phone && <OnLinePanel byPhone={byPhone} />}
+      {!answered && !ended && !onLine && <Footer status={status} inBrowser={ringsHere} byPhone={byPhone} mic={mic} onMic={() => void askMic()} />}
     </div>
   );
 }

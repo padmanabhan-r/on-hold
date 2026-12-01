@@ -19,6 +19,7 @@ export function signalFor(status: CallStatus | null): Signal {
     case 'person_answered':
       return 'answered';
     case 'joined':
+    case 'taken_over':
       return 'joined';
     case 'missed':
     case 'ended':
@@ -76,6 +77,7 @@ export function ringFor(status: CallStatus | null): RingMode {
       return 'chase';
     case 'person_answered':
     case 'joined':
+    case 'taken_over':
       return 'lit';
     case 'missed':
     case 'ended':

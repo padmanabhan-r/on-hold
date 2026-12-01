@@ -129,6 +129,12 @@ Company_Id, Time_Value, Menu_Tree, Node, Edge, Branch, Action, Key_Action, Call_
 7. WHEN the user taps that notification, THE Service_Worker SHALL close it. It SHALL then focus an open Web_App window and bring it to the Live call screen, or open a new Web_App window at the Live call screen if no Web_App window is open.
 8. IF notification permission is denied, the browser lacks notification support, or no Service_Worker is registered, THEN THE Web_App SHALL show "Notifications are off; keep this page open" in place of the Notify me control and show no notification, while the page alert in criterion 1 still appears.
 
+Take over and hand back (added 1 Dec 2026, the owner's request; call-engine Req 8.13 to 8.17):
+
+9. WHILE a live call's Call_Status is `connected`, `in_menu` or `on_hold`, and the call has been taken over fewer than `TAKE_OVER_LIMIT` times, THE Live call screen SHALL offer a Take over control under Listen in; the recorded demo SHALL NOT offer it. WHEN the user activates it, THE Web_App SHALL ask the Event_Source to take over once, stop Listen in, say it is putting the user on the line, and answer the ring that follows on this page.
+10. WHEN a user took over Call_Event arrives, THE Live call screen SHALL show the Call_Status `taken_over`, end the hold the timer counts, mark on the map the node where the user took over, and show a keypad whose keys play their tones down the user's leg only (never sent to the Server, transcribed or saved), with a Hand back control saying On Hold keeps waiting and rings the user when a person answers.
+11. WHEN the user activates Hand back, THE Web_App SHALL ask the Event_Source to hand back once and never hang up its own leg first; WHEN a handed back Call_Event arrives, THE Live call screen SHALL return to the hold (or to where the call was, if the user never reached the line) and offer Take over again. The map's Call_Path SHALL stop at the user took over Call_Event.
+
 ### Requirement 7: Start screen
 
 **User Story:** As a first-time visitor, I want to start a demo call with one tap, so that I reach a live call in under a minute on a phone with no instructions.

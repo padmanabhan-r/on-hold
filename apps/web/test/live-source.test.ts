@@ -62,6 +62,7 @@ class FakeVoice implements VoiceJoin {
   leave(): void {
     this.left += 1;
   }
+  sendDigits(): void {}
 }
 
 // Lets a started call reach the point where its App_Socket opens: the

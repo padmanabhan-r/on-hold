@@ -9,6 +9,7 @@ import type { VoiceJoin } from './live-source.ts';
 interface SdkCall {
   accept(): void;
   disconnect(): void;
+  sendDigits(digits: string): void;
   on(event: 'cancel' | 'disconnect' | 'reject', listener: () => void): void;
 }
 
@@ -92,6 +93,9 @@ export function twilioVoiceJoin(baseUrl: string, fetcher: (url: string, init: Re
     leave() {
       joined?.disconnect();
       joined = null;
+    },
+    sendDigits(digits) {
+      joined?.sendDigits(digits);
     },
   };
 }

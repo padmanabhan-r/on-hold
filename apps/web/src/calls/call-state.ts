@@ -18,6 +18,7 @@ import {
 } from '@on-hold/menu-map';
 import {
   DEMO_JOIN_WINDOW_SECONDS,
+  TAKE_OVER_LIMIT,
   toCallPath,
   type CallEvent,
   type Speaker,
@@ -31,6 +32,7 @@ export type CallStatus =
   | 'on_hold'
   | 'person_answered'
   | 'joined'
+  | 'taken_over' // the user took the line themselves before a person answered
   | 'missed'
   | 'ended'
   | 'cut_off';
@@ -39,7 +41,13 @@ export type CallInput =
   | { readonly kind: 'event'; readonly event: CallEvent }
   | { readonly kind: 'connection'; readonly state: ConnectionState }
   | { readonly kind: 'tick'; readonly now: TimeValue }
-  | { readonly kind: 'join_requested' };
+  | { readonly kind: 'join_requested' }
+  // Take over and hand back (1 Dec 2026), asked for on this page.
+  | { readonly kind: 'take_over_requested' }
+  | { readonly kind: 'hand_back_requested' };
+
+// Where a take-over stands: asked for, the user on the line, or being handed back.
+export type TakeOverState = 'none' | 'requested' | 'on_line' | 'handing_back';
 
 // One stretch on hold. `to` is null while the call is still on hold.
 export interface HoldInterval {
@@ -63,6 +71,9 @@ export interface CallState {
   readonly userJoined: boolean;
   readonly personAt: TimeValue | null; // Time_Value of the person detected Call_Event
   readonly joinRequested: boolean;
+  readonly takeOver: TakeOverState;
+  readonly takeOvers: number; // take-overs asked for on this call
+  readonly tookOverAt: TimeValue | null; // the first time the user took the line: the map marks it
   // The last tree, path and view from an update with no Path_Error (Req 4.6, 8.1).
   readonly tree: MenuTree;
   readonly path: CallPath | null; // the Active_Path drawn, null before the first menu heard
@@ -94,6 +105,9 @@ export function createCallState({ callId, startTree, now }: NewCall): CallState 
     userJoined: false,
     personAt: null,
     joinRequested: false,
+    takeOver: 'none',
+    takeOvers: 0,
+    tookOverAt: null,
     tree: startTree,
     path: null,
     view: view.value,
@@ -119,7 +133,22 @@ export function reduceCall(state: CallState, input: CallInput): CallState {
       if (state.status !== 'person_answered' || state.joinRequested || left === null || left <= 0) return state;
       return { ...state, joinRequested: true };
     }
+    case 'take_over_requested':
+      // During the menu or the hold only, once at a time, a few times a call.
+      if (!canTakeOver(state)) return state;
+      return { ...state, takeOver: 'requested', takeOvers: state.takeOvers + 1 };
+    case 'hand_back_requested':
+      if (state.takeOver !== 'requested' && state.takeOver !== 'on_line') return state;
+      return { ...state, takeOver: 'handing_back' };
   }
+}
+
+const TAKE_OVER_STATUSES: ReadonlySet<CallStatus> = new Set<CallStatus>(['connected', 'in_menu', 'on_hold']);
+
+// Whether Take over is offered now: the line answered, no person yet, not
+// already under way, and not past the call's limit.
+export function canTakeOver(state: CallState): boolean {
+  return state.status !== null && TAKE_OVER_STATUSES.has(state.status) && state.takeOver === 'none' && state.takeOvers < TAKE_OVER_LIMIT;
 }
 
 // Req 5.1. Other Call_Events leave the Call_Status as it was.
@@ -139,6 +168,12 @@ function statusAfter(event: CallEvent, current: CallStatus | null): CallStatus |
       return 'person_answered';
     case 'user_joined':
       return 'joined';
+    case 'user_took_over':
+      return 'taken_over';
+    case 'handed_back':
+      // Back on hold once the user was on the line; a take-over that never
+      // reached them leaves the call where it was.
+      return current === 'taken_over' ? 'on_hold' : current;
     case 'call_ended':
       return event.status;
     default:
@@ -176,6 +211,13 @@ function reduceEvent(state: CallState, event: CallEvent): CallState {
       break;
     case 'user_joined':
       next = { ...next, userJoined: true };
+      break;
+    case 'user_took_over':
+      next = { ...next, takeOver: 'on_line', tookOverAt: state.tookOverAt ?? event.at };
+      break;
+    case 'handed_back':
+    case 'call_ended':
+      next = { ...next, takeOver: 'none' };
       break;
     case 'person_detected':
       if (state.personAt === null) next = { ...next, personAt: event.at };

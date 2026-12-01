@@ -2843,6 +2843,165 @@ li {
   color: var(--text-2);
 }
 
+/* Take over (1 Dec 2026): under Listen in, while the menu or the hold runs.
+   Same pill as Listen in: a quiet offer, never louder than the map. */
+.take-over {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+.take-over .call-head__demo {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+.take-over[data-state='requested'] .call-head__demo {
+  color: var(--amber);
+}
+
+/* On the line after Take over: the keypad and Hand back, where the footer was. */
+.line-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 16px var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  background: var(--seam) repeat-x left top, var(--canvas);
+  animation: join-rise 420ms var(--ease-out) both;
+}
+.line-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding-top: 4px;
+}
+.line-panel__title {
+  color: var(--green);
+  font-size: 22px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+.line-panel__title:focus {
+  outline: none;
+}
+.line-panel__note {
+  max-width: 46ch;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-width: 420px;
+}
+.keypad__key {
+  min-height: 48px;
+  border: var(--hairline) solid var(--line-2);
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: 800 22px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background 120ms var(--ease-out), border-color 120ms var(--ease-out);
+}
+.keypad__key:hover {
+  border-color: var(--text-3);
+  background: var(--panel-3);
+}
+.keypad__key:active {
+  background: var(--paper);
+  color: var(--ink);
+}
+.keypad__key:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.line-panel__back {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.line-panel__hand-back {
+  flex: none;
+}
+.line-panel__hand-back[aria-disabled='true'] {
+  color: var(--text-3);
+  cursor: default;
+}
+.line-panel__hint {
+  flex: 1 1 18em;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: 13px;
+  font-weight: 600;
+}
+/* On a laptop the panel sits in the side column, under the hold time. */
+.side .line-panel {
+  padding: var(--space-4) var(--space-5) 0;
+  background: var(--seam) repeat-x left top;
+  animation: none;
+}
+.side .keypad {
+  max-width: 320px;
+}
+/* A phone on the line: the panel takes the footer's place, and the map gives
+   up room so the keys and Hand back fit with the map still in view. */
+@media (max-width: 959px) {
+  .live:has(.line-panel) .call-head__reason {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  .line-panel__note {
+    display: none;
+  }
+  .keypad {
+    gap: 6px;
+  }
+  .keypad__key {
+    min-height: 44px;
+  }
+}
+/* A short phone on the line: the keys get smaller so the hold time and map stay in view. */
+@media (max-width: 959px) and (max-height: 700px) {
+  .line-panel {
+    gap: var(--space-2);
+    padding-top: 12px;
+  }
+  .line-panel__note,
+  .line-panel__hint {
+    display: none;
+  }
+  .keypad__key {
+    min-height: 40px;
+    font-size: 19px;
+  }
+}
+
+/* Where the user took the line, on the map's current node. */
+.mnode__flag {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--green);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 /* Sign-in for real calls, on New call */
 .sign-in {
   display: flex;
@@ -3519,5 +3678,27 @@ dd.call-detail__hold {
   /* The lit wire and its arrowheads show the direction; nothing travels. */
   .wire__signal {
     display: none;
+  }
+}
+
+/* Take over's map heights (1 Dec 2026), last so they win over the rules
+   above for the same screens. The Take over row costs the hold time nothing:
+   the map gives up the row's height. On the line, the map gives up room so
+   the keys and Hand back fit with the map in view. */
+@media (max-width: 959px) {
+  .live:not(.live--compact):has(.take-over) {
+    --map-height: clamp(150px, calc(100dvh - 482px), max(290px, calc(45dvh - 48px)));
+  }
+  .live:not(.live--compact):has(.line-panel) {
+    --map-height: clamp(150px, calc(100dvh - 590px), 300px);
+  }
+}
+@media (max-width: 959px) and (max-height: 700px) {
+  .live:not(.live--compact):has(.take-over),
+  .live:not(.live--compact):has(.listen-in):has(.take-over) {
+    --map-height: max(200px, calc(100dvh - 466px));
+  }
+  .live:not(.live--compact):has(.line-panel) {
+    --map-height: 150px;
   }
 }

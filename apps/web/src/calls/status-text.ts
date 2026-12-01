@@ -9,6 +9,7 @@ export const STATUS_TEXT: Readonly<Record<CallStatus, string>> = Object.freeze({
   on_hold: 'Hold music, listening for a person',
   person_answered: 'A person answered',
   joined: 'You joined. Transcription stopped',
+  taken_over: 'You took over. On Hold stopped listening',
   missed: 'Missed. The assistant apologised and ended the call',
   ended: 'Call ended',
   cut_off: 'The call was cut off',

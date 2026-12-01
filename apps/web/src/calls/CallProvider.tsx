@@ -17,7 +17,7 @@ import {
 } from '../pwa/notify.ts';
 import type { LocalStore } from '../store/local-store.ts';
 import type { PastCall } from '../store/past-calls.ts';
-import { createCallState, holdSeconds, reduceCall, type CallInput, type CallState, type CallStatus } from './call-state.ts';
+import { canTakeOver, createCallState, holdSeconds, reduceCall, type CallInput, type CallState, type CallStatus } from './call-state.ts';
 import type { ConnectionState, EventSource, RingState, StartProblem } from './event-source.ts';
 import { browserPlayerContext, type PlayerContext } from './listen-player.ts';
 
@@ -56,6 +56,12 @@ export interface CallContextValue {
   start(request: StartRequest | StartByNumberRequest): Promise<StartOutcome>;
   join(): void;
   end(): void;
+  // Take over and hand back (live calls): put yourself on the line before a
+  // person answers, press the menu's keys yourself, and give it back.
+  readonly offersTakeOver: boolean;
+  takeOver(): void;
+  handBack(): void;
+  sendDigits(digits: string): void;
   requestNotify(): Promise<void>;
   // The grid for a company's map, kept for the whole session (Req 4.3).
   layoutFor(view: MapView): Layout;
@@ -332,6 +338,24 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
     if (callRef.current !== null && !hasEnded(callRef.current)) source.end();
   }, [source]);
 
+  const takeOver = useCallback(() => {
+    const current = callRef.current;
+    // Asked for once, during the menu or the hold; the state moves only if the server was asked.
+    if (current === null || source.takeOver === undefined || !canTakeOver(current)) return;
+    if (source.takeOver()) apply({ kind: 'take_over_requested' });
+  }, [apply, source]);
+
+  const handBack = useCallback(() => {
+    if (apply({ kind: 'hand_back_requested' })) source.handBack?.();
+  }, [apply, source]);
+
+  const sendDigits = useCallback(
+    (digits: string) => {
+      if (callRef.current?.takeOver === 'on_line') source.sendDigits?.(digits);
+    },
+    [source],
+  );
+
   const requestNotify = useCallback(async () => {
     setNotify(await requestNotifications(notifyEnv));
   }, [notifyEnv]);
@@ -375,12 +399,16 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
       start,
       join,
       end,
+      offersTakeOver: source.takeOver !== undefined && source.handBack !== undefined,
+      takeOver,
+      handBack,
+      sendDigits,
       requestNotify,
       layoutFor,
       store,
       clock,
     }),
-    [call, session, live, connecting, companies, connection, treeCleared, saveFailed, notify, source, ringState, listen, onListenAudio, playerContext, start, join, end, requestNotify, layoutFor, store, clock],
+    [call, session, live, connecting, companies, connection, treeCleared, saveFailed, notify, source, ringState, listen, onListenAudio, playerContext, start, join, end, takeOver, handBack, sendDigits, requestNotify, layoutFor, store, clock],
   );
 
   return <CallContext value={value}>{children}</CallContext>;

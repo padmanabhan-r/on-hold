@@ -21,6 +21,7 @@ export type MenuNodeData = {
   readonly confirmed: TimeValue | null; // its Branch's Last_Confirmed, on the Saved map
   readonly signal: Signal;
   readonly sources: number; // source handles along its bottom: one per option of a menu
+  readonly flag: string | null; // a short note on the node the call is at, e.g. where the user took over
 };
 export type MenuFlowNode = Node<MenuNodeData, 'menu'>;
 
@@ -38,6 +39,7 @@ export interface FlowOptions {
   readonly showConfirmed: boolean;
   readonly signal?: Signal; // what the lines carry; 'still' when not given
   readonly pendingKey?: string | null;
+  readonly hereFlag?: string | null; // drawn on the node the call is at now
 }
 
 export interface Flow {
@@ -77,7 +79,7 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
       selectable: false,
       connectable: false,
       ariaRole: 'group',
-      ariaLabel: node.text === null ? name : `${name}: ${node.text}`,
+      ariaLabel: [node.text === null ? name : `${name}: ${node.text}`, node.here ? (options.hereFlag ?? null) : null].filter((part) => part !== null).join('. '),
       data: {
         node,
         name,
@@ -85,6 +87,7 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
         confirmed: options.showConfirmed ? (confirmed.get(node.id) ?? null) : null,
         signal,
         sources: sourcesOf(node.id),
+        flag: node.here ? (options.hereFlag ?? null) : null,
       },
     };
   });

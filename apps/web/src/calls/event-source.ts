@@ -49,4 +49,10 @@ export interface EventSource {
   readonly joinsInBrowser: boolean;
   join(): void;
   end(): void;
+  // Live calls only: Take over puts the user on the line before a person
+  // answers (false if it couldn't be asked for), Hand back gives it back,
+  // and sendDigits plays the user's own key presses down their leg.
+  takeOver?(): boolean;
+  handBack?(): void;
+  sendDigits?(digits: string): void;
 }

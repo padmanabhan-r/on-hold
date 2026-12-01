@@ -63,10 +63,10 @@ describe('handing the call to the agent', () => {
       seen.push({ url, body: JSON.parse(String(init.body)) });
       return new Response('<?xml version="1.0"?><Response><Connect><Stream url="wss://example.test/agent"/></Connect></Response>', { status: 200 });
     }) as typeof fetch;
-    const twiml = await registerElevenCall({ apiKey: 'k', agentId: 'agent_x', from: '+15550100', to: '+15550101', fetch: ok, timeoutMs: 1000 });
+    const twiml = await registerElevenCall({ apiKey: 'k', agentId: 'agent_x', from: '+1XXXXXXXXX0', to: '+1XXXXXXXXX1', fetch: ok, timeoutMs: 1000 });
     expect(twiml).toContain('<Connect>');
     expect(seen[0]?.url).toBe('https://api.elevenlabs.io/v1/convai/twilio/register-call');
-    expect(seen[0]?.body).toMatchObject({ agent_id: 'agent_x', from_number: '+15550100', to_number: '+15550101', direction: 'inbound' });
+    expect(seen[0]?.body).toMatchObject({ agent_id: 'agent_x', from_number: '+1XXXXXXXXX0', to_number: '+1XXXXXXXXX1', direction: 'inbound' });
     const failing = (async () => new Response('nope', { status: 500 })) as unknown as typeof fetch;
     expect(await registerElevenCall({ apiKey: 'k', agentId: 'agent_x', from: '+1', to: '+1', fetch: failing, timeoutMs: 1000 })).toBeNull();
     const notTwiml = (async () => new Response('{"ok":true}', { status: 200 })) as unknown as typeof fetch;
@@ -87,9 +87,9 @@ describe('handing the call to the agent', () => {
     it('returns the agent TwiML, with the call From and To passed on', async () => {
       const seen: string[][] = [];
       const { deps: d, started } = deps(async (from, to) => (seen.push([from, to]), CONNECT));
-      const reply = await helplineWebhook(d, '/demo/agent/connect', new URLSearchParams(), { CallSid: 'CA1', From: '+15550100', To: '+15550101' });
+      const reply = await helplineWebhook(d, '/demo/agent/connect', new URLSearchParams(), { CallSid: 'CA1', From: '+1XXXXXXXXX0', To: '+1XXXXXXXXX1' });
       expect(reply?.body).toBe(CONNECT);
-      expect(seen).toEqual([['+15550100', '+15550101']]);
+      expect(seen).toEqual([['+1XXXXXXXXX0', '+1XXXXXXXXX1']]);
       expect(started).toEqual([]);
     });
 

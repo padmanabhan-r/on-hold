@@ -205,12 +205,13 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 1.2, 1.4, 1.5, 10.1_
 
-- [ ] 8. The server client and sign-in (added 1 Dec 2026, the owner's decision: "real calls on Android")
+- [x] 8. The server client and sign-in (added 1 Dec 2026, the owner's decision: "real calls on Android")
   - OkHttp, `INTERNET`, `net/ServerApi.kt` (code, verify, me, sign-out, companies, start a call), `net/CookieStore.kt` in `noBackupFilesDir`, `Origin` on every request.
   - `core/AccountNumber.kt`, a port of the protocol's validation, and the phone-number shape rules for sign-in.
   - Unit tests against a fake server (`MockWebServer`-style, with OkHttp's own test server): cookies kept and sent, Origin sent, refusals mapped, no secret in any log.
   - Commit step: "Add the server client and sign-in to the Android app".
   - _Requirements: 11.1, 11.2, 11.3, 11.4, 12.1_
+  - Done: `net/ServerApi.kt`, `net/CookieStore.kt`, `core/AccountNumber.kt`, OkHttp 4.12.0 and `INTERNET`; `ServerApiTest` (9) against OkHttp's MockWebServer and `AccountNumberTest` (4, with 500 generated card numbers); lint and every unit test green.
 
 - [ ] 9. Follow a real call over the App_Socket
   - The four new event types and two statuses; `core/LiveEvents.kt`; `live/AppSocket.kt` (resume, reconnect with back-off, end, listen, take over, hand back); `live/LiveCallSession.kt` implementing `CallHost`; `map/LivePathView.kt`; `call/ActiveCall.kt`; `CallViewModel` reading the active host.

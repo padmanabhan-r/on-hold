@@ -93,11 +93,13 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     // Saved menus and past calls (Requirement 7).
     implementation(libs.androidx.datastore)
+    implementation(libs.okhttp)
 
     implementation(libs.kotlinx.coroutines.core)
     // Dispatchers.Main for the app-scoped CallSession (OnHoldApplication).
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(platform(libs.compose.bom))

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No INTERNET permission: this version makes no network calls. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- Real calls talk to the live server (call.hammerlimbo.site): sign-in, the company list, starting a call and the App_Socket. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Android 13+: asked on the first tap of the demo card, so a person answering can be announced with the screen off. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- CallService keeps the demo call running with the screen off. A shortService needs only

@@ -13,7 +13,7 @@
 [![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#kiroween-2026)
 [![Live](https://img.shields.io/badge/live-onhold.hammerlimbo.site-2fd16a?style=flat-square&labelColor=1c1e21)](https://onhold.hammerlimbo.site)
 [![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
-[![Tests](https://img.shields.io/badge/tests-885_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
+[![Tests](https://img.shields.io/badge/tests-955_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
 [![Licence](https://img.shields.io/badge/licence-Apache_2.0-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
 
 <table align="center">
@@ -68,8 +68,10 @@ pressed 2 for billing and 1 for refunds, waited out the hold and knew the agent 
 the last call, it rang the phone that started it, and the phone was in the call a second later.
 
 **For the judges:** open [onhold.hammerlimbo.site](https://onhold.hammerlimbo.site) on a phone or laptop and tap
-**Try a sample call**. It runs a whole call to Cobweb Lane Power and Light, our
-fictional helpline with a spooky phone menu, with no sign-up and no phone number.
+**Try a sample call**, or the "See how it works" sticker on any page of the app. It runs a whole call to Cobweb Lane
+Power and Light, our fictional helpline with a spooky phone menu, with no sign-up and no phone number. When you tap
+Join, Morgan from the refunds team says hello. For the same call placed live, open
+[call.hammerlimbo.site](https://call.hammerlimbo.site/app).
 
 ## The problem
 
@@ -90,16 +92,22 @@ than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.busi
 1. **Pick the company, or type its number, and say why you're calling.** Any customer-service line in the US or
    Canada. One line of why, such as "I was charged twice for my October bill and need a refund."
 2. **It dials and works the menu.** On Hold calls from its own US number, listens to each prompt, and presses the key
-   that matches your reason. Keys are pressed mid-call without a gap in what it hears.
+   that matches your reason. Keys are pressed mid-call without a gap in what it hears. When the company answers with
+   a talking voice assistant instead of keys, On Hold explains your problem in its own voice, answers only what it is
+   asked, and waits its turn. It asks for a person once, when the moment is right, and never makes up a fact your
+   reason doesn't state.
 3. **The map draws itself.** Each menu becomes a node, each option heard a branch, and the key pressed sits on the
-   line it took. The options it didn't take stay on the map as faint stubs.
+   line it took. The options it didn't take stay on the map as faint stubs. A voice assistant is one node, so every
+   call through it lands in the same place.
 4. **It waits on hold.** It tells hold music and "your call is important to us" recordings from a real person. You
-   can put your phone down, or tap **Listen in** to hear the call as it goes, with your microphone off. Want to handle
-   it yourself? Tap **Take over** and you're on the line, with a keypad. Tap **Hand back** and On Hold goes back to
-   waiting.
-5. **A person answers, and you join.** The assistant first tells them it is an automated assistant connecting a
-   customer. Then it rings you: in the browser, or on your phone for real calls. It stops listening the moment you
-   join.
+   can put your phone down, or tap **Listen in** to hear both sides as it goes, with a light for who is talking and
+   your microphone off. Want to handle it yourself? Tap **Take over** and you're on the line, with a keypad. Tap
+   **Hand back** and On Hold goes back to waiting. Hear a person before On Hold does? The page says so beside Take
+   over.
+5. **A person answers, and you join.** On Hold watches for a person at every step, not only on hold. The assistant
+   first tells them it is an automated assistant connecting a customer. Then it rings you: in the browser, or on your
+   phone for real calls. It stops listening the moment you join. When the call ends, the page leads with what
+   happened and what to do next.
 6. **Next time, the saved route.** Every menu it works through is saved, so the next call to that company skips the
    menu.
 
@@ -107,7 +115,7 @@ than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.busi
 |---|---|---|---|
 | <img src="assets/screens/phone-start.jpg" width="200" alt="The landing page: the headline, the green Try a sample call button with a Call a real company link under it, and the sample call's map drawing itself"> | <img src="assets/screens/phone-hold.jpg" width="200" alt="The sample call on hold: the menu map with the refund queue ringed in amber, the status Hold music, listening for a person, and the hold timer"> | <img src="assets/screens/phone-person.jpg" width="200" alt="A person answered: the map's Person node ringed in green, the hold time, a 30-second countdown and the Join button"> | <img src="assets/screens/phone-saved.jpg" width="200" alt="Saved menus: the company's card with its map in miniature and when each step was last confirmed, above the app's tabs"> |
 
-<img src="assets/screens/laptop-person.jpg" width="100%" alt="The sample call on a laptop, beside the app's sidebar: the branching menu map, the hold time, the assistant's notice and the path so far, and the green Join bar along the bottom">
+<img src="assets/screens/laptop-person.jpg" width="100%" alt="The sample call on a laptop when a person answers: the sidebar lit green, the branching menu map with the Person node ringed, the time on hold, the assistant's notice and the path so far, and the green Join bar along the bottom">
 
 ## Kiroween 2026
 
@@ -143,8 +151,7 @@ the record, and [`docs/kiro.md`](docs/kiro.md) counts it.
 
 ## Real runs
 
-Measured on real calls between our own two Twilio numbers, and on the app itself. No real company was called for
-these.
+Measured on real calls between our own two Twilio numbers, on the app itself, and on three calls to real helplines.
 
 | Date | What was tested | Result | Measured in |
 |---|---|---|---|
@@ -157,7 +164,8 @@ these.
 | 1 Dec 2026 | A whole call to the demo helpline: hearing the menu, choosing the keys, waiting, spotting the person | 3 of 3 calls pressed 2, then 1, each 1.3 to 1.4 s after the menu was heard, and reached the queue; 3 of 3 knew the agent's greeting for a person (0.93 to 0.95), and no hold announcement was taken for one | [`docs/runs.md`](docs/runs.md) |
 | 1 Dec 2026 | Joining when the person answers, from a browser and from a phone | 2 of 3 joined, 1.1 and 2.0 s after the ring; listening stopped 0.25 to 0.7 s after the join. The third, a phone's first visit, found a defect that is fixed and has its own test | same |
 | 1 Dec 2026 | The cost of a held minute, from Twilio's prices for those calls | $0.0184 a minute on a real helpline: $0.0140 for the outbound leg, from Twilio's prices, and $0.0044 for the audio stream, an estimate at list price. Measured over 107.5 s on hold | same |
-| 1 Dec 2026 | The test suite | 885 tests in 110 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| 1 Dec 2026 | Three calls to real helplines (Apple Support twice, Marriott Reservations) | 3 of 3 connected and worked a voice assistant; 1 of 3 reached a person, missed by the engine then and caught on every step since. Each defect found is fixed with a regression test built from its transcript | [`docs/runs.md`](docs/runs.md) |
+| 1 Dec 2026 | The test suite | 955 tests in 123 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
 The call engine's own figures, each with its N (keys pressed and how many were right, people detected and false
 alarms, seconds saved on a saved route, time on hold, cost per call), are in [`docs/results.md`](docs/results.md),
@@ -172,13 +180,13 @@ written by `pnpm measure` from the recorded calls and `docs/runs.md`.
 | Pressing keys | TwiML `<Play digits>` call updates; `SendDigits` for a saved route | Presses keys mid-call without a gap in listening | same |
 | Hearing | ElevenLabs realtime speech-to-text (`scribe_v3_live`) | Transcribes the menu prompts and the person who answers | [`apps/server/src/providers/elevenlabs-stt.ts`](apps/server/src/providers/elevenlabs-stt.ts) |
 | Deciding | Claude Haiku 5.5 (`claude-haiku-5-5`) and Claude Sonnet 5.5 (`claude-sonnet-5-5`), Anthropic API | Haiku chooses the key from the menu and your reason, and tells a recording from a person; Sonnet reads your reason before the call and writes the summary after it | [`apps/server/src/providers/anthropic.ts`](apps/server/src/providers/anthropic.ts) |
-| Talking to phone bots | ElevenLabs Agents, in the assistant's voice, with Gemini Flash-Lite | When a company's line is a talking voice assistant, On Hold hands the conversation to a live voice agent that answers its questions and asks for a person, while On Hold keeps listening and takes the line back the moment a person answers | [`apps/server/src/calls/voice-agent.ts`](apps/server/src/calls/voice-agent.ts) |
-| Demo helpline | Twilio `<Gather>`, ElevenLabs text-to-speech, Eleven Music and ElevenLabs Agents | A fictional company with a two-level spooky menu in an automated phone-system voice, a question On Hold answers out loud, hold music with a recorded announcement, and Morgan, the refunds agent: an ElevenLabs voice agent with natural turn-taking, falling back to a speech `<Gather>` loop | [`apps/server/src/demo-helpline`](apps/server/src/demo-helpline) |
+| Talking to phone bots | ElevenLabs Agents, in the assistant's voice, with Gemini Flash-Lite | When a company's line is a talking voice assistant, On Hold hands the conversation to a live voice agent that answers its questions and asks for a person, while On Hold keeps listening and takes the line back the moment a person answers. If the agent can't be reached, On Hold answers in its own voice instead | [`apps/server/src/calls/voice-agent.ts`](apps/server/src/calls/voice-agent.ts) |
+| Demo helpline | Twilio `<Gather>`, ElevenLabs text-to-speech, Eleven Music and ElevenLabs Agents | A fictional company with a two-level spooky menu in an automated phone-system voice, a question On Hold answers out loud, hold music with a recorded announcement, and Morgan, the refunds agent: an ElevenLabs voice agent with natural turn-taking, falling back to a speech `<Gather>` loop. Three distinct voices: the company's recordings, On Hold's assistant and Morgan | [`apps/server/src/demo-helpline`](apps/server/src/demo-helpline) |
 | Joining | Twilio Voice JavaScript SDK; a call to your phone | Brings you into the call in the browser, or on your phone | [`apps/web/src/calls/voice-join.ts`](apps/web/src/calls/voice-join.ts) |
-| Listen in | The call's audio stream, relayed over the app's WebSocket, played with Web Audio | Lets you hear the call on the page while it waits, with your microphone off | [`apps/web/src/calls/listen-player.ts`](apps/web/src/calls/listen-player.ts) |
+| Listen in | The call's audio stream (both sides), relayed over the app's WebSocket, played with Web Audio | Lets you hear the company and On Hold on the page while it waits, with a light for who is talking and your microphone off | [`apps/web/src/calls/listen-player.ts`](apps/web/src/calls/listen-player.ts) |
 | Menu map | TypeScript with no I/O; fast-check | Merges each call's path into the company's menu tree and finds the saved route | [`packages/menu-map`](packages/menu-map) |
 | Call events | TypeScript | The events the server sends and the app draws, and the recorded demo call | [`packages/protocol`](packages/protocol) |
-| Web app | React 19, Vite 8, React Flow 13 (`@xyflow/react`), Archivo | A landing page at `/` and an installable app under `/app`: start a call, watch it live, get called back in when a person answers, see saved menus and past calls | [`apps/web`](apps/web) |
+| Web app | React 19, Vite 8, React Flow 13 (`@xyflow/react`), Archivo | A landing page at `/` and an installable app under `/app`: start a call, watch it live, get called back in when a person answers, take over or hand back, see saved menus and past calls. A "See how it works" sticker starts the sample call from any page, and the recorded sample ends with Morgan's voice | [`apps/web`](apps/web) |
 | Sign-up | Twilio Verify | A phone number confirmed by a one-time code, for real calls | [`apps/server/src/accounts`](apps/server/src/accounts) |
 | Hosting | One AWS EC2 instance (`t4g.micro`, Graviton) with Caddy for HTTPS, DynamoDB, Parameter Store, AWS CDK, in `us-east-1` | One always-on server that holds a call's audio stream for an hour, for about $10.50 a month | [`infra/`](infra) |
 | Checks | GitHub Actions | Build, lint, typecheck, tests and a check that no phone number is committed, on every push | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
@@ -250,7 +258,9 @@ timer, the person-answered alert and saved menus; the menu-map library with its 
 whole live calls to the demo helpline, proven on real calls: it hears the menu, presses the keys, waits on hold, knows
 the person, and rings the page that started the call, on a laptop or a phone. Listen in, sign-up and ringing your
 phone number are built too, with Take over and Hand back, and an optional account number keyed only when a menu
-asks for it and never kept. The engine runs on AWS at [call.hammerlimbo.site](https://call.hammerlimbo.site).
+asks for it and never kept. It has called real helplines too (Apple Support and Marriott Reservations): it worked
+their voice assistants and reached a person, and every defect those calls showed is fixed with its own test
+([`docs/runs.md`](docs/runs.md)). The engine runs on AWS at [call.hammerlimbo.site](https://call.hammerlimbo.site).
 
 - On Hold calls customer-service lines in the US and Canada (+1), checked by the server at the moment it dials:
   never emergency, premium-rate, tax, benefits or bank lines. A typed number must be toll-free and on On Hold's
@@ -295,7 +305,7 @@ hackathon:
 ```bash
 pnpm lint          # ESLint, no warnings allowed
 pnpm typecheck     # TypeScript, every package
-pnpm test          # Vitest, 885 tests
+pnpm test          # Vitest, 955 tests
 pnpm check:phones  # no phone numbers in tracked files
 pnpm build         # the web app
 ```

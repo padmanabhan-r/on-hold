@@ -216,3 +216,17 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
 - **A held minute, Twilio:** $0.0184 on a real helpline (outbound and stream); $0.0269 on the demo helpline, which also pays for its own inbound leg.
 - **Outside Twilio:** speech-to-text of the hold at $0.22 an hour, $0.0037 a minute; the Fast_Model's hold asks come to under $0.001 a call.
 - **The saved-route call the checkpoint names** was not repeated: one more call would have passed the run's $1.00 cap at its worst case, and the owner chose to skip it. A real call on a saved route was made on 30 Nov (task 7, above).
+## 1 Dec 2026: the first real helplines, from the AWS server (`call-engine` task 23)
+- **How:** three calls placed from the app at call.hammerlimbo.site by the owner, signed in, joining in the browser, each with the owner's yes for that company. Every number was checked on the company's own site and sits only in the server's company list. Each call ran under the $1.00 cap.
+- **Apple Support, 16:33 IST:** reason "I have a question about AppleCare+ coverage for my iPhone". Apple answered with a voice assistant, not a keypad menu. On Hold answered it only after Apple's "Are you still there?" (51 s), Apple understood it, and On Hold then stayed silent through Apple's follow-up question until the owner ended the call (131 s). Twilio: outbound $0.042 priced, stream $0.013 estimated.
+- **Apple Support, 17:39 IST:** On Hold explained the problem and asked for an advisor; Apple tried to transfer, then said its advisors were closed (open 8 a.m. to 9 p.m. Central) and hung up (82 s). On Hold answered twice, 3 s apart, the second over Apple's re-prompt. Twilio: $0.028 priced, stream $0.009 estimated.
+- **Marriott Reservations, 17:43 IST:** reason "I have a question about booking a room in Chicago next month". A voice assistant again. On Hold answered statements as well as questions and repeated its request for an advisor; after the transfer, a survey offer (On Hold declined it with a key) and 25 s on hold, a person, James, answered. On Hold took him for the menu and spoke to him instead of giving the notice and ringing the owner, who ended the call (166 s). Twilio: $0.042 priced, stream $0.013 estimated.
+- **Result:** 3 of 3 calls connected and worked a voice assistant; 1 of 3 reached a person, who was missed. No number was spoken or keyed for the caller.
+- **Fixed since, each with a regression test built from these transcripts:**
+  - Answering a voice assistant at once, answering its follow-up questions, and a reply parser that reads the first JSON object only (`ada14f7`).
+  - Listen in plays both sides of the call, with a light for who is talking (`14536ae`).
+  - The summary says who said what and how the call really ended (`ad6204f`).
+  - Waiting for the line to fall quiet before speaking, and never answering what was said over On Hold (`6720cde`).
+  - Answering only questions, never repeating a sentence, and looking for a person at every step of the call, including after a survey key (`f9e70e5`).
+  - A voice assistant drawn as one step on the map, so calls through it merge (`b9229a7`).
+  - A voice agent that talks to voice assistants while the engine keeps listening and takes the line back for a person, with the engine's own answers as the fallback (`23b1c24`, `7ce7168`); explaining the problem before asking for a person (`1185b68`); never answering with a fact the reason doesn't state (`61e4a24`).

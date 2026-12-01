@@ -2,6 +2,7 @@
 // TypeScript directly). It refuses to start, naming the variable, when one is
 // missing or malformed, and when a demo clip hasn't been generated yet.
 import { SimulatedAgent } from './demo-helpline/agent.ts';
+import { registerElevenCall } from './demo-helpline/eleven-agent.ts';
 import {
   agentGreetingDelayMs,
   ClipStore,
@@ -333,6 +334,16 @@ async function start(): Promise<void> {
     webDir: existsSync(WEB_LIVE_DIR) ? WEB_LIVE_DIR : null,
     requestRate: { limiter: new RateLimiter(REQUESTS_PER_MINUTE_PER_IP, Date.now), clientIp },
     isRunCall: (sid) => realCallRun && isRunCall(sid),
+    // Morgan's ElevenLabs agent takes the demo call after the hold; if it
+    // can't be reached, the helpline's own Gather loop answers instead.
+    connectAgent:
+      config.demoAgentId === null
+        ? null
+        : async (from, to) => {
+            const twiml = await registerElevenCall({ apiKey: config.elevenLabsApiKey, agentId: config.demoAgentId ?? '', from, to });
+            if (twiml === null) log.warn('the ElevenLabs agent could not be reached; Morgan answers from the stored clips');
+            return twiml;
+          },
     onAnswer: (callSid, from) => {
       log.info('demo helpline answered a call', { callSid });
       if (from === config.assistantNumber) {

@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { parseCompanyList, type CompanyEntry } from './calls/company-list.ts';
 import { checkDialNumber } from './calls/dial-rules.ts';
+import { DEFAULT_ELEVEN_AGENT_ID } from './demo-helpline/eleven-agent.ts';
 import { voiceSet, type VoiceSet } from './demo-helpline/voices.ts';
 import { DAILY_TWILIO_LIMIT_USD, SERVICE_MINUTES_PER_DAY } from './limits/caps.ts';
 import { fileURLToPath } from 'node:url';
@@ -31,6 +32,9 @@ const rules = {
   ELEVENLABS_MENU_VOICE_ID: (v: string) => /^[A-Za-z0-9]{20}$/.test(v),
   ELEVENLABS_ASSISTANT_VOICE_ID: (v: string) => /^[A-Za-z0-9]{20}$/.test(v),
   ELEVENLABS_AGENT_VOICE_ID: (v: string) => /^[A-Za-z0-9]{20}$/.test(v),
+  // Morgan's ElevenLabs agent (demo-helpline/eleven-agent.ts): its ID, or "off"
+  // for the helpline's own Gather loop. Unset uses the agent made for this app.
+  ELEVENLABS_DEMO_AGENT_ID: (v: string) => /^(agent_[A-Za-z0-9]{10,64}|off)$/.test(v),
   ANTHROPIC_API_KEY: (v: string) => /^sk-ant-\S{20,}$/.test(v),
   PUBLIC_BASE_URL: isHttpsOrigin,
   PORT: (v: string) => /^\d{2,5}$/.test(v) && Number(v) >= 1024 && Number(v) <= 65535,
@@ -164,6 +168,7 @@ export interface ServerConfig {
   readonly demoNumber: string;
   readonly elevenLabsApiKey: string;
   readonly voices: VoiceSet;
+  readonly demoAgentId: string | null; // null: the helpline's own Gather loop
   readonly anthropicApiKey: string;
   readonly publicBaseUrl: string;
   readonly port: number;
@@ -210,6 +215,7 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
       'ELEVENLABS_MENU_VOICE_ID',
       'ELEVENLABS_ASSISTANT_VOICE_ID',
       'ELEVENLABS_AGENT_VOICE_ID',
+      'ELEVENLABS_DEMO_AGENT_ID',
       'PORT',
       'LISTEN_HOST',
       'ON_HOLD_OFF',
@@ -244,6 +250,7 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
     demoNumber: v.DEMO_HELPLINE_PHONE_NUMBER,
     elevenLabsApiKey: v.ELEVENLABS_API_KEY,
     voices: voicesFrom(v),
+    demoAgentId: v.ELEVENLABS_DEMO_AGENT_ID === 'off' ? null : (v.ELEVENLABS_DEMO_AGENT_ID ?? DEFAULT_ELEVEN_AGENT_ID),
     anthropicApiKey: v.ANTHROPIC_API_KEY,
     publicBaseUrl: v.PUBLIC_BASE_URL,
     port: v.PORT === undefined ? DEFAULT_PORT : Number(v.PORT),

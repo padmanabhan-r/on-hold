@@ -42,6 +42,9 @@ export interface AppDeps {
   readonly now: () => number;
   // An answered demo call, by SID and caller ID (see routes.ts).
   readonly onAnswer: (callSid: string, from: string) => void;
+  // Hands a demo call to Morgan's ElevenLabs agent after the hold (routes.ts);
+  // unset, the helpline's own Gather loop answers.
+  readonly connectAgent?: ((from: string, to: string) => Promise<string | null>) | null;
   // Whether a call SID is in the run ledger; only those streams are recorded.
   readonly isRunCall: (sid: string) => boolean;
   readonly recordingsDir?: string;
@@ -89,8 +92,9 @@ function serveWeb(webDir: string, pathname: string, req: IncomingMessage, res: S
   else createReadStream(found).pipe(res);
 }
 
-export function helplineContext(publicBaseUrl: string, clips: ClipStore): HelplineContext {
+export function helplineContext(publicBaseUrl: string, clips: ClipStore, agentHandOff = false): HelplineContext {
   return {
+    agentHandOff,
     // The hold track keeps one file name, so its URL carries a hash of its
     // bytes: Twilio's media cache keeps a file as long as its cache headers
     // allow, and a changed track gets a new URL. The server ignores the query.
@@ -187,7 +191,7 @@ async function handle(deps: AppDeps, ctx: HelplineContext, req: IncomingMessage,
   }
   try {
     const reply = await helplineWebhook(
-      { ctx, agent: deps.agent, agentGreetingDelayMs: deps.agentGreetingDelayMs, onAnswer: deps.onAnswer },
+      { ctx, agent: deps.agent, agentGreetingDelayMs: deps.agentGreetingDelayMs, onAnswer: deps.onAnswer, connectAgent: deps.connectAgent ?? null },
       url.pathname,
       url.searchParams,
       params,
@@ -201,7 +205,7 @@ async function handle(deps: AppDeps, ctx: HelplineContext, req: IncomingMessage,
 }
 
 export function createApp(deps: AppDeps): Server {
-  const ctx = helplineContext(deps.publicBaseUrl, deps.clips);
+  const ctx = helplineContext(deps.publicBaseUrl, deps.clips, deps.connectAgent != null);
   const server = createServer((req, res) => {
     handle(deps, ctx, req, res).catch((error: unknown) => {
       deps.log.warn('request failed', { error: String(error) });

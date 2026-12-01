@@ -98,6 +98,7 @@ cp .env.example .env
 | `ASSISTANT_PHONE_NUMBER`, `DEMO_HELPLINE_PHONE_NUMBER` | Twilio Console → Phone Numbers → Buy a number: two US numbers with voice, one for the assistant and one for the demo helpline (a number can't call itself). E.164, like `+1…` |
 | `ELEVENLABS_API_KEY` | [ElevenLabs](https://elevenlabs.io/app/settings/api-keys) → Settings → API keys |
 | `ELEVENLABS_MENU_VOICE_ID`, `ELEVENLABS_ASSISTANT_VOICE_ID`, `ELEVENLABS_AGENT_VOICE_ID` | Optional. Leave them empty: the demo speaks in three chosen voices, the phone menu, On Hold's assistant and Morgan the agent, and the clips in the repository are made in them. Another voice needs `node apps/server/scripts/generate-clips.ts` first (a plan with Eleven Music) |
+| `ELEVENLABS_DEMO_AGENT_ID` | Optional. Morgan, the demo's agent, is an ElevenLabs agent made by `node apps/server/scripts/setup-eleven-agent.ts` (run it once with your own key and put the ID it prints here); `off` uses the helpline's own speech loop instead. If the agent can't be reached during a call, the helpline falls back to that loop by itself |
 | `ANTHROPIC_API_KEY` | [Claude Console](https://platform.claude.com/settings/keys) → API keys |
 | `PUBLIC_BASE_URL` | The HTTPS address Twilio and your phone reach: the tunnel address below, with no trailing slash |
 | `ON_HOLD_OFF` | Optional. `on` refuses every new call |

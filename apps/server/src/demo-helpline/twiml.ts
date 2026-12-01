@@ -26,6 +26,9 @@ export interface HelplineContext {
   readonly clipFile: (text: string, voice: ClipVoice) => string;
   // The absolute URL of a helpline route, with its query.
   readonly routeUrl: (path: string, query?: Readonly<Record<string, string | number>>) => string;
+  // After the hold, hand the call to Morgan's ElevenLabs agent (eleven-agent.ts)
+  // through /demo/agent/connect, instead of the helpline's own Gather loop.
+  readonly agentHandOff?: boolean;
 }
 
 function fixed(name: string): string {
@@ -159,6 +162,15 @@ export function queueTwiml(ctx: HelplineContext, before: readonly string[] = [])
   for (const file of before) response.play(ctx.clipUrl(file));
   response.play(ctx.clipUrl(ctx.clipFile(fixed('queue-intro'), 'menu')));
   response.play(ctx.clipUrl(HOLD_FILE));
+  if (ctx.agentHandOff === true) response.redirect({ method: 'POST' }, ctx.routeUrl('/demo/agent/connect'));
+  else addAgentListen(ctx, response, [ctx.clipFile(fixed('agent-greeting'), 'agent')]);
+  return response.toString();
+}
+
+// The agent can't be reached: Morgan picks up with the stored greeting and the
+// helpline's own Gather loop instead (agent.ts).
+export function agentFallbackTwiml(ctx: HelplineContext): string {
+  const response = new VoiceResponse();
   addAgentListen(ctx, response, [ctx.clipFile(fixed('agent-greeting'), 'agent')]);
   return response.toString();
 }

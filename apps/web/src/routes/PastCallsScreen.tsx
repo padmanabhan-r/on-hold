@@ -24,7 +24,8 @@ export const NO_SUCH_CALL_TEXT = 'This call isn’t kept on this device.';
 export const CALL_UNREADABLE_TEXT = "A past call couldn't be read and was cleared";
 export const NO_SUMMARY_TEXT = 'No summary was written for this call.';
 export const NO_PATH_TEXT = 'The path wasn’t kept for this call.';
-export const JOINED_TEXT = 'You joined the person';
+export const JOINED_TEXT = 'You talked to a person';
+export const YOU_ENDED_TEXT = 'You ended the call before a person answered';
 export const NO_PERSON_TEXT = 'Ended before a person answered';
 
 // How the call really ended: whether a person picked up and you joined them.
@@ -32,7 +33,7 @@ export const NO_PERSON_TEXT = 'Ended before a person answered';
 export function outcomeText(call: PastCall): string {
   if (call.status !== 'ended') return STATUS_TEXT[call.status];
   if (call.joined === true) return JOINED_TEXT;
-  if (call.answered === false) return NO_PERSON_TEXT;
+  if (call.answered === false) return call.endedByYou === true ? YOU_ENDED_TEXT : NO_PERSON_TEXT;
   return STATUS_TEXT.ended;
 }
 
@@ -56,7 +57,7 @@ function PastCallRow({ call }: { readonly call: PastCall }) {
       <a className="past-call__link" href={path} onClick={followLink(path)}>
         <span className="past-call__top">
           <span className="past-call__company">
-            <CompanyName id={call.companyId} />
+            <CompanyName id={call.companyId} fallback={call.companyName} />
           </span>
           <span className="past-call__date">{formatDateTime(call.date)}</span>
         </span>
@@ -64,7 +65,19 @@ function PastCallRow({ call }: { readonly call: PastCall }) {
           <q>{call.reason}</q>
         </span>
         <span className="past-call__result">
-          {outcomeText(call)} · Hold <span className="num">{formatDuration(call.holdSeconds)}</span>
+          {outcomeText(call)}
+          {call.lengthSeconds !== undefined && (
+            <>
+              {' · '}
+              <span className="num">{formatDuration(call.lengthSeconds)}</span> call
+            </>
+          )}
+          {call.holdSeconds > 0 && (
+            <>
+              {' · '}
+              <span className="num">{formatDuration(call.holdSeconds)}</span> on hold
+            </>
+          )}
         </span>
         {call.summary !== null && <span className="past-call__summary">{call.summary}</span>}
       </a>
@@ -88,8 +101,8 @@ export function PastCallsScreen() {
               <p className="empty">{NO_CALLS_TEXT}</p>
               <p className="empty-state__next">
                 Each call you make is listed here.{' '}
-                <a className="text-link" href="/app" onClick={followLink('/app')}>
-                  Try the Cobweb Lane demo
+                <a className="text-link" href="/app#sample" onClick={followLink('/app#sample')}>
+                  Try a sample call
                 </a>
               </p>
             </div>
@@ -150,7 +163,7 @@ export function CallDetailScreen({ callId }: { readonly callId: string }) {
     <main className="page call-detail" id="main">
       <BackLink path="/app/calls" label={PAST_CALLS_TITLE} />
       <h1 className="page-title">
-        <CompanyName id={call.companyId} />
+        <CompanyName id={call.companyId} fallback={call.companyName} />
       </h1>
       <p className="call-detail__when">{formatDateTime(call.date)}</p>
 
@@ -159,10 +172,18 @@ export function CallDetailScreen({ callId }: { readonly callId: string }) {
           <dt>How it ended</dt>
           <dd>{outcomeText(call)}</dd>
         </div>
-        <div className="call-detail__fact">
-          <dt>Hold time</dt>
-          <dd className="call-detail__hold">{formatDuration(call.holdSeconds)}</dd>
-        </div>
+        {call.lengthSeconds !== undefined && (
+          <div className="call-detail__fact">
+            <dt>Call length</dt>
+            <dd className="call-detail__hold">{formatDuration(call.lengthSeconds)}</dd>
+          </div>
+        )}
+        {call.holdSeconds > 0 && (
+          <div className="call-detail__fact">
+            <dt>Time on hold</dt>
+            <dd className="call-detail__hold">{formatDuration(call.holdSeconds)}</dd>
+          </div>
+        )}
         <div className="call-detail__fact call-detail__fact--wide">
           <dt>Why you called</dt>
           <dd>

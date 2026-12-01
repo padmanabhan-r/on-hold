@@ -165,8 +165,8 @@ export function SavedScreen({ companyId }: SavedScreenProps) {
               <p className="empty">{NO_MENUS_TEXT}</p>
               <p className="empty-state__next">
                 Each menu a call works through is saved here.{' '}
-                <a className="text-link" href="/app" onClick={followLink('/app')}>
-                  Try the Cobweb Lane demo
+                <a className="text-link" href="/app#sample" onClick={followLink('/app#sample')}>
+                  Try a sample call
                 </a>
               </p>
             </div>

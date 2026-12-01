@@ -59,7 +59,7 @@ describe('Saved menus', () => {
   it('says there are none yet, with a way to make one', () => {
     renderApp({ path: '/app/saved' });
     expect(screen.getByText(NO_MENUS_TEXT)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Try the Cobweb Lane demo' }).getAttribute('href')).toBe('/app');
+    expect(screen.getByRole('link', { name: 'Try a sample call' }).getAttribute('href')).toBe('/app#sample');
   });
 
   it('shows each saved company as a card with its map in miniature and when each branch was last confirmed', () => {
@@ -129,7 +129,7 @@ describe('Past calls', () => {
   it('says there are none yet, with a way to make one', () => {
     renderApp({ path: '/app/calls' });
     expect(screen.getByText(NO_CALLS_TEXT)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Try the Cobweb Lane demo' }).getAttribute('href')).toBe('/app');
+    expect(screen.getByRole('link', { name: 'Try a sample call' }).getAttribute('href')).toBe('/app#sample');
   });
 
   it('lists calls newest first, each a link to its details with every field', () => {
@@ -140,12 +140,12 @@ describe('Past calls', () => {
     expect(newest?.querySelector('a')?.getAttribute('href')).toBe('/app/calls/call-2');
     expect(newest?.textContent).toContain(formatDateTime(CALLS[1]!.date));
     expect(newest?.textContent).toContain(DEMO_COMPANY_NAME);
-    expect(newest?.textContent).toContain(`${STATUS_TEXT.ended} · Hold 1:02:05`);
-    expect(oldest?.textContent).toContain(`${STATUS_TEXT.missed} · Hold 0:36`);
+    expect(newest?.textContent).toContain(`${STATUS_TEXT.ended} · 1:02:05 on hold`);
+    expect(oldest?.textContent).toContain(`${STATUS_TEXT.missed} · 0:36 on hold`);
     expect(oldest?.textContent).toContain('Nobody joined.');
   });
 
-  it('opens a call’s details: summary, date, hold time, how it ended, the reason, the path and the map with that path lit', async () => {
+  it('opens a call’s details: summary, date, time on hold, how it ended, the reason, the path and the map with that path lit', async () => {
     const user = userEvent.setup();
     const withPath: PastCall = { ...CALLS[0]!, status: 'ended', summary: 'Reached Morgan in refunds.', path: demoPath(), answered: true, joined: true };
     renderApp({ path: '/app/calls', storage: filledStorage([withPath]) });
@@ -160,7 +160,7 @@ describe('Past calls', () => {
     ]);
     expect(facts).toEqual([
       ['How it ended', JOINED_TEXT],
-      ['Hold time', '0:36'],
+      ['Time on hold', '0:36'],
       ['Why you called', 'Double charge'],
     ]);
     expect(main.textContent).toContain('Reached Morgan in refunds.');

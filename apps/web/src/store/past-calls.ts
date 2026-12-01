@@ -17,13 +17,16 @@ export interface PastCall {
   readonly path?: CallPath | null;
   readonly answered?: boolean; // a person picked up
   readonly joined?: boolean; // and you joined them
+  readonly lengthSeconds?: number; // from the call starting to it ending
+  readonly endedByYou?: boolean; // you tapped End call
+  readonly companyName?: string; // the name as the app showed it, for a company off this build's list
 }
 
 export const MAX_PAST_CALLS = 50;
 
 const FINAL_STATUSES: readonly string[] = ['ended', 'missed', 'cut_off'];
 const FIELDS = ['id', 'date', 'companyId', 'reason', 'goalLabel', 'status', 'holdSeconds', 'summary'] as const;
-const OPTIONAL_FIELDS: readonly string[] = ['path', 'answered', 'joined'];
+const OPTIONAL_FIELDS: readonly string[] = ['path', 'answered', 'joined', 'lengthSeconds', 'endedByYou', 'companyName'];
 const OUTCOMES: readonly string[] = ['queue', 'person', 'message', 'cut_off', 'unknown'];
 
 function isWholeNumber(value: unknown): value is number {
@@ -92,8 +95,11 @@ export function parsePastCall(value: unknown): PastCall | null {
   if (!isText(id) || !isWholeNumber(date) || !isText(companyId) || !isText(reason) || !isText(goalLabel)) return null;
   if (typeof status !== 'string' || !FINAL_STATUSES.includes(status)) return null;
   if (!isWholeNumber(holdSeconds) || (summary !== null && typeof summary !== 'string')) return null;
-  const { answered, joined } = record;
+  const { answered, joined, lengthSeconds, endedByYou, companyName } = record;
   if ((answered !== undefined && typeof answered !== 'boolean') || (joined !== undefined && typeof joined !== 'boolean')) return null;
+  if (lengthSeconds !== undefined && !isWholeNumber(lengthSeconds)) return null;
+  if (endedByYou !== undefined && typeof endedByYou !== 'boolean') return null;
+  if (companyName !== undefined && (!isText(companyName) || companyName.length > 80)) return null;
   let path: CallPath | null = null;
   if ('path' in record && record.path !== null) {
     path = parseCallPath(record.path, companyId);
@@ -111,6 +117,9 @@ export function parsePastCall(value: unknown): PastCall | null {
     ...(path === null ? {} : { path }),
     ...(answered === undefined ? {} : { answered }),
     ...(joined === undefined ? {} : { joined }),
+    ...(lengthSeconds === undefined ? {} : { lengthSeconds }),
+    ...(endedByYou === undefined ? {} : { endedByYou }),
+    ...(companyName === undefined ? {} : { companyName }),
   });
 }
 

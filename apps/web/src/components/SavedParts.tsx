@@ -5,10 +5,12 @@ import { useState } from 'react';
 import { companyName, findCompany } from '../companies.ts';
 import type { LocalStore } from '../store/local-store.ts';
 
-export function CompanyName({ id }: { readonly id: string }) {
+// The company's name; a company off this build's list shows the name kept with the call, else its id.
+export function CompanyName({ id, fallback }: { readonly id: string; readonly fallback?: string | undefined }) {
+  const known = findCompany(id) !== null;
   return (
     <>
-      {companyName(id)}
+      {known ? companyName(id) : (fallback ?? companyName(id))}
       {findCompany(id)?.fictional === true && (
         <>
           {' '}

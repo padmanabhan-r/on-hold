@@ -101,8 +101,18 @@ function goalOf(state: CallState, session: CallSession): string {
   return 'call';
 }
 
-function pastCallOf(state: CallState, session: CallSession): PastCall | null {
+// The call's length, start to end, from the server's own times for both.
+function lengthOf(state: CallState): number | null {
+  const started = state.events.find((event) => event.type === 'call_started');
+  const ended = state.events.find((event) => event.type === 'call_ended');
+  if (started === undefined || ended === undefined || ended.at < started.at) return null;
+  return Math.round((ended.at - started.at) / 1000);
+}
+
+function pastCallOf(state: CallState, session: CallSession, endedByYou: boolean): PastCall | null {
   if (state.status !== 'ended' && state.status !== 'missed' && state.status !== 'cut_off') return null;
+  const length = lengthOf(state);
+  const name = companyName(session.companyId);
   return {
     id: state.callId,
     date: Math.floor(session.requestedAt),
@@ -115,6 +125,9 @@ function pastCallOf(state: CallState, session: CallSession): PastCall | null {
     ...(state.path === null ? {} : { path: state.path }),
     answered: state.personAt !== null,
     joined: state.userJoined,
+    ...(length === null ? {} : { lengthSeconds: length }),
+    ...(endedByYou ? { endedByYou: true } : {}),
+    ...(name !== session.companyId ? { companyName: name.slice(0, 80) } : {}),
   };
 }
 
@@ -140,6 +153,7 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
   const startingRef = useRef(false);
   const notifiedRef = useRef(false);
   const savedRef = useRef(false);
+  const endedByYouRef = useRef(false); // End call was tapped on this call
   const layoutsRef = useRef(new Map<string, Layout>());
   const notifyRef = useRef(notify);
   useEffect(() => {
@@ -163,7 +177,7 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
       const firstEnd = ended && !savedRef.current;
       const summaryLater = ended && savedRef.current && next.summary !== previous.summary;
       if (!firstEnd && !summaryLater) return;
-      const pastCall = pastCallOf(next, current);
+      const pastCall = pastCallOf(next, current, endedByYouRef.current);
       let ok = pastCall === null || store.savePastCall(pastCall);
       if (firstEnd) {
         savedRef.current = true;
@@ -204,6 +218,7 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
       callRef.current = state;
       notifiedRef.current = false;
       savedRef.current = false;
+      endedByYouRef.current = false;
       setSession(nextSession);
       setCall(state);
       setTreeCleared(loaded.cleared);
@@ -335,7 +350,9 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
   }, [apply, source]);
 
   const end = useCallback(() => {
-    if (callRef.current !== null && !hasEnded(callRef.current)) source.end();
+    if (callRef.current === null || hasEnded(callRef.current)) return;
+    endedByYouRef.current = true;
+    source.end();
   }, [source]);
 
   const takeOver = useCallback(() => {

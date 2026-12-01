@@ -137,7 +137,61 @@ Joining in this version is simulated: Join selects the recording's `joined` endi
 1. WHEN the screenshot tests run, THE App's Roborazzi tests SHALL write screenshots to `apps/android-native/store/` at 1080×2160 (phone), 1224×2176 (7-inch tablet) and 1602×2848 (10-inch tablet).
 2. THE tablet screenshots SHALL show the Wide_Window layout of Requirement 9.
 
+### Requirement 11: Sign-in for real calls (added 1 Dec 2026, the owner's decision: "real calls on Android")
+
+**User Story:** As a caller, I want to sign in on Android with my mobile number and a texted code, so that On Hold can place real calls for me and ring my phone.
+
+#### Acceptance Criteria
+
+1. THE App SHALL sign in against the live server (`https://call.hammerlimbo.site`) with `POST /api/auth/code` and `POST /api/auth/verify`, read the account with `GET /api/me`, and sign out with `POST /api/auth/sign-out`.
+2. THE App SHALL keep the server's session and Anonymous_Id cookies only in its private storage, outside backups, and send `Origin: https://call.hammerlimbo.site` on every request and the App_Socket.
+3. THE App SHALL take US, Canadian and Indian mobile numbers, say so before a number is typed, and show the server's refusal in plain words.
+4. THE App SHALL never log a phone number, a code or a cookie.
+
+### Requirement 12: Starting a real call
+
+**User Story:** As a caller, I want to start a real call from the Call tab, so that On Hold waits on hold for me.
+
+#### Acceptance Criteria
+
+1. WHEN signed in, THE Call tab SHALL offer the server's companies (`GET /api/companies`, real companies only) or a typed customer-service number, one line about the call, an optional account number (validated as `packages/protocol/src/account-number.ts`) and a Call button that names the company.
+2. THE App SHALL join by ringing the user's phone (`joinBy: "phone"`, set with `POST /api/me` before the first call) and say how: "Your phone rings when a person answers. Press 1 to join."
+3. THE App SHALL start the call with `POST /api/calls` and show a refusal (a cap, sign-in, a number the dial rules refuse) next to the field it concerns.
+4. THE sample call SHALL stay one tap away on the Call tab, as the web's sticker ("See how it works", "Try a sample call"), and no screen SHALL mention judges.
+
+### Requirement 13: The live call over the App_Socket
+
+**User Story:** As a caller, I want the live call screen to follow my real call, so that I see the map, the hold time and when a person answers.
+
+#### Acceptance Criteria
+
+1. THE App SHALL open the App_Socket (`wss://call.hammerlimbo.site/api/socket`), ask for the call's events with `resume`, and after a lost connection reconnect and resume after the last sequence number delivered.
+2. THE App SHALL accept every Call_Event type of `packages/protocol/src/events.ts` (including `call_answered`, `join_window_opened`, `user_took_over` and `handed_back`), drop malformed or repeated events, and skip an unknown type instead of failing.
+3. THE live map SHALL draw this call's own path (start, each menu or the Voice assistant step, the keys and words between them, the queue, the person) from the events, in the same canvas and motion as the sample.
+4. THE live call screen SHALL show "Connected, listening to the menu" when the line answers, the hold time, the transcript, and the honest status of every phase; when a person answers it SHALL say the phone is ringing and count down the Join_Window from `join_window_opened`.
+5. End call SHALL ask to confirm and send `end`.
+
+### Requirement 14: Listen in and Take over
+
+**User Story:** As a caller, I want to hear the call and step in myself, so that I'm never locked out of my own call.
+
+#### Acceptance Criteria
+
+1. WHEN Listen in is on, THE App SHALL send `listen`, decode the socket's 8 kHz μ-law audio and play it as one continuous stream about half a second behind, both sides, with the microphone never opened.
+2. THE App SHALL light "On Hold is speaking" and "The company is speaking" from each message's `speakers`.
+3. WHEN the user taps Take over during the menu or the hold, THE App SHALL send `take_over`; the server rings the user's phone; Hand back SHALL send `hand_back`. While Listen in is on and no person was found, the hint "Hear a person? Tap Take over to talk now." SHALL show.
+
+### Requirement 15: Real calls in the background
+
+**User Story:** As a caller, I want the call to keep going and reach me with the screen off, so that I can put the phone down.
+
+#### Acceptance Criteria
+
+1. WHILE a real call is live, THE App SHALL run a foreground service of type `dataSync` with an ongoing "On Hold is waiting for you" notification, keeping the App_Socket open.
+2. WHEN a person answers, THE App SHALL post a high-importance notification ("A person answered. Your phone will ring: press 1 to join"), as a full-screen notification where the system allows it.
+3. WHEN a real call ends, THE App SHALL save it to Past calls with the same honest wording as the web (call length; time on hold only when there was a hold; how it ended) and stop the service.
+
 ## Notes
 
 - `minSdk` 26 drops devices on API 24–25 that the trusted web activity (`minSdk` 24) supported. The user chose 26.
-- Out of scope for this version: the server's app WebSocket, "Your own call", ringing the user's phone, real in-app joining and push.
+- Out of scope for the first version: the server's app WebSocket, "Your own call", ringing the user's phone, real in-app joining and push. Requirements 11 to 15 (1 Dec 2026) bring in the App_Socket, real calls and ringing the user's phone; joining inside the app (the Voice SDK) and push stay out of scope.

@@ -205,6 +205,38 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 1.2, 1.4, 1.5, 10.1_
 
+- [ ] 8. The server client and sign-in (added 1 Dec 2026, the owner's decision: "real calls on Android")
+  - OkHttp, `INTERNET`, `net/ServerApi.kt` (code, verify, me, sign-out, companies, start a call), `net/CookieStore.kt` in `noBackupFilesDir`, `Origin` on every request.
+  - `core/AccountNumber.kt`, a port of the protocol's validation, and the phone-number shape rules for sign-in.
+  - Unit tests against a fake server (`MockWebServer`-style, with OkHttp's own test server): cookies kept and sent, Origin sent, refusals mapped, no secret in any log.
+  - Commit step: "Add the server client and sign-in to the Android app".
+  - _Requirements: 11.1, 11.2, 11.3, 11.4, 12.1_
+
+- [ ] 9. Follow a real call over the App_Socket
+  - The four new event types and two statuses; `core/LiveEvents.kt`; `live/AppSocket.kt` (resume, reconnect with back-off, end, listen, take over, hand back); `live/LiveCallSession.kt` implementing `CallHost`; `map/LivePathView.kt`; `call/ActiveCall.kt`; `CallViewModel` reading the active host.
+  - Tests: parsing (every type, malformed, repeats, unknown), a fake socket session (resume after a drop, skew), the path view, the status reducer with the new events.
+  - Commit step: "Follow a real call on Android over the app socket".
+  - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5_
+
+- [ ] 10. Start real calls from the Call tab
+  - The sample sticker, the sign-in card, the New call form and the Call button on the Call tab, phone and Wide_Window, in the ZeroBars motion bar (AnimatedContent between signed out, code sent and signed in; spring press; haptics; a still version with animations off).
+  - The live call screen for a real call: honest status, the phone-ring join panel counting down from `join_window_opened`, End call.
+  - Robolectric tests for the form (validation, refusals, the sticker starting the sample) and Roborazzi screenshots of the new screens on a phone and a tablet.
+  - Commit step: "Start real calls from the Call tab on Android".
+  - _Requirements: 12.1, 12.2, 12.3, 12.4, 13.4_
+
+- [ ] 11. Listen in, Take over and the call in the background
+  - `core/Mulaw.kt`, `live/ListenPlayer.kt`, the who's-talking pills, Take over and Hand back with the hint, `CallService` as `dataSync` for real calls, the person-answered alert with a full-screen intent where allowed.
+  - Tests: μ-law decoding against the protocol's table, the player's buffering, the service type per call kind, the alert.
+  - Commit step: "Listen in, take over and keep real calls running on Android".
+  - _Requirements: 14.1, 14.2, 14.3, 15.1, 15.2_
+
+- [ ] 12. Save real calls, and the release bundle
+  - `CallSaver` for real calls (length, hold only when there was one, how it ended, a real-call mark), Past calls and its details.
+  - `versionCode` 3, `versionName` "0.3.0"; `lint test bundleRelease`; the three signature checks of task 7.
+  - Commit step: "Save real calls on Android and ready the 0.3.0 bundle".
+  - _Requirements: 15.3, 1.2_
+
 ## Notes
 
 - Sub-tasks marked `*` are UI example tests and can be skipped. Every correctness property (1–6), every replay and storage test, and every Impeccable step is required.

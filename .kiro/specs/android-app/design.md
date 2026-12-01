@@ -113,6 +113,17 @@ At the user's request, only the start screen goes through all of these steps (in
 
 These are required tasks in `tasks.md`, not optional.
 
+## Real calls (added 1 Dec 2026, Requirements 11 to 15)
+
+- **Network:** OkHttp (`net/ServerApi.kt`) against `https://call.hammerlimbo.site`, with `Origin` set on every request and the socket. A `CookieJar` (`net/CookieStore.kt`) keeps the server's cookies in a file in `noBackupFilesDir`; nothing is logged. The manifest gains `INTERNET`.
+- **Sign-in and New call:** `ui/newcall/` (SignInCard, NewCallForm) on the Call tab under the sample sticker. The account number is checked by `core/AccountNumber.kt`, a port of `packages/protocol/src/account-number.ts`, and held only in memory until the start request.
+- **Events:** `CallEventBody` gains `call_answered`, `join_window_opened`, `user_took_over` and `handed_back`; `core/LiveEvents.kt` parses socket JSON with the protocol's rules and skips an unknown type. `CallStatus` gains `Connected` and `TakenOver`.
+- **One call at a time, either kind:** `call/CallHost.kt` is what the call screens read (state, delivered events, the clock, join, end, the map tracker); `CallSession` (the sample) and `live/LiveCallSession.kt` both implement it, and `call/ActiveCall.kt` on the Application says which is on screen. The live session maps each event's server time onto the session's clock with the skew measured at its first event.
+- **The live map:** `map/LivePathView.kt` builds a Map_View of this call's path from the events (Connect to the first menu, the key or words, a Wait into the queue, the person), so `LiveMapTracker` and the canvas draw it as they draw the sample.
+- **Listen in:** `live/ListenPlayer.kt` decodes μ-law (`core/Mulaw.kt`) into one `AudioTrack` stream at 8 kHz, started after 500 ms is buffered, so the platform resamples one continuous stream (no clicks at chunk edges).
+- **Background:** `CallService` runs as `dataSync` for a real call (`shortService` stays for the sample); a person answering posts the high-importance alert with a full-screen intent when `NotificationManager.canUseFullScreenIntent()` allows it.
+- **Saving:** `CallSaver` saves the real call on `call_ended` with its length and hold time, and the record is marked as a real call.
+
 ## Honesty and safety
 
 Cobweb Lane is labelled fictional and its agent simulated everywhere; Join is stated as a simulated join with no audio connection. The app bundles no phone numbers and no keys (the exporter's scan enforces this on assets), makes no network calls, and declares no `INTERNET` permission.

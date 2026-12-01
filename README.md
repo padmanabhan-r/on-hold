@@ -92,7 +92,7 @@ than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.busi
 3. **The map draws itself.** Each menu becomes a node, each option heard a branch, and the key pressed sits on the
    line it took. The options it didn't take stay on the map as faint stubs.
 4. **It waits on hold.** It tells hold music and "your call is important to us" recordings from a real person. You
-   can put your phone down.
+   can put your phone down, or tap **Listen in** to hear the call as it goes, with your microphone off.
 5. **A person answers, and you join.** The assistant first tells them it is an automated assistant connecting a
    customer. Then it rings you: in the browser, or on your phone for real calls. It stops listening the moment you
    join.

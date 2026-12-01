@@ -121,6 +121,10 @@ node apps/server/scripts/generate-clips.ts --phone-join
 The server refuses to start with sign-in on and that clip missing. Each sign-in costs $0.05 for a successful
 verification plus the text message ($0.0083 to a US number), from Twilio's Verify pricing.
 
+In the app, **New call** then shows **Sign in for real calls**: type your mobile number, tap **Text me a code**, type
+the code, and choose **Ring my phone** or **Ring this page**. The company list there comes from the server, and a
+toll-free number typed in place of a company is looked up on the list; a number the rules refuse gets its reason.
+
 ### Add a company
 
 On Hold calls only the demo helpline and the companies on its list. The list holds each company's published
@@ -167,8 +171,9 @@ file), or in `COMPANY_LIST` as one line of JSON, or point `COMPANY_LIST_FILE` at
    node apps/server/scripts/point-voice-url.ts point
    ```
 
-4. Open the tunnel address on your phone or laptop and tap **Try the demo call**. While the call waits on hold, tap
-   **Notify me** and **Allow the microphone**. When the simulated agent answers, the page turns green and rings, and a
+4. Open the tunnel address on your phone or laptop and tap **Try the demo call**. Tap **Listen in** to hear the call
+   as it goes (your microphone stays off). While the call waits on hold, tap **Notify me** and **Allow the
+   microphone**. When the simulated agent answers, the page turns green and rings, and a
    notification with a **Join** button appears if you allowed one: tap **Join** and talk. Keep the page open until
    then; the call rings there and nowhere else.
 

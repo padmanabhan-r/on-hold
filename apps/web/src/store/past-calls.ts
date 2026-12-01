@@ -20,13 +20,14 @@ export interface PastCall {
   readonly lengthSeconds?: number; // from the call starting to it ending
   readonly endedByYou?: boolean; // you tapped End call
   readonly companyName?: string; // the name as the app showed it, for a company off this build's list
+  readonly sample?: boolean; // the recorded sample: no line was opened
 }
 
 export const MAX_PAST_CALLS = 50;
 
 const FINAL_STATUSES: readonly string[] = ['ended', 'missed', 'cut_off'];
 const FIELDS = ['id', 'date', 'companyId', 'reason', 'goalLabel', 'status', 'holdSeconds', 'summary'] as const;
-const OPTIONAL_FIELDS: readonly string[] = ['path', 'answered', 'joined', 'lengthSeconds', 'endedByYou', 'companyName'];
+const OPTIONAL_FIELDS: readonly string[] = ['path', 'answered', 'joined', 'lengthSeconds', 'endedByYou', 'companyName', 'sample'];
 const OUTCOMES: readonly string[] = ['queue', 'person', 'message', 'cut_off', 'unknown'];
 
 function isWholeNumber(value: unknown): value is number {
@@ -95,10 +96,11 @@ export function parsePastCall(value: unknown): PastCall | null {
   if (!isText(id) || !isWholeNumber(date) || !isText(companyId) || !isText(reason) || !isText(goalLabel)) return null;
   if (typeof status !== 'string' || !FINAL_STATUSES.includes(status)) return null;
   if (!isWholeNumber(holdSeconds) || (summary !== null && typeof summary !== 'string')) return null;
-  const { answered, joined, lengthSeconds, endedByYou, companyName } = record;
+  const { answered, joined, lengthSeconds, endedByYou, companyName, sample } = record;
   if ((answered !== undefined && typeof answered !== 'boolean') || (joined !== undefined && typeof joined !== 'boolean')) return null;
   if (lengthSeconds !== undefined && !isWholeNumber(lengthSeconds)) return null;
   if (endedByYou !== undefined && typeof endedByYou !== 'boolean') return null;
+  if (sample !== undefined && typeof sample !== 'boolean') return null;
   if (companyName !== undefined && (!isText(companyName) || companyName.length > 80)) return null;
   let path: CallPath | null = null;
   if ('path' in record && record.path !== null) {
@@ -120,6 +122,7 @@ export function parsePastCall(value: unknown): PastCall | null {
     ...(lengthSeconds === undefined ? {} : { lengthSeconds }),
     ...(endedByYou === undefined ? {} : { endedByYou }),
     ...(companyName === undefined ? {} : { companyName }),
+    ...(sample === undefined ? {} : { sample }),
   });
 }
 

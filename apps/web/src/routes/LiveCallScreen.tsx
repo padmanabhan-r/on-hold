@@ -23,6 +23,8 @@ import { useMicrophone, useWakeLock, type MicState } from '../components/use-liv
 import { StatusPanel } from '../components/StatusPanel.tsx';
 import { OnLinePanel, TakeOverControl } from '../components/TakeOver.tsx';
 import { TranscriptLine } from '../components/TranscriptLine.tsx';
+import { useStarter } from '../components/Starter.tsx';
+import { sampleSummary } from '../calls/sample.ts';
 import { useMedia } from '../components/use-media.ts';
 import type { Layout } from '../map/grid-layout.ts';
 import { nodeNames } from '../map/node-names.ts';
@@ -34,9 +36,9 @@ export const MAP_ERROR_TEXT = "The map couldn't be updated";
 export const CONNECTION_LOST_TEXT = 'Connection lost, reconnecting';
 export const SAVE_FAILED_TEXT = "Couldn't save this call on this device";
 export const TREE_CLEARED_TEXT = "A saved menu couldn't be read and was cleared";
-export const DEMO_NOTE = 'Recorded demo. No phone call is placed.';
+export const DEMO_NOTE = 'A recorded sample. No phone call is placed.';
 // One line, like the recorded demo's note: the Fictional tag beside the name says the rest.
-export const liveNote = (demo: boolean) => (demo ? 'A real call to On Hold’s own demo line.' : 'A real call.');
+export const liveNote = (demo: boolean) => (demo ? 'A real sample call to On Hold’s own line.' : 'A real call.');
 // While a live call runs and the user hasn't joined, the page must stay open
 // so the call can ring here (call-engine Req 8.12).
 export const KEEP_OPEN_TEXT = 'Keep this page open.';
@@ -52,9 +54,18 @@ export const TOOK_OVER_FLAG = 'You took over here';
 export const MORGAN_HELLO_SRC = '/audio/morgan-hello.mp3';
 export const THROUGH_TITLE = 'You’re through';
 export const THROUGH_TEXT = 'On a real call you’d be talking to Morgan now.';
-export const LIVE_SAMPLE_LINK = 'Try a live sample call';
 export const SUMMARY_TITLE = 'Summary';
 export const START_ANOTHER_BUTTON = 'Start another call';
+// The recorded sample ends where it began: run it again, or call a real company.
+export const SAMPLE_AGAIN_BUTTON = 'Run the sample again';
+export const CALL_AGAIN_BUTTON = 'Call again';
+export const REAL_CALL_LINK = 'Call a real company';
+export const REAL_CALL_NOTE = 'Opens call.hammerlimbo.site, where real calls run.';
+export const SAVED_LINK = 'See the saved menu';
+// On a real call these sit under Listen in; the sample shows they exist without pretending.
+export const SAMPLE_FEATURES_TEXT = 'On a real call you can also Listen in, and Take over to talk yourself.';
+export const PATH_SO_FAR = 'The path so far';
+export const PATH_TAKEN = 'The path it took';
 export const missedText = (agent: string | null, saved: boolean) =>
   `You missed ${agent ?? 'them'}.${saved ? ' Call again — the saved menu goes straight to the queue.' : ' Call again when you’re ready.'}`;
 
@@ -139,10 +150,12 @@ interface EndedPanelProps {
   readonly saved: boolean; // the menu worked through is kept on this device
   readonly missed: boolean;
   readonly through: boolean; // the recorded sample, joined: the green end card
+  readonly sample: boolean; // the recorded sample: its next steps are to run it again or call for real
+  readonly onAgain: () => void; // starts the sample again
 }
 
 // The end of a call leads with what happened and what to do next; the map gives way.
-function EndedPanel({ summary, companyId, saved, missed, through }: EndedPanelProps) {
+function EndedPanel({ summary, companyId, saved, missed, through, sample, onAgain }: EndedPanelProps) {
   const company = findCompany(companyId);
   const heading = useRef<HTMLHeadingElement>(null);
   // Whoever ended it, the summary takes focus, so a screen reader starts there.
@@ -170,27 +183,41 @@ function EndedPanel({ summary, companyId, saved, missed, through }: EndedPanelPr
         </p>
       )}
       <div className="ended__actions">
-        <button type="button" className="button button--primary" onClick={() => navigate('/app')}>
-          {START_ANOTHER_BUTTON}
-        </button>
-        {through && (
-          <a className="button button--quiet" href={LIVE_APP_URL}>
-            {LIVE_SAMPLE_LINK}
-          </a>
+        {sample ? (
+          <>
+            <button type="button" className="button button--primary" onClick={onAgain}>
+              {missed ? CALL_AGAIN_BUTTON : SAMPLE_AGAIN_BUTTON}
+            </button>
+            <a className="button button--quiet" href={LIVE_APP_URL} aria-describedby="ended-real-note">
+              {REAL_CALL_LINK}
+            </a>
+          </>
+        ) : (
+          <button type="button" className="button button--primary" onClick={() => navigate('/app')}>
+            {START_ANOTHER_BUTTON}
+          </button>
         )}
       </div>
-      {saved && (
-        <p className="ended__saved">
-          <span className="ended__saved-mark" aria-hidden="true" />
-          <span>The menu this call worked through is saved on this device.</span>
-          <a className="button button--quiet ended__saved-link" href={`/app/saved/${companyId}`} onClick={followLink(`/app/saved/${companyId}`)}>
-            See the saved menu
-          </a>
+      {sample && (
+        <p className="ended__note" id="ended-real-note">
+          {REAL_CALL_NOTE}
         </p>
       )}
-      <a className="text-link ended__past" href="/app/calls" onClick={followLink('/app/calls')}>
-        Past calls
-      </a>
+      <p className="ended__links">
+        {saved && (
+          <>
+            <span className="ended__saved-mark" aria-hidden="true" />
+            <span>The menu this call worked through is saved on this device.</span>{' '}
+            <a className="text-link" href={`/app/saved/${companyId}`} onClick={followLink(`/app/saved/${companyId}`)}>
+              {SAVED_LINK}
+            </a>
+            {' · '}
+          </>
+        )}
+        <a className="text-link" href="/app/calls" onClick={followLink('/app/calls')}>
+          Past calls
+        </a>
+      </p>
     </section>
   );
 }
@@ -221,10 +248,12 @@ interface FooterProps {
 
 export const PHONE_RINGS_TEXT = 'Your phone rings when a person answers. Press 1 to join.';
 
+// The recorded sample plays by itself.
+export const SAMPLE_FOOT_TEXT = 'The sample plays by itself. Join appears when Morgan answers.';
+
 function Footer({ status, inBrowser, byPhone = false, mic, onMic }: FooterProps) {
-  let text: string | null = inBrowser ? null : 'You can put your phone down.';
+  let text: string | null = inBrowser ? null : SAMPLE_FOOT_TEXT;
   if (byPhone) text = PHONE_RINGS_TEXT;
-  if (status === 'joined') text = 'You joined. The assistant handed the call over to you.';
   // On a live call the microphone is asked for now, on hold, never under the
   // Join countdown; beside it, Notify me. Each asks only when tapped.
   const askMic = inBrowser && mic === 'prompt';
@@ -259,6 +288,7 @@ export function LiveCallScreen() {
   const [listening, setListening] = useState(false);
   const onListening = useCallback((on: boolean) => setListening(on), []);
   const endButton = useRef<HTMLButtonElement>(null);
+  const { run: again } = useStarter();
   const phone = !useMedia(WIDE_QUERY);
   const view = call?.view ?? null;
   // One layout per view: the 1 s tick re-renders the screen but never rebuilds the map.
@@ -286,11 +316,13 @@ export function LiveCallScreen() {
   const endCall = ended ? null : <EndCallButton ref={endButton} expanded={confirming} onClick={() => setConfirming(true)} />;
   const endedPanel = ended ? (
     <EndedPanel
-      summary={call.summary}
+      summary={joinsInBrowser ? call.summary : sampleSummary(call.summary, call.userJoined)}
       companyId={session.companyId}
       saved={call.path !== null && !saveFailed}
       missed={status === 'missed'}
       through={!joinsInBrowser && call.userJoined}
+      sample={!joinsInBrowser}
+      onAgain={() => void again(session.companyId, session.reason)}
     />
   ) : null;
 
@@ -339,6 +371,7 @@ export function LiveCallScreen() {
             onListening={onListening}
           />
           {!ended && <TakeOverControl byPhone={byPhone} listening={listening} />}
+          {!ended && !joinsInBrowser && <p className="call-head__demo call-head__features">{SAMPLE_FEATURES_TEXT}</p>}
         </header>
         <div className="live__banners">
           {connection === 'lost' && <Banner tone="error">{CONNECTION_LOST_TEXT}</Banner>}
@@ -359,16 +392,23 @@ export function LiveCallScreen() {
             pendingKey={pendingKey(call.events)}
             hereFlag={call.tookOverAt === null ? null : TOOK_OVER_FLAG}
             focus={(answered || onLine) && phone ? 'here' : 'all'}
-            label={`Menu map of ${companyName(session.companyId)}. The same path is listed under The path so far.`}
+            label={`Menu map of ${companyName(session.companyId)}. The same path is listed under ${ended ? PATH_TAKEN : PATH_SO_FAR}.`}
           />
         </section>
         <div className="side">
           {ended && !phone && endedPanel}
-          <StatusPanel status={status} holdSeconds={holdSeconds(call)} ended={ended} compact={answered && phone} />
+          <StatusPanel
+            status={status}
+            holdSeconds={holdSeconds(call)}
+            ended={ended}
+            compact={answered && phone}
+            held={ended || status === 'joined' || onLine}
+            sample={!joinsInBrowser}
+          />
           {/* On a laptop the keypad sits beside the map; on a phone it takes the footer's place. */}
           {onLine && !answered && !phone && <OnLinePanel byPhone={byPhone} />}
           <TranscriptLine line={call.transcript} stopped={call.userJoined || onLine} />
-          <MapList path={call.path} />
+          <MapList path={call.path} title={ended ? PATH_TAKEN : PATH_SO_FAR} />
         </div>
       </main>
       {answered && (
@@ -382,7 +422,7 @@ export function LiveCallScreen() {
         />
       )}
       {onLine && !answered && phone && <OnLinePanel byPhone={byPhone} />}
-      {!answered && !ended && !onLine && <Footer status={status} inBrowser={ringsHere} byPhone={byPhone} mic={mic} onMic={() => void askMic()} />}
+      {!answered && !ended && !onLine && status !== 'joined' && <Footer status={status} inBrowser={ringsHere} byPhone={byPhone} mic={mic} onMic={() => void askMic()} />}
     </div>
   );
 }

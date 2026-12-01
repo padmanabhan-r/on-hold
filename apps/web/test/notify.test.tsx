@@ -156,8 +156,8 @@ describe('The person-answered notification', () => {
     act(() => {
       source.emit({ type: 'call_ended', status: 'missed' });
     });
-    await user.click(screen.getByRole('button', { name: 'Start another call' }));
-    await user.click(screen.getByRole('button', { name: 'Try a sample call' }));
+    // The sample ends where it began: Call again runs it once more.
+    await user.click(screen.getByRole('button', { name: 'Call again' }));
     act(() => {
       source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' });
     });

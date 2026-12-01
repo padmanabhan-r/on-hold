@@ -156,6 +156,8 @@ Note (1 Dec 2026, owner's request): the Start screen (New call) has two tabs, "C
 
 Note (1 Dec 2026, later, owner's decision after the design review): the tabs are gone. New call holds only the real-call flow (sign in, who to call, what it is about, an optional account number, how to join, Call). The sample call is a sticker on the app's frame, on every app page (the phone bar's corner, the foot of the laptop sidebar's list): "See how it works — Try a sample call", for judges and first-timers, no sign-in, about 2 minutes. One tap starts the Cobweb Lane sample with its default reason, so 7.1 holds through the sticker and the landing page's button. The recorded preview sends calls to real companies to the live app. There is no standing contact address: the contact appears on the Privacy page only.
 
+Note (1 Dec 2026, second review, owner's words): the sticker carries no word for judges ("anybody can use this app"); its facts read "No sign-in · about a minute" on the recorded build and "about 2 minutes" on the live one. It heads each app page on a phone instead of sitting in the bar's corner, and steps aside where a page shows the sample card.
+
 ### Requirement 8: Saved menus, past calls and calling again
 
 **User Story:** As a returning caller, I want the app to remember the company's menu and my past calls, so that the next call goes straight to the right department.

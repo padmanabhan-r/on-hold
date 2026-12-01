@@ -3,6 +3,7 @@
 // the tree and a Past_Call when the call ends, shows the notification when a
 // person answers, and lets join reach the source at most once per call.
 // Screens see only useCall(); they never touch the source (Req 2.2).
+import { sampleSummary } from './sample.ts';
 import type { MapView, TimeValue } from '@on-hold/menu-map';
 import type { CallEvent, ListenAudio, StartByNumberRequest, StartRefusal, StartRequest } from '@on-hold/protocol';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -109,7 +110,7 @@ function lengthOf(state: CallState): number | null {
   return Math.round((ended.at - started.at) / 1000);
 }
 
-function pastCallOf(state: CallState, session: CallSession, endedByYou: boolean): PastCall | null {
+function pastCallOf(state: CallState, session: CallSession, endedByYou: boolean, sample: boolean): PastCall | null {
   if (state.status !== 'ended' && state.status !== 'missed' && state.status !== 'cut_off') return null;
   const length = lengthOf(state);
   const name = companyName(session.companyId);
@@ -121,13 +122,14 @@ function pastCallOf(state: CallState, session: CallSession, endedByYou: boolean)
     goalLabel: goalOf(state, session),
     status: state.status,
     holdSeconds: holdSeconds(state),
-    summary: state.summary,
+    summary: sample ? sampleSummary(state.summary, state.userJoined) : state.summary,
     ...(state.path === null ? {} : { path: state.path }),
     answered: state.personAt !== null,
     joined: state.userJoined,
     ...(length === null ? {} : { lengthSeconds: length }),
     ...(endedByYou ? { endedByYou: true } : {}),
     ...(name !== session.companyId ? { companyName: name.slice(0, 80) } : {}),
+    ...(sample ? { sample: true } : {}),
   };
 }
 
@@ -177,7 +179,7 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
       const firstEnd = ended && !savedRef.current;
       const summaryLater = ended && savedRef.current && next.summary !== previous.summary;
       if (!firstEnd && !summaryLater) return;
-      const pastCall = pastCallOf(next, current, endedByYouRef.current);
+      const pastCall = pastCallOf(next, current, endedByYouRef.current, !source.joinsInBrowser);
       let ok = pastCall === null || store.savePastCall(pastCall);
       if (firstEnd) {
         savedRef.current = true;
@@ -186,7 +188,7 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
       }
       if (!ok) setSaveFailed(true);
     },
-    [notifyEnv, store],
+    [notifyEnv, store, source],
   );
 
   const apply = useCallback(

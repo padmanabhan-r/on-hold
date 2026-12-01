@@ -1,6 +1,6 @@
 // The Live call screen with a test Event_Source, and the same screen driven
 // by the ReplaySource (Req 2.2, 2.5, 3.7, 4, 5, 6.1 to 6.4, 8.1, 8.2, 8.5, 9.3 to 9.5).
-import { NOT_ON_HOLD_TEXT, TIMER_LABEL } from '../src/components/StatusPanel.tsx';
+import { NOT_ON_HOLD_TEXT, SAMPLE_JOINED_TEXT, TIMER_LABEL } from '../src/components/StatusPanel.tsx';
 import {
   DEMO_AGENT_GREETING,
   DEMO_APOLOGY,
@@ -27,6 +27,7 @@ import {
   GET_READY_LABEL,
   MIC_BUTTON,
   RING_FAILED_TEXT,
+  SAMPLE_FOOT_TEXT,
   MAP_ERROR_TEXT,
   SAVE_FAILED_TEXT,
   TREE_CLEARED_TEXT,
@@ -233,7 +234,7 @@ describe('A live call (call-engine Req 8.8, 8.12)', () => {
   it('keeps the simulated wording on the recorded demo', async () => {
     const source = new FakeEventSource();
     await startCall({ source });
-    expect(document.querySelector('.foot__text')?.textContent).toBe('You can put your phone down.');
+    expect(document.querySelector('.foot__text')?.textContent).toBe(SAMPLE_FOOT_TEXT);
     await playMain(source, 'person_detected');
     expect(document.querySelector('.join-panel__here')).toBeNull();
   });
@@ -273,7 +274,8 @@ describe('A person answers', () => {
     expect(join.getAttribute('aria-disabled')).toBe('true');
 
     emit(source, { type: 'user_joined' });
-    expect(statusText()).toBe(STATUS_TEXT.joined);
+    // The recorded sample opens no line: it says where you'd be, not that you are.
+    expect(statusText()).toBe(SAMPLE_JOINED_TEXT);
     expect(transcript()).toBe('Transcription stopped');
     emit(source, { type: 'transcript_line', speaker: 'agent', text: 'Anything said after joining' });
     expect(transcript()).toBe('Transcription stopped');

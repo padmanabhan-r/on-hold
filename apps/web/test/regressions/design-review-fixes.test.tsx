@@ -15,7 +15,7 @@ import { heldText } from '../../src/components/StatusPanel.tsx';
 import { HEAR_A_PERSON_HINT, TAKE_OVER_BUTTON } from '../../src/components/TakeOver.tsx';
 import { NAME_CHARS, nodeNames } from '../../src/map/node-names.ts';
 import { LIVE_APP_URL } from '../../src/routes/NewCallScreen.tsx';
-import { LIVE_SAMPLE_LINK, MORGAN_HELLO_SRC, missedText, SUMMARY_TITLE, THROUGH_TEXT, THROUGH_TITLE } from '../../src/routes/LiveCallScreen.tsx';
+import { MORGAN_HELLO_SRC, missedText, REAL_CALL_LINK, SUMMARY_TITLE, THROUGH_TEXT, THROUGH_TITLE } from '../../src/routes/LiveCallScreen.tsx';
 import type { PlayerContext } from '../../src/calls/listen-player.ts';
 import { FakeEventSource } from '../support/fake-source.ts';
 import { renderApp } from '../support/render-app.tsx';
@@ -44,7 +44,7 @@ async function sample(options: { live?: boolean; listen?: boolean; takeOver?: bo
   if (options.listen === true) source.offerListen();
   if (options.takeOver === true) source.offerTakeOver();
   renderApp({ source, playerContext: silentOutput });
-  await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Try a sample call' }));
+  await user.click(screen.getByRole('button', { name: 'Try a sample call' }));
   act(() => {
     source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' });
     source.emit({ type: 'call_answered' });
@@ -81,7 +81,7 @@ describe('the hear-a-person hint beside Take over', () => {
 });
 
 describe('the recorded sample, after Join', () => {
-  it("plays Morgan's line once and ends on the green card with a way to a live sample call", async () => {
+  it("plays Morgan's line once and ends on the green card with a way to a real call", async () => {
     const played: string[] = [];
     vi.stubGlobal(
       'Audio',
@@ -114,7 +114,7 @@ describe('the recorded sample, after Join', () => {
     expect(played).toEqual([MORGAN_HELLO_SRC]);
     expect(screen.getByText(THROUGH_TITLE)).toBeTruthy();
     expect(screen.getByText(THROUGH_TEXT)).toBeTruthy();
-    expect(screen.getByRole('link', { name: LIVE_SAMPLE_LINK }).getAttribute('href')).toBe(LIVE_APP_URL);
+    expect(screen.getByRole('link', { name: REAL_CALL_LINK }).getAttribute('href')).toBe(LIVE_APP_URL);
   });
 });
 

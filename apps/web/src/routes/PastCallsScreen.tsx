@@ -14,7 +14,7 @@ import { MapList } from '../components/MapList.tsx';
 import { CompanyName, ForgetSaved, viewOf } from '../components/SavedParts.tsx';
 import { formatDateTime } from '../format.ts';
 import { placeNew } from '../map/grid-layout.ts';
-import { SampleStartButton } from '../components/SampleSticker.tsx';
+import { SampleCard } from '../components/SampleSticker.tsx';
 import { followLink } from '../router.ts';
 import type { PastCall } from '../store/past-calls.ts';
 import { BackLink } from './SavedScreen.tsx';
@@ -28,19 +28,23 @@ export const NO_PATH_TEXT = 'The path wasn’t kept for this call.';
 export const JOINED_TEXT = 'You talked to a person';
 export const YOU_ENDED_TEXT = 'You ended the call before a person answered';
 export const NO_PERSON_TEXT = 'Ended before a person answered';
+// The recorded sample opens no line: a person "answered" in the recording, and nobody talked.
+export const SAMPLE_TAG = 'Sample';
+export const SAMPLE_REACHED_TEXT = 'Reached a person (sample). In a real call you’d have talked to them';
+export const SAMPLE_REACHED_WORD = 'Reached a person (sample)';
 
 // How the call really ended: whether a person picked up and you joined them.
 // Calls kept before this was recorded show their final status alone.
 export function outcomeText(call: PastCall): string {
   if (call.status !== 'ended') return STATUS_TEXT[call.status];
-  if (call.joined === true) return JOINED_TEXT;
+  if (call.joined === true) return call.sample === true ? SAMPLE_REACHED_TEXT : JOINED_TEXT;
   if (call.answered === false) return call.endedByYou === true ? YOU_ENDED_TEXT : NO_PERSON_TEXT;
   return STATUS_TEXT.ended;
 }
 
 // The same outcome as one word or two, for a row in the list: the details page says it in full.
 export function outcomeWord(call: PastCall): string {
-  if (call.joined === true) return 'Talked to a person';
+  if (call.joined === true) return call.sample === true ? SAMPLE_REACHED_WORD : 'Talked to a person';
   switch (call.status) {
     case 'missed':
       return 'Missed';
@@ -74,6 +78,12 @@ function PastCallRow({ call }: { readonly call: PastCall }) {
         <span className="past-call__top">
           <span className="past-call__company">
             <CompanyName id={call.companyId} fallback={call.companyName} />
+            {call.sample === true && (
+              <>
+                {' '}
+                <span className="tag">{SAMPLE_TAG}</span>
+              </>
+            )}
           </span>
           <span className="past-call__date">{formatDateTime(call.date)}</span>
         </span>
@@ -82,7 +92,7 @@ function PastCallRow({ call }: { readonly call: PastCall }) {
         </span>
         <span className="past-call__result">
           <span className="past-call__outcome">{outcomeWord(call)}</span>
-          <span className="sr-only">: {outcomeText(call)}</span>
+          {outcomeText(call) !== outcomeWord(call) && <span className="sr-only">: {outcomeText(call)}</span>}
           {call.lengthSeconds !== undefined && (
             <>
               {' · '}
@@ -97,6 +107,9 @@ function PastCallRow({ call }: { readonly call: PastCall }) {
           )}
         </span>
         {call.summary !== null && <span className="past-call__summary">{call.summary}</span>}
+        <svg className="past-call__open" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+          <path d="M7 4l5 5-5 5" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </a>
     </li>
   );
@@ -117,7 +130,7 @@ export function PastCallsScreen() {
             <div className="empty-state">
               <p className="empty">{NO_CALLS_TEXT}</p>
               <p className="empty-state__next">Each call you make is listed here.</p>
-              <SampleStartButton />
+              <SampleCard />
             </div>
           ) : (
             <ol className="past-calls">
@@ -178,7 +191,15 @@ export function CallDetailScreen({ callId }: { readonly callId: string }) {
       <h1 className="page-title">
         <CompanyName id={call.companyId} fallback={call.companyName} />
       </h1>
-      <p className="call-detail__when">{formatDateTime(call.date)}</p>
+      <p className="call-detail__when">
+        {formatDateTime(call.date)}
+        {call.sample === true && (
+          <>
+            {' · '}
+            <span className="tag">{SAMPLE_TAG}</span>
+          </>
+        )}
+      </p>
 
       <dl className="call-detail__facts">
         <div className="call-detail__fact">
@@ -188,7 +209,7 @@ export function CallDetailScreen({ callId }: { readonly callId: string }) {
         {call.lengthSeconds !== undefined && (
           <div className="call-detail__fact">
             <dt>Call length</dt>
-            <dd className="call-detail__hold">{formatDuration(call.lengthSeconds)}</dd>
+            <dd className="call-detail__length">{formatDuration(call.lengthSeconds)}</dd>
           </div>
         )}
         {call.holdSeconds > 0 && (

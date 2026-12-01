@@ -39,7 +39,7 @@ const FIT_MAX_ZOOM = 1.35;
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 1.4;
 const RING_MARGIN = 10; // the pager ring reaches this far outside a node
-const FOCUS_HEADROOM = 17; // room for the key badge above a menu's card, short of the card above it
+const FOCUS_HEADROOM = 30; // room for the whole key badge above a menu's card, short of the card above it
 // The zoom buttons sit along the map's longer side, so the fit leaves that
 // strip free of nodes and takes it from the side that can spare it: down the
 // right edge of a wide box, along the bottom of a tall one.
@@ -149,7 +149,8 @@ function MapCanvas({
       const viewport = getViewportForBounds(bounds, width, height, MIN_ZOOM, FIT_MAX_ZOOM, padding);
       // A focused view starts at the top of the box, so the crop falls between
       // two rows of the map, never through a card.
-      const y = focus === 'here' ? -bounds.y * viewport.zoom : viewport.y;
+      // Below the zoom buttons when they run along the top, so the key badge stays in the frame.
+      const y = focus === 'here' ? -bounds.y * viewport.zoom + padding.top : viewport.y;
       void setViewport({ ...viewport, y }, { duration });
     },
     [setViewport, box, bounds, interactive, focus],

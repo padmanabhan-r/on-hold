@@ -1,0 +1,14 @@
+{
+  "about": "The first real helpline call (1 Dec 2026, Apple Support, US): what speech-to-text committed, Segment by Segment, with when each Segment was committed in seconds after the Listen_Stream started. No number was spoken; none is kept. The engine said one phrase, after the third Segment.",
+  "reason": "I have a question about AppleCare+ coverage for my iPhone",
+  "segments": [
+    { "at": 16.2, "text": "Welcome to Apple Support. Para español, oprima nueve. Terms of use apply to this call. If you'd like to know more, just ask. Calls are recorded and transcribed by Apple and its service providers." },
+    { "at": 29.6, "text": "To assist you, train our teams, and improve support experiences. Hi there. I'm Apple's automated support assistant. What Apple product can I help you with today?" },
+    { "at": 46.8, "text": "Just checking in. Are you still there? Let me know what Apple product you'd like some help with." },
+    { "at": 49.7, "text": "If you still need help" },
+    { "at": 65.4, "text": "One moment. Okay, so you're looking for AppleCare+ for your iPhone. There are a couple of options. AppleCare+ covers a single iPhone, and there's" },
+    { "at": 80.4, "text": "Also AppleCare One if you wanna cover more than one device together. Both give you unlimited repairs for accidental damage, battery coverage, and twenty four seven support. If you want theft and loss protection, you'd want AppleCare+ with theft" },
+    { "at": 95.3, "text": "And loss, which covers up to two claims per year. Are you looking to add coverage to a new iPhone or one you already own? That'll help me point you to the right steps." },
+    { "at": 110.3, "text": "Just checking in. Were you hoping to get AppleCare+ for an iPhone you already have, or is this for a new one you're getting? Let me know what works best for you." }
+  ]
+}

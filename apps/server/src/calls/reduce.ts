@@ -61,6 +61,8 @@ const SUMMARY_MAX_WORDS = 60;
 const MAX_KEYS = 6;
 // The most of the menu's words since the last Action that go to the Fast_Model.
 const MAX_HEARD_CHARS = 1_200;
+// What the assistant says to a voice assistant that asks again (1 Dec 2026).
+export const ADVISOR_PHRASE = 'Can I speak to an advisor, please?';
 const RECORDING_FORMS = RECORDING_PHRASES.map(normalForm);
 // Asks a menu may make that the engine never answers (Req 6.9).
 const SENSITIVE =
@@ -348,6 +350,8 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     queued: [],
     heard: '',
     heardPieces: [],
+    spokenAnswers: 0,
+    saidPhrases: [],
     heardConfidence: 1,
     heardStartMs: null,
     segmentStarts: [],
@@ -505,7 +509,7 @@ function menuSegment(c: CallState, text: string, confidence: number, heardAtMs: 
   return ask(
     next,
     'fast',
-    { purpose: 'menu', reason: c.reason, goalLabel: c.goalLabel, path: path(c), heard: next.heard, pieces: next.heardPieces, account: c.accountKind },
+    { purpose: 'menu', reason: c.reason, goalLabel: c.goalLabel, path: path(c), heard: next.heard, pieces: next.heardPieces, account: c.accountKind, spoken: c.spokenAnswers },
     now,
     fx,
     text,
@@ -516,6 +520,8 @@ function menuSegment(c: CallState, text: string, confidence: number, heardAtMs: 
 
 function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu' }> | null, now: number, fx: Fx): CallState {
   let next: CallState = { ...c, ask: null };
+  // Only the kind of choice is logged, never the words heard or said.
+  log(fx, 'info', 'menu choice', { callId: c.callId, kind: answer?.choice.kind ?? 'none' });
   if (answer === null || answer.choice.kind === 'listen') return next; // a Wait_Action: act on the next Segment (Req 6.12)
   const heard = next.heard;
   const reason = oneLine(answer.reason || 'Chosen for the reason given.', MAX_REASON_CHARS);
@@ -545,9 +551,13 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
       if (next.goalLabel === UNKNOWN_GOAL) next = { ...next, goalLabel: cleanGoal(answer.goalLabel) ?? UNKNOWN_GOAL };
       return { ...next, pendingAction: { action: { kind: 'key', keys: choice.keys }, at: now } };
     case 'speech': {
-      const [c1] = playClip(next, { name: 'phrase', text: choice.phrase }, LISTEN, fx);
-      next = emit(c1, { type: 'speech_said', text: choice.phrase }, now, fx);
-      return { ...next, pendingAction: { action: { kind: 'speech', phrase: mask(choice.phrase) }, at: now } };
+      // A voice assistant that asks again gets something new: an answer
+      // already said once becomes a request for a person.
+      const phrase = next.saidPhrases.includes(normalForm(choice.phrase)) ? ADVISOR_PHRASE : choice.phrase;
+      const [c1] = playClip(next, { name: 'phrase', text: phrase }, LISTEN, fx);
+      next = emit(c1, { type: 'speech_said', text: phrase }, now, fx);
+      next = { ...next, spokenAnswers: next.spokenAnswers + 1, saidPhrases: [...next.saidPhrases, normalForm(phrase)].slice(-10) };
+      return { ...next, pendingAction: { action: { kind: 'speech', phrase: mask(phrase) }, at: now } };
     }
     case 'account': {
       // The number itself never enters the engine: the runner keys or says the

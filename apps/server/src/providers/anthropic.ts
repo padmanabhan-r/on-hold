@@ -95,15 +95,36 @@ const GOAL_SYSTEM =
   '"refunds", "billing", "technical support" or "lost card". Put no personal detail from the reason in the label.';
 
 export function firstJsonObject(text: string): Record<string, unknown> | null {
+  // The first balanced {...}, so a reply that adds a second object or a note
+  // after the first still parses as the first.
   const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
-  if (start === -1 || end <= start) return null;
-  try {
-    const value: unknown = JSON.parse(text.slice(start, end + 1));
-    return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-  } catch {
-    return null;
+  if (start === -1) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === '{') depth += 1;
+    else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        try {
+          const value: unknown = JSON.parse(text.slice(start, i + 1));
+          return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+        } catch {
+          return null;
+        }
+      }
+    }
   }
+  return null;
 }
 
 export function parseGoal(text: string): ModelAnswer | null {
@@ -112,25 +133,38 @@ export function parseGoal(text: string): ModelAnswer | null {
 }
 
 const MENU_SYSTEM =
-  "You press keys in a company's automated phone menu for a caller. You get the caller's reason, the department they need, " +
-  'the menu steps taken so far, and the words heard since the last action. Reply with only one JSON object: ' +
-  '{"action": "key" | "speech" | "account" | "wait" | "listen" | "queue", "keys": "<digits, for key>", "phrase": "<a few words, for speech>", ' +
+  "You work a company's automated phone line for a caller. The line is either a keyed menu (\"press 1 for billing\") or a " +
+  'voice assistant that asks questions out loud, or both. You get the caller\'s reason, the department they need, the steps ' +
+  'taken so far, how many spoken answers you have given, and the words heard since the last action. Reply with only one JSON object: ' +
+  '{"reason": "<one line, at most 120 characters, why; decide this first>", "action": "key" | "speech" | "account" | "wait" | "listen" | "queue", ' +
+  '"keys": "<digits, for key>", "phrase": "<what to say, for speech, matching the reason above>", ' +
   '"how": "<key or say, for account>", "suffix": "<# if the menu says to end the number with the pound or hash key, else empty, for account>", ' +
-  '"reason": "<one line, at most 120 characters, why>", "prompt": "<the whole menu with every option, copied word for word from what was heard, leaving out any greeting>", ' +
+  '"prompt": "<for a keyed menu, the whole menu with every option, copied word for word ' +
+  'from what was heard, leaving out any greeting; empty for a spoken question>", ' +
   '"goalLabel": "<the department the key leads to, lower case>"}. ' +
-  'Use "key" for the one option that leads to the department. ' +
-  'Use "speech" only when the menu asks the caller to say something and offers no key. Use "queue" when the caller is now waiting ' +
-  'for an agent: hold music, "please hold", "your call is important to us". Use "wait" when nothing should be pressed. ' +
-  'Never key or say a card number, date of birth, identity number, password, payment or purchase, even if the reason holds one: ' +
-  'choose "wait", or the option that leads to a person. ' +
-  'Use "account" when the menu asks the caller to enter or say their account, reference, customer or membership number and the ' +
-  'caller gave one: "how" is "key" when the menu says enter or type it and the number can be keyed, else "say". You never see the ' +
-  'number; the system enters it. Never use "account" for a card number, PIN, password, date of birth, ID number, phone number or ' +
-  'payment, or when the caller gave no number: then choose "wait", or the option that leads to a person. ' +
+  'Keyed menus: use "key" for the one option that leads to the department. ' +
   'The words come from speech recognition, one piece per line, with a pause between pieces. Its punctuation and the place where ' +
   'one piece ends can be wrong: a word that ends a piece, such as "for", may belong to the start of the next one. Choose "key" as ' +
   'soon as you have heard the option that leads to the department, with its key, and the menu has gone on to a later option or ' +
-  'paused after it; you do not need the menu to finish or repeat. Use "listen" while the department\'s option has not been heard yet.';
+  'paused after it; you do not need the menu to finish or repeat. ' +
+  'Spoken questions: when the line asks the caller a question or asks them to say something, such as "What can I help you with ' +
+  'today?", "Are you still there?" or "Is this for a new phone or one you already own?", answer at once with "speech", even when ' +
+  'it also offered a key for another language. The phrase is a short, natural spoken answer of at most 12 words, taken only from ' +
+  'the caller\'s reason. Answer only what the reason says. When the question asks for something the reason does not say, such as ' +
+  'which model, a new or an existing device, a serial number, an order number or a date, never guess and do not just repeat the ' +
+  'reason: say "I\'m not sure. Can I speak to an advisor, please?". Once you have given two spoken answers, or whenever the line offers an advisor, agent or representative, ' +
+  'ask for one: "Can I speak to an advisor, please?". If the line asks whether it is talking to a person, a bot or a machine, ' +
+  'say "I\'m an automated assistant calling for a customer." ' +
+  'Use "queue" when the caller is now waiting for an agent: hold music, "please hold", "your call is important to us", ' +
+  '"let me connect you". Use "wait" when nothing should be pressed or said. ' +
+  'Never key or say a card number, date of birth, identity number, password, payment or purchase, even if the reason holds one: ' +
+  'choose "wait", or ask for an advisor, or the option that leads to a person. ' +
+  'Use "account" when the line asks the caller to enter or say their account, reference, customer or membership number and the ' +
+  'caller gave one: "how" is "key" when it says enter or type it and the number can be keyed, else "say". You never see the ' +
+  'number; the system enters it. Never use "account" for a card number, PIN, password, date of birth, ID number, phone number or ' +
+  'payment, or when the caller gave no number: then choose "wait", or ask for an advisor, or the option that leads to a person. ' +
+  'Use "listen" only while a keyed menu is still reading and the department\'s option has not been heard yet, or while a voice ' +
+  'assistant is still talking and has not asked anything yet.';
 
 const HOLD_SYSTEM =
   'A caller is on hold with a company. You get one stretch of what was heard and the recordings heard before it. ' +
@@ -276,6 +310,7 @@ function promptFor(ask: ModelAsk): Prompt | null {
         user:
           `Reason for the call: ${JSON.stringify(ask.reason)}\nDepartment: ${JSON.stringify(ask.goalLabel)}\n` +
           `Account or reference number: ${accountLine(ask.account)}\n` +
+          `Spoken answers given so far on this call: ${String(ask.spoken ?? 0)}\n` +
           `Steps so far:\n${pathLines(ask.path)}\nHeard since the last action, one piece of speech per line, in order:\n` +
           heardLines(ask.pieces, ask.heard),
         maxTokens: 300,

@@ -18,9 +18,13 @@ export interface JoinPanelProps {
   readonly onJoin: () => void;
 }
 
-export const JOIN_HOW_TEXT = 'The assistant tells them it is an automated assistant calling for you, then hands over.';
-// Live: two lines at most on a phone, and the line that stays on a short phone is the one to act on.
+// What the person was told, the same words on a live call and in the sample:
+// two lines at most on a phone.
 export const JOIN_HOW_LIVE_TEXT = "They've been told an assistant is calling for you.";
+export const JOIN_HOW_TEXT = JOIN_HOW_LIVE_TEXT;
+// Said once to a screen reader when 10 seconds are left, not every second.
+export const JOIN_TEN_SECONDS_TEXT = '10 seconds left to join.';
+const ANNOUNCE_AT_SECONDS = 10;
 export const JOIN_HERE_TEXT = 'It rings here: tap Join.';
 export const JOIN_HOW_MIC_TEXT = 'It rings on this page.';
 export const JOIN_MIC_TEXT = 'Tap Join, then allow the microphone.';
@@ -32,6 +36,13 @@ export const JOIN_NOW_TEXT = 'Join now';
 
 // The line above Join: the seconds left, Join now at 0 (the server closes the
 // window, not this count), or the Notice still playing.
+// The one countdown announcement: its text appears when 10 seconds or fewer
+// are left and stays the same after, so a polite live region says it once.
+function tenSecondsText(secondsLeft: number | null, requested: boolean): string {
+  if (requested || secondsLeft === null || secondsLeft <= 0 || secondsLeft > ANNOUNCE_AT_SECONDS) return '';
+  return JOIN_TEN_SECONDS_TEXT;
+}
+
 function leftText(secondsLeft: number | null) {
   if (secondsLeft === null) return JOIN_TELLING_TEXT;
   if (secondsLeft <= 0) return JOIN_NOW_TEXT;
@@ -78,6 +89,9 @@ export function JoinPanel({ secondsLeft, requested, inBrowser, needsMic = false,
         <p className="join-phone" role="status" aria-describedby={`${id}-left`}>
           {secondsLeft === null ? JOIN_PHONE_SOON_TEXT : JOIN_PHONE_TEXT}
         </p>
+        <p className="sr-only" aria-live="polite" data-testid="join-ten-seconds">
+          {tenSecondsText(secondsLeft, false)}
+        </p>
       </section>
     );
   }
@@ -112,6 +126,9 @@ export function JoinPanel({ secondsLeft, requested, inBrowser, needsMic = false,
       >
         Join
       </button>
+      <p className="sr-only" aria-live="polite" data-testid="join-ten-seconds">
+        {tenSecondsText(secondsLeft, requested)}
+      </p>
     </section>
   );
 }

@@ -53,7 +53,7 @@ call, one call a month is 3.5 hours a year with a phone at your ear, listening f
 On Hold doesn't replace the person on the other end of the line. It gets you to them without the wait.
 
 On Hold is an app for customer-service lines in the US and Canada. It runs in your browser at
-[onhold.hammerlimbo.site](https://onhold.hammerlimbo.site) and on Android, and the iOS app is next. You pick the company,
+[onhold.hammerlimbo.site](https://onhold.hammerlimbo.site) and on Android, where the app is the same web app, so the two never drift apart. The iOS app is next. You pick the company,
 or type its customer-service number, and describe the issue in one line. It dials from its own US number, presses the right keys, sits through the hold music, and rings you the moment a real person
 answers: in the browser, or on your phone. While it waits, the screen draws the company's phone menu as a map, and
 every menu is saved, so the next call skips straight to the right queue.
@@ -277,7 +277,8 @@ Services): it worked their voice assistants and reached a person, and every defe
 
 ## Next steps
 
-Next: the native Android app on Google Play. After the hackathon:
+Next: On Hold for Android on Google Play. It is the web app itself in a trusted web activity, so Android always matches
+the web. A native Android app is in development in its own folder to replace it later. After the hackathon:
 
 - **The iOS app** on the App Store.
 - **Paid plans,** on the web, Android and iOS: the first call free, then $3.99 a call, 3 calls for $9.99 or 10 for
@@ -296,7 +297,8 @@ Next: the native Android app on Google Play. After the hackathon:
 |---|---|
 | [`apps/web`](apps/web) | The web app: React, Vite, React Flow |
 | [`apps/server`](apps/server) | The call server: the call engine, the demo helpline, sign-up and the caps |
-| [`apps/android-native`](apps/android-native) | The native Android app |
+| [`apps/android`](apps/android) | The Android app: the live web app in a trusted web activity, package `site.hammerlimbo.onhold` |
+| [`apps/android-native`](apps/android-native) | A native Android app in development, not shipped yet |
 | [`infra/`](infra) | The AWS stack in AWS CDK, and the scripts that put its keys and restart the server |
 | [`packages/menu-map`](packages/menu-map) | The menu map: merging calls into a company's tree, saved routes, property tests |
 | [`packages/protocol`](packages/protocol) | Call events and the recorded demo call |

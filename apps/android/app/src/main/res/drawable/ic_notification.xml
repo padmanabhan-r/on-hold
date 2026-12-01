@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notification icon: the launcher mark (apps/web/public/icons/icon.svg) in white, which Android tints. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group android:scaleX="1" android:scaleY="1" android:pivotX="256" android:pivotY="256">
+        <path android:fillColor="#ffffff" android:pathData="M232,100a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z M310,120.9a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z M367.1,178a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z M388,256a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z M367.1,334a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z M310,391.1a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z M232,412a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z M154,391.1a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z M96.9,334a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z M76,256a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z M96.9,178a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z M154,120.9a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z" />
+        <path android:fillColor="#ffffff" android:pathData="M200,214h112a14,14 0 0 1 14,14v56a14,14 0 0 1 -14,14h-112a14,14 0 0 1 -14,-14v-56a14,14 0 0 1 14,-14z" />
+    </group>
+</vector>

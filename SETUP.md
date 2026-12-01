@@ -273,6 +273,31 @@ Docker network (`LISTEN_HOST=0.0.0.0`), where only Caddy can reach it, and trust
 adds for the caller's address (`TRUSTED_PROXY=proxy`). The instance has no SSH; open a shell on it from the console
 (Systems Manager → Session Manager) if you ever need one. Its logs are in CloudWatch, in the log group the deploy prints.
 
+## 8. Build the Android app
+
+The Android app in [`apps/android`](apps/android/) is a trusted web activity: it opens the live web app at
+`https://call.hammerlimbo.site/app` full screen, so it is always the same app as the web. It needs Android Studio (for its
+JDK and SDK) and the upload key's properties file at `~/.config/hammerlimbo/keys/onhold-upload.properties` (or the path in
+`ONHOLD_SIGNING`), holding `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+
+```bash
+cd apps/android
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+./gradlew bundleRelease                # app/build/outputs/bundle/release/app-release.aab, for Google Play
+./gradlew packageReleaseUniversalApk   # app/build/outputs/apk_from_bundle/release/app-release-universal.apk, to install by hand
+```
+
+Android only opens the app full screen, without a browser bar, when the site vouches for it:
+`https://call.hammerlimbo.site/.well-known/assetlinks.json` (from `apps/web/public/.well-known/assetlinks.json`) lists the
+app's package and the SHA-256 fingerprint of the key that signed it. It lists two fingerprints: the upload key's
+(read it with `keytool -list -v -keystore <storeFile> -alias <keyAlias>`) for builds installed by hand, and Google Play's
+app signing key's (Play Console: Test and release, App integrity, App signing) for installs from the store. If either key
+changes, update the file and redeploy the web app; until it matches, the app still opens, but with a thin browser bar on top.
+
+A native Android app is in development in [`apps/android-native`](apps/android-native/). It isn't shipped yet; when it is in
+step with the web app it will replace the trusted web activity as an update to the same Play listing, with a higher
+versionCode than the trusted web activity's 4.
+
 ## Troubleshooting
 
 | What you see | Why | Fix |

@@ -3,7 +3,7 @@
 // leads to, and the signature check on every Twilio webhook and on the media
 // WebSocket. The real app, runner and engine on loopback; Twilio, the models
 // and STT are fakes at the providers/ boundary. No keys, no network.
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -684,6 +684,22 @@ describe('the web build on the same origin', () => {
       req.end();
     });
     expect(status).toBe(404);
+  });
+
+  it('serves the Digital Asset Links file the Android app checks, as JSON', async () => {
+    // The Android app is a trusted web activity of this site (1 Dec 2026); Android
+    // verifies it against /.well-known/assetlinks.json, copied from apps/web/public.
+    const dir = webDir();
+    mkdirSync(join(dir, '.well-known'));
+    const source = new URL('../../web/public/.well-known/assetlinks.json', import.meta.url);
+    writeFileSync(join(dir, '.well-known', 'assetlinks.json'), readFileSync(source, 'utf8'));
+    const { origin } = await start({ webDir: dir });
+    const res = await fetch(`${origin}/.well-known/assetlinks.json`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    const links = (await res.json()) as { target: { package_name: string; sha256_cert_fingerprints: string[] } }[];
+    expect(links[0]?.target.package_name).toBe('site.hammerlimbo.onhold');
+    expect(links[0]?.target.sha256_cert_fingerprints[0]).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
   });
 
   it('keeps the API and Twilio routes ahead of the web build', async () => {

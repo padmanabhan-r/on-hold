@@ -1,5 +1,7 @@
 # Implementation Plan: android-app
 
+> **Decision, 1 Dec 2026 (the owner):** "Either a proper android that is in sync with web or no android", then "Let's continue building native in separate folder too." What ships on Android now is the trusted web activity in `apps/android`, which opens the live web app at https://call.hammerlimbo.site/app full screen, so the Android app is always the same product as the web app (task 13). The native app in `apps/android-native` stays in development in its own folder, with its tests, as the future replacement on the same Play listing (`site.hammerlimbo.onhold`); it is not shipped until it is in step with the web app, and its versionCode must then be above the trusted web activity's. Tasks 1 to 12 describe the native app.
+
 ## Overview
 
 Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporter, `scripts/export-android-demo.ts`. The work comes in seven steps, each closed by a lint-and-test run and one small commit. The exporter turns the shared menu map into JSON. Kotlin replays it and draws it, and never ports the menu map.
@@ -298,3 +300,12 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   ]
 }
 ```
+
+- [x] 13. Ship Android as the trusted web activity of the live web app (added 1 Dec 2026, the owner's decision above)
+  - `apps/android`: start URL `https://call.hammerlimbo.site/app?source=twa`, host `call.hammerlimbo.site`, package `site.hammerlimbo.onhold` (one Play listing), versionCode 4 / 0.4.0 above the native 0.3.0; splash, status and navigation bar colours from `apps/web/DESIGN.md`; notification delegation on; Custom Tab fallback kept; `androidbrowserhelper` at its latest release.
+  - Digital Asset Links: `https://call.hammerlimbo.site/.well-known/assetlinks.json`, served from the web build, already listing the upload key's and Play's app signing key's SHA-256 fingerprints; SETUP says how to update them.
+  - The web app shows no install prompt of its own, so nothing confuses people inside the app.
+  - `apps/android-native` stays in development, unshipped, with its tests.
+  - Build the signed release bundle and a universal APK. Read the staged diff, commit "Ship Android as the web app in a trusted web activity" and push to `origin main`.
+  - _Requirements: the decision above_
+  - Done: `apps/android` 0.4.0 (versionCode 4) opens https://call.hammerlimbo.site/app, verified by `/.well-known/assetlinks.json` (upload key 3A:2A:…:05:07 and Play's app signing key); splash on graphite; web notifications delegated to the app with the Android 13 permission; Custom Tab fallback; androidbrowserhelper 2.8.0 is the latest release. Signed bundle and universal APK built and signed with the upload key. A server test checks the asset links file is served as JSON.

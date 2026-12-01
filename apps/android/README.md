@@ -1,6 +1,6 @@
 # On Hold for Android
 
-A Trusted Web Activity that opens the live web app at https://onhold.hammerlimbo.site/ full screen. Package `site.hammerlimbo.onhold`, version 0.1.0 (versionCode 1). If a Trusted Web Activity can't be used, it falls back to a Custom Tab. This folder is not a pnpm workspace package, and CI doesn't build it.
+A Trusted Web Activity that opens the live web app at https://call.hammerlimbo.site/app full screen, so On Hold on Android is always the same app as the web (the owner's decision, 1 Dec 2026). Package `site.hammerlimbo.onhold`, version 0.4.0 (versionCode 4). Notifications from the web app show as the app's own (notification delegation), and the splash uses the app's dark graphite. Android verifies the app against https://call.hammerlimbo.site/.well-known/assetlinks.json (see SETUP.md, section 8). If a Trusted Web Activity can't be used, it falls back to a Custom Tab. This folder is not a pnpm workspace package, and CI doesn't build it.
 
 Pinned: Android Gradle Plugin 9.5.3, Gradle 9.9.3 (wrapper), `com.google.androidbrowserhelper:androidbrowserhelper:2.8.0`, compileSdk 37.2, targetSdk 36, minSdk 24 (the library's minimum).
 

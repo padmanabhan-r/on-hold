@@ -14,7 +14,7 @@
 // no thinking. https://platform.claude.com/docs/en/build-with-claude/effort
 import Anthropic from '@anthropic-ai/sdk';
 import type { CallPath } from '@on-hold/menu-map';
-import { MODEL_TIMEOUT_MS, type AccountKind, type ModelAnswer, type ModelAsk } from '../calls/state.ts';
+import { MODEL_TIMEOUT_MS, type AccountKind, type ModelAnswer, type ModelAsk, type SummaryWho } from '../calls/state.ts';
 import type { ModelReply, Models } from './ports.ts';
 
 export const FAST_MODEL_ID = 'claude-haiku-5-5';
@@ -183,10 +183,14 @@ const HANDOVER_SYSTEM =
   '"other": anything else.';
 
 const SUMMARY_SYSTEM =
-  "An automated assistant made a customer-service phone call for someone. Write the summary they read when it ends. " +
-  'You get how the call ended, the menu steps taken, the time spent on hold and the transcript lines. Reply with only one JSON object: ' +
-  '{"summary": "<at most 60 words, plain English, past tense>"}: which department the assistant went for and the keys it pressed, ' +
-  'how long the hold was (from the time on hold given; leave the hold out if there was none), and how the call ended. ' +
+  "On Hold, an automated assistant, made a customer-service phone call for a customer. Write the summary the customer reads when it ends. " +
+  'You get how the call ended, the menu steps taken, the time spent on hold and what happened, line by line. Each line says who ' +
+  "said or did it: the company's automated system (a phone menu, a recording or a voice assistant), a person at the company, or " +
+  "On Hold's assistant. The customer is never transcribed. Reply with only one JSON object: " +
+  '{"summary": "<at most 60 words, plain English, past tense>"}: what On Hold did (the department it went for, the keys it pressed, ' +
+  'what it said), how long the hold was (from the time on hold given; leave the hold out if there was none), and how the call ended. ' +
+  "Never say On Hold's assistant asked or said something the company's system or person said: a question from the company is the " +
+  "company's question. Use the ending exactly as given; never call an ending normal. " +
   'Say only what you are given, and never remark on anything that is missing or not shown. ' +
   'Put no phone number or personal detail in it.';
 
@@ -213,7 +217,18 @@ export function parseSummary(text: string): ModelAnswer | null {
   return /\p{L}/u.test(summary) ? { purpose: 'summary', text: summary } : null;
 }
 
-// How each final status reads to the Planning_Model.
+// Who said or did each line, in the plain words the summary ask uses.
+const WHO_SAID: Record<SummaryWho, (text: string) => string> = {
+  company_system: (t) => `The company's automated system: ${t}`,
+  company_person: (t) => `A person at the company: ${t}`,
+  on_hold: (t) => `On Hold's assistant: ${t}`,
+  on_hold_said: (t) => `On Hold's assistant said: ${JSON.stringify(t)}`,
+  on_hold_pressed: (t) => `On Hold's assistant pressed ${t}`,
+  event: (t) => `(${t})`,
+};
+const SPEAKER_WHO = { menu: 'company_system', agent: 'company_person', assistant: 'on_hold' } as const;
+
+// How each final status reads to the Planning_Model when no ending is given.
 const ENDINGS = {
   ended: 'ended normally',
   missed: "a person answered, but the customer didn't join in time, so the assistant apologised and ended the call",
@@ -330,8 +345,9 @@ function promptFor(ask: ModelAsk): Prompt | null {
       // The latest lines, up to about 4,000 characters, already masked by the engine.
       const lines: string[] = [];
       let size = 0;
-      for (const line of [...ask.transcript].reverse()) {
-        const text = `${line.speaker}: ${line.text}`;
+      const timeline = ask.timeline ?? ask.transcript.map((l) => ({ who: SPEAKER_WHO[l.speaker], text: l.text }));
+      for (const line of [...timeline].reverse()) {
+        const text = WHO_SAID[line.who](line.text);
         if (size + text.length > 4_000) break;
         lines.unshift(text);
         size += text.length;
@@ -339,7 +355,7 @@ function promptFor(ask: ModelAsk): Prompt | null {
       return {
         model: PLANNING_MODEL_ID,
         system: SUMMARY_SYSTEM,
-        user: `How the call ended: ${ENDINGS[ask.status]}\nTime on hold: ${holdLength(ask.holdSeconds)}\nMenu steps:\n${pathLines(ask.path)}\nTranscript:\n${lines.join('\n') || '(none)'}`,
+        user: `How the call ended: ${ask.ending ?? ENDINGS[ask.status]}\nTime on hold: ${holdLength(ask.holdSeconds)}\nMenu steps:\n${pathLines(ask.path)}\nWhat happened, in order:\n${lines.join('\n') || '(none)'}`,
         maxTokens: 400,
         parse: parseSummary,
       };

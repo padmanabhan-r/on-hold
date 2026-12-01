@@ -107,6 +107,10 @@ export type ModelAsk =
       readonly status: FinalCallStatus;
       readonly holdSeconds: number; // as the Call_Record keeps it
       readonly tookOver?: boolean; // the user took the line themselves at some point
+      // Who said or did what, in order, in plain roles (the user is never
+      // transcribed), and how the call ended in one plain sentence.
+      readonly timeline?: readonly SummaryLine[];
+      readonly ending?: string;
     };
 export type ModelPurpose = ModelAsk['purpose'];
 
@@ -236,6 +240,24 @@ export type Phase =
   | 'taken_over' // the user is on the line themselves
   | 'handing_back' // the user's leg is being dropped; then the call listens again
   | 'ended'; // over; waiting only for the summary
+
+// One line of what happened on a call, for the summary: who said or did it.
+export type SummaryWho = 'company_system' | 'company_person' | 'on_hold' | 'on_hold_said' | 'on_hold_pressed' | 'event';
+export interface SummaryLine {
+  readonly who: SummaryWho;
+  readonly text: string; // masked, as the Call_Event carried it
+}
+
+// Why a call ended, for the summary's one-sentence ending.
+export type EndedBy =
+  | 'user' // the user tapped End call
+  | 'user_left' // the user, on the line themselves, hung up
+  | 'company' // the company's side of the call ended
+  | 'length_cap'
+  | 'hold_cap'
+  | 'not_placed' // stopped before dialling
+  | 'no_answer' // busy, failed, no answer, or Twilio refused the call
+  | 'no_join'; // a person answered and the user didn't join in time
 
 export interface TranscriptLine {
   readonly speaker: Speaker;
@@ -374,6 +396,9 @@ export interface CallState {
   readonly pendingAction: { readonly action: Action; readonly at: TimeValue } | null;
   readonly pathBroken: boolean; // a saved route that didn't land: nothing more is merged
   readonly transcript: readonly TranscriptLine[];
+  readonly timeline: readonly SummaryLine[]; // for the summary: the latest lines, in order
+  readonly personAnswered: boolean; // a person was detected at some point
+  readonly endedBy: EndedBy | null;
   readonly usage: Usage;
 }
 

@@ -45,6 +45,8 @@ import {
   type CallRecord,
   type CallState,
   type ClipRef,
+  type EndedBy,
+  type SummaryLine,
   type Effect,
   type EngineContext,
   type EngineInput,
@@ -129,12 +131,73 @@ function maskBody(body: CallEventBody): CallEventBody {
   }
 }
 
+// What a Call_Event adds to the summary's timeline: who said or did it, in
+// plain roles, from the masked event (the user is never transcribed).
+const TIMELINE_MAX = 80;
+const SPEAKER_ROLE = { menu: 'company_system', agent: 'company_person', assistant: 'on_hold' } as const;
+function timelineLine(body: CallEventBody): SummaryLine | null {
+  switch (body.type) {
+    case 'transcript_line':
+      return { who: SPEAKER_ROLE[body.speaker], text: body.text };
+    case 'speech_said':
+      return { who: 'on_hold_said', text: body.text };
+    case 'key_pressed':
+      return { who: 'on_hold_pressed', text: body.keys };
+    case 'on_hold':
+      return { who: 'event', text: 'The company put the call on hold.' };
+    case 'person_detected':
+      return { who: 'event', text: 'A person at the company answered.' };
+    case 'user_joined':
+      return { who: 'event', text: 'The customer joined the call.' };
+    case 'user_took_over':
+      return { who: 'event', text: 'The customer took over the line.' };
+    case 'handed_back':
+      return { who: 'event', text: 'The customer handed the line back to On Hold.' };
+    default:
+      return null;
+  }
+}
+
 function emit(c: CallState, body: CallEventBody, now: number, fx: Fx): CallState {
   const masked = maskBody(body);
   fx.push({ kind: 'emit', callId: c.callId, anonId: c.anonId, event: { callId: c.callId, at: now, seq: c.seq, ...masked } as never });
   const transcript =
     masked.type === 'transcript_line' ? [...c.transcript, { speaker: masked.speaker, text: masked.text }] : c.transcript;
-  return { ...held(c, masked.type, now), seq: c.seq + 1, transcript };
+  const line = timelineLine(masked);
+  const timeline = line === null ? c.timeline : [...c.timeline, line].slice(-TIMELINE_MAX);
+  const personAnswered = c.personAnswered || masked.type === 'person_detected';
+  return { ...held(c, masked.type, now), seq: c.seq + 1, transcript, timeline, personAnswered };
+}
+
+// How the call ended, in one plain sentence for the summary.
+function endingOf(c: CallState, by: EndedBy): string {
+  const joined = c.joinedAtMs !== null;
+  switch (by) {
+    case 'user':
+      if (joined) return 'The customer joined a person at the company, then ended the call.';
+      if (c.onLine) return 'The customer, on the line themselves after taking over, ended the call.';
+      return c.personAnswered
+        ? 'A person at the company answered, and the customer ended the call before joining.'
+        : 'The customer ended the call before a person answered.';
+    case 'user_left':
+      return 'The customer, on the line themselves after taking over, hung up.';
+    case 'company':
+      if (joined) return 'The call ended after the customer joined a person at the company.';
+      if (c.onLine) return 'The call ended while the customer was on the line themselves.';
+      return c.personAnswered
+        ? "The company's line hung up after a person answered, before the customer joined."
+        : "The company's line hung up before a person answered.";
+    case 'length_cap':
+      return 'On Hold ended the call when it reached its time limit.';
+    case 'hold_cap':
+      return 'On Hold ended the call after the longest hold it waits for.';
+    case 'not_placed':
+      return 'The call was never placed.';
+    case 'no_answer':
+      return "The company's line didn't answer, or the call couldn't be placed.";
+    case 'no_join':
+      return "A person answered, but the customer didn't join in time, so On Hold apologised and ended the call.";
+  }
 }
 
 // The Call_Events that change the status the app shows (pwa Req 5.1).
@@ -239,19 +302,29 @@ function setOutcome(c: CallState, outcome: 'queue' | 'person', confidence: numbe
 
 // ---- ending --------------------------------------------------------------
 
-function endCall(c: CallState, status: FinalCallStatus, now: number, fx: Fx, hangUp: boolean): CallState {
+function endCall(c: CallState, status: FinalCallStatus, now: number, fx: Fx, hangUp: boolean, by: EndedBy): CallState {
   if (c.phase === 'ended') return c;
+  const ending = endingOf(c, by);
   let next = c;
   if (hangUp && c.createdAtMs !== null) fx.push({ kind: 'hangUp', callId: c.callId });
   if (next.listening) fx.push({ kind: 'sttClose', callId: c.callId });
   next = { ...next, listening: false, streamLive: false, segmenter: CLOSED, confirming: null, joinDeadlineMs: null };
   next = emit(next, { type: 'call_ended', status }, now, fx);
-  next = { ...next, phase: 'ended', endedAtMs: now, finalStatus: status, queued: [] };
+  next = { ...next, phase: 'ended', endedAtMs: now, finalStatus: status, queued: [], endedBy: by };
   log(fx, 'info', 'call ended', { callId: c.callId, status });
   return ask(
     next,
     'planning',
-    { purpose: 'summary', transcript: next.transcript, path: path(next), status, holdSeconds: holdSecondsOf(next, now), tookOver: next.takeOvers > 0 && next.tookOverAtMs !== null },
+    {
+      purpose: 'summary',
+      transcript: next.transcript,
+      path: path(next),
+      status,
+      holdSeconds: holdSecondsOf(next, now),
+      tookOver: next.takeOvers > 0 && next.tookOverAtMs !== null,
+      timeline: next.timeline,
+      ending,
+    },
     now,
     fx,
   );
@@ -381,6 +454,9 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     pendingAction: null,
     pathBroken: false,
     transcript: [],
+    timeline: [],
+    personAnswered: false,
+    endedBy: null,
     usage: { sttFrames: 0, ttsChars: 0, fastIn: 0, fastOut: 0, planningIn: 0, planningOut: 0 },
   };
   fx.push({ kind: 'startAccepted', callId });
@@ -405,13 +481,13 @@ function dial(ctx: EngineContext, c: CallState, goal: string | null, now: number
   const to = ctx.allowList(c.companyId);
   if (to === null) {
     log(fx, 'warn', 'company left the allow-list before dialling', { callId: c.callId, companyId: c.companyId });
-    return endCall(next, 'cut_off', now, fx, false);
+    return endCall(next, 'cut_off', now, fx, false, 'not_placed');
   }
   // The dial rules, on the number about to be dialled (task 12; safety.md).
   const check = checkDialNumber(to);
   if (!check.ok) {
     log(fx, 'warn', 'the dial rules refused the number before dialling', { callId: c.callId, companyId: c.companyId, rule: check.rule });
-    return endCall(next, 'cut_off', now, fx, false);
+    return endCall(next, 'cut_off', now, fx, false, 'not_placed');
   }
   fx.push({
     kind: 'createCall',
@@ -724,7 +800,7 @@ function missed(c: CallState, now: number, fx: Fx): CallState {
   const quiet = stopListening(c, fx);
   const [c1] = playClip(quiet, { name: 'apology' }, HANG_UP, fx);
   const next = line(c1, 'assistant', DEMO_APOLOGY, now, fx);
-  return endCall(next, 'missed', now, fx, false);
+  return endCall(next, 'missed', now, fx, false, 'no_join');
 }
 
 function browserLeg(c: CallState, status: CallLegStatus, dialId: number, via: 'status' | 'action', now: number, fx: Fx): CallState {
@@ -820,7 +896,7 @@ function takeOverLeg(c: CallState, status: CallLegStatus, dialId: number, via: '
       return over ? listenAgain(c, now, fx) : c;
     case 'taken_over':
       // The user left the line without handing it back: the call ends with them.
-      return over ? endCall(c, 'ended', now, fx, false) : c;
+      return over ? endCall(c, 'ended', now, fx, false, 'user_left') : c;
     case 'handing_back':
       return over ? listenAgain(c, now, fx) : c;
     default:
@@ -996,7 +1072,7 @@ function expire(ctx: EngineContext, calls: Record<string, CallState>, c: CallSta
   // The Call_Length_Cap, counted from the create-call request (Req 5.6, 11.5).
   if (next.createdAtMs !== null && now >= next.createdAtMs + callLengthCapMs(next.companyId)) {
     log(fx, 'info', 'call length cap reached', { callId: c.callId });
-    return endCall(next, 'ended', now, fx, true);
+    return endCall(next, 'ended', now, fx, true, 'length_cap');
   }
   // The Hold_Cap, for every company but the demo helpline (Req 10.7). The
   // hold runs from the first on hold Call_Event, through any menu heard on
@@ -1006,7 +1082,7 @@ function expire(ctx: EngineContext, calls: Record<string, CallState>, c: CallSta
   if (next.companyId !== DEMO_COMPANY && next.holdStartedAtMs !== null && waiting) {
     if (now >= next.holdStartedAtMs + HOLD_CAP_MS) {
       log(fx, 'info', 'hold cap reached', { callId: c.callId });
-      return endCall(next, 'ended', now, fx, true);
+      return endCall(next, 'ended', now, fx, true, 'hold_cap');
     }
   }
   if (next.phase === 'ringing' && next.joinDeadlineMs !== null && now >= next.joinDeadlineMs) {
@@ -1035,7 +1111,7 @@ function onCall(
     case 'createFailed':
       if (c.phase !== 'dialling') return c;
       log(fx, 'warn', 'Twilio refused the call', { callId: c.callId, code: input.code });
-      return endCall(c, 'cut_off', now, fx, false);
+      return endCall(c, 'cut_off', now, fx, false, 'no_answer');
     case 'callStatus':
       return callStatus(c, input.status, now, fx);
     case 'streamStart':
@@ -1066,7 +1142,7 @@ function onCall(
         return { ...c, listenIn: on };
       }
       log(fx, 'info', 'ended by the user', { callId: c.callId });
-      return endCall(c, 'ended', now, fx, true);
+      return endCall(c, 'ended', now, fx, true, 'user');
   }
 }
 
@@ -1078,12 +1154,12 @@ function callStatus(c: CallState, status: CallLegStatus, now: number, fx: Fx): C
     case 'in-progress':
       return c.phase === 'dialling' ? answered(c, now, fx) : c;
     case 'completed':
-      return endCall(c, c.phase === 'joined' || c.phase === 'taken_over' ? 'ended' : 'cut_off', now, fx, false);
+      return endCall(c, c.phase === 'joined' || c.phase === 'taken_over' ? 'ended' : 'cut_off', now, fx, false, 'company');
     case 'busy':
     case 'failed':
     case 'no-answer':
     case 'canceled':
-      return endCall(c, 'cut_off', now, fx, false);
+      return endCall(c, 'cut_off', now, fx, false, 'no_answer');
   }
 }
 

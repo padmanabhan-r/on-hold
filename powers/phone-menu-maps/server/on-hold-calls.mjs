@@ -1798,6 +1798,7 @@ Object.freeze([
 	"transcript_line",
 	"on_hold",
 	"person_detected",
+	"join_window_opened",
 	"user_joined",
 	"user_took_over",
 	"handed_back",
@@ -2103,7 +2104,7 @@ var DEMO_HELPLINE_CALL = {
 };
 // packages/protocol/src/recordings/first-call.ts
 var DEMO_NOTICE = "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer joins, and the customer may be listening. The customer will join in a moment. Is that OK?";
-var DEMO_APOLOGY = "I'm sorry, the customer couldn't join in time, so I'll end the call now. Thank you for waiting, and goodbye.";
+var DEMO_APOLOGY = "I'm sorry, the customer isn't available right now, so I'll end the call here. Thank you for your time, and goodbye.";
 var [holdMessage1 = "", holdMessage2 = ""] = DEMO_HOLD_MESSAGES;
 var FIRST_RECORDING = {
 	companyId: DEMO_COMPANY_ID,
@@ -2283,6 +2284,7 @@ function describeEvent(event) {
 		case "transcript_line": return `${event.speaker}: ${quote(event.text)}`;
 		case "on_hold": return "on hold";
 		case "person_detected": return `a person answered (confidence ${event.confidence.toFixed(2)})`;
+		case "join_window_opened": return `the user was rung; ${String(event.seconds)} s to join`;
 		case "user_joined": return "the user joined";
 		case "user_took_over": return "the user took over the line before a person answered";
 		case "handed_back": return "the user handed the call back; On Hold listens again";

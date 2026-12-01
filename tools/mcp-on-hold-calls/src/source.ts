@@ -69,6 +69,8 @@ function describeEvent(event: CallEvent): string {
       return 'on hold';
     case 'person_detected':
       return `a person answered (confidence ${event.confidence.toFixed(2)})`;
+    case 'join_window_opened':
+      return `the user was rung; ${String(event.seconds)} s to join`;
     case 'user_joined':
       return 'the user joined';
     case 'user_took_over':

@@ -19,6 +19,10 @@ export type CallEventBody =
   | { readonly type: 'transcript_line'; readonly text: string; readonly speaker: Speaker }
   | { readonly type: 'on_hold' }
   | { readonly type: 'person_detected'; readonly confidence: number }
+  // The user's leg is ringing (1 Dec 2026, Costco call 4f9931c): the
+  // Join_Window opens now and lasts `seconds`. Sent once the Notice is over,
+  // so the page counts down on the server's clock, not from the person.
+  | { readonly type: 'join_window_opened'; readonly seconds: number }
   | { readonly type: 'user_joined' }
   // Take over (1 Dec 2026): the user put themselves on the line before a
   // person answered. On Hold stopped listening and pressing keys first.
@@ -52,6 +56,7 @@ export const CALL_EVENT_TYPES: readonly CallEventType[] = Object.freeze([
   'transcript_line',
   'on_hold',
   'person_detected',
+  'join_window_opened',
   'user_joined',
   'user_took_over',
   'handed_back',

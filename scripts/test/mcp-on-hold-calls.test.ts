@@ -62,7 +62,7 @@ describe('call_events', () => {
 
   it('gives the missed ending its apology and missed status', () => {
     const text = callEvents(sources, 'first-recording-missed').text;
-    expect(text).toMatch(/assistant: "I'm sorry, the customer couldn't join in time/);
+    expect(text).toMatch(/assistant: "I'm sorry, the customer isn't available right now/);
     expect(text).toMatch(/call_ended\s+status missed/);
   });
 

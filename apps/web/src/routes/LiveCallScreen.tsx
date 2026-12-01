@@ -373,7 +373,7 @@ export function LiveCallScreen() {
       </main>
       {answered && (
         <JoinPanel
-          secondsLeft={joinSecondsLeft(call) ?? 0}
+          secondsLeft={joinSecondsLeft(call)}
           requested={call.joinRequested}
           inBrowser={ringsHere}
           byPhone={byPhone}

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEMO_COMPANY_ID,
   DEMO_COMPANY_NAME,
-  DEMO_JOIN_WINDOW_SECONDS,
+  JOIN_WINDOW_SECONDS,
   DEMO_NOTICE,
   FIRST_RECORDING,
   parseCallEvent,
@@ -170,7 +170,7 @@ describe('First_Recording', () => {
     expect(detectedAt).toBeGreaterThanOrEqual(45_000);
     expect(detectedAt).toBeLessThanOrEqual(75_000);
     // The ending starts no earlier than the last main entry and no later than the Join_Window's end.
-    const latestTrigger = Math.max(main.at(-1)?.offsetMs ?? 0, detectedAt + DEMO_JOIN_WINDOW_SECONDS * 1000);
+    const latestTrigger = Math.max(main.at(-1)?.offsetMs ?? 0, detectedAt + JOIN_WINDOW_SECONDS * 1000);
     expect(latestTrigger + (FIRST_RECORDING.joined.at(-1)?.offsetMs ?? 0)).toBeLessThanOrEqual(90_000);
   });
 
@@ -190,6 +190,6 @@ describe('the package', () => {
   });
 
   it('sets the Join_Window to 30 seconds', () => {
-    expect(DEMO_JOIN_WINDOW_SECONDS).toBe(30);
+    expect(JOIN_WINDOW_SECONDS).toBe(30);
   });
 });

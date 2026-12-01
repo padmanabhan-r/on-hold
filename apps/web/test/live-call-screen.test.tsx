@@ -7,7 +7,7 @@ import {
   DEMO_BILLING_MENU,
   DEMO_COMPANY_ID,
   DEMO_COMPANY_NAME,
-  DEMO_JOIN_WINDOW_SECONDS,
+  JOIN_WINDOW_SECONDS,
   DEMO_MAIN_MENU,
   DEMO_NOTICE,
   FIRST_RECORDING,
@@ -244,6 +244,8 @@ describe('A person answers', () => {
     const source = new FakeEventSource();
     const { storage } = await startCall({ source });
     await playMain(source, 'person_detected');
+    // The server rings the user once the Notice has played: the window opens.
+    emit(source, { type: 'join_window_opened', seconds: JOIN_WINDOW_SECONDS });
     await advance(10);
     expect(statusText()).toBe(STATUS_TEXT.person_answered);
     expect(assertive()).toBe(STATUS_TEXT.person_answered);
@@ -257,7 +259,7 @@ describe('A person answers', () => {
     expect(screen.getByTestId('hold-time')).toBeTruthy();
     expect(document.querySelector('.screen.live')?.classList.contains('live--compact')).toBe(true);
     expect(document.querySelector('.foot')).toBeNull();
-    expect(document.querySelector('.join-panel__left')?.textContent).toBe(`Join within ${String(DEMO_JOIN_WINDOW_SECONDS)} s`);
+    expect(document.querySelector('.join-panel__left')?.textContent).toBe(`Join within ${String(JOIN_WINDOW_SECONDS)} s`);
     expect(ringOf()?.getAttribute('data-mode')).toBe('lit');
     expect(mapSteps().at(-1)).toBe('Pressed 1 A person answered');
     await advance(3300);
@@ -301,13 +303,16 @@ describe('A person answers', () => {
     expect(storage.getItem(PAST_CALLS_KEY)).not.toContain(DEMO_AGENT_GREETING);
   });
 
-  it('never counts below 0 and ignores Join once the Join_Window has passed', async () => {
+  it('never counts below 0, says Join now, and takes Join until the server ends the call', async () => {
     const source = new FakeEventSource();
     await startCall({ source });
     await playMain(source, 'person_detected');
-    await advance(DEMO_JOIN_WINDOW_SECONDS * 1000 + 5000);
-    expect(document.querySelector('.join-panel__left')?.textContent).toBe('Join within 0 s');
-    await click(screen.getByRole('button', { name: 'Join' }));
+    emit(source, { type: 'join_window_opened', seconds: JOIN_WINDOW_SECONDS });
+    await advance(JOIN_WINDOW_SECONDS * 1000 + 5000);
+    expect(document.querySelector('.join-panel__left')?.textContent).toBe('Join now');
+    // The server's window, not the page's count, decides: once it ends the call, Join is gone.
+    emit(source, { type: 'call_ended', status: 'missed' });
+    expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
     expect(source.joins).toBe(0);
   });
 });
@@ -496,7 +501,7 @@ describe('The same screen from the ReplaySource', () => {
   it('plays the missed ending when nobody joins: the apology, then Missed', async () => {
     await startCall({ source: newReplay() });
     const personAt = FIRST_RECORDING.main.find((entry) => entry.event.type === 'person_detected')?.offsetMs ?? 0;
-    await advance(personAt + DEMO_JOIN_WINDOW_SECONDS * 1000 + 500);
+    await advance(personAt + JOIN_WINDOW_SECONDS * 1000 + 500);
     expect(transcript()).toBe(`Assistant: ${DEMO_APOLOGY}`);
     await advance(5000);
     expect(statusText()).toBe(STATUS_TEXT.missed);

@@ -14,6 +14,9 @@ interface SdkCall {
 }
 
 interface SdkDevice {
+  // The SDK's own incoming ringtone; the page rings itself (AnswerAlert), on
+  // the server's Join_Window, so the two never ring over each other.
+  readonly audio?: { incoming(enable: boolean): void } | null;
   register(): Promise<void>;
   updateToken(token: string): void;
   on(event: 'incoming', listener: (call: SdkCall) => void): void;
@@ -55,6 +58,7 @@ export function twilioVoiceJoin(baseUrl: string, fetcher: (url: string, init: Re
         const kept = identified;
         identified = null;
         const made = new Device(await (kept ?? token()), { closeProtection: true });
+        made.audio?.incoming(false);
         made.on('tokenWillExpire', () => {
           token()
             .then((t) => made.updateToken(t))

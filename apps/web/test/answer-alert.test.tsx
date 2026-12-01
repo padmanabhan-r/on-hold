@@ -47,6 +47,8 @@ describe('Answer alert', () => {
     // The live call's own title, restored after the alert.
     expect(document.title).toBe(titleFor('call'));
     act(() => void source.emit({ type: 'person_detected', confidence: 0.97 }));
+    // The user's leg rings once the Notice has played: the server's window opens.
+    act(() => void source.emit({ type: 'join_window_opened', seconds: 30 }));
     await advance(10);
     const seen = new Set<string>([document.title]);
     for (let i = 0; i < 3; i += 1) {

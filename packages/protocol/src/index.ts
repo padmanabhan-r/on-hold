@@ -31,7 +31,7 @@ export { parseMenuOptions } from './menu-options.ts';
 export type { MenuOption } from './menu-options.ts';
 export { parseCallEvent } from './parse.ts';
 export type { ParseError, ParseReason } from './parse.ts';
-export { DEMO_JOIN_WINDOW_SECONDS } from './recording.ts';
+export { JOIN_WINDOW_SECONDS } from './recording.ts';
 export type { Recording, RecordingEntry } from './recording.ts';
 export {
   DEMO_AGENT_GOODBYE,

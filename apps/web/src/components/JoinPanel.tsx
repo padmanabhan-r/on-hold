@@ -7,7 +7,10 @@
 import { useEffect, useId, useRef } from 'react';
 
 export interface JoinPanelProps {
-  readonly secondsLeft: number;
+  // Seconds left in the server's Join_Window; null until the user's leg rings
+  // (the Notice is still playing). Join works in both: before the ring it is
+  // held and accepted the moment the leg rings (Costco call 4f9931c).
+  readonly secondsLeft: number | null;
   readonly requested: boolean; // join was accepted; further taps do nothing
   readonly inBrowser: boolean; // a live call: Join brings it to this page
   readonly needsMic?: boolean; // live: the page has no microphone permission yet
@@ -22,6 +25,22 @@ export const JOIN_HERE_TEXT = 'It rings here: tap Join.';
 export const JOIN_HOW_MIC_TEXT = 'It rings on this page.';
 export const JOIN_MIC_TEXT = 'Tap Join, then allow the microphone.';
 export const JOIN_PHONE_TEXT = 'Your phone is ringing. Answer it and press 1 to join.';
+// Before the ring: the Notice is playing to the person.
+export const JOIN_TELLING_TEXT = 'Telling them you’re joining…';
+export const JOIN_PHONE_SOON_TEXT = 'Your phone rings in a moment. Answer it and press 1 to join.';
+export const JOIN_NOW_TEXT = 'Join now';
+
+// The line above Join: the seconds left, Join now at 0 (the server closes the
+// window, not this count), or the Notice still playing.
+function leftText(secondsLeft: number | null) {
+  if (secondsLeft === null) return JOIN_TELLING_TEXT;
+  if (secondsLeft <= 0) return JOIN_NOW_TEXT;
+  return (
+    <>
+      Join within <span className="join-panel__count">{secondsLeft}</span> s
+    </>
+  );
+}
 
 // Asks the Join button, if one is showing, to take focus: a tap on the
 // person-answered notification brings you here with Join ready.
@@ -40,7 +59,7 @@ export function JoinPanel({ secondsLeft, requested, inBrowser, needsMic = false,
     window.addEventListener(FOCUS_JOIN_EVENT, focus);
     return () => window.removeEventListener(FOCUS_JOIN_EVENT, focus);
   }, []);
-  const closed = requested || secondsLeft <= 0;
+  const closed = requested;
   if (byPhone) {
     // The engine rings the verified phone; joining happens there, on the key 1.
     return (
@@ -50,14 +69,14 @@ export function JoinPanel({ secondsLeft, requested, inBrowser, needsMic = false,
             A person answered
           </h2>
           <p className="join-panel__left" id={`${id}-left`}>
-            Join within <span className="join-panel__count">{secondsLeft}</span> s
+            {leftText(secondsLeft)}
           </p>
         </div>
         <p className="join-panel__note join-panel__note--plain">
           <span className="join-panel__how">{JOIN_HOW_LIVE_TEXT}</span>
         </p>
         <p className="join-phone" role="status" aria-describedby={`${id}-left`}>
-          {JOIN_PHONE_TEXT}
+          {secondsLeft === null ? JOIN_PHONE_SOON_TEXT : JOIN_PHONE_TEXT}
         </p>
       </section>
     );
@@ -69,7 +88,7 @@ export function JoinPanel({ secondsLeft, requested, inBrowser, needsMic = false,
           A person answered
         </h2>
         <p className="join-panel__left" id={`${id}-left`}>
-          {requested ? 'Joining…' : <>Join within <span className="join-panel__count">{secondsLeft}</span> s</>}
+          {requested ? 'Joining…' : leftText(secondsLeft)}
         </p>
       </div>
       <p className={inBrowser ? 'join-panel__note' : 'join-panel__note join-panel__note--plain'}>

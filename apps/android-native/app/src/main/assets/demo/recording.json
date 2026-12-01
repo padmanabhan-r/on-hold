@@ -146,7 +146,7 @@
       "event": {
         "type": "transcript_line",
         "speaker": "assistant",
-        "text": "I'm sorry, the customer couldn't join in time, so I'll end the call now. Thank you for waiting, and goodbye."
+        "text": "I'm sorry, the customer isn't available right now, so I'll end the call here. Thank you for your time, and goodbye."
       },
       "offsetMs": 0
     },

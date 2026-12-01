@@ -31,6 +31,7 @@ describe('Replay_Runner', () => {
       'key_pressed',
       'on_hold',
       'person_detected',
+      'join_window_opened',
       'user_joined',
       'call_ended',
       'summary',

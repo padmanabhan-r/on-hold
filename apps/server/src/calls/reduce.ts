@@ -20,6 +20,7 @@ import {
   DEMO_APOLOGY,
   DEMO_NOTICE,
   isVoiceAssistantPrompt,
+  JOIN_WINDOW_SECONDS,
   parseMenuOptions,
   TAKE_OVER_LIMIT,
   VOICE_ASSISTANT_PROMPT,
@@ -42,6 +43,7 @@ import {
   DEMO_COMPANY,
   HOLD_CAP_MS,
   isLive,
+  APOLOGY_CAP_MS,
   JOIN_WINDOW_MS,
   storeKeyFor,
   MAX_REASON_CHARS,
@@ -543,6 +545,8 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     machineAsked: false,
     dialId: null,
     joinDeadlineMs: null,
+    apologyClipId: null,
+    apologyCapMs: null,
     takeOvers: 0,
     onLine: false,
     tookOverAtMs: null,
@@ -947,11 +951,25 @@ function handoverAnswer(ctx: EngineContext, c: CallState, answer: Extract<ModelA
   return next;
 }
 
+// Nobody joined (Req 8.9). The Apology is said to the person, and the call
+// ends only once it has been: when its clip ends (its TwiML hangs up), when
+// the line hangs up, or at APOLOGY_CAP_MS. Nothing more is transcribed or
+// asked, but the Listen_Stream runs on, so a page listening in hears the
+// Apology too (1 Dec 2026, Costco call 4f9931c: the stream stopped the moment
+// the window passed, so the owner never heard it).
 function missed(c: CallState, now: number, fx: Fx): CallState {
-  const quiet = stopListening(c, fx);
-  const [c1] = playClip(quiet, { name: 'apology' }, HANG_UP, fx);
+  if (c.listening) fx.push({ kind: 'sttClose', callId: c.callId });
+  const quiet: CallState = { ...c, listening: false, segmenter: CLOSED, confirming: null, joinDeadlineMs: null, queued: [] };
+  const [c1, clipId] = playClip(quiet, { name: 'apology' }, HANG_UP, fx);
   const next = line(c1, 'assistant', DEMO_APOLOGY, now, fx);
-  return endCall(next, 'missed', now, fx, false, 'no_join');
+  log(fx, 'info', 'apology playing', { callId: c.callId });
+  return { ...next, phase: 'apologising', apologyClipId: clipId, apologyCapMs: now + APOLOGY_CAP_MS };
+}
+
+// The Apology was said, or ran out of time: the call ends, missed.
+function apologyOver(c: CallState, now: number, fx: Fx, hangUp: boolean): CallState {
+  const quiet = stopListening(c, fx);
+  return endCall({ ...quiet, apologyClipId: null, apologyCapMs: null }, 'missed', now, fx, hangUp, 'no_join');
 }
 
 function browserLeg(c: CallState, status: CallLegStatus, dialId: number, via: 'status' | 'action', now: number, fx: Fx): CallState {
@@ -964,8 +982,12 @@ function browserLeg(c: CallState, status: CallLegStatus, dialId: number, via: 's
   }
   if (c.phase !== 'ringing' || dialId !== c.dialId || !c.noticeDone) return c;
   switch (status) {
-    case 'ringing':
-      return c.joinDeadlineMs === null ? { ...c, joinDeadlineMs: now + JOIN_WINDOW_MS } : c;
+    case 'ringing': {
+      if (c.joinDeadlineMs !== null) return c;
+      // The window opens now, and the page counts down on the same clock (Costco call 4f9931c).
+      const opened = emit(c, { type: 'join_window_opened', seconds: JOIN_WINDOW_SECONDS }, now, fx);
+      return { ...opened, joinDeadlineMs: now + JOIN_WINDOW_MS };
+    }
     case 'in-progress': {
       // Stop listening before the user's audio is bridged (Req 8.8).
       const next = stopListening(c, fx);
@@ -1091,8 +1113,8 @@ function listenAgain(c: CallState, now: number, fx: Fx): CallState {
 // ---- Listen in (task 16) --------------------------------------------------
 
 // From dialling until the user joins: the hand-over stops the Listen_Stream,
-// and with it the audio.
-const LISTEN_IN_PHASES: readonly CallState['phase'][] = ['planning', 'dialling', 'menu', 'hold', 'notice', 'ringing'];
+// and with it the audio. When nobody joins, it runs through the Apology.
+const LISTEN_IN_PHASES: readonly CallState['phase'][] = ['planning', 'dialling', 'menu', 'hold', 'notice', 'ringing', 'apologising'];
 
 // The page hears what the Listen_Stream carries, while the stream runs. Its
 // audio goes only to the Anonymous_Id that started the call.
@@ -1257,6 +1279,10 @@ function expire(ctx: EngineContext, calls: Record<string, CallState>, c: CallSta
       log(fx, 'info', 'hold cap reached', { callId: c.callId });
       return endCall(next, 'ended', now, fx, true, 'hold_cap');
     }
+  }
+  if (next.phase === 'apologising' && next.apologyCapMs !== null && now >= next.apologyCapMs) {
+    log(fx, 'info', 'apology cap reached', { callId: c.callId });
+    return apologyOver(next, now, fx, true);
   }
   if (next.phase === 'ringing' && next.joinDeadlineMs !== null && now >= next.joinDeadlineMs) {
     log(fx, 'info', 'join window passed', { callId: c.callId });
@@ -1436,6 +1462,7 @@ function callStatus(c: CallState, status: CallLegStatus, now: number, fx: Fx): C
     case 'in-progress':
       return c.phase === 'dialling' ? answered(c, now, fx) : c;
     case 'completed':
+      if (c.phase === 'apologising') return apologyOver(c, now, fx, false);
       return endCall(c, c.phase === 'joined' || c.phase === 'taken_over' ? 'ended' : 'cut_off', now, fx, false, 'company');
     case 'busy':
     case 'failed':
@@ -1446,6 +1473,8 @@ function callStatus(c: CallState, status: CallLegStatus, now: number, fx: Fx): C
 }
 
 function clipFinished(ctx: EngineContext, c: CallState, clipId: number, now: number, fx: Fx): CallState {
+  // The Apology has been said; its TwiML hangs up the line.
+  if (c.phase === 'apologising' && clipId === c.apologyClipId) return apologyOver(c, now, fx, false);
   if (c.speaking?.stage === 'playing' && c.speaking.clipId === clipId) return { ...c, speaking: null, spokeUntilMs: now };
   if (c.phase === 'notice' && clipId === c.noticeClipId && !c.noticeDone) {
     // Only now may the user be rung, in the browser or on their phone (Req 8.2).

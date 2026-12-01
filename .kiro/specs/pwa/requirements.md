@@ -11,7 +11,7 @@ The menu map is the hero of the Live call screen. The app updates the company's 
 Settled for this spec:
 - The demo company's name and its spooky phone menu are invented in the first task. The demo helpline built later uses the same name and menu. These requirements call it the Demo_Company.
 - Join does not assume how the user joins (phone bridge, browser, or both; open decision 2 in `tech.md`).
-- The Join_Window for recorded demo calls is 30 seconds, held in one constant until the `call-engine` spec sets the real value.
+- The Join_Window is 30 seconds, held in one constant (JOIN_WINDOW_SECONDS in the Protocol_Package) used by the server and the Web_App.
 - Tests are example tests (Vitest and Testing Library). Tree logic is already covered by the menu-map property tests.
 
 Out of scope: the server, real calls, real web push (VAPID), server storage, sign-in and phone verification.
@@ -120,7 +120,7 @@ Company_Id, Time_Value, Menu_Tree, Node, Edge, Branch, Action, Key_Action, Call_
 
 #### Acceptance Criteria
 
-1. WHEN a person detected Call_Event arrives, THE Live call screen SHALL show the text "A person answered", a Join control with a larger rendered area than any other control on the screen, and the seconds left in the Join_Window. The seconds left SHALL start at the Join_Window value, fall by 1 at each whole second after the Call_Event arrived while the Call_Status is `person_answered`, and never show a value below 0.
+1. WHEN a person detected Call_Event arrives, THE Live call screen SHALL show the text "A person answered", a Join control with a larger rendered area than any other control on the screen, and the seconds left in the Join_Window. The seconds left SHALL start at the Join_Window value, fall by 1 at each whole second after the Call_Event arrived while the Call_Status is `person_answered`, and never show a value below 0. (1 Dec 2026, Costco call 4f9931c: the seconds left now count from the join_window_opened Call_Event the server sends when it rings the user, not from the person detected Call_Event. Until it arrives, while the Notice plays, the panel says "Telling them you're joining…" and Join is ready: a tap is held and accepted the moment the user's leg rings. At 0 it says "Join now", and Join stays usable until the server ends the call: the page's count never closes the window. While the window is open the page rings like a phone every 3 seconds and buzzes once. The Replay_Source sends join_window_opened with the person.)
 2. WHEN the user activates Join while the Call_Status is `person_answered` and more than 0 seconds are left, THE Web_App SHALL call the Event_Source's join exactly once for the call, passing no choice of how the user joins, and SHALL ignore any further activation of Join.
 3. IF the Join_Window has passed since the person detected Call_Event was delivered and the Replay_Source has not been told to join, THEN THE Replay_Source SHALL play the `missed` ending: a transcript line in which the assistant apologises to the person, then a call ended Call_Event with Call_Status `missed`, then summary.
 4. WHILE the Call_Status is `person_answered`, THE Live call screen SHALL show the alert through its text and through at least one element added, removed or resized compared with the `on_hold` screen, so that the alert can be told apart from the `on_hold` screen in a greyscale screenshot with sound off.

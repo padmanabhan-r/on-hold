@@ -1,5 +1,5 @@
 // Notify me and the person-answered notification (Req 6.5, 6.6, 6.8).
-import { DEMO_COMPANY_ID, DEMO_COMPANY_NAME, DEMO_JOIN_WINDOW_SECONDS } from '@on-hold/protocol';
+import { DEMO_COMPANY_ID, DEMO_COMPANY_NAME, JOIN_WINDOW_SECONDS } from '@on-hold/protocol';
 import { act, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -71,7 +71,7 @@ describe('The person-answered notification', () => {
     expect(notify.showNotification).toHaveBeenCalledTimes(1);
     const [title, options] = notify.showNotification.mock.calls[0] as [string, NotificationOptions];
     expect(title).toBe('A person answered');
-    expect(options.body).toBe(`${DEMO_COMPANY_NAME} (fictional): join within ${String(DEMO_JOIN_WINDOW_SECONDS)} seconds.`);
+    expect(options.body).toBe(`${DEMO_COMPANY_NAME} (fictional): join within ${String(JOIN_WINDOW_SECONDS)} seconds.`);
     expect(options.tag).toBe(PERSON_ANSWERED_TAG);
     expect(`${title} ${options.body ?? ''}`).not.toMatch(/\d{4,}/);
   });

@@ -13,6 +13,7 @@ const VALID: readonly CallEvent[] = [
   { ...META, type: 'transcript_line', text: 'Please hold.', speaker: 'menu' },
   { ...META, type: 'on_hold' },
   { ...META, type: 'person_detected', confidence: 1 },
+  { ...META, type: 'join_window_opened', seconds: 30 },
   { ...META, type: 'user_joined' },
   { ...META, type: 'user_took_over' },
   { ...META, type: 'handed_back' },

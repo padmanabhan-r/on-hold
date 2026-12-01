@@ -2,7 +2,7 @@
 import {
   DEMO_APOLOGY,
   DEMO_COMPANY_ID,
-  DEMO_JOIN_WINDOW_SECONDS,
+  JOIN_WINDOW_SECONDS,
   DEMO_NOTICE,
   FIRST_RECORDING,
   parseCallEvent,
@@ -36,11 +36,18 @@ function offsetOf(recording: Recording, type: CallEvent['type']): number {
   return entry.offsetMs;
 }
 
-function newSource(): { source: ReplaySource; received: CallEvent[] } {
+// received: the Recording's own Call_Events, in order. all: those plus the
+// join_window_opened the replay sends with the person, as the live server
+// does when it rings (1 Dec 2026, Costco call 4f9931c).
+function newSource(): { source: ReplaySource; received: CallEvent[]; all: CallEvent[] } {
   const source = new ReplaySource({ first: FIRST_RECORDING, returnCall: OTHER_RECORDING, clock: () => Date.now(), timers });
   const received: CallEvent[] = [];
-  source.onEvent((event) => received.push(event));
-  return { source, received };
+  const all: CallEvent[] = [];
+  source.onEvent((event) => {
+    all.push(event);
+    if (event.type !== 'join_window_opened') received.push(event);
+  });
+  return { source, received, all };
 }
 
 // The time since the start request at which each event was delivered.
@@ -73,7 +80,7 @@ describe('ReplaySource', () => {
     await source.start(REQUEST);
     vi.advanceTimersByTime(LAST_MAIN_MS);
     expect(received.map((event) => event.type)).toEqual(FIRST_RECORDING.main.map((entry) => entry.event.type));
-    expect(received.map((event) => event.seq)).toEqual(FIRST_RECORDING.main.map((_entry, index) => index));
+    expect(received.map((event) => event.type)).toEqual(FIRST_RECORDING.main.map((entry) => entry.event.type));
     elapsed(received).forEach((ms, index) => {
       const offset = FIRST_RECORDING.main[index]?.offsetMs ?? Number.NaN;
       expect(ms).toBeGreaterThanOrEqual(offset);
@@ -93,7 +100,7 @@ describe('ReplaySource', () => {
   });
 
   it('plays the joined ending after the notice when the user joins (Req 2.7, 3.6)', async () => {
-    const { source, received } = newSource();
+    const { source, received, all } = newSource();
     await source.start(REQUEST);
     vi.advanceTimersByTime(PERSON_MS + 10_000);
     source.join();
@@ -106,7 +113,16 @@ describe('ReplaySource', () => {
     expect(elapsed(tail)).toEqual(FIRST_RECORDING.joined.map((entry) => PERSON_MS + 10_000 + entry.offsetMs));
     expect(received.at(FIRST_RECORDING.main.length - 1)).toMatchObject({ type: 'transcript_line', text: DEMO_NOTICE });
     expect(received.some((event) => event.type === 'transcript_line' && event.text === DEMO_APOLOGY)).toBe(false);
-    expect(received.map((event) => event.seq)).toEqual(received.map((_event, index) => index));
+    expect(all.map((event) => event.seq)).toEqual(all.map((_event, index) => index));
+  });
+
+  it('opens the Join_Window with the person, as the live server does when it rings', async () => {
+    const { source, all } = newSource();
+    await source.start(REQUEST);
+    vi.advanceTimersByTime(PERSON_MS);
+    const person = all.findIndex((event) => event.type === 'person_detected');
+    expect(all[person + 1]).toMatchObject({ type: 'join_window_opened', seconds: JOIN_WINDOW_SECONDS, at: T0 + PERSON_MS });
+    expect(parseCallEvent(JSON.parse(JSON.stringify(all[person + 1])))).toMatchObject({ ok: true });
   });
 
   it('holds a join made before the notice until the notice has been delivered (Req 3.6)', async () => {
@@ -135,7 +151,7 @@ describe('ReplaySource', () => {
   it('plays the missed ending when the Join_Window passes with no join (Req 6.3)', async () => {
     const { source, received } = newSource();
     await source.start(REQUEST);
-    const windowEnds = PERSON_MS + DEMO_JOIN_WINDOW_SECONDS * 1000;
+    const windowEnds = PERSON_MS + JOIN_WINDOW_SECONDS * 1000;
     vi.advanceTimersByTime(windowEnds - 1);
     expect(received).toHaveLength(FIRST_RECORDING.main.length);
     vi.advanceTimersByTime(1);

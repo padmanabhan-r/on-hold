@@ -3,7 +3,7 @@ import { buildMapView, emptyTree, merge, type MenuTree } from '@on-hold/menu-map
 import {
   DEMO_COMPANY_ID,
   DEMO_GOAL_LABEL,
-  DEMO_JOIN_WINDOW_SECONDS,
+  JOIN_WINDOW_SECONDS,
   FIRST_RECORDING,
   toCallPath,
   type CallEvent,
@@ -167,30 +167,41 @@ describe('formatDuration', () => {
 });
 
 describe('a person answers (Req 6.1, 6.2)', () => {
+  // The person at 50 s; the server rings the user and opens its window at 60 s
+  // (the Notice played in between): the count runs from the ring.
   const answered = (): CallState =>
     run(fresh(), events([0, STARTED], [2000, MENU], [4000, { type: 'on_hold' }], [50_000, { type: 'person_detected', confidence: 0.9 }]));
+  // Numbered on from the four Call_Events before it.
+  const later = (seq: number, ms: number, body: CallEventBody): CallEvent => ({ ...body, callId: CALL_ID, at: T0 + ms, seq }) as CallEvent;
+  const rung = (): CallState => run(answered(), [later(4, 60_000, { type: 'join_window_opened', seconds: JOIN_WINDOW_SECONDS })]);
 
-  it('counts the Join_Window down by whole seconds and never below 0', () => {
+  it('counts the Join_Window down by whole seconds from the ring, and never below 0', () => {
     expect(joinSecondsLeft(fresh())).toBeNull();
-    const state = answered();
+    // While the Notice plays there is no count.
+    expect(joinSecondsLeft(reduceCall(answered(), tick(55_000)))).toBeNull();
+    const state = rung();
     const left = (ms: number): number | null => joinSecondsLeft(reduceCall(state, tick(ms)));
-    expect(left(50_000)).toBe(DEMO_JOIN_WINDOW_SECONDS);
-    expect(left(50_999)).toBe(30);
-    expect(left(51_000)).toBe(29);
-    expect(left(79_999)).toBe(1);
-    expect(left(80_000)).toBe(0);
+    expect(left(60_000)).toBe(JOIN_WINDOW_SECONDS);
+    expect(left(60_999)).toBe(30);
+    expect(left(61_000)).toBe(29);
+    expect(left(89_999)).toBe(1);
+    expect(left(90_000)).toBe(0);
     expect(left(500_000)).toBe(0);
-    expect(left(49_000)).toBe(30); // a clock behind the event doesn't add time
+    expect(left(59_000)).toBe(30); // a clock behind the event doesn't add time
   });
 
-  it('accepts one join request while time is left, and no other', () => {
+  it('accepts one join request while a person waits, before the ring and after the count, until the server ends the call', () => {
     expect(reduceCall(fresh(), { kind: 'join_requested' }).joinRequested).toBe(false);
-    const waiting = reduceCall(answered(), tick(60_000));
+    const early = reduceCall(reduceCall(answered(), tick(55_000)), { kind: 'join_requested' });
+    expect(early.joinRequested).toBe(true);
+    const waiting = reduceCall(rung(), tick(70_000));
     const joined = reduceCall(waiting, { kind: 'join_requested' });
     expect(joined.joinRequested).toBe(true);
     expect(reduceCall(joined, { kind: 'join_requested' })).toBe(joined);
-    const late = reduceCall(answered(), tick(80_000));
-    expect(reduceCall(late, { kind: 'join_requested' })).toBe(late);
+    // The page's count is at 0, but only the server closes the window.
+    expect(reduceCall(reduceCall(rung(), tick(95_000)), { kind: 'join_requested' }).joinRequested).toBe(true);
+    const missed = run(rung(), [later(5, 91_000, { type: 'call_ended', status: 'missed' })]);
+    expect(reduceCall(missed, { kind: 'join_requested' })).toBe(missed);
   });
 });
 
@@ -335,6 +346,7 @@ describe('ReplaySource into reduceCall', () => {
     const person = FIRST_RECORDING.main.find((entry) => entry.event.type === 'person_detected')?.offsetMs ?? 0;
     expect(holdSeconds(state)).toBe(Math.floor((person - hold) / 1000));
     expect(state.view.nodes).toHaveLength(4);
-    expect(received).toHaveLength(FIRST_RECORDING.main.length + FIRST_RECORDING.joined.length);
+    // The replay adds the join_window_opened Call_Event the live server sends when it rings.
+    expect(received).toHaveLength(FIRST_RECORDING.main.length + FIRST_RECORDING.joined.length + 1);
   });
 });

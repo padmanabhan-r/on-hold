@@ -23,8 +23,10 @@ export const DEMO_NOTICE =
   'This call is being transcribed until the customer joins, and the customer may be listening. ' +
   'The customer will join in a moment. Is that OK?';
 
+// Said to the person when nobody joined within the Join_Window (owner's
+// wording, 1 Dec 2026): polite, and the person is never left on an empty line.
 export const DEMO_APOLOGY =
-  "I'm sorry, the customer couldn't join in time, so I'll end the call now. Thank you for waiting, and goodbye.";
+  "I'm sorry, the customer isn't available right now, so I'll end the call here. Thank you for your time, and goodbye.";
 
 const [holdMessage1 = '', holdMessage2 = ''] = DEMO_HOLD_MESSAGES;
 

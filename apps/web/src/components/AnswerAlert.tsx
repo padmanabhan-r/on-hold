@@ -39,6 +39,31 @@ function chime(context: AudioContext): void {
   }
 }
 
+// How often the ring repeats while the Join_Window is open.
+export const RING_EVERY_MS = 3000;
+
+// One ring: two short bursts of the two-tone ring heard on a phone line.
+function ring(context: AudioContext): void {
+  const start = context.currentTime + 0.02;
+  for (const burst of [0, 0.5]) {
+    const at = start + burst;
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(0.12, at + 0.03);
+    gain.gain.setValueAtTime(0.12, at + 0.37);
+    gain.gain.linearRampToValueAtTime(0, at + 0.4);
+    gain.connect(context.destination);
+    for (const frequency of [440, 480]) {
+      const tone = context.createOscillator();
+      tone.type = 'sine';
+      tone.frequency.value = frequency;
+      tone.connect(gain);
+      tone.start(at);
+      tone.stop(at + 0.41);
+    }
+  }
+}
+
 export function AnswerAlert() {
   const { call } = useCall();
   const audio = useRef<AudioContext | null>(null);
@@ -89,13 +114,39 @@ export function AnswerAlert() {
     }
   }, [answered]);
 
+  // The ring, while the server's window is open and Join hasn't been tapped.
+  const ringing = answered && left !== null && left > 0;
+  useEffect(() => {
+    if (!ringing) return undefined;
+    if (typeof navigator.vibrate === 'function' && (navigator.userActivation === undefined || navigator.userActivation.hasBeenActive)) {
+      try {
+        navigator.vibrate([...PERSON_ANSWERED_VIBRATION]);
+      } catch {
+        // Blocked: the ring, title and page alert still show.
+      }
+    }
+    const context = audio.current;
+    if (context === null) return undefined;
+    const once = () => {
+      try {
+        ring(context);
+      } catch {
+        // A blocked or closed audio context leaves the page alert and title.
+      }
+    };
+    once();
+    const timer = window.setInterval(once, RING_EVERY_MS);
+    return () => window.clearInterval(timer);
+  }, [ringing]);
+
   // The tab title, flipping each second, restored when the moment passes.
   useEffect(() => {
-    if (!answered || left === null || left <= 0) {
+    if (!answered) {
       document.title = pageTitle();
       return undefined;
     }
-    document.title = left % 2 === 0 ? ANSWERED_TITLE : joinTitle(left);
+    // Before the ring (the Notice is playing) and after the count, the news alone.
+    document.title = left === null || left <= 0 || left % 2 === 0 ? ANSWERED_TITLE : joinTitle(left);
     return () => {
       document.title = pageTitle();
     };

@@ -7,7 +7,7 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { httpAccountApi, type AccountApi, type AccountView, type CodeProblem, type JoinBy } from '../src/calls/account.ts';
 import { DEMO_COMPANY, rememberCompanies } from '../src/companies.ts';
-import { JOIN_PHONE_TEXT } from '../src/components/JoinPanel.tsx';
+import { JOIN_PHONE_SOON_TEXT, JOIN_PHONE_TEXT } from '../src/components/JoinPanel.tsx';
 import { codeProblemText, endingIn, REVIEWER_TEXT, RESEND_BUTTON, SEND_CODE_BUTTON, shortNumber, SIGN_IN_BUTTON, SIGN_IN_TITLE, WRONG_CODE_TEXT } from '../src/components/SignIn.tsx';
 import { MIC_BUTTON, PHONE_RINGS_TEXT } from '../src/routes/LiveCallScreen.tsx';
 import { COMPANY_INTRO_TEXT } from '../src/routes/NewCallScreen.tsx';
@@ -198,6 +198,9 @@ describe('A real call that rings your phone', () => {
     expect(document.querySelector('.foot__text')?.textContent).toBe(PHONE_RINGS_TEXT);
     expect(screen.queryByRole('button', { name: MIC_BUTTON })).toBeNull();
     act(() => void source.emit({ type: 'person_detected', confidence: 0.97 }));
+    // The Notice plays first; the phone rings when the server opens the window.
+    expect(screen.getByText(JOIN_PHONE_SOON_TEXT)).toBeTruthy();
+    act(() => void source.emit({ type: 'join_window_opened', seconds: 30 }));
     expect(screen.getByText(JOIN_PHONE_TEXT)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
   });

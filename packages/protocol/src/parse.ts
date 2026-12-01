@@ -34,6 +34,8 @@ const companyId = stringMatching((value) => emptyTree(value).ok);
 const timeValue = numberMatching((value) => Number.isSafeInteger(value) && value >= 0);
 const seq = timeValue;
 const confidence = numberMatching((value) => value >= 0 && value <= 1); // NaN fails both
+// A Join_Window length: whole seconds, 1 to 300.
+const windowSeconds = numberMatching((value) => Number.isInteger(value) && value >= 1 && value <= 300);
 function oneOf(allowed: readonly string[]): FieldCheck {
   return stringMatching((value) => allowed.includes(value));
 }
@@ -67,6 +69,7 @@ const BODY_FIELDS: Readonly<Record<CallEventType, Fields>> = {
   call_answered: [],
   on_hold: [],
   person_detected: [['confidence', confidence]],
+  join_window_opened: [['seconds', windowSeconds]],
   user_joined: [],
   user_took_over: [],
   handed_back: [],

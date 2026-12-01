@@ -121,6 +121,7 @@ describe('Call_Engine reducer', () => {
       'transcript_line',
       'person_detected',
       'transcript_line',
+      'join_window_opened',
       'user_joined',
       'call_ended',
       'summary',

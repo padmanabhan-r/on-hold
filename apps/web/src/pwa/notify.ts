@@ -1,7 +1,7 @@
 // The "a person answered" notification (Req 6.5 to 6.8), shown through the
 // service worker's registration. Permission is asked only from a tap on
 // Notify me. The parts of the browser used are passed in, so tests give their own.
-import { DEMO_JOIN_WINDOW_SECONDS } from '@on-hold/protocol';
+import { JOIN_WINDOW_SECONDS } from '@on-hold/protocol';
 
 // ask: Notify me can be offered. on: permission granted. off: denied,
 // unsupported, an insecure connection or no service worker.
@@ -77,7 +77,7 @@ export interface PersonAnsweredOptions extends NotificationOptions {
 // Names the company and the Join_Window; never a phone number (Req 6.6).
 export function personAnsweredText(companyName: string, fictional: boolean): { title: string; body: string } {
   const name = fictional ? `${companyName} (fictional)` : companyName;
-  return { title: 'A person answered', body: `${name}: join within ${String(DEMO_JOIN_WINDOW_SECONDS)} seconds.` };
+  return { title: 'A person answered', body: `${name}: join within ${String(JOIN_WINDOW_SECONDS)} seconds.` };
 }
 
 // It stays until it is dealt with, buzzes again even if an older one with the

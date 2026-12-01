@@ -2,7 +2,7 @@
 // no server and no phone call. The clock and the timers are injected, so tests
 // run it under fake timers.
 import {
-  DEMO_JOIN_WINDOW_SECONDS,
+  JOIN_WINDOW_SECONDS,
   type CallEvent,
   type CallEventBody,
   type Recording,
@@ -133,8 +133,11 @@ export class ReplaySource implements EventSource {
     this.#emit(playback, entry.event);
     if (entry.event.type === 'person_detected' && !playback.personDelivered) {
       playback.personDelivered = true;
+      // The recording rings the page at once, so its window opens with the
+      // person, on the same Call_Event the live server sends when it rings.
+      this.#emit(playback, { type: 'join_window_opened', seconds: JOIN_WINDOW_SECONDS });
       // The missed ending if the user hasn't joined within the Join_Window (Req 6.3).
-      this.#after(playback, DEMO_JOIN_WINDOW_SECONDS * 1000, () => {
+      this.#after(playback, JOIN_WINDOW_SECONDS * 1000, () => {
         if (playback.ending === null) this.#chooseEnding(playback, 'missed');
       });
     }

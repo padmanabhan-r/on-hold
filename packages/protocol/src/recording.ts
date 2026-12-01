@@ -2,9 +2,10 @@
 import type { CallEventBody } from './events.ts';
 import type { DEMO_COMPANY_ID } from './recordings/demo-company.ts';
 
-// Seconds the user has to join after a person answers on a recorded demo
-// call, until the call-engine spec sets the real value.
-export const DEMO_JOIN_WINDOW_SECONDS = 30;
+// The Join_Window: seconds the user has to join once their leg rings, on a
+// live call and on a recorded one. One value, used by the server (its window
+// and the join_window_opened Call_Event) and by the page (its countdown).
+export const JOIN_WINDOW_SECONDS = 30;
 
 export interface RecordingEntry {
   readonly offsetMs: number;

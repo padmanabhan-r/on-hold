@@ -231,7 +231,10 @@ describe('Hand back', () => {
     expect(call.of('dialBrowser')).toHaveLength(2);
     call.leg('ringing');
     call.feed({ kind: 'tick', nowMs: call.later(JOIN_WINDOW_MS + 1_000) });
-    expect(call.of('clipUpdate').filter((c) => c.clip.name === 'apology')).toHaveLength(1);
+    const apology = call.of('clipUpdate').filter((c) => c.clip.name === 'apology');
+    expect(apology).toHaveLength(1);
+    // The call ends once the Apology has been said (its clip's end).
+    call.feed({ kind: 'clipFinished', nowMs: call.later(7_400), callId: call.id, clipId: apology[0]?.clipId ?? -1 });
     expect(call.events()).toContain('call_ended');
   });
 

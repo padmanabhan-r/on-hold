@@ -4,7 +4,7 @@
 // Effects for a runner to carry out. Every time it uses comes in on an input.
 import type { Speakers } from '../audio/mix.ts';
 import type { Action, CallPath, MenuTree, PathStep, TimeValue } from '@on-hold/menu-map';
-import type { CallEvent, DialRule, FinalCallStatus, Speaker } from '@on-hold/protocol';
+import { JOIN_WINDOW_SECONDS, type CallEvent, type DialRule, type FinalCallStatus, type Speaker } from '@on-hold/protocol';
 import type { Segmenter } from '../audio/segment.ts';
 
 // Chosen values (design.md table).
@@ -28,7 +28,11 @@ export const SPEAK_WAIT_CAP_MS = 6_000;
 export const SPEAK_PLAY_CAP_MS = 20_000;
 export const CONFIRMATION_WAIT_MS = 3_000;
 export const CONFIRMATION_LIMIT = 2;
-export const JOIN_WINDOW_MS = 30_000;
+// The Join_Window, from the moment the user's leg rings: one length, shared
+// with the page through @on-hold/protocol, and sent in join_window_opened.
+export const JOIN_WINDOW_MS = JOIN_WINDOW_SECONDS * 1000;
+// The longest the Apology may take before the line is hung up anyway.
+export const APOLOGY_CAP_MS = 15_000;
 // Take over (1 Dec 2026): how many times a call may be taken over and handed back.
 export { TAKE_OVER_LIMIT } from '@on-hold/protocol';
 export const ROUTE_TRUST_THRESHOLD = 0.5;
@@ -265,6 +269,9 @@ export type Phase =
   | 'hold' // in a queue, listening for a person
   | 'notice' // a person answered; the Notice is playing
   | 'ringing' // the Browser_Leg is being rung
+  // The Join_Window passed (1 Dec 2026, Costco call 4f9931c): the Apology
+  // plays to its end with Listen in still on, then the line hangs up.
+  | 'apologising'
   | 'joined' // the user is on the call; nothing is transcribed
   // Take over (1 Dec 2026), before a person answers: nothing is transcribed
   // and no key is pressed in any of these.
@@ -457,6 +464,8 @@ export interface CallState {
   readonly machineAsked: boolean; // "are you a machine?" heard during the Notice
   readonly dialId: number | null; // the Browser_Leg being rung
   readonly joinDeadlineMs: TimeValue | null;
+  readonly apologyClipId: number | null; // the Apology playing, while the phase is apologising
+  readonly apologyCapMs: TimeValue | null; // the line is hung up by then if the clip hasn't ended it
   readonly takeOvers: number; // take-overs so far, at most TAKE_OVER_LIMIT
   readonly onLine: boolean; // the user's take-over leg was bridged and hasn't been handed back
   readonly tookOverAtMs: TimeValue | null; // the first time the user took the line

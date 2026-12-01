@@ -17,7 +17,6 @@ import {
   type TimeValue,
 } from '@on-hold/menu-map';
 import {
-  DEMO_JOIN_WINDOW_SECONDS,
   TAKE_OVER_LIMIT,
   toCallPath,
   type CallEvent,
@@ -70,6 +69,9 @@ export interface CallState {
   readonly transcript: TranscriptLine | null; // the latest line before the user joined
   readonly userJoined: boolean;
   readonly personAt: TimeValue | null; // Time_Value of the person detected Call_Event
+  // The Join_Window the server opened when it rang the user (join_window_opened):
+  // the page counts down on that, never from the person (Costco call 4f9931c).
+  readonly joinWindow: { readonly from: TimeValue; readonly seconds: number } | null;
   readonly joinRequested: boolean;
   readonly takeOver: TakeOverState;
   readonly takeOvers: number; // take-overs asked for on this call
@@ -104,6 +106,7 @@ export function createCallState({ callId, startTree, now }: NewCall): CallState 
     transcript: null,
     userJoined: false,
     personAt: null,
+    joinWindow: null,
     joinRequested: false,
     takeOver: 'none',
     takeOvers: 0,
@@ -128,9 +131,11 @@ export function reduceCall(state: CallState, input: CallInput): CallState {
     case 'tick':
       return input.now === state.now ? state : { ...state, now: input.now };
     case 'join_requested': {
-      // Join counts once, only while a person is waiting and time is left (Req 6.2).
-      const left = joinSecondsLeft(state);
-      if (state.status !== 'person_answered' || state.joinRequested || left === null || left <= 0) return state;
+      // Join counts once, while a person is waiting (Req 6.2): also before the
+      // ring, while the Notice plays, when it is accepted the moment the leg
+      // rings. The server, not the page's countdown, closes the window: its
+      // call ended Call_Event moves the call out of person_answered.
+      if (state.status !== 'person_answered' || state.joinRequested) return state;
       return { ...state, joinRequested: true };
     }
     case 'take_over_requested':
@@ -222,6 +227,10 @@ function reduceEvent(state: CallState, event: CallEvent): CallState {
     case 'person_detected':
       if (state.personAt === null) next = { ...next, personAt: event.at };
       break;
+    case 'join_window_opened':
+      // A second ring (after the automated answer) opens a fresh window.
+      next = { ...next, joinWindow: { from: event.at, seconds: event.seconds } };
+      break;
     case 'summary':
       next = { ...next, summary: event.text };
       break;
@@ -300,12 +309,14 @@ export function holdSeconds(state: CallState): number {
   return total;
 }
 
-// Seconds left in the Join_Window, never below 0 nor above the window, or null
-// before a person answered (Req 6.1).
+// Seconds left in the Join_Window the server opened, never below 0 nor above
+// the window, or null until the user's leg rings: while the Notice plays,
+// the person is being told the customer is joining (Req 6.1).
 export function joinSecondsLeft(state: CallState): number | null {
-  if (state.personAt === null) return null;
-  const elapsed = Math.floor((state.now - state.personAt) / 1000);
-  return Math.min(DEMO_JOIN_WINDOW_SECONDS, Math.max(0, DEMO_JOIN_WINDOW_SECONDS - elapsed));
+  const window = state.joinWindow;
+  if (window === null) return null;
+  const elapsed = Math.floor((state.now - window.from) / 1000);
+  return Math.min(window.seconds, Math.max(0, window.seconds - elapsed));
 }
 
 // m:ss from 0:00 to 59:59, then h:mm:ss from 1:00:00 (Req 5.3).

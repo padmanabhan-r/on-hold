@@ -201,7 +201,7 @@ function SignedOut({ onSignedIn }: { readonly onSignedIn: () => void }) {
       </label>
       <p className="field-hint" id={ids.phoneHint}>
         <span className="field-hint__mark" aria-hidden="true" />
-        We text it a code. On Hold rings it when a person answers, if you choose.
+        A US, Canadian or Indian mobile. We text it a code, and On Hold rings it when a person answers, if you choose.
       </p>
       <input
         id={ids.phone}

@@ -269,7 +269,7 @@ Services): it worked their voice assistants and reached a person, and every defe
   never emergency, premium-rate, tax, benefits or bank lines. A typed number must be toll-free and on On Hold's
   list of customer-service lines, so it can't be used to ring a private person.
 - Free while it's judged, within caps: 3 demo calls a day per browser (6 per network), one free call to a real
-  helpline per verified phone number with up to 30 minutes on hold, 60 minutes of calls a day for the whole service,
+  helpline per verified phone number with up to 30 minutes on hold, 300 minutes of calls a day for the whole service,
   and a daily spending limit that pauses new calls until midnight UTC.
 - English menus only.
 - The browser can ring only while the page is open, so real calls ring your phone instead.

@@ -4,8 +4,8 @@
     "domain": "call.hammerlimbo.site",
     "amiId": "ami-0358f644d7299878d",
     "availabilityZone": "us-east-1a",
-    "dailyTwilioLimitUsd": "1.00",
-    "serviceMinutesPerDay": "60",
+    "dailyTwilioLimitUsd": "5.00",
+    "serviceMinutesPerDay": "300",
     "@aws-cdk/core:newStyleStackSynthesis": true
   }
 }

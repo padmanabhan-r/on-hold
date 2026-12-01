@@ -112,6 +112,7 @@ class LiveCallSession(
         lastSeq = -1
         skew = null
         ended = false
+        endedByYou = false
         retries = 0
         pathView = LivePathView()
         progress = CallProgress.start(pathView.startView())
@@ -126,9 +127,14 @@ class LiveCallSession(
     /** A real call joins by ringing the phone: there is nothing to tap here. */
     override fun join(): Boolean = false
 
+    /** Whether the user ended this call themselves (End call), for the past call's outcome. */
+    var endedByYou: Boolean = false
+        private set
+
     override fun end() {
         val id = callId ?: return
         if (ended) return
+        endedByYou = true
         send(buildJsonObject { put("type", "end"); put("callId", id) })
     }
 
@@ -192,7 +198,12 @@ class LiveCallSession(
             if (chunk.callId == callId) _audio.tryEmit(chunk)
             return
         }
-        val event = LiveEvents.parse(obj) ?: return
+        val event = LiveEvents.parse(obj) ?: run {
+            // An event of a type this app doesn't know yet (a newer server) still takes
+            // its place in the order, so the next one isn't seen as a gap and asked for forever.
+            if (LiveEvents.unknownTypeAt(obj, callId) == lastSeq + 1) lastSeq += 1
+            return
+        }
         if (event.callId != callId || event.seq <= lastSeq) return
         if (event.seq > lastSeq + 1) {
             // One or more were missed: ask again from the last one delivered, in order.

@@ -25,6 +25,12 @@ data class CallCopy(
     val footJoinedNote: String,
     /** A real call's link to the server dropped and is coming back. */
     val reconnecting: Boolean = false,
+    /** The recorded sample: no line is opened, so nothing may claim a conversation. */
+    val sample: Boolean = false,
+    /** The band's line while the call works (with notifications on). */
+    val footWorking: String = "",
+    /** Who the person who answers is, in the transcript: simulated in the sample. */
+    val agentLabel: String = "Agent",
 )
 
 val LocalCallCopy = staticCompositionLocalOf<CallCopy?> { null }
@@ -40,6 +46,9 @@ fun sampleCopy(): CallCopy = CallCopy(
     phoneRing = false,
     footJoined = stringResource(R.string.live_foot_joined),
     footJoinedNote = stringResource(R.string.live_foot_joined_note),
+    sample = true,
+    footWorking = stringResource(R.string.live_foot_text),
+    agentLabel = "Simulated agent",
 )
 
 @Composable
@@ -54,6 +63,8 @@ fun realCopy(company: String, reconnecting: Boolean = false): CallCopy = CallCop
     footJoined = stringResource(R.string.real_foot_joined),
     footJoinedNote = stringResource(R.string.real_foot_joined_note),
     reconnecting = reconnecting,
+    footWorking = stringResource(R.string.real_foot_text),
+    agentLabel = "Agent",
 )
 
 /** The copy for the call on screen: the provided one, else the sample's. */

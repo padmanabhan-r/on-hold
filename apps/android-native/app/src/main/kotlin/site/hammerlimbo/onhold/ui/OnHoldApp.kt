@@ -143,7 +143,8 @@ enum class AppTab(
     val icon: ImageVector,
     val within: List<KClass<*>> = listOf(route::class),
 ) {
-    Call(StartRoute, R.string.nav_call, AppIcons.Handset, listOf(StartRoute::class, NewCallRoute::class)),
+    // The Call tab opens New call, as the web app's /app does (the sample sticker sits on it).
+    Call(NewCallRoute(), R.string.nav_call, AppIcons.Handset, listOf(NewCallRoute::class, StartRoute::class)),
     SavedMenus(SavedRoute, R.string.nav_saved, AppIcons.MapCards),
     PastCalls(PastCallsRoute, R.string.nav_past_calls, AppIcons.History, listOf(PastCallsRoute::class, PastCallRoute::class)),
     Plans(PlansRoute, R.string.nav_plans, AppIcons.PriceTag),
@@ -296,9 +297,15 @@ private fun AppNavHost(
             result
         }
     }
+    val appContext = LocalContext.current
+    // An empty Saved menus, Past calls or Plans offers the sample: it starts at once, as the web's sample card does.
+    val runSample: () -> Unit = {
+        if (callViewModel.liveCallId.value == null && callViewModel.start() != null) CallService.start(appContext)
+        nav.navigate(LiveCallRoute) { launchSingleTop = true }
+    }
     NavHost(
         navController = nav,
-        startDestination = StartRoute,
+        startDestination = NewCallRoute(),
         modifier = modifier,
         enterTransition = { enter(reduced, forward = true, axis) },
         exitTransition = { exit(reduced, forward = true, axis) },
@@ -356,6 +363,7 @@ private fun AppNavHost(
             )
         }
         composable<LiveCallRoute> {
+            val context = LocalContext.current
             val host by callViewModel.host.collectAsStateWithLifecycle()
             val real = host as? LiveCallSession
             val connection = real?.connection?.collectAsStateWithLifecycle()?.value
@@ -365,9 +373,16 @@ private fun AppNavHost(
                 LiveCallScreen(
                     viewModel = callViewModel,
                     layout = window.live,
-                    onBackToStart = { if (!nav.popBackStack()) nav.navigate(StartRoute) },
+                    // A real call's "Start another call": the New call form.
+                    onBackToStart = { nav.navigate(NewCallRoute()) { launchSingleTop = true } },
                     // The ended call is saved: its tab opens with the new call on top.
                     onSeePastCalls = { nav.openDestination(PastCallsRoute) },
+                    // The sample's two ways on: run it again here, or call a real company.
+                    onRunSample = {
+                        if (callViewModel.liveCallId.value == null && callViewModel.start() != null) CallService.start(context)
+                    },
+                    onCallReal = { nav.navigate(NewCallRoute()) { launchSingleTop = true } },
+                    onSeeSaved = { nav.openDestination(SavedRoute) },
                 )
             }
         }
@@ -375,7 +390,7 @@ private fun AppNavHost(
             SavedMenusScreen(
                 saved = saved,
                 wide = window.wide,
-                onTryDemo = { nav.openDestination(StartRoute) },
+                onTryDemo = runSample,
                 onForget = forget,
                 onCallAgain = { id -> nav.navigate(NewCallRoute(id)) },
             )
@@ -385,7 +400,7 @@ private fun AppNavHost(
                 saved = saved,
                 wide = window.wide,
                 onOpen = { id -> nav.navigate(PastCallRoute(id)) { launchSingleTop = true } },
-                onTryDemo = { nav.openDestination(StartRoute) },
+                onTryDemo = runSample,
                 onForget = forget,
             )
         }
@@ -398,7 +413,7 @@ private fun AppNavHost(
             PastCallScreen(call = call, wide = window.wide, onBack = { nav.popBackStack() })
         }
         composable<PlansRoute> {
-            PlansScreen(wide = window.wide, onTryDemo = { nav.openDestination(StartRoute) })
+            PlansScreen(wide = window.wide, onTryDemo = runSample)
         }
     }
 }

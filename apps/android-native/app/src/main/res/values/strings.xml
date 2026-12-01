@@ -17,9 +17,10 @@
     <string name="status_in_menu">In the menu, pressing keys</string>
     <string name="status_on_hold">Hold music, listening for a person</string>
     <string name="status_person_answered">A person answered</string>
-    <string name="status_joined">You joined. Transcription stopped</string>
+    <string name="status_joined">You joined. You’re on the line</string>
+    <string name="status_joined_sample">Sample: you’d be on the line with Morgan now</string>
     <string name="status_taken_over">You took over. On Hold stopped listening</string>
-    <string name="status_missed">Missed. The assistant apologised and ended the call</string>
+    <string name="status_missed">Missed. Nobody joined in time</string>
     <string name="status_ended">Call ended</string>
     <string name="status_cut_off">The call was cut off</string>
     <string name="status_pressed_key">Pressed %1$s</string>
@@ -27,6 +28,7 @@
     <!-- Honest tags: shown in uppercase, read in lowercase -->
     <string name="tag_fictional">Fictional</string>
     <string name="tag_simulated">Simulated</string>
+    <string name="tag_sample">Sample</string>
 
     <!-- The start screen -->
     <string name="brand">On Hold</string>
@@ -48,19 +50,19 @@
     <string name="notify_turn_on">Turn on</string>
     <string name="notify_turn_on_description">Turn on notifications in settings</string>
     <!-- Notifications posted by the call's foreground service -->
-    <string name="channel_ongoing_name">Demo call in progress</string>
+    <string name="channel_ongoing_name">Call in progress</string>
     <string name="channel_ongoing_description">Shown while the recorded demo call plays, so it keeps going with the screen off.</string>
     <string name="channel_person_name">A person answered</string>
     <string name="channel_person_description">Sounds when the simulated agent answers the demo call and On Hold isn’t on screen.</string>
-    <string name="notify_ongoing_title">Demo call in progress</string>
-    <string name="notify_ongoing_text">Recorded demo with Cobweb Lane, a fictional company. No phone call is placed.</string>
+    <string name="notify_ongoing_title">Sample call in progress</string>
+    <string name="notify_ongoing_text">A recorded sample with Cobweb Lane, a fictional company. No phone call is placed.</string>
     <string name="notify_real_title">On Hold is waiting for you</string>
     <string name="notify_real_text">On the line with %1$s. Your phone rings when a person answers.</string>
     <string name="notify_real_company">the company</string>
     <string name="notify_ring_text">Your phone will ring. Answer it and press 1 to join.</string>
     <string name="notify_person_title">A person answered</string>
-    <string name="notify_person_join">Join (simulated)</string>
-    <string name="notify_person_text">The simulated agent at Cobweb Lane (fictional) answered the recorded demo. Open On Hold to join before the time runs out.</string>
+    <string name="notify_person_join">Join (sample)</string>
+    <string name="notify_person_text">Morgan, the simulated agent at Cobweb Lane (fictional), answered the sample. Open On Hold to join before the time runs out.</string>
 
     <!-- Navigation -->
     <string name="nav_call">Call</string>
@@ -69,19 +71,21 @@
     <string name="nav_plans">Plans</string>
 
     <!-- The live call screen -->
-    <string name="live_demo_note">Recorded demo. No phone call is placed.</string>
+    <string name="live_demo_note">A recorded sample. No phone call is placed.</string>
     <string name="live_map_label">Menu map of Cobweb Lane Power and Light, a fictional company. The same path is listed under The path so far.</string>
     <string name="live_hold_spoken">%1$s, %2$s</string>
     <string name="live_transcript_nothing">Nothing said yet</string>
     <string name="live_transcript_stopped">Transcription stopped</string>
     <string name="live_path_title">The path so far</string>
+    <string name="live_path_taken">The path it took</string>
     <string name="live_path_empty">Nothing heard yet.</string>
-    <string name="live_foot_text">You can put your phone down. You’ll get an alert when a person answers.</string>
+    <string name="live_foot_text">The sample plays by itself. Join appears when Morgan answers.</string>
+    <string name="real_foot_text">Your phone rings when a person answers. Press 1 to join.</string>
     <string name="live_foot_keep_open">Notifications are off. Keep this screen open to see the person answer.</string>
     <string name="live_foot_back">Back keeps the call running. Only End call ends it.</string>
     <string name="live_held">Held %1$s</string>
-    <string name="live_foot_joined">You joined. The assistant handed the call over to you.</string>
-    <string name="live_foot_joined_note">Simulated join: no audio is connected in this version.</string>
+    <string name="live_foot_joined">This sample opened no phone line.</string>
+    <string name="live_foot_joined_note">On a real call you can also Listen in, and Take over to talk yourself.</string>
     <string name="live_end">End call</string>
     <string name="live_end_title">End the call?</string>
     <string name="live_end_note">The assistant hangs up and you lose your place in the queue.</string>
@@ -93,14 +97,29 @@
         <item quantity="other">Join within %1$d seconds</item>
     </plurals>
     <string name="live_joining">Joining…</string>
-    <string name="live_join_note">The assistant tells them it is an automated assistant calling for you, then hands over.</string>
+    <string name="live_join_note">They’ve been told an assistant is calling for you.</string>
     <string name="live_join">Join</string>
-    <string name="live_join_simulated">Simulated · no audio</string>
-    <string name="live_join_description">Join, a simulated join with no audio connection</string>
+    <string name="live_join_simulated">Sample · no line is opened</string>
+    <string name="live_join_description">Join, a sample: no phone line is opened</string>
     <string name="live_join_closed_description">Join, no longer available</string>
     <string name="live_summary_title">Summary</string>
     <string name="live_ended_fictional">Cobweb Lane Power and Light is a fictional company and its agent is simulated.</string>
-    <string name="live_back_to_start">Back to start</string>
+    <string name="live_back_to_start">Start another call</string>
+    <string name="live_sample_again">Run the sample again</string>
+    <string name="live_call_again">Call again</string>
+    <string name="live_call_real">Call a real company</string>
+    <string name="live_through_title">You’re through</string>
+    <string name="live_through_text">On a real call you’d be talking to Morgan now.</string>
+    <string name="live_missed_saved">You missed %1$s. Call again — the saved menu goes straight to the queue.</string>
+    <string name="live_missed_plain">You missed %1$s. Call again when you’re ready.</string>
+    <string name="live_missed_them">them</string>
+    <string name="live_summary_wait">The summary arrives in a moment.</string>
+    <string name="live_sample_summary_end">In a real call you’d have joined here.</string>
+    <string name="live_saved_menu_note">The menu this call worked through is saved on this phone.</string>
+    <string name="live_see_saved">See the saved menu</string>
+    <string name="live_timer_label">Time on hold</string>
+    <string name="live_not_on_hold">Not on hold yet</string>
+    <string name="map_full_words_close">Close</string>
 
     <!-- Saved menus (SavedScreen.tsx) -->
     <string name="saved_title">Saved menus</string>
@@ -128,12 +147,18 @@
     <string name="past_call_missing">This call is no longer saved on this phone.</string>
     <string name="past_call_hold">Hold</string>
     <string name="past_call_path">The path</string>
-    <string name="outcome_short_joined">You joined</string>
+    <string name="outcome_short_joined">Talked to a person</string>
+    <string name="outcome_short_sample">Reached a person (sample)</string>
+    <string name="outcome_short_ended_by_you">Ended by you</string>
+    <string name="outcome_short_no_person">No person</string>
     <string name="outcome_short_missed">Missed</string>
-    <string name="outcome_short_ended">Call ended</string>
+    <string name="outcome_short_ended">Ended</string>
     <string name="outcome_short_cut_off">Cut off</string>
-    <string name="outcome_title_joined">You joined, then the call ended</string>
-    <string name="outcome_title_missed">Missed: you didn’t join in time</string>
+    <string name="outcome_title_joined">You talked to a person</string>
+    <string name="outcome_title_sample">Reached a person (sample). In a real call you’d have talked to them</string>
+    <string name="outcome_title_ended_by_you">You ended the call before a person answered</string>
+    <string name="outcome_title_no_person">Ended before a person answered</string>
+    <string name="outcome_title_missed">Missed. Nobody joined in time</string>
     <string name="outcome_title_ended">Call ended</string>
     <string name="outcome_title_cut_off">The call was cut off</string>
     <string name="past_call_held">Held</string>

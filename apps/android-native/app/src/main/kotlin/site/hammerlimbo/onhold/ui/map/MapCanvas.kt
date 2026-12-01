@@ -8,6 +8,27 @@
 // invisible node per map part gives TalkBack a label for each, in tree order.
 package site.hammerlimbo.onhold.ui.map
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.unit.dp
+import site.hammerlimbo.onhold.ui.theme.OnHoldColors
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -147,6 +168,7 @@ fun MapCanvas(
     }
 
     var size by remember { mutableStateOf(IntSize.Zero) }
+    var opened by remember { mutableStateOf<String?>(null) }
     val geometry = frame.scene.geometry
     val hereBox = geometry.nodes.firstOrNull { it.node.here }?.box ?: geometry.nodes.lastOrNull()?.box
     val target = remember(geometry, focus, hereBox, size, density) {
@@ -191,17 +213,62 @@ fun MapCanvas(
             for ((index, part) in frame.labels.withIndex()) {
                 // A part framed out of view (the person-answered crop) gets no TalkBack stop.
                 if (!target.shows(part.box, size, density)) continue
+                val words = fullWords(geometry, part.id)
                 Box(
                     Modifier
                         .placeOver(part.box, motion, density)
                         .semantics {
                             contentDescription = part.text
                             traversalIndex = index.toFloat()
-                        },
+                        }
+                        // A box shows a short name on one line; a tap shows the menu's full words (the web's map).
+                        .then(
+                            if (words != null) {
+                                Modifier.clickable(onClickLabel = "Show the full words") { opened = words }
+                            } else {
+                                Modifier
+                            },
+                        ),
                 )
             }
         }
+        AnimatedVisibility(
+            visible = opened != null,
+            enter = if (reducedMotion) EnterTransition.None else fadeIn() + slideInVertically { it / 3 },
+            exit = if (reducedMotion) ExitTransition.None else fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp),
+        ) {
+            val shown = remember(opened) { opened.orEmpty() }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(OnHoldColors.Panel)
+                    .border(1.dp, OnHoldColors.Line3, RoundedCornerShape(12.dp))
+                    .clickable(onClickLabel = "Close") { opened = null }
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "\u201C$shown\u201D",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnHoldColors.Text,
+                    modifier = Modifier.weight(1f),
+                )
+                Text("Close", style = MaterialTheme.typography.labelLarge, color = OnHoldColors.Text2, modifier = Modifier.padding(start = 12.dp))
+            }
+        }
     }
+}
+
+/** The full words behind a map part's short name: a menu's prompt, or an option not taken. */
+private fun fullWords(geometry: site.hammerlimbo.onhold.map.MapGeometry, id: String): String? {
+    geometry.nodes.firstOrNull { it.id == id }?.let { placed ->
+        val text = placed.node.text?.trim().orEmpty()
+        return text.takeIf { it.isNotEmpty() && it != placed.name }
+    }
+    return geometry.stubs.firstOrNull { it.id == id }?.let { stub -> stub.fullLabel.takeIf { it != stub.label } }
 }
 
 /** Whether [box] (dp, the map's origin) is at least partly inside a [size] px canvas at this fit. */

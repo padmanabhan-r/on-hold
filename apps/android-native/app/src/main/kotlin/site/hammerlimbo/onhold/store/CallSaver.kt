@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import site.hammerlimbo.onhold.core.CallEventBody
 import site.hammerlimbo.onhold.core.CallScreenState
 import site.hammerlimbo.onhold.core.DeliveredEvent
+import site.hammerlimbo.onhold.core.FinalCallStatus
 
 class CallSaver(
     /** Each event as it is delivered (CallSession.events). */
@@ -24,19 +25,24 @@ class CallSaver(
     private val wallClock: () -> Long,
     /** For a real call's session: the company's name. Null for the sample. */
     private val real: (() -> String?)? = null,
+    /** For a real call's session: whether the user ended the call themselves. */
+    private val userEnded: (() -> Boolean)? = null,
 ) {
     /** Follows [events] in [scope] until it is cancelled. Subscribed before it returns, so no event is missed. */
     fun start(scope: CoroutineScope): Job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
         var startedAt = wallClock()
         var startedCompany: String? = null
         var saved: CallRecord? = null
+        var answered = false
         events.collect { delivered ->
             when (val body = delivered.event) {
                 is CallEventBody.CallStarted -> {
                     startedAt = wallClock()
                     startedCompany = body.companyId
                     saved = null
+                    answered = false
                 }
+                is CallEventBody.PersonDetected -> answered = true
                 is CallEventBody.CallEnded -> {
                     val state = screen()
                     // A real call's map is its own path; it is saved under the company the call went to.
@@ -55,7 +61,12 @@ class CallSaver(
                         mapView = mapView,
                         real = real != null,
                         companyName = real?.invoke(),
-                        lengthSeconds = if (real != null) ((wallClock() - startedAt) / 1000L).toInt().coerceAtLeast(0) else null,
+                        lengthSeconds = ((wallClock() - startedAt) / 1000L).toInt().coerceAtLeast(0),
+                        answered = answered || state.userJoined,
+                        // The sample's End sends the one call_ended with no Recording position (LiveWords.outcome);
+                        // a real call's End is told by its session.
+                        endedByYou = body.status == FinalCallStatus.Ended && !state.userJoined &&
+                            (if (real == null) delivered.position == null else userEnded?.invoke() == true),
                     )
                     saved = record
                     store.saveMenu(SavedMenu(companyId, mapView, wallClock(), companyName = real?.invoke()))

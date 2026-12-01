@@ -4,6 +4,13 @@
 // StatusPanel.tsx, HoldTimer.tsx, TranscriptLine.tsx, MapList.tsx and app.css).
 package site.hammerlimbo.onhold.ui.live
 
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.width
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -233,7 +240,12 @@ fun StatusPanel(
     }
     val playing = status == CallStatus.OnHold
     val idle = holdSeconds == 0 && !playing && !ended
-    val label = LiveWords.timerLabel(status, ended)
+    val label = LiveWords.TIMER_LABEL
+    val copy = callCopy()
+    // Joined, taken over or ended: the hold is over, so its time shrinks to one line, "Held 0:36" (StatusPanel.tsx).
+    val over = ended || status == CallStatus.Joined || status == CallStatus.TakenOver
+    val shrunk = held || over
+    val showHeld = held || (over && holdSeconds > 0)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(
             itemVerticalAlignment = Alignment.CenterVertically,
@@ -242,7 +254,8 @@ fun StatusPanel(
         ) {
             val lightColor by animateColorAsState(light, if (reducedMotion) snap() else tween(400), label = "status-light")
             Box(Modifier.size(9.dp).clip(CircleShape).background(lightColor))
-            val statusText = stringResource(statusTextRes(status))
+            // The sample opens no line: Join shows where you would be, never a conversation.
+            val statusText = stringResource(if (copy.sample && status == CallStatus.Joined) R.string.status_joined_sample else statusTextRes(status))
             // The words rise into place when the status changes; TalkBack reads the new words once.
             AnimatedContent(
                 targetState = statusText,
@@ -255,7 +268,7 @@ fun StatusPanel(
             ) { words ->
                 Text(text = words, style = MaterialTheme.typography.labelLarge, color = OnHoldColors.Text)
             }
-            if (held) {
+            if (showHeld) {
                 val heldFor = stringResource(R.string.live_held, LiveWords.formatDuration(holdSeconds))
                 val heldSpoken = stringResource(R.string.live_held, LiveWords.spokenDuration(holdSeconds))
                 Text(
@@ -266,8 +279,12 @@ fun StatusPanel(
                 )
             }
         }
-        if (held) return@Column
-        val spoken = stringResource(R.string.live_hold_spoken, label, LiveWords.spokenDuration(holdSeconds))
+        if (shrunk) return@Column
+        val spoken = if (idle) {
+            stringResource(R.string.live_hold_spoken, label, LiveWords.NOT_ON_HOLD)
+        } else {
+            stringResource(R.string.live_hold_spoken, label, LiveWords.spokenDuration(holdSeconds))
+        }
         Column(
             Modifier.clearAndSetSemantics { contentDescription = spoken },
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -303,12 +320,17 @@ fun StatusPanel(
                     animationSpec = if (reducedMotion) snap() else tween(MAP_FRAME_MS),
                     label = "timer-colour",
                 )
-                RollingText(
-                    text = LiveWords.formatDuration(holdSeconds),
-                    style = timer.copy(fontSize = size.sp),
-                    color = color,
-                    reducedMotion = reducedMotion,
-                )
+                if (idle) {
+                    // No hold yet: said so in words, not a stalled 0:00.
+                    Text(LiveWords.NOT_ON_HOLD, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(750)), color = OnHoldColors.Text3)
+                } else {
+                    RollingText(
+                        text = LiveWords.formatDuration(holdSeconds),
+                        style = timer.copy(fontSize = size.sp),
+                        color = color,
+                        reducedMotion = reducedMotion,
+                    )
+                }
                 Waveform(playing = playing, still = reducedMotion)
             }
         }
@@ -338,7 +360,7 @@ fun TranscriptView(line: TranscriptLine?, stopped: Boolean, modifier: Modifier =
             Text(quietWords, style = style.copy(fontWeight = FontWeight(600)), color = OnHoldColors.Text2)
             return@AnimatedContent
         }
-        val speaker = LiveWords.speaker(shown.speaker)
+        val speaker = LiveWords.speaker(shown.speaker, sample = callCopy().sample)
         Text(
             text = buildAnnotatedString {
                 withStyle(SpanStyle(color = OnHoldColors.Text, fontWeight = FontWeight(750))) { append("$speaker:") }
@@ -373,7 +395,7 @@ fun PathSoFar(steps: List<PathStep>, modifier: Modifier = Modifier, title: Strin
 @Composable
 private fun PathRow(number: Int, step: PathStep) {
     val action = LiveWords.actionWords(step.action)
-    val heard = LiveWords.heardWords(step.heard)
+    val heard = LiveWords.heardWords(step.heard, sample = callCopy().sample)
     Row(
         Modifier
             .fillMaxWidth()
@@ -413,7 +435,26 @@ private fun Modifier.square(): Modifier = layout { measurable, constraints ->
     layout(side, side) { placeable.place((side - placeable.width) / 2, (side - placeable.height) / 2) }
 }
 
-/** Once the call is over: how it came out, the summary, the honest labels and the way back. */
+/** Where the ended panel leads: provided by the live call screen. */
+data class EndActions(
+    /** The sample: runs it again. A real call: back to New call ("Start another call"). */
+    val onPrimary: () -> Unit,
+    /** The sample's second way on: the real-call form. */
+    val onCallReal: (() -> Unit)? = null,
+    /** The company's saved menu, kept once the call ended. */
+    val onSeeSaved: (() -> Unit)? = null,
+    val onSeePastCalls: (() -> Unit)? = null,
+)
+
+val LocalEndActions = staticCompositionLocalOf<EndActions?> { null }
+
+/**
+ * Once the call is over it leads with what happened and what to do next
+ * (LiveCallScreen.tsx `EndedPanel`): the sample, joined, gets the green
+ * "You're through" card; then the summary (TalkBack starts there), the
+ * missed line, the honest label, at most two buttons, and the saved menu and
+ * past calls as links.
+ */
 @Composable
 fun EndedPanel(
     outcome: CallOutcome,
@@ -422,6 +463,13 @@ fun EndedPanel(
     modifier: Modifier = Modifier,
     onSeePastCalls: (() -> Unit)? = null,
 ) {
+    val copy = callCopy()
+    val actions = LocalEndActions.current ?: EndActions(onPrimary = onBackToStart, onSeePastCalls = onSeePastCalls)
+    val missed = outcome == CallOutcome.Missed
+    val through = copy.sample && outcome == CallOutcome.Joined
+    val saved = actions.onSeeSaved != null
+    val heading = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { heading.requestFocus() } }
     Column(
         modifier
             .fillMaxWidth()
@@ -431,60 +479,104 @@ fun EndedPanel(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (through) {
+            val green = OnHoldTheme.signals.green
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(OnHoldRadii.Card)
+                    .background(green.copy(alpha = 0.16f))
+                    .border(1.dp, green.copy(alpha = 0.6f), OnHoldRadii.Card)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(stringResource(R.string.live_through_title), style = MaterialTheme.typography.titleLarge, color = OnHoldColors.Text)
+                Text(stringResource(R.string.live_through_text), style = MaterialTheme.typography.bodyMedium, color = OnHoldColors.Text2)
+            }
+        }
         Text(
-            text = LiveWords.outcomeTitle(outcome),
-            style = MaterialTheme.typography.titleLarge,
+            text = stringResource(R.string.live_summary_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(850)),
             color = OnHoldColors.Text,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.focusRequester(heading).focusable().semantics { heading() },
         )
-        Text(
-            text = stringResource(R.string.live_summary_title).uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = OnHoldColors.Text2,
-        )
+        if (missed) {
+            Text(
+                text = LiveWords.missedText(if (copy.sample) "Morgan" else null, saved),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight(700)),
+                color = OnHoldColors.Text,
+            )
+        }
         Text(text = summary, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp), color = OnHoldColors.Text)
-        callCopy().endedNote?.let { honest ->
+        copy.endedNote?.let { honest ->
             Text(
                 text = honest,
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight(600)),
                 color = OnHoldColors.Text3,
             )
         }
-        if (onSeePastCalls != null) {
-            // The payoff: the call and its menu are kept (the web's "saved on this device").
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(OnHoldTheme.signals.green))
-                Text(
-                    text = stringResource(R.string.live_saved_note),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight(650)),
-                    color = OnHoldColors.Text2,
-                )
-            }
-        }
         Spacer(Modifier.height(4.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val press = remember { MutableInteractionSource() }
             Button(
-                onClick = onBackToStart,
+                onClick = actions.onPrimary,
                 shape = OnHoldRadii.Button,
                 interactionSource = press,
                 modifier = Modifier.pressFeedback(press).heightIn(min = 48.dp),
             ) {
-                Text(stringResource(R.string.live_back_to_start), style = MaterialTheme.typography.labelLarge)
+                val words = when {
+                    !copy.sample -> R.string.live_back_to_start
+                    missed -> R.string.live_call_again
+                    else -> R.string.live_sample_again
+                }
+                Text(stringResource(words), style = MaterialTheme.typography.labelLarge)
             }
-            if (onSeePastCalls != null) {
-                val pastPress = remember { MutableInteractionSource() }
+            val callReal = actions.onCallReal
+            if (copy.sample && callReal != null) {
+                val realPress = remember { MutableInteractionSource() }
                 OutlinedButton(
-                    onClick = onSeePastCalls,
+                    onClick = callReal,
                     shape = OnHoldRadii.Button,
                     border = BorderStroke(1.5.dp, OnHoldColors.Line3),
-                    interactionSource = pastPress,
-                    modifier = Modifier.pressFeedback(pastPress).heightIn(min = 48.dp),
+                    interactionSource = realPress,
+                    modifier = Modifier.pressFeedback(realPress).heightIn(min = 48.dp),
                 ) {
-                    Text(stringResource(R.string.live_see_past_calls), style = MaterialTheme.typography.labelLarge, color = OnHoldColors.Text)
+                    Text(stringResource(R.string.live_call_real), style = MaterialTheme.typography.labelLarge, color = OnHoldColors.Text)
                 }
             }
         }
+        // The payoff, quietly: the menu is kept, and the call too.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (saved) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(OnHoldTheme.signals.green))
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = stringResource(R.string.live_saved_menu_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnHoldColors.Text2,
+                )
+                EndLink(stringResource(R.string.live_see_saved), actions.onSeeSaved!!)
+            }
+            actions.onSeePastCalls?.let { EndLink(stringResource(R.string.live_see_past_calls), it) }
+        }
+    }
+}
+
+/** A text link on the ended panel, tall enough to tap. */
+@Composable
+private fun EndLink(words: String, onClick: () -> Unit) {
+    val press = remember { MutableInteractionSource() }
+    TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 4.dp),
+        interactionSource = press,
+        modifier = Modifier.pressFeedback(press).heightIn(min = 48.dp),
+    ) {
+        Text(words, style = MaterialTheme.typography.labelLarge.copy(textDecoration = TextDecoration.Underline), color = OnHoldColors.Text)
     }
 }
 
@@ -510,7 +602,7 @@ fun LiveFooter(
             Text(
                 text = when {
                     joined -> copy.footJoined
-                    canNotify -> stringResource(R.string.live_foot_text)
+                    canNotify -> copy.footWorking.ifEmpty { stringResource(R.string.live_foot_text) }
                     else -> stringResource(R.string.live_foot_keep_open)
                 },
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight(600)),

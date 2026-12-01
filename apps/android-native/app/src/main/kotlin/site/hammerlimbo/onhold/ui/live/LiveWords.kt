@@ -45,18 +45,17 @@ object LiveWords {
 
     private fun plural(n: Int, unit: String) = if (n == 1) "1 $unit" else "$n ${unit}s"
 
-    /** The label over the hold time (StatusPanel.tsx `timerLabel`). */
-    fun timerLabel(status: CallStatus?, ended: Boolean): String = when {
-        ended -> "Total hold"
-        status == CallStatus.OnHold -> "On hold"
-        else -> "Hold time"
-    }
+    /** One label for the timer everywhere (StatusPanel.tsx `TIMER_LABEL`). */
+    const val TIMER_LABEL = "Time on hold"
 
-    /** Who said a transcript line. The agent is simulated, so it says so (Requirement 5.8). */
-    fun speaker(speaker: Speaker): String = when (speaker) {
+    /** Before the hold starts there is no hold time yet: said so, not a stalled 0:00. */
+    const val NOT_ON_HOLD = "Not on hold yet"
+
+    /** Who said a transcript line. In the sample the agent is simulated, so it says so (Requirement 5.8). */
+    fun speaker(speaker: Speaker, sample: Boolean = true): String = when (speaker) {
         Speaker.Menu -> "Menu"
         Speaker.Assistant -> "Assistant"
-        Speaker.Agent -> "Simulated agent"
+        Speaker.Agent -> if (sample) "Simulated agent" else "Agent"
     }
 
     /** What the assistant did, for "The path so far" (map/words.ts `actionWords`). */
@@ -67,12 +66,12 @@ object LiveWords {
         is MapViewAction.Speech -> "Said \u201C${action.phrase}\u201D"
     }
 
-    /** What was heard after it (map/words.ts `heardWords`); the person is the simulated agent. */
-    fun heardWords(heard: MapViewNode): String {
+    /** What was heard after it (map/words.ts `heardWords`); in the sample the person is the simulated agent. */
+    fun heardWords(heard: MapViewNode, sample: Boolean = true): String {
         if (heard.kind == NodeKind.Prompt) return "\u201C${heard.text.orEmpty()}\u201D"
         return when (heard.outcome) {
             OutcomeKind.Queue -> "Reached the queue"
-            OutcomeKind.Person -> "A person answered (simulated agent)"
+            OutcomeKind.Person -> if (sample) "A person answered (simulated agent)" else "A person answered"
             OutcomeKind.Message -> "Message: \u201C${heard.text.orEmpty()}\u201D"
             OutcomeKind.CutOff -> "The call was cut off"
             OutcomeKind.Unknown, null -> "Something it couldn\u2019t tell"
@@ -122,11 +121,24 @@ object LiveWords {
         CallOutcome.CutOff -> "The call was cut off"
     }
 
-    /** The summary, or what to say while there is none. */
-    fun summaryText(state: CallScreenState, outcome: CallOutcome): String = state.summary ?: when (outcome) {
-        CallOutcome.EndedByUser -> "No summary: the call ended before one was written."
-        else -> "The summary arrives in a moment."
+    /** The summary, or what to say while there is none. In the sample after Join, nobody talked (sample.ts). */
+    fun summaryText(state: CallScreenState, outcome: CallOutcome, sample: Boolean = false): String {
+        val summary = state.summary ?: return when (outcome) {
+            CallOutcome.EndedByUser -> "No summary: the call ended before one was written."
+            else -> "The summary arrives in a moment."
+        }
+        return if (sample) sampleSummary(summary, state.userJoined) else summary
     }
+
+    /** The recording's "You joined the call." after Join becomes what a real call would do (sample.ts `sampleSummary`). */
+    fun sampleSummary(summary: String, joined: Boolean): String =
+        if (!joined) summary else summary.replace(Regex("\\s*You joined the call\\.?\\s*$"), " $SAMPLE_SUMMARY_END")
+
+    const val SAMPLE_SUMMARY_END = "In a real call you\u2019d have joined here."
+
+    /** The missed line on the ended panel (LiveCallScreen.tsx `missedText`). */
+    fun missedText(agent: String?, saved: Boolean): String =
+        "You missed ${agent ?: "them"}." + if (saved) " Call again \u2014 the saved menu goes straight to the queue." else " Call again when you\u2019re ready."
 }
 
 /** Which arrangement of the compact live screen the map's height follows. */

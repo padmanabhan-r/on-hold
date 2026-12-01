@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -40,12 +41,12 @@ private val MainRule.splash
     get() = onNodeWithContentDescription(activity.getString(R.string.splash_description))
 
 /**
- * The start screen is showing: its demo card, one TalkBack stop with its own
- * label, is on screen (the screen also measures the card once to fit it).
+ * The app opens on New call, as the web app's /app does: its sample sticker
+ * ("Try a sample call") is on screen.
  */
 private fun MainRule.assertOnStartScreen() {
-    val cards = onAllNodesWithContentDescription(activity.getString(R.string.demo_card_description)).fetchSemanticsNodes()
-    assertTrue("the start screen's demo card is on screen", cards.any { it.boundsInRoot.height > 0f })
+    val stickers = onAllNodesWithText("Try a sample call", substring = true, useUnmergedTree = true).fetchSemanticsNodes()
+    assertTrue("New call's sample sticker is on screen", stickers.any { it.boundsInRoot.height > 0f })
 }
 
 /**
@@ -67,7 +68,7 @@ class OpeningSplashTest {
     }
 
     @Test
-    fun theSplashPlaysThenTheStartScreenShows() {
+    fun theSplashPlaysThenNewCallShows() {
         compose.mainClock.autoAdvance = false
         compose.mainClock.advanceTimeByFrame()
         compose.splash.assertIsDisplayed()

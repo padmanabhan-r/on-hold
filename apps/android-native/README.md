@@ -4,7 +4,7 @@ A Kotlin and Jetpack Compose app that replays the recorded demo call to Cobweb L
 
 It has four tabs (Call, Saved menus, Past calls and Plans), with the live call full screen above them. When a person answers, an alert with a Join action reaches the lock screen whether the app is open or not. Every launch opens with the web app's 2.8-second splash: a line from your phone to their robot, On Hold's robot working the menu, and the line turning green through to a person. A tap skips it, and with the system's animations removed its final frame shows at once.
 
-**In development, not shipped yet** (1 Dec 2026). Android ships as the trusted web activity in `apps/android`, which is the web app itself. This app will replace it as an update to the same Play listing `site.hammerlimbo.onhold` once it is in step with the web app; its versionCode must then be above the trusted web activity's (4). Version 0.3.0 (versionCode 3), minSdk 26, targetSdk 36, compileSdk 37.2. This folder is not a pnpm workspace package. CI doesn't build it, so everything below is run and checked locally.
+**In development, not shipped yet** (1 Dec 2026). Android ships as the trusted web activity in `apps/android`, which is the web app itself. This app will replace it as an update to the same Play listing `site.hammerlimbo.onhold` once it is in step with the web app; its versionCode must then be above the trusted web activity's (4). Version 0.5.0 (versionCode 5), minSdk 26, targetSdk 36, compileSdk 37.2. This folder is not a pnpm workspace package. CI doesn't build it, so everything below is run and checked locally.
 
 ## Setup
 
@@ -80,7 +80,7 @@ BUILD_TOOLS="$(sed -n 's/^sdk.dir=//p' local.properties)/build-tools/36.0.0"
 
    If this Gradle task is missing, the fallback is `bundletool build-apks --mode=universal` with the same key. bundletool is not installed here.
 
-3. Check the version in the universal APK. It must show `versionCode='2'` and `versionName='0.2.0'`.
+3. Check the version in the universal APK. It must show `versionCode='5'` and `versionName='0.5.0'`.
 
    ```sh
    "$BUILD_TOOLS/aapt2" dump badging app/build/outputs/apk_from_bundle/release/app-release-universal.apk | head -1

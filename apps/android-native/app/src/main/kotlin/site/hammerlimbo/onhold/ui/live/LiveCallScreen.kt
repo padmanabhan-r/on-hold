@@ -17,6 +17,9 @@
 package site.hammerlimbo.onhold.ui.live
 
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.res.stringResource
+import site.hammerlimbo.onhold.R
 import site.hammerlimbo.onhold.call.CallKind
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -102,8 +105,19 @@ fun LiveCallScreen(
     onBackToStart: () -> Unit,
     modifier: Modifier = Modifier,
     onSeePastCalls: (() -> Unit)? = null,
+    onRunSample: (() -> Unit)? = null,
+    onCallReal: (() -> Unit)? = null,
+    onSeeSaved: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val sample = callCopy().sample
+    val endActions = EndActions(
+        onPrimary = if (sample && onRunSample != null) onRunSample else onBackToStart,
+        onCallReal = onCallReal,
+        onSeeSaved = onSeeSaved,
+        onSeePastCalls = onSeePastCalls,
+    )
+    MorganHello(play = sample && state.userJoined)
     val frame = rememberLiveMapFrame(viewModel)
     val reducedMotion = rememberReducedMotion()
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -125,6 +139,7 @@ fun LiveCallScreen(
     val onEnd = { confirming = true }
 
     val fontScale = LocalDensity.current.fontScale
+    CompositionLocalProvider(LocalEndActions provides endActions) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val screenHeight = maxHeight.value
         // A large font size makes everything taller, so a phone counts as short sooner.
@@ -174,6 +189,7 @@ fun LiveCallScreen(
         if (answered && answeredAt != null) {
             AlertFrame(answeredAt = answeredAt, clock = viewModel::now, reducedMotion = reducedMotion)
         }
+    }
     }
 
     if (confirming && !ended) {
@@ -463,7 +479,7 @@ private fun LivePanels(
         Appear(reducedMotion) {
             EndedPanel(
                 outcome = outcome,
-                summary = LiveWords.summaryText(state, outcome),
+                summary = LiveWords.summaryText(state, outcome, sample = callCopy().sample),
                 onBackToStart = onBackToStart,
                 onSeePastCalls = onSeePastCalls,
                 modifier = Modifier.padding(start = start, end = end, top = 16.dp, bottom = 4.dp),
@@ -491,7 +507,11 @@ private fun LivePanels(
         Spacer(Modifier.height(8.dp))
         return
     }
-    PathSoFar(state.pathSoFar, Modifier.padding(start = start, end = end, top = 24.dp))
+    PathSoFar(
+        state.pathSoFar,
+        Modifier.padding(start = start, end = end, top = 24.dp),
+        title = if (outcome != null) stringResource(R.string.live_path_taken) else null,
+    )
     Spacer(Modifier.height(24.dp))
 }
 
@@ -592,6 +612,27 @@ private fun LiveCallCues(viewModel: CallViewModel, state: CallScreenState) {
         while (true) {
             delay(CHIME_EVERY_MS)
             chime?.play()
+        }
+    }
+}
+
+/**
+ * The sample's one line from Morgan, played once after Join (LiveCallScreen.tsx
+ * `useMorganHello`): the end card then says a real call would be talking to
+ * them now. A phone that can't play it just shows the card.
+ */
+@Composable
+private fun MorganHello(play: Boolean) {
+    val context = LocalContext.current
+    var played by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(play) {
+        if (!play || played) return@LaunchedEffect
+        played = true
+        runCatching {
+            android.media.MediaPlayer.create(context, R.raw.morgan_hello)?.apply {
+                setOnCompletionListener { it.release() }
+                start()
+            }
         }
     }
 }

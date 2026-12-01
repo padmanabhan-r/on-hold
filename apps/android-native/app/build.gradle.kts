@@ -30,8 +30,8 @@ android {
         minSdk = 26
         // The level Google Play requires (lint's OldTargetApi warning is expected: 37 is compile-only).
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "0.5.0"
     }
 
     signingConfigs {

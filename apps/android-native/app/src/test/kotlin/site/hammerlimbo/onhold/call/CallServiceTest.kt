@@ -80,7 +80,7 @@ class CallServiceTest {
 
         // Its one action is Join, which opens the live call and joins.
         val join = posted.actions.single()
-        assertEquals("Join (simulated)", join.title.toString())
+        assertEquals("Join (sample)", join.title.toString())
         val opened = shadowOf(join.actionIntent).savedIntent
         assertEquals(MainActivity::class.java.name, opened.component?.className)
         assertTrue(CallNotifications.joinsLiveCall(opened))

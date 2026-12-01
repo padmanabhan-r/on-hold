@@ -44,17 +44,37 @@ class LiveWordsTest {
     }
 
     @Test
-    fun timerLabelFollowsTheCall() {
-        assertEquals("Hold time", LiveWords.timerLabel(CallStatus.InMenu, ended = false))
-        assertEquals("On hold", LiveWords.timerLabel(CallStatus.OnHold, ended = false))
-        assertEquals("Total hold", LiveWords.timerLabel(CallStatus.Ended, ended = true))
+    fun oneTimerLabelAndNoStalledZero() {
+        // StatusPanel.tsx: one label everywhere, and words before the hold starts.
+        assertEquals("Time on hold", LiveWords.TIMER_LABEL)
+        assertEquals("Not on hold yet", LiveWords.NOT_ON_HOLD)
     }
 
     @Test
-    fun theAgentIsLabelledSimulated() {
+    fun theAgentIsSimulatedOnlyInTheSample() {
         assertEquals("Simulated agent", LiveWords.speaker(Speaker.Agent))
+        assertEquals("Agent", LiveWords.speaker(Speaker.Agent, sample = false))
         val person = MapViewNode("p", "q", NodeKind.Outcome, OutcomeKind.Person, null, null, emptyList(), 3, true, true)
         assertTrue(LiveWords.heardWords(person).contains("simulated agent"))
+        assertEquals("A person answered", LiveWords.heardWords(person, sample = false))
+    }
+
+    @Test
+    fun theSampleNeverClaimsAConversation() {
+        // sample.ts sampleSummary: after Join, "You joined the call." becomes what a real call would do.
+        val recorded = "The assistant pressed 2, then 1, and waited on hold. Morgan answered. You joined the call."
+        assertEquals(
+            "The assistant pressed 2, then 1, and waited on hold. Morgan answered. In a real call you\u2019d have joined here.",
+            LiveWords.sampleSummary(recorded, joined = true),
+        )
+        assertEquals(recorded, LiveWords.sampleSummary(recorded, joined = false))
+    }
+
+    @Test
+    fun theMissedLineSaysWhatNext() {
+        // LiveCallScreen.tsx missedText.
+        assertEquals("You missed Morgan. Call again \u2014 the saved menu goes straight to the queue.", LiveWords.missedText("Morgan", saved = true))
+        assertEquals("You missed them. Call again when you\u2019re ready.", LiveWords.missedText(null, saved = false))
     }
 
     @Test

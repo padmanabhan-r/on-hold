@@ -71,6 +71,10 @@ class CallSaverTest {
         assertEquals(end.summary, record.summary)
         assertEquals(true, record.joined)
         assertEquals(end.mapView, record.mapView)
+        // As the web keeps them: a person answered, nobody ended it early, and how long it ran.
+        assertEquals(true, record.answered)
+        assertEquals(false, record.endedByYou)
+        assertEquals(61, record.lengthSeconds)
     }
 
     @Test

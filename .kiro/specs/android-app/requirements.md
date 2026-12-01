@@ -193,6 +193,19 @@ Joining in this version is simulated: Join selects the recording's `joined` endi
 2. WHEN a person answers, THE App SHALL post a high-importance notification ("A person answered. Your phone will ring: press 1 to join"), as a full-screen notification where the system allows it.
 3. WHEN a real call ends, THE App SHALL save it to Past calls with the same honest wording as the web (call length; time on hold only when there was a hold; how it ended) and stop the service.
 
+### Requirement 16: In step with the web app (native, in development)
+
+**User Story:** As the owner, I want the native app to say and show what the web app says and shows, so that it can replace the trusted web activity with nothing lost (1 Dec 2026: "Either a proper android that is in sync with web or no android").
+
+#### Acceptance Criteria
+
+1. THE App SHALL open on New call, as the web app's `/app` does, and an empty Saved menus, Past calls or Plans SHALL start the sample at once.
+2. THE App SHALL show `speech_said` as the assistant's transcript line, label the agent "Simulated agent" only in the sample, and step over an event type it does not know without asking for it again.
+3. THE timer SHALL read "Time on hold", show "Not on hold yet" before a hold, and "Held m:ss" after one.
+4. WHEN the sample ends, THE App SHALL never claim a conversation: "You're through" with Morgan's greeting after Join, "In a real call you'd have joined here." in the summary, "Run the sample again" (or "Call again" when missed) and "Call a real company"; a real call ends on "Start another call". Both show the summary first and "The path it took".
+5. Past calls SHALL show the call length always, the hold only when there was one, a Sample tag on the sample, and the web's outcome words (talked to a person; ended by you or with no person; missed; cut off).
+6. THE live map's boxes SHALL show one centred line, and a tap on a box SHALL show the menu's full words.
+
 ## Notes
 
 - `minSdk` 26 drops devices on API 24–25 that the trusted web activity (`minSdk` 24) supported. The user chose 26.

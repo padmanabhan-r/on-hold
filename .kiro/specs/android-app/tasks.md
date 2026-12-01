@@ -309,3 +309,11 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - Build the signed release bundle and a universal APK. Read the staged diff, commit "Ship Android as the web app in a trusted web activity" and push to `origin main`.
   - _Requirements: the decision above_
   - Done: `apps/android` 0.4.0 (versionCode 4) opens https://call.hammerlimbo.site/app, verified by `/.well-known/assetlinks.json` (upload key 3A:2A:…:05:07 and Play's app signing key); splash on graphite; web notifications delegated to the app with the Android 13 permission; Custom Tab fallback; androidbrowserhelper 2.8.0 is the latest release. Signed bundle and universal APK built and signed with the upload key. A server test checks the asset links file is served as JSON.
+
+- [x] 14. Bring the native app in step with the web app (added 1 Dec 2026; native stays in development behind the trusted web activity)
+  - Audit `apps/android-native` against `apps/web` at `origin/main` and fix every gap: the event protocol, the sample's honesty and end of call, New call, the live map's labels, Past calls and Plans.
+  - Tests: unit and Compose tests for each change; Roborazzi screenshots on phone and tablets.
+  - versionCode 5 / 0.5.0, above the trusted web activity's 4. Build the signed release bundle and a universal APK; upload nothing.
+  - Commit "Bring the native Android app in step with the web app" and push to `origin main`.
+  - _Requirements: 16_
+  - Done: the Call tab opens New call; `speech_said` lines, "Agent" on real calls, unknown event types stepped over in order; "Time on hold" / "Not on hold yet" / "Held"; the sample's end card ("You're through", Morgan's greeting, "Run the sample again", "Call a real company", "Call again" when missed) and a real call's "Start another call", with "The path it took"; Past calls with length always, hold only when held, the Sample tag and the web's outcome words (calls now save whether a person answered and whether you ended it); one-line centred map names with the full words on tap; the sticker's "about a minute". Plans and the New call form were already in step.

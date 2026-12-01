@@ -5,6 +5,8 @@
 // the words.
 package site.hammerlimbo.onhold.ui.pastcalls
 
+import site.hammerlimbo.onhold.ui.components.shownSummary
+import site.hammerlimbo.onhold.ui.components.sample
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -146,6 +148,7 @@ private fun Facts(call: CallRecord) {
         ) {
             Text(name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(850)), color = OnHoldColors.Text)
             if (fictional) HonestTag(stringResource(R.string.tag_fictional))
+            if (call.sample) HonestTag(stringResource(R.string.tag_sample))
         }
         Text(RecordDates.dateTime(call.startedAt), style = MaterialTheme.typography.bodyMedium, color = OnHoldColors.Text2)
     }
@@ -193,7 +196,7 @@ private fun Facts(call: CallRecord) {
             },
         )
         Text(
-            text = call.summary ?: stringResource(R.string.past_call_no_summary),
+            text = call.shownSummary ?: stringResource(R.string.past_call_no_summary),
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
             color = OnHoldColors.Text,
         )

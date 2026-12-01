@@ -152,15 +152,20 @@ abstract class StoreScreenshots(private val device: String) {
         }
     }
 
+    /** The Call tab as the app opens on it, like the web app's /app: the sample sticker and the sign-in. */
     @Test
-    fun s1_call() = shoot("01-call", settleMs = 3_400) { window ->
+    fun s1_call() = shoot("01-call") { window ->
+        val model = NewCallModel(ServerApi(OkHttpClient()), TestScope()) { _, _ -> StartResult.Offline }
+        model.readsServer = false
+        model.show(SignIn.SignedOut, listOf(Company("westjet", "WestJet", false, true), Company("apple-support", "Apple Support", false, true)))
         Tab(window, AppTab.Call) { modifier ->
-            StartScreen(
-                layout = window.start,
+            NewCallScreen(
+                model = model,
+                wide = window.wide,
                 callLive = false,
-                notificationAccess = NotificationAccess.Granted,
-                onCall = {},
-                onTurnOnNotifications = {},
+                onSample = {},
+                onBackToCall = {},
+                onStarted = {},
                 modifier = modifier,
             )
         }

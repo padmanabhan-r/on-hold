@@ -33,18 +33,24 @@ enum class TimingKind { Length, Hold }
 data class Timing(val kind: TimingKind, val seconds: Int)
 
 /**
- * The times a past call shows, as the web says them: the sample shows its
- * hold; a real call shows how long it ran, and its time on hold only when
- * there was a hold. The last one is the card's.
+ * The times a past call shows, as the web says them: how long it ran, and its
+ * time on hold only when there was a hold. A sample kept before lengths were
+ * recorded shows its hold alone. The last one is the card's.
  */
-fun CallRecord.timings(): List<Timing> = if (!real) {
-    listOf(Timing(TimingKind.Hold, holdSeconds))
-} else {
-    listOfNotNull(
-        Timing(TimingKind.Length, lengthSeconds ?: 0),
+fun CallRecord.timings(): List<Timing> = when {
+    lengthSeconds == null -> listOf(Timing(TimingKind.Hold, holdSeconds))
+    else -> listOfNotNull(
+        Timing(TimingKind.Length, lengthSeconds),
         Timing(TimingKind.Hold, holdSeconds).takeIf { holdSeconds > 0 },
     )
 }
+
+/** The recorded sample: it opens no line, so it carries a Sample tag and never claims a conversation. */
+val CallRecord.sample: Boolean get() = !real
+
+/** The summary as shown: in the sample after Join, "You joined the call." says what a real call would do (sample.ts). */
+val CallRecord.shownSummary: String?
+    get() = summary?.let { if (sample) site.hammerlimbo.onhold.ui.live.LiveWords.sampleSummary(it, joined) else it }
 
 /** Dates and times in the phone's own locale and time zone, read when called, as format.ts does. */
 object RecordDates {
@@ -63,25 +69,33 @@ fun CallRecord.endStatus(): CallStatus = when (outcome) {
     FinalCallStatus.CutOff -> CallStatus.CutOff
 }
 
-/** How a past call ended, in a few words: a past call card's title. */
+/** How a past call ended, in a word or two: a past call card's title (PastCallsScreen.tsx `outcomeWord`). */
 @Composable
-fun CallRecord.outcomeShort(): String = stringResource(
-    when (outcome) {
-        FinalCallStatus.Missed -> R.string.outcome_short_missed
-        FinalCallStatus.CutOff -> R.string.outcome_short_cut_off
-        FinalCallStatus.Ended -> if (joined) R.string.outcome_short_joined else R.string.outcome_short_ended
-    },
-)
+fun CallRecord.outcomeShort(): String = stringResource(outcomeShortRes())
 
-/** How a past call ended, as the details page's headline (the live call's ended panel says the same). */
+fun CallRecord.outcomeShortRes(): Int = when (outcome) {
+    FinalCallStatus.Missed -> R.string.outcome_short_missed
+    FinalCallStatus.CutOff -> R.string.outcome_short_cut_off
+    FinalCallStatus.Ended -> when {
+        joined -> if (sample) R.string.outcome_short_sample else R.string.outcome_short_joined
+        answered == false -> if (endedByYou == true) R.string.outcome_short_ended_by_you else R.string.outcome_short_no_person
+        else -> R.string.outcome_short_ended
+    }
+}
+
+/** How a past call ended, in full: the details page's headline (PastCallsScreen.tsx `outcomeText`). */
 @Composable
-fun CallRecord.outcomeTitle(): String = stringResource(
-    when (outcome) {
-        FinalCallStatus.Missed -> R.string.outcome_title_missed
-        FinalCallStatus.CutOff -> R.string.outcome_title_cut_off
-        FinalCallStatus.Ended -> if (joined) R.string.outcome_title_joined else R.string.outcome_title_ended
-    },
-)
+fun CallRecord.outcomeTitle(): String = stringResource(outcomeTitleRes())
+
+fun CallRecord.outcomeTitleRes(): Int = when (outcome) {
+    FinalCallStatus.Missed -> R.string.outcome_title_missed
+    FinalCallStatus.CutOff -> R.string.outcome_title_cut_off
+    FinalCallStatus.Ended -> when {
+        joined -> if (sample) R.string.outcome_title_sample else R.string.outcome_title_joined
+        answered == false -> if (endedByYou == true) R.string.outcome_title_ended_by_you else R.string.outcome_title_no_person
+        else -> R.string.outcome_title_ended
+    }
+}
 
 /** A person answered and the user joined: the one outcome the green signal marks. */
 val CallRecord.reachedPerson: Boolean get() = outcome == FinalCallStatus.Ended && joined

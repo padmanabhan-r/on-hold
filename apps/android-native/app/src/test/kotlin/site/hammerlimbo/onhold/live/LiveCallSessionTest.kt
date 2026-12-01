@@ -120,6 +120,20 @@ class LiveCallSessionTest {
     }
 
     @Test
+    fun `steps over a newer server's event type in order, with no endless resume`() = runTest {
+        val socket = FakeSocket()
+        val live = session(socket)
+        live.begin("call-1", "Apple Support")
+        socket.events!!.opened()
+        socket.events!!.message(event(0, 1_000_000, """"type":"call_started","companyId":"apple-support","goalLabel":"applecare""""))
+        socket.events!!.message(event(1, 1_001_000, """"type":"step_labelled","text":"Main menu words","label":"Main menu""""))
+        socket.events!!.message(event(2, 1_002_000, """"type":"call_answered""""))
+        runCurrent()
+        assertEquals(listOf(0, 2), live.delivered.map { it.seq })
+        assertEquals(listOf("resume"), socket.types())
+    }
+
+    @Test
     fun `ends, listens, takes over and hands back by sending to the server`() = runTest {
         val socket = FakeSocket()
         val live = session(socket)

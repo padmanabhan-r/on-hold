@@ -62,7 +62,7 @@ class RealPastCallTest {
         rule.setContent {
             OnHoldTheme { PastCallScreen(real(hold = 600, length = 900, outcome = FinalCallStatus.Missed, joined = false), wide = false, onBack = {}) }
         }
-        rule.onNodeWithText("Missed: you didn’t join in time", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Missed. Nobody joined in time", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("CALL LENGTH", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("15:00", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("10:00", useUnmergedTree = true).assertExists()

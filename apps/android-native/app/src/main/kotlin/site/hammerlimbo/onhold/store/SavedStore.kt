@@ -55,8 +55,12 @@ data class CallRecord(
     val real: Boolean = false,
     /** The company's name, as the server listed it (real calls). */
     val companyName: String? = null,
-    /** How long the call ran, start to end, in whole seconds (real calls). */
+    /** How long the call ran, start to end, in whole seconds (both kinds from 1 Dec 2026; older sample records have none). */
     val lengthSeconds: Int? = null,
+    /** A person answered (null on records kept before this was recorded). */
+    val answered: Boolean? = null,
+    /** The user ended the call themselves (null on older records). */
+    val endedByYou: Boolean? = null,
 )
 
 @Serializable

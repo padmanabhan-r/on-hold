@@ -41,6 +41,17 @@ object LiveEvents {
         "summary" to setOf("text"),
     )
 
+    /**
+     * The seq of [obj] when it is an event of [id]'s call of a type this app
+     * doesn't know (a newer server's), so it can be stepped over in order; else null.
+     */
+    fun unknownTypeAt(obj: JsonObject, id: String?): Int? {
+        val type = obj.string("type") ?: return null
+        if (type in bodyFields || type == "listen_audio") return null
+        if (id == null || obj.string("callId") != id) return null
+        return obj.long("seq")?.takeIf { it in 0..Int.MAX_VALUE.toLong() }?.toInt()
+    }
+
     /** The event in [obj], or null when it isn't a valid Call_Event of a known type. */
     fun parse(obj: JsonObject): LiveEvent? {
         val type = obj.string("type") ?: return null

@@ -109,6 +109,9 @@ class MapPaint internal constructor(
     internal val fitted = HashMap<FitKey, TextLayoutResult>()
 }
 
+/** How far a one-line map name may shrink before it is cut with an ellipsis. */
+private const val ONE_LINE_FLOOR = 0.72f
+
 internal data class FitKey(val text: String, val style: TextStyle, val width: Int, val height: Int, val maxLines: Int)
 
 /** True when a line of this layout starts inside a word ("PER" / "SON"). */
@@ -412,7 +415,7 @@ private class MapPainter(
         when (placed.node.kind) {
             NodeKind.Prompt -> {
                 val padX = px(9f)
-                val layout = measure(placed.name, type.mapNode, box.width - 2 * padX, box.height - px(6f), maxLines = 2, TextAlign.Start)
+                val layout = measure(placed.name, type.mapNode, box.width - 2 * padX, box.height - px(6f), maxLines = 1, TextAlign.Center)
                 drawTextAt(layout, Offset(box.left + padX, box.top + (box.height - layout.size.height) / 2), color, alpha)
             }
             NodeKind.Outcome -> {
@@ -443,7 +446,8 @@ private class MapPainter(
         val height = max(1, maxHeight.toInt())
         val aligned = style.copy(textAlign = align)
         return paint.fitted.getOrPut(FitKey(text, aligned, width, height, maxLines)) {
-            val floor = aligned.fontSize.value / max(1f, scope.fontScale)
+            // A one-line name may step down further before it is cut, so a short menu name reads whole (the web's map).
+            val floor = aligned.fontSize.value / max(1f, scope.fontScale) * if (maxLines == 1) ONE_LINE_FLOOR else 1f
             fun at(size: Float) = paint.measurer.measure(
                 text = text,
                 style = aligned.copy(fontSize = size.sp),
@@ -497,7 +501,7 @@ private class MapPainter(
                 },
             )
             val padX = px(6f)
-            val layout = measure(stub.label, paint.type.mapOption, box.width - 2 * padX, box.height - px(4f), maxLines = 2, TextAlign.Center)
+            val layout = measure(stub.label, paint.type.mapOption, box.width - 2 * padX, box.height - px(4f), maxLines = 1, TextAlign.Center)
             drawTextAt(
                 layout,
                 Offset(box.left + padX, box.top + (box.height - layout.size.height) / 2),

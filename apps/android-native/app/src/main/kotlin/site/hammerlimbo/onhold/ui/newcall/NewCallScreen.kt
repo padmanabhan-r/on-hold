@@ -167,7 +167,7 @@ fun SampleSticker(onClick: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Text("See how it works", style = MaterialTheme.typography.labelLarge, color = OnHoldColors.Ink2)
         Text("Try a sample call  →", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight(850), fontSize = 22.sp), color = OnHoldColors.Ink)
-        Text("No sign-in · about 2 minutes", style = MaterialTheme.typography.bodyMedium, color = OnHoldColors.Ink2)
+        Text("No sign-in · about a minute", style = MaterialTheme.typography.bodyMedium, color = OnHoldColors.Ink2)
     }
 }
 

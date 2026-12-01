@@ -69,7 +69,7 @@ class OnHoldApplication : Application() {
     val liveSession: LiveCallSession by lazy {
         val scope = MainScope()
         LiveCallSession(server, OkHttpSocketConnector(http), scope, Clock { SystemClock.uptimeMillis() }).also { session ->
-            CallSaver(session.events, { session.state.value }, savedStore, System::currentTimeMillis, real = { session.companyName }).start(scope)
+            CallSaver(session.events, { session.state.value }, savedStore, System::currentTimeMillis, real = { session.companyName }, userEnded = { session.endedByYou }).start(scope)
             // Listen in plays here, not on a screen, so it carries on with the screen off.
             scope.playListenIn(session.listening, session.audio, ListenPlayer(ListenPlayer::audioTrack))
         }

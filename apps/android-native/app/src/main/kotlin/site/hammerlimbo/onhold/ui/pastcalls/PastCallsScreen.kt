@@ -5,6 +5,8 @@
 // in and out, spring when pressed, and sit in two columns on a Wide_Window.
 package site.hammerlimbo.onhold.ui.pastcalls
 
+import site.hammerlimbo.onhold.ui.components.shownSummary
+import site.hammerlimbo.onhold.ui.components.sample
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -108,6 +110,7 @@ private fun PastCallCard(call: CallRecord, onOpen: () -> Unit, modifier: Modifie
     val name = call.shownName()
     val fictional = !call.real && isFictional(call.companyId)
     val fictionalWord = stringResource(R.string.tag_fictional)
+    val sampleWord = stringResource(R.string.tag_sample)
     val outcome = call.outcomeShort()
     // The sample's hold; a real call's hold when there was one, else how long it ran.
     val timing = call.timings().last()
@@ -116,10 +119,10 @@ private fun PastCallCard(call: CallRecord, onOpen: () -> Unit, modifier: Modifie
     val spoken = stringResource(
         if (timing.kind == TimingKind.Hold) R.string.past_call_spoken else R.string.past_call_spoken_length,
         outcome,
-        if (fictional) "$name, ${fictionalWord.lowercase()}" else name,
+        (if (fictional) "$name, ${fictionalWord.lowercase()}" else name) + if (call.sample) ", ${sampleWord.lowercase()}" else "",
         whenText,
         LiveWords.spokenDuration(timing.seconds),
-    ) + (call.summary?.let { " $it" } ?: "")
+    ) + (call.shownSummary?.let { " $it" } ?: "")
     val openLabel = stringResource(R.string.past_call_open)
     val press = remember { MutableInteractionSource() }
     Row(
@@ -149,9 +152,10 @@ private fun PastCallCard(call: CallRecord, onOpen: () -> Unit, modifier: Modifie
             ) {
                 Text(name, style = MaterialTheme.typography.titleSmall, color = OnHoldColors.Text)
                 if (fictional) HonestTag(fictionalWord)
+                if (call.sample) HonestTag(stringResource(R.string.tag_sample))
             }
             Text(whenText, style = MaterialTheme.typography.bodySmall, color = OnHoldColors.Text3)
-            call.summary?.let {
+            call.shownSummary?.let {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),

@@ -46,10 +46,12 @@ internal data class CallProgress(
             status = nextStatus,
             holds = nextHolds,
             // Transcription stops when the user joins: the user_joined check reads the state before this event.
-            transcript = if (body is CallEventBody.TranscriptLineHeard && !userJoined) {
-                TranscriptLine(body.text, body.speaker)
-            } else {
-                transcript
+            // What On Hold says (speech_said) is a line of its own, from the assistant (call-state.ts).
+            transcript = when {
+                userJoined -> transcript
+                body is CallEventBody.TranscriptLineHeard -> TranscriptLine(body.text, body.speaker)
+                body is CallEventBody.SpeechSaid -> TranscriptLine(body.text, Speaker.Assistant)
+                else -> transcript
             },
             userJoined = userJoined || body is CallEventBody.UserJoined,
             personAt = if (body is CallEventBody.PersonDetected && personAt == null) event.at else personAt,

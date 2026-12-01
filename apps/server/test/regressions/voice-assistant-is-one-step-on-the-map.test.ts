@@ -28,7 +28,11 @@ class Call {
   readonly id = 'call-1';
   fx: Effect[] = [];
 
-  constructor(readonly reason: string) {}
+  readonly reason: string;
+
+  constructor(reason: string) {
+    this.reason = reason;
+  }
 
   feed(input: Parameters<EngineDriver['feed']>[0]): void {
     this.fx.push(...this.d.feed(input));

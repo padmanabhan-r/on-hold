@@ -46,6 +46,14 @@ async function main(): Promise<number> {
     return 1;
   }
   const agentId = existing?.agent_id ?? String(result.json['agent_id'] ?? '');
+  // ElevenLabs drops the system tools when they come in the same request as a
+  // client tool (seen 1 Dec 2026: skip_turn was lost), so set them on their own.
+  const prompt0 = (body as { conversation_config: { agent: { prompt: { built_in_tools: unknown } } } }).conversation_config.agent.prompt;
+  const systemTools = await call(key, 'PATCH', `${API}/${agentId}`, { conversation_config: { agent: { prompt: { built_in_tools: prompt0.built_in_tools } } } });
+  if (systemTools.status !== 200) {
+    console.error(`ElevenLabs refused the agent's system tools (HTTP ${systemTools.status}).`);
+    return 1;
+  }
   // Read it back, to show what ElevenLabs kept.
   const kept = await call(key, 'GET', `${API}/${agentId}`);
   const cc = kept.json['conversation_config'] as Record<string, Record<string, unknown>> | undefined;
@@ -54,7 +62,7 @@ async function main(): Promise<number> {
   const tools = Object.keys((prompt['built_in_tools'] ?? {}) as Record<string, unknown>).filter((k) => ((prompt['built_in_tools'] as Record<string, unknown>)[k] ?? null) !== null);
   console.log(`${existing === undefined ? 'Made' : 'Updated'} "${VOICE_AGENT_NAME}": ${agentId}`);
   console.log(`  LLM ${String(prompt['llm'])}, backups ${JSON.stringify(prompt['backup_llm_config'])}`);
-  console.log(`  tools ${tools.join(', ')}; first message ${JSON.stringify(cc?.['agent']?.['first_message'])}`);
+  console.log(`  tools ${[...tools, ...((prompt['tools'] as { name?: string }[] | undefined) ?? []).map((t) => String(t.name))].join(', ')}; first message ${JSON.stringify(cc?.['agent']?.['first_message'])}`);
   console.log(`  voice ${String(cc?.['tts']?.['voice_id'])}, ${String(cc?.['tts']?.['model_id'])}, out ${String(cc?.['tts']?.['agent_output_audio_format'])}, in ${String(cc?.['asr']?.['user_input_audio_format'])}`);
   console.log(`  turn ${JSON.stringify(cc?.['turn'])}; max ${String(cc?.['conversation']?.['max_duration_seconds'])} s; privacy ${JSON.stringify(ps?.['privacy'])}`);
   return 0;

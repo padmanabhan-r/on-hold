@@ -1,5 +1,5 @@
 // The Simulated_Agent's rules with a fake Fast_Model (call-engine Req 3.5–3.9).
-import { DEMO_AGENT_GREETING, DEMO_AGENT_SAY_AGAIN, DEMO_AGENT_SIMULATED, DEMO_GOODBYE } from '@on-hold/protocol';
+import { DEMO_AGENT_GOODBYE, DEMO_AGENT_GREETING, DEMO_AGENT_SAY_AGAIN, DEMO_AGENT_SIMULATED } from '@on-hold/protocol';
 import { describe, expect, it } from 'vitest';
 import { AGENT_GATHER_LIMIT, AGENT_SYSTEM_PROMPT, AGENT_TALK_LIMIT_MS, SimulatedAgent, usableReply } from '../src/demo-helpline/agent.ts';
 import { clipFileName } from '../src/demo-helpline/clips.ts';
@@ -82,14 +82,14 @@ describe('simulated agent', () => {
   it('ends with one goodbye line when the caller says goodbye', async () => {
     const { agent } = setUp();
     await agent.start('CA1');
-    expect(await agent.turn('CA1', 'Thanks, goodbye')).toEqual({ clips: [file(DEMO_GOODBYE)], hangUp: true, why: 'goodbye' });
+    expect(await agent.turn('CA1', 'Thanks, goodbye')).toEqual({ clips: [file(DEMO_AGENT_GOODBYE)], hangUp: true, why: 'goodbye' });
   });
 
   it('ends after two empty Gathers in a row, but not after one', async () => {
     const { agent } = setUp();
     await agent.start('CA1');
     expect(await agent.turn('CA1', '')).toEqual({ clips: [], hangUp: false, why: 'listen' });
-    expect(await agent.turn('CA1', '  ')).toEqual({ clips: [file(DEMO_GOODBYE)], hangUp: true, why: 'silence' });
+    expect(await agent.turn('CA1', '  ')).toEqual({ clips: [file(DEMO_AGENT_GOODBYE)], hangUp: true, why: 'silence' });
   });
 
   it('ends once 120 s have passed since the greeting began', async () => {
@@ -98,7 +98,7 @@ describe('simulated agent', () => {
     advance(AGENT_TALK_LIMIT_MS - 1);
     expect((await agent.turn('CA1', 'One more thing')).hangUp).toBe(false);
     advance(1);
-    expect(await agent.turn('CA1', 'And another')).toEqual({ clips: [file(DEMO_GOODBYE)], hangUp: true, why: 'time-up' });
+    expect(await agent.turn('CA1', 'And another')).toEqual({ clips: [file(DEMO_AGENT_GOODBYE)], hangUp: true, why: 'time-up' });
   });
 
   it('counts the 120 s from when the greeting begins, after the hold, when started ahead of it', async () => {

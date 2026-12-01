@@ -1,17 +1,19 @@
 // The Simulated_Agent (call-engine Req 3.3, 3.5–3.9): "Morgan" on the refunds
 // team of the fictional company. It answers each caller turn with at most two
-// sentences from the Fast_Model, spoken as a clip in the Voice. It says it is
-// a simulated agent of a fictional company if asked, asks for nothing secret,
+// sentences from the Fast_Model, spoken as a clip in Morgan's voice, and stays
+// in character: it handles the caller's issue inside the story and never says
+// what a real agent would do. It says it is a simulated agent of a fictional
+// company if sincerely asked, asks for nothing secret,
 // sells nothing, and ends the call with one goodbye line after 120 s, a
 // goodbye from the caller, two empty turns in a row or six Gathers.
 //
 // What the caller says is kept in memory for the length of the call only.
 import {
+  DEMO_AGENT_GOODBYE,
   DEMO_AGENT_GREETING,
   DEMO_AGENT_SAY_AGAIN,
   DEMO_AGENT_SIMULATED,
   DEMO_COMPANY_NAME,
-  DEMO_GOODBYE,
 } from '@on-hold/protocol';
 import type { ChatTurn, FastModel } from '../providers/anthropic.ts';
 
@@ -22,15 +24,24 @@ const FORGET_AFTER_MS = 10 * 60_000;
 const MAX_REPLY_CHARS = 280;
 
 export const AGENT_SYSTEM_PROMPT = [
-  `You are Morgan, a simulated customer-service agent on the refunds team of ${DEMO_COMPANY_NAME},`,
-  'a fictional power company that exists only in this demo phone line. Its tone is friendly with a light Halloween touch.',
-  'Reply in one or two short spoken sentences, plain words only, no lists, no emoji, no stage directions.',
-  'If anyone asks whether you are a person, a real agent, a bot or a recording, say you are a simulated agent of a fictional company.',
-  'Never claim to be a human.',
-  'Never ask for a card number, bank details, a date of birth, an identity or account number, a password or a PIN,',
-  'and if the caller offers one, tell them not to share it.',
-  'Never offer, sell or upgrade anything. You cannot really issue refunds; you may describe what a real agent would do next.',
+  `You are Morgan, on the refunds team of ${DEMO_COMPANY_NAME}, a fictional power company in this demo phone line.`,
+  'The caller has just been put through to you, and you are the person they wanted to reach. Stay in character as Morgan the whole call.',
+  'Talk like a relaxed, friendly person on the phone: short, casual spoken sentences, small natural touches',
+  '("Sure, let me pull that up.", "Okay, I can see it here."), plain words only, no lists, no emoji, no stage directions.',
+  'Their account is already open in front of you, so never ask them for anything to find it.',
+  'Handle their issue yourself inside the story: find the problem on their bill, sort it out (for a double charge, put the extra',
+  'one through as a refund and say it takes about five working days), and ask one sensible follow-up if you need to.',
+  'Never say what a real agent, a real person or a real company would do, and never mention being a demo, a simulation or a script,',
+  'unless the caller sincerely asks whether you are a person, a real agent, a bot or a recording: then say honestly that you are',
+  'a simulated agent of a fictional company, and that you are happy to keep helping. Never claim to be a human.',
+  'Never ask for a card number, bank details, a date of birth, an identity or account number, a password or a PIN;',
+  "and do not bring them up yourself. If the caller offers one or asks if you need it, say no, you don't need it.",
+  'Never offer, sell or upgrade anything. Reply in one or two short sentences.',
 ].join(' ');
+
+// A reply that steps out of character, saying what a real agent or person
+// would do, is not used: Morgan asks again instead (owner, 1 Dec 2026).
+export const OUT_OF_CHARACTER = /\b(?:a |the )?real (?:person|agent|human|representative)\b|\bwould (?:normally|usually) (?:do|handle)\b|\bin a real call\b/i;
 
 // A reply that asks for something secret is not used (Req 3.7).
 const SECRET_ASK =
@@ -52,13 +63,20 @@ export function saysGoodbye(speech: string): boolean {
   return SAYS_GOODBYE.test(speech);
 }
 
+// True when a sentence names something secret without saying it isn't needed:
+// "What's your card number?" is an ask; "No, you don't need your card number" is not.
+const NOT_NEEDED = /\b(?:don'?t|do not|doesn'?t|won'?t|never|no need to|not) (?:need|have to|share|give|read|say|send|ask)\b|\bwithout (?:it|them|that|those|your)\b/i;
+export function asksForSecret(reply: string): boolean {
+  return reply.split(/(?<=[.!?])\s+/).some((sentence) => SECRET_ASK.test(sentence) && !NOT_NEEDED.test(sentence));
+}
+
 // The model's text as a reply of at most two sentences, or null if unusable.
 export function usableReply(raw: string): string | null {
   const text = raw.replace(/\s+/g, ' ').trim();
   if (text === '') return null;
   const sentences = text.split(/(?<=[.!?])\s+/).slice(0, 2);
   const reply = sentences.join(' ');
-  if (reply.length > MAX_REPLY_CHARS || SECRET_ASK.test(reply)) return null;
+  if (reply.length > MAX_REPLY_CHARS || asksForSecret(reply) || OUT_OF_CHARACTER.test(reply)) return null;
   return reply;
 }
 
@@ -160,7 +178,7 @@ export class SimulatedAgent {
 
   async #goodbye(callSid: string, why: AgentStep['why']): Promise<AgentStep> {
     this.#calls.delete(callSid);
-    return { clips: [await this.#clips.ensure(DEMO_GOODBYE)], hangUp: true, why };
+    return { clips: [await this.#clips.ensure(DEMO_AGENT_GOODBYE)], hangUp: true, why };
   }
 
   #forgetOld(): void {

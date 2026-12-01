@@ -62,7 +62,10 @@ export function demoClosedLine(optionLabel: string): string {
   return `The line for ${optionLabel.charAt(0).toLowerCase()}${optionLabel.slice(1)} is closed in this demo.`;
 }
 
-// The simulated agent's fixed lines (Req 3.6, 3.8, 3.9).
-export const DEMO_AGENT_SIMULATED = `I'm a simulated agent of a fictional company, made for this demo.`;
+// The simulated agent's fixed lines (Req 3.6, 3.8, 3.9). Morgan speaks as the
+// refunds agent; only a sincere "are you real?" gets the honest answer.
+export const DEMO_AGENT_SIMULATED = `Fair question. I'm a simulated agent of a fictional company, made for this demo, but I'm happy to keep helping.`;
 export const DEMO_AGENT_SAY_AGAIN = `Sorry, I didn't catch that. Could you say that again?`;
+export const DEMO_AGENT_GOODBYE = `You're all set, thanks for calling Cobweb Lane, and have a good night.`;
+// The helpline's own goodbye, said in the phone menu's voice.
 export const DEMO_GOODBYE = `Thank you for calling ${DEMO_COMPANY_NAME}. Goodbye.`;

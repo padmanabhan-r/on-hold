@@ -25,6 +25,7 @@ export type { ParseError, ParseReason } from './parse.ts';
 export { DEMO_JOIN_WINDOW_SECONDS } from './recording.ts';
 export type { Recording, RecordingEntry } from './recording.ts';
 export {
+  DEMO_AGENT_GOODBYE,
   DEMO_AGENT_GREETING,
   DEMO_AGENT_SAY_AGAIN,
   DEMO_AGENT_SIMULATED,

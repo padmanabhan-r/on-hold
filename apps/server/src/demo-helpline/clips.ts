@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  DEMO_AGENT_GOODBYE,
   DEMO_AGENT_GREETING,
   DEMO_AGENT_SAY_AGAIN,
   DEMO_APOLOGY,
@@ -77,6 +78,7 @@ export const FIXED_CLIPS: Readonly<Record<string, string>> = {
   'agent-greeting': DEMO_AGENT_GREETING,
   'agent-simulated': DEMO_AGENT_SIMULATED,
   'agent-say-again': DEMO_AGENT_SAY_AGAIN,
+  'agent-goodbye': DEMO_AGENT_GOODBYE,
   goodbye: DEMO_GOODBYE,
   // The only four things the Call_Engine says to a person (call-engine Req 8.5).
   'engine-confirmation': CONFIRMATION_TEXT,

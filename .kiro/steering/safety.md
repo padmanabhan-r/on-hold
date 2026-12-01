@@ -6,7 +6,9 @@ inclusion: always
 These rules outrank features, demos and deadlines. If a design can't meet one, stop and ask.
 
 ## Who can be called
-- Only business numbers on an allow-list kept on the server. The browser sends a company ID, never a number to dial.
+- Only business numbers on an allow-list kept on the server. The browser sends a company ID, or the number the user
+  typed so the server can find its company; the server dials its own list's number for that company, never the
+  text it was sent.
 - Never an emergency number, a premium-rate number or a private person.
 - A number typed by a user is never dialled unless it is on the list. Check the list at the moment of dialling, not only when the request arrives.
 - No numbers in India for now (see `tech.md`).

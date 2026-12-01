@@ -30,7 +30,7 @@ function laptop() {
 const appNav = () => within(screen.getByRole('navigation', { name: 'App' }));
 
 async function onHold(source: FakeEventSource) {
-  await userEvent.click(screen.getByRole('button', { name: 'Start the sample call' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Try a sample call' }));
   act(() => {
     source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' });
     source.emit({ type: 'on_hold' });
@@ -53,7 +53,8 @@ describe('On a phone', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Past calls');
     expect(appNav().getByRole('link', { name: 'Past calls' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy');
-    expect(screen.getByRole('link', { name: CONTACT_EMAIL }).getAttribute('href')).toBe(`mailto:${CONTACT_EMAIL}`);
+    // No standing contact address: it lives on the Privacy page only.
+    expect(screen.queryByRole('link', { name: CONTACT_EMAIL })).toBeNull();
   });
 
   it('gives the live call the whole screen, with no tabs under Join, and a way back', async () => {
@@ -95,7 +96,7 @@ describe('On a laptop', () => {
     expect(appNav().getAllByRole('link').map((link) => link.textContent)).toEqual(['New call', 'Saved menus', 'Past calls', 'Plans']);
     expect(appNav().getByRole('link', { name: 'Plans' }).getAttribute('aria-current')).toBe('page');
     expect(within(sidebar).getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy');
-    expect(within(sidebar).getByRole('link', { name: CONTACT_EMAIL }).getAttribute('href')).toBe(`mailto:${CONTACT_EMAIL}`);
+    expect(within(sidebar).queryByRole('link', { name: CONTACT_EMAIL })).toBeNull();
   });
 
   it('shows Live call with its light and hold time only while a call runs, green once a person answers', async () => {

@@ -15,6 +15,7 @@ import { formatDate } from '../format.ts';
 import { placeNew } from '../map/grid-layout.ts';
 import { nodeNames } from '../map/node-names.ts';
 import { actionWords, OUTCOME_WORDS } from '../map/words.ts';
+import { SampleStartButton } from '../components/SampleSticker.tsx';
 import { followLink } from '../router.ts';
 
 export const SAVED_TITLE = 'Saved menus';
@@ -163,12 +164,8 @@ export function SavedScreen({ companyId }: SavedScreenProps) {
           {trees.length === 0 ? (
             <div className="empty-state">
               <p className="empty">{NO_MENUS_TEXT}</p>
-              <p className="empty-state__next">
-                Each menu a call works through is saved here.{' '}
-                <a className="text-link" href="/app#sample" onClick={followLink('/app#sample')}>
-                  Try a sample call
-                </a>
-              </p>
+              <p className="empty-state__next">Each menu a call works through is saved here.</p>
+              <SampleStartButton />
             </div>
           ) : (
             <ul className="saved__companies">

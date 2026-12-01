@@ -39,6 +39,7 @@
   --red-deep: #c43f31; /* white text on it: 5.1:1 */
   --red-deep-hover: #a8352a;
   --white: #ffffff;
+  --shadow: rgb(0 0 0 / 0.7); /* every drop shadow under a card, control or panel */
 
   /* Stitches: a dashed seam crossed by short diagonal sutures */
   --stitch: #5a5f66;

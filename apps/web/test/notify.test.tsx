@@ -18,7 +18,7 @@ async function onLiveCall(notify: FakeNotify) {
   const user = userEvent.setup();
   const source = new FakeEventSource();
   const rendered = renderApp({ source, notify });
-  await user.click(screen.getByRole('button', { name: 'Start the sample call' }));
+  await user.click(screen.getByRole('button', { name: 'Try a sample call' }));
   act(() => {
     source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' });
     source.emit({ type: 'on_hold' });
@@ -157,7 +157,7 @@ describe('The person-answered notification', () => {
       source.emit({ type: 'call_ended', status: 'missed' });
     });
     await user.click(screen.getByRole('button', { name: 'Start another call' }));
-    await user.click(screen.getByRole('button', { name: 'Start the sample call' }));
+    await user.click(screen.getByRole('button', { name: 'Try a sample call' }));
     act(() => {
       source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' });
     });

@@ -216,6 +216,7 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - In the live app, linked from the start screen and shown after a demo call ends. It puts each part of the product beside the Kiro work behind it: the menu map and the `menu-map` spec's properties; the safety rules and the properties and the Stop gate that enforce them; person detection and the replay hook; the power, which any Kiro user can install.
   - It draws only on `docs/kiro.md` and `pnpm kiro:counts`: the counts come from `scripts/kiro-counts.ts` at build time, and each item links to its file under `/.kiro`. Plain, no marketing words. The owner approves its wording.
   - A footer on every screen: the contact email `hello@hammerlimbo.site`, the privacy page, the Plans page, and the Google Play badge once the listing is live. No company name.
+  - Note (1 Dec 2026, owner's decision): no standing contact address. The app's sidebar, the phone foot and the landing footer carry a quiet Privacy link only; the contact address appears on the Privacy page, in its contact section, and nowhere else. The sample call is a sticker on the app's frame, not a tab on New call.
   - Read the staged diff, commit "Add the Kiro page and the footer" and push to `origin main`.
   - _Requirements: 4.9_
 

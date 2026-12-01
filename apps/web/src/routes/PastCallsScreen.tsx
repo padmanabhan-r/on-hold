@@ -14,6 +14,7 @@ import { MapList } from '../components/MapList.tsx';
 import { CompanyName, ForgetSaved, viewOf } from '../components/SavedParts.tsx';
 import { formatDateTime } from '../format.ts';
 import { placeNew } from '../map/grid-layout.ts';
+import { SampleStartButton } from '../components/SampleSticker.tsx';
 import { followLink } from '../router.ts';
 import type { PastCall } from '../store/past-calls.ts';
 import { BackLink } from './SavedScreen.tsx';
@@ -35,6 +36,21 @@ export function outcomeText(call: PastCall): string {
   if (call.joined === true) return JOINED_TEXT;
   if (call.answered === false) return call.endedByYou === true ? YOU_ENDED_TEXT : NO_PERSON_TEXT;
   return STATUS_TEXT.ended;
+}
+
+// The same outcome as one word or two, for a row in the list: the details page says it in full.
+export function outcomeWord(call: PastCall): string {
+  if (call.joined === true) return 'Talked to a person';
+  switch (call.status) {
+    case 'missed':
+      return 'Missed';
+    case 'cut_off':
+      return 'Cut off';
+    case 'ended':
+      return call.answered === false ? (call.endedByYou === true ? 'Ended by you' : 'No person') : 'Ended';
+    default:
+      return STATUS_TEXT[call.status];
+  }
 }
 
 // The past calls, newest first, read once per page; entries that can't be read are removed (Req 8.4).
@@ -65,7 +81,8 @@ function PastCallRow({ call }: { readonly call: PastCall }) {
           <q>{call.reason}</q>
         </span>
         <span className="past-call__result">
-          {outcomeText(call)}
+          <span className="past-call__outcome">{outcomeWord(call)}</span>
+          <span className="sr-only">: {outcomeText(call)}</span>
           {call.lengthSeconds !== undefined && (
             <>
               {' · '}
@@ -99,12 +116,8 @@ export function PastCallsScreen() {
           {calls.length === 0 ? (
             <div className="empty-state">
               <p className="empty">{NO_CALLS_TEXT}</p>
-              <p className="empty-state__next">
-                Each call you make is listed here.{' '}
-                <a className="text-link" href="/app#sample" onClick={followLink('/app#sample')}>
-                  Try a sample call
-                </a>
-              </p>
+              <p className="empty-state__next">Each call you make is listed here.</p>
+              <SampleStartButton />
             </div>
           ) : (
             <ol className="past-calls">

@@ -11,18 +11,21 @@ import type { LightTone } from '../components/AppShell.tsx';
 import { LandingFrame } from '../components/LandingFrame.tsx';
 import { MapPreview } from '../components/MapPreview.tsx';
 import { followLink, navigate, useHash } from '../router.ts';
-import { CallArrow, OutcomeBanners, useStarter } from './NewCallScreen.tsx';
+import { CallArrow, OutcomeBanners, useStarter } from '../components/Starter.tsx';
+import { LIVE_APP_URL } from './NewCallScreen.tsx';
 import { PLANS } from './PlansScreen.tsx';
 
 export const HEADLINE_LEAD = 'Companies put a robot between you and their people.';
 export const HEADLINE_TURN = 'On Hold hands you the person.';
 export const TRY_BUTTON = 'Try a sample call';
 export const REAL_CALL_LINK = 'Call a real company';
-export const TRY_FACTS = 'Cobweb Lane, a made-up company · a minute or two · no sign-in';
+export const TRY_FACTS = 'Cobweb Lane, a made-up company · about 2 minutes · no sign-in';
 
 // One tap: the app opens on the demo call, with today's reason for it.
 function TryDemo() {
-  const { live } = useCall();
+  const { live, dialsNumbers } = useCall();
+  // Calls to real companies run in the live app; the recorded preview links straight there.
+  const realHref = dialsNumbers ? '/app' : LIVE_APP_URL;
   const { starting, outcome, run } = useStarter();
   const factsId = useId();
   return (
@@ -53,7 +56,7 @@ function TryDemo() {
         ))}
       </p>
       <OutcomeBanners outcome={outcome} />
-      <a className="text-link try__real" href="/app#company" onClick={followLink('/app#company')}>
+      <a className="text-link try__real" href={realHref} onClick={dialsNumbers ? followLink('/app') : undefined}>
         {REAL_CALL_LINK}
       </a>
     </div>

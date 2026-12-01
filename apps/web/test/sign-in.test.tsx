@@ -66,12 +66,12 @@ function liveSource(): FakeEventSource {
   return source;
 }
 function renderLive(accounts: FakeAccounts, source: FakeEventSource = liveSource()) {
-  return renderApp({ source, account: accounts, path: '/app#company' });
+  return renderApp({ source, account: accounts, path: '/app' });
 }
 
 describe('Sign-in for real calls', () => {
   it('shows no sign-in on the recorded demo, or where the server offers none', async () => {
-    renderApp({ path: '/app#company' });
+    renderApp({ path: '/app' });
     expect(screen.queryByRole('region', { name: SIGN_IN_TITLE })).toBeNull();
     const accounts = new FakeAccounts();
     accounts.offered = false;
@@ -123,7 +123,8 @@ describe('Sign-in for real calls', () => {
     await section();
     expect(screen.getByText(COMPANY_INTRO_TEXT)).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: 'Who should On Hold call?' })).toBeNull();
-    expect(screen.getByRole('tab', { name: 'Try a sample call' })).toBeTruthy();
+    // The sample call stays one tap away, on the sticker.
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Try a sample call' })).toBeTruthy();
   });
 
   it('names why a code could not be sent', async () => {
@@ -207,8 +208,8 @@ describe('A real call that rings your phone', () => {
     source.joinsInBrowser = true;
     const accounts = new FakeAccounts();
     accounts.view = { phone: MASKED, joinBy: 'phone', reviewer: false };
-    renderApp({ source, account: accounts, path: '/app#sample' });
-    await user.click(await screen.findByRole('button', { name: 'Start the sample call' }));
+    renderApp({ source, account: accounts, path: '/app' });
+    await user.click(await screen.findByRole('button', { name: 'Try a sample call' }));
     act(() => void source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' }));
     act(() => void source.emit({ type: 'person_detected', confidence: 0.97 }));
     expect(screen.getByRole('button', { name: 'Join' })).toBeTruthy();

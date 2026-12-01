@@ -28,7 +28,7 @@ async function start(): Promise<FakeEventSource> {
   const source = new FakeEventSource();
   renderApp({ source });
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Start the sample call' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try a sample call' }));
     await Promise.resolve();
   });
   await advance(0);

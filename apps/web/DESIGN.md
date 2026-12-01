@@ -30,6 +30,7 @@ colors:
   red-deep: "#c43f31"
   red-deep-hover: "#a8352a"
   white: "#ffffff"
+  shadow: "rgb(0 0 0 / 0.7)"
 typography:
   display:
     fontFamily: "'Archivo Variable', system-ui, sans-serif"
@@ -117,6 +118,53 @@ typography:
     fontWeight: 750
     lineHeight: 1.3
     letterSpacing: "0.08em"
+  small:
+    fontFamily: "'Archivo Variable', system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 600
+    lineHeight: 1.4
+  brand:
+    fontFamily: "'Archivo Variable', system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 850
+    lineHeight: 1
+    letterSpacing: "-0.02em"
+  panel-head:
+    fontFamily: "'Archivo Variable', system-ui, sans-serif"
+    fontSize: "22px"
+    fontWeight: 850
+    lineHeight: 1.15
+    letterSpacing: "-0.02em"
+  display-sm:
+    fontFamily: "'Archivo Variable', system-ui, sans-serif"
+    fontSize: "26px"
+    fontWeight: 880
+    lineHeight: 1.05
+    letterSpacing: "-0.03em"
+  call-button:
+    fontFamily: "'Archivo Variable', system-ui, sans-serif"
+    fontSize: "clamp(19px, 0.9rem + 0.8vw, 23px)"
+    fontWeight: 850
+    lineHeight: 1
+  page-title:
+    fontFamily: "'Archivo Variable', system-ui, sans-serif"
+    fontSize: "clamp(2.2rem, 1.8rem + 1.2vw, 2.9rem)"
+    fontWeight: 880
+    lineHeight: 1
+    letterSpacing: "-0.04em"
+  join-button:
+    fontFamily: "'Archivo Variable', system-ui, sans-serif"
+    fontSize: "44px"
+    fontWeight: 900
+    lineHeight: 1
+    letterSpacing: "-0.03em"
+  timer-short:
+    fontFamily: "'Archivo Variable', system-ui, sans-serif"
+    fontSize: "60px"
+    fontWeight: 880
+    lineHeight: 0.86
+    letterSpacing: "-0.045em"
+    fontFeature: "tnum"
   map-node:
     fontFamily: "'Archivo Variable', system-ui, sans-serif"
     fontSize: "12px"
@@ -126,6 +174,7 @@ rounded:
   tag: "4px"
   sm: "8px"
   field: "10px"
+  chip: "12px"
   card: "14px"
   map: "16px"
   join: "18px"

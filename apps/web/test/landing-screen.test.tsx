@@ -26,7 +26,7 @@ describe('Landing page', () => {
     expect(first).toBe(tryButtons()[0]);
     const facts = document.getElementById(first?.getAttribute('aria-describedby') ?? '');
     expect(facts?.textContent).toBe(TRY_FACTS);
-    expect(TRY_FACTS).toBe('Cobweb Lane, a made-up company · a minute or two · no sign-in');
+    expect(TRY_FACTS).toBe('Cobweb Lane, a made-up company · about 2 minutes · no sign-in');
   });
 
   it('starts the demo call in one tap, with today’s reason, and opens it in the app', async () => {
@@ -118,7 +118,7 @@ describe('Landing page', () => {
     ]);
     expect(screen.getByRole('link', { name: 'Open the app' }).getAttribute('href')).toBe('/app');
     const footer = within(screen.getByRole('contentinfo'));
-    expect(footer.getByRole('link', { name: CONTACT_EMAIL }).getAttribute('href')).toBe(`mailto:${CONTACT_EMAIL}`);
+    expect(footer.queryByRole('link', { name: CONTACT_EMAIL })).toBeNull();
     expect(footer.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy');
     expect(footer.getByRole('link', { name: 'Plans' }).getAttribute('href')).toBe('/#plans');
     expect(document.querySelector('img')).toBeNull();

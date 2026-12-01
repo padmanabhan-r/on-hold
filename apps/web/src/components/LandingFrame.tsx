@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { followLink, useRoute } from '../router.ts';
 import type { LightTone } from './AppShell.tsx';
-import { CONTACT_EMAIL, useBrandLight } from './AppShell.tsx';
+import { useBrandLight } from './AppShell.tsx';
 
 export interface LandingFrameProps {
   readonly light?: LightTone; // the wordmark's light when no real call is running
@@ -53,11 +53,6 @@ export function LandingFrame({ light = 'idle', children }: LandingFrameProps) {
           </p>
           <p className="site-foot__line">It waits on hold for you, and hands you the person.</p>
           <ul className="site-foot__links">
-            <li>
-              <a className="site-foot__link" href={`mailto:${CONTACT_EMAIL}`}>
-                {CONTACT_EMAIL}
-              </a>
-            </li>
             <li>
               <a className="site-foot__link" href="/privacy" onClick={followLink('/privacy')}>
                 Privacy

@@ -15,6 +15,9 @@ export const SIGN_OUT_BUTTON = 'Sign out';
 export const WRONG_CODE_TEXT = 'That code didn’t match. Check the text, or ask for a new code.';
 export const RESEND_BUTTON = 'Send a new code';
 export const PHONE_HINT_TEXT = 'A US, Canadian or Indian mobile. We text it a code to sign you in.';
+// Where you can be, and who On Hold calls: two different lists, said once.
+export const PHONE_REACH_TEXT = 'Indian mobiles can sign in and be rung. The companies On Hold calls are in the US and Canada.';
+export const PHONE_EXAMPLE = '+1 or +91, then the number';
 export const REVIEWER_TEXT = 'This account can place sample calls only.';
 export const JOIN_LEGEND = 'When a person picks up';
 
@@ -232,7 +235,7 @@ export function SignInForm({ onSignedIn }: { readonly onSignedIn: () => void }) 
             Your mobile number
           </label>
           <p className="field-hint" id={ids.phoneHint}>
-            {PHONE_HINT_TEXT}
+            {PHONE_HINT_TEXT} {PHONE_REACH_TEXT}
           </p>
           <div className="sign-in__row">
             <input
@@ -242,6 +245,7 @@ export function SignInForm({ onSignedIn }: { readonly onSignedIn: () => void }) 
               autoComplete="tel"
               inputMode="tel"
               maxLength={32}
+              placeholder={PHONE_EXAMPLE}
               value={phone}
               aria-invalid={error !== null}
               aria-describedby={error === null ? ids.phoneHint : `${ids.phoneHint} ${ids.error}`}

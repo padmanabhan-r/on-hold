@@ -1,19 +1,22 @@
 // The app's frame. On a laptop a sidebar: the wordmark, New call, the live
 // call while one runs (its light and hold time), Saved menus, Past calls and
-// Plans, with Privacy and the contact address at its foot. On a phone a bar
+// Plans, with a quiet Privacy link at its foot. On a phone a bar
 // of tabs along the bottom; the live call takes the whole screen, so Join
 // never shares the bottom edge with the tabs. When a person answers, the live
-// call's item turns green wherever you are in the app.
+// call's item turns green wherever you are in the app. The sample call's
+// sticker sits in the bar's corner on a phone and under the list on a laptop.
 import type { ReactNode } from 'react';
 import { formatDuration, holdSeconds } from '../calls/call-state.ts';
 import { useCall } from '../calls/CallProvider.tsx';
 import { followLink, type Route } from '../router.ts';
 import { CallsMark, CreditMark, KeysMark, MapMark } from './NavIcons.tsx';
+import { SampleSticker } from './SampleSticker.tsx';
 import { useMedia } from './use-media.ts';
 
 // The light beside the wordmark: grey at rest, amber while a call runs, green once a person answers.
 export type LightTone = 'idle' | 'working' | 'answered';
 
+// Shown on the Privacy page only, where a contact is expected; never as a standing element.
 export const CONTACT_EMAIL = 'hello@hammerlimbo.site';
 export const ANSWERED_TEXT = 'A person answered';
 export const WIDE_QUERY = '(min-width: 960px)';
@@ -108,12 +111,10 @@ function Sidebar({ route }: { readonly route: Route }) {
           ))}
         </ul>
       </nav>
+      <SampleSticker placement="sidebar" />
       <div className="sidebar__foot">
         <a className="sidebar__foot-link" href="/privacy" onClick={followLink('/privacy')}>
           Privacy
-        </a>
-        <a className="sidebar__foot-link" href={`mailto:${CONTACT_EMAIL}`}>
-          {CONTACT_EMAIL}
         </a>
       </div>
     </aside>
@@ -149,15 +150,13 @@ function Tabs({ route }: { readonly route: Route }) {
   );
 }
 
-// Privacy and the contact address, at the end of each app page on a phone.
+// A quiet Privacy link at the end of each app page on a phone. The contact
+// address lives on the Privacy page only (owner's decision, 1 Dec 2026).
 function PhoneFoot() {
   return (
     <footer className="app-foot">
       <a className="app-foot__link" href="/privacy" onClick={followLink('/privacy')}>
         Privacy
-      </a>
-      <a className="app-foot__link" href={`mailto:${CONTACT_EMAIL}`}>
-        {CONTACT_EMAIL}
       </a>
     </footer>
   );
@@ -185,6 +184,7 @@ export function AppShell({ route, children }: AppShellProps) {
     <div className="shell shell--tabs">
       <header className="bar">
         <Brand light={light} />
+        <SampleSticker placement="bar" />
       </header>
       <div className="shell__main">
         {children}

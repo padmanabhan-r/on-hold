@@ -81,7 +81,7 @@ describe('the who is talking lights on the live call', () => {
     source.offerListen();
     const context = new SilentContext();
     renderApp({ source, playerContext: () => context });
-    await user.click(screen.getByRole('button', { name: 'Start the sample call' }));
+    await user.click(screen.getByRole('button', { name: 'Try a sample call' }));
     act(() => {
       source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' });
       source.emit({ type: 'on_hold' });

@@ -38,7 +38,7 @@ describe('Options not taken, on the live map', () => {
     const source = new FakeEventSource();
     renderApp({ source });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Start the sample call' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Try a sample call' }));
       await Promise.resolve();
     });
     for (const entry of FIRST_RECORDING.main) {
@@ -97,7 +97,7 @@ describe('Options not taken, on the Saved map', () => {
     new LocalStore(storage).saveTree(merged.value.tree);
     expect(storage.getItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID)).not.toBeNull();
     renderApp({ path: '/app/saved', storage });
-    await userEvent.setup().click(screen.getByRole('link', { name: `${DEMO_COMPANY_NAME} Fictional` }));
+    await userEvent.setup().click(screen.getByRole('link', { name: `${DEMO_COMPANY_NAME} (fictional)` }));
     const map = document.querySelector('.saved-map') as HTMLElement;
     await waitFor(() => {
       expect(stubs(map).map(([key]) => key)).toEqual(['1', '3', '2', '3']);

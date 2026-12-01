@@ -59,13 +59,14 @@ describe('Saved menus', () => {
   it('says there are none yet, with a way to make one', () => {
     renderApp({ path: '/app/saved' });
     expect(screen.getByText(NO_MENUS_TEXT)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Try a sample call' }).getAttribute('href')).toBe('/app#sample');
+    // The way to make one is the sample call itself, as a proper button.
+    expect(within(screen.getByRole('main')).getByRole('button', { name: 'Try a sample call' })).toBeTruthy();
   });
 
   it('shows each saved company as a card with its map in miniature and when each branch was last confirmed', () => {
     renderApp({ path: '/app/saved', storage: filledStorage() });
     const card = document.querySelector('.company-card') as HTMLElement;
-    expect(within(card).getByRole('link', { name: `${DEMO_COMPANY_NAME} Fictional` }).getAttribute('href')).toBe(
+    expect(within(card).getByRole('link', { name: `${DEMO_COMPANY_NAME} (fictional)` }).getAttribute('href')).toBe(
       `/app/saved/${DEMO_COMPANY_ID}`,
     );
     expect(card.querySelector('svg.mini-map')).toBeTruthy();
@@ -79,9 +80,9 @@ describe('Saved menus', () => {
     const user = userEvent.setup();
     const tree = demoTree();
     renderApp({ path: '/app/saved', storage: filledStorage() });
-    await user.click(screen.getByRole('link', { name: `${DEMO_COMPANY_NAME} Fictional` }));
+    await user.click(screen.getByRole('link', { name: `${DEMO_COMPANY_NAME} (fictional)` }));
     expect(window.location.pathname).toBe(`/app/saved/${DEMO_COMPANY_ID}`);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`${DEMO_COMPANY_NAME} Fictional`);
+    expect(screen.getByRole('heading', { level: 1, name: `${DEMO_COMPANY_NAME} (fictional)` })).toBeTruthy();
     const map = document.querySelector('.saved-map') as HTMLElement;
     await waitFor(() => {
       expect(map.querySelectorAll('.react-flow__node:not(.stub-node)')).toHaveLength(tree.nodes.length);
@@ -129,7 +130,8 @@ describe('Past calls', () => {
   it('says there are none yet, with a way to make one', () => {
     renderApp({ path: '/app/calls' });
     expect(screen.getByText(NO_CALLS_TEXT)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Try a sample call' }).getAttribute('href')).toBe('/app#sample');
+    // The way to make one is the sample call itself, as a proper button.
+    expect(within(screen.getByRole('main')).getByRole('button', { name: 'Try a sample call' })).toBeTruthy();
   });
 
   it('lists calls newest first, each a link to its details with every field', () => {
@@ -151,7 +153,7 @@ describe('Past calls', () => {
     renderApp({ path: '/app/calls', storage: filledStorage([withPath]) });
     await user.click(screen.getByRole('link', { name: /Double charge/ }));
     expect(window.location.pathname).toBe('/app/calls/call-1');
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`${DEMO_COMPANY_NAME} Fictional`);
+    expect(screen.getByRole('heading', { level: 1, name: `${DEMO_COMPANY_NAME} (fictional)` })).toBeTruthy();
     const main = screen.getByRole('main');
     expect(main.textContent).toContain(formatDateTime(T0));
     const facts = [...main.querySelectorAll('.call-detail__fact')].map((fact) => [

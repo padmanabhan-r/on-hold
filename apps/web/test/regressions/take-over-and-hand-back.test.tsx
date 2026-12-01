@@ -227,7 +227,7 @@ async function liveOnHold(options: { live: boolean }) {
     source.offerTakeOver();
   }
   renderApp({ source });
-  await user.click(screen.getByRole('button', { name: 'Start the sample call' }));
+  await user.click(screen.getByRole('button', { name: 'Try a sample call' }));
   act(() => {
     source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' });
     source.emit({ type: 'call_answered' });

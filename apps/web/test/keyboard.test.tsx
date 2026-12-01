@@ -16,16 +16,12 @@ async function liveOnHold() {
   const user = userEvent.setup();
   const source = new FakeEventSource();
   renderApp({ source });
-  // New call on a phone: the wordmark comes first on screen, then the chosen
-  // tab (the sample call), its reason and its button; the app tabs follow the page.
+  // New call on a phone: the wordmark comes first on screen, then the sample
+  // call's sticker in the bar's corner; the page and the app tabs follow.
   await user.tab();
   expect(document.activeElement).toBe(within(screen.getByRole('banner')).getByRole('link', { name: 'On Hold' }));
   await user.tab();
-  expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Try a sample call' }));
-  await user.tab();
-  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'What the call is about' }));
-  await user.tab();
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Start the sample call' }));
+  expect(document.activeElement).toBe(within(screen.getByRole('banner')).getByRole('button', { name: 'Try a sample call' }));
   await user.keyboard('{Enter}');
   expect(window.location.pathname).toBe('/app/call');
   act(() => {

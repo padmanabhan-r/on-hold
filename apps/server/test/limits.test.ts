@@ -199,8 +199,8 @@ describe("the caller's IP address", () => {
     expect(ip(req({ 'x-forwarded-for': '203.0.113.9' }))).toBe('127.0.0.1');
   });
 
-  it('trusts only the entry the load balancer added behind the ALB', () => {
-    const ip = clientIpFor('alb');
+  it('trusts only the entry the proxy added behind the deployed proxy', () => {
+    const ip = clientIpFor('proxy');
     // A caller who sends their own X-Forwarded-For can't choose the address counted.
     expect(ip(req({ 'x-forwarded-for': '203.0.113.9, 198.51.100.4', 'cf-connecting-ip': '203.0.113.10' }))).toBe('198.51.100.4');
   });

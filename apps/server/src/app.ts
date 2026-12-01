@@ -20,8 +20,12 @@ import { recordStream } from './recorder/stream-recorder.ts';
 import { handleAppSocket } from './calls/app-socket.ts';
 import { APP_SOCKET_PATH, handleEngine, handleMediaSocket, MEDIA_PATH, type EngineHttpDeps } from './calls/http.ts';
 import { readAnonymousId } from './calls/identity.ts';
+import { isLive } from './calls/state.ts';
 
 export const RECORDER_PATH = '/recorder/stream';
+// How many calls are live, for the deployed host's update script
+// (infra/scripts/update-server.ts), which restarts the server only when none is.
+export const LIVE_CALLS_PATH = '/internal/live-calls';
 const MAX_BODY_BYTES = 64 * 1024;
 
 export interface AppDeps {
@@ -131,12 +135,26 @@ function serveClip(deps: AppDeps, name: string, req: IncomingMessage, res: Serve
   else createReadStream(path).pipe(res);
 }
 
+// A request made inside the server's own container: on loopback, and not
+// through the proxy, which always adds X-Forwarded-For (and refuses
+// /internal/ paths itself, infra/lib/on-hold-stack.ts).
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+export function isLocalRequest(req: Pick<IncomingMessage, 'headers' | 'socket'>): boolean {
+  const h = req.headers;
+  return LOOPBACK.has(req.socket.remoteAddress ?? '') && h['x-forwarded-for'] === undefined && h.forwarded === undefined && h['cf-connecting-ip'] === undefined;
+}
+
 async function handle(deps: AppDeps, ctx: HelplineContext, req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (deps.requestRate !== undefined && !deps.requestRate.limiter.hit(deps.requestRate.clientIp(req)).ok) {
     return send(res, 429, 'too many requests');
   }
   if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/health') return send(res, 200, 'ok');
+  if (url.pathname === LIVE_CALLS_PATH) {
+    if (req.method !== 'GET' || deps.engine === undefined || !isLocalRequest(req)) return send(res, 404, 'not found');
+    const live = Object.values(deps.engine.runner.engineState.calls).filter(isLive).length;
+    return send(res, 200, JSON.stringify({ live }), 'application/json; charset=utf-8');
+  }
   if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/clips/')) {
     return serveClip(deps, url.pathname.slice('/clips/'.length), req, res);
   }

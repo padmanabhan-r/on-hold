@@ -30,7 +30,7 @@ const rules = {
   ANTHROPIC_API_KEY: (v: string) => /^sk-ant-\S{20,}$/.test(v),
   PUBLIC_BASE_URL: isHttpsOrigin,
   PORT: (v: string) => /^\d{2,5}$/.test(v) && Number(v) >= 1024 && Number(v) <= 65535,
-  // Where the server listens: this machine only (behind a tunnel, the default), or every address in a container behind the load balancer.
+  // Where the server listens: this machine only (behind a tunnel, the default), or every address in its container behind the proxy.
   LISTEN_HOST: (v: string) => v === '127.0.0.1' || v === '0.0.0.0',
   // The Off_Switch (call-engine Req 10.4): on refuses every new call.
   ON_HOLD_OFF: (v: string) => /^(on|off|true|false|1|0)$/i.test(v),
@@ -39,7 +39,7 @@ const rules = {
   // git-ignored run folder. Off unless set, and never set on the deployed server.
   REAL_CALL_RUN: (v: string) => /^(true|false|1|0)$/i.test(v),
   // The real companies on the Allow_List (task 12): a JSON list in the
-  // variable itself (the deployed task, from Secrets Manager), or a path to
+  // variable itself (the deployed server, from Parameter Store), or a path to
   // a JSON file. Checked by company-list.ts; never logged.
   COMPANY_LIST: (v: string) => v.trim().startsWith('['),
   COMPANY_LIST_FILE: (v: string) => /^[^\0]{1,500}\.json$/.test(v),
@@ -48,7 +48,7 @@ const rules = {
   // The whole service's call minutes a day (task 13).
   SERVICE_MINUTES_PER_DAY: (v: string) => /^\d{1,4}$/.test(v) && Number(v) >= 4,
   // The one proxy whose client-address header is trusted (limits/client-ip.ts).
-  TRUSTED_PROXY: (v: string) => v === 'cloudflare' || v === 'alb',
+  TRUSTED_PROXY: (v: string) => v === 'cloudflare' || v === 'proxy',
   // The deployed task's DynamoDB table for the Cap counters, and its region.
   COUNTERS_TABLE: (v: string) => /^[A-Za-z0-9_.-]{3,255}$/.test(v),
   // Sign-in (task 15). SESSION_SECRET turns it on and signs the session cookie.
@@ -169,7 +169,7 @@ export interface ServerConfig {
   readonly realCallRun: boolean;
   readonly dailyTwilioLimitUsd: number;
   readonly serviceMinutesPerDay: number;
-  readonly trustedProxy: 'cloudflare' | 'alb';
+  readonly trustedProxy: 'cloudflare' | 'proxy';
   // DynamoDB for the Cap counters, or null to keep them in memory (until deploy).
   readonly counters: { readonly table: string; readonly region: string } | null;
   // DynamoDB for the menu trees, or null to keep them in files under apps/server/data/.
@@ -246,7 +246,7 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
     realCallRun: /^(true|1)$/i.test(v.REAL_CALL_RUN ?? 'false'),
     dailyTwilioLimitUsd: v.DAILY_TWILIO_LIMIT_USD === undefined ? DAILY_TWILIO_LIMIT_USD : Number(v.DAILY_TWILIO_LIMIT_USD),
     serviceMinutesPerDay: v.SERVICE_MINUTES_PER_DAY === undefined ? SERVICE_MINUTES_PER_DAY : Number(v.SERVICE_MINUTES_PER_DAY),
-    trustedProxy: v.TRUSTED_PROXY === 'alb' ? 'alb' : 'cloudflare',
+    trustedProxy: v.TRUSTED_PROXY === 'proxy' ? 'proxy' : 'cloudflare',
     counters: v.COUNTERS_TABLE === undefined || aws === null ? null : { table: v.COUNTERS_TABLE, region: aws.AWS_REGION },
     menus: v.MENUS_TABLE === undefined || aws === null ? null : { table: v.MENUS_TABLE, region: aws.AWS_REGION },
     calls: v.CALLS_TABLE === undefined || aws === null ? null : { table: v.CALLS_TABLE, region: aws.AWS_REGION },

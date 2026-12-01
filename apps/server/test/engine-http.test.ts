@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import twilio from 'twilio';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { createApp } from '../src/app.ts';
+import { createApp, isLocalRequest, LIVE_CALLS_PATH } from '../src/app.ts';
 import { ACCESS_TOKEN_TTL_S, voiceAccessToken } from '../src/calls/access-token.ts';
 import { allowList, companyByNumber, listedCompanies } from '../src/calls/allow-list.ts';
 import type { CompanyEntry } from '../src/calls/company-list.ts';
@@ -675,5 +675,31 @@ describe('the media WebSocket', () => {
     // Silence alone reaches no one; the sound brings its 100 ms of pre-roll with it.
     expect(sent).toHaveLength(5 + 3);
     ws.close();
+  });
+});
+
+describe("the live-call count for the deployed host's update script", () => {
+  it('counts live calls for a request inside the container, and is not found through the proxy', async () => {
+    const { origin } = await start();
+    const count = async (headers: Record<string, string> = {}): Promise<[number, unknown]> => {
+      const res = await fetch(`${origin}${LIVE_CALLS_PATH}`, { headers });
+      return [res.status, res.status === 200 ? await res.json() : null];
+    };
+    expect(await count()).toEqual([200, { live: 0 }]);
+    expect((await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' })).status).toBe(201);
+    expect(await count()).toEqual([200, { live: 1 }]);
+    // The proxy always adds X-Forwarded-For: the count is never served through it.
+    expect((await count({ 'X-Forwarded-For': '203.0.113.9' }))[0]).toBe(404);
+    expect((await count({ 'CF-Connecting-IP': '203.0.113.9' }))[0]).toBe(404);
+    expect((await fetch(`${origin}${LIVE_CALLS_PATH}`, { method: 'POST' })).status).toBe(404);
+  });
+
+  it('takes only a loopback address with no proxy header as a request from inside', () => {
+    const req = (remoteAddress: string, headers: Record<string, string> = {}) => ({ headers, socket: { remoteAddress } }) as never;
+    expect(isLocalRequest(req('127.0.0.1'))).toBe(true);
+    expect(isLocalRequest(req('::1'))).toBe(true);
+    // The proxy reaches the server from its own address on the private network.
+    expect(isLocalRequest(req('172.18.0.3'))).toBe(false);
+    expect(isLocalRequest(req('127.0.0.1', { forwarded: 'for=203.0.113.9' }))).toBe(false);
   });
 });

@@ -122,7 +122,25 @@ function emit(c: CallState, body: CallEventBody, now: number, fx: Fx): CallState
   fx.push({ kind: 'emit', callId: c.callId, anonId: c.anonId, event: { callId: c.callId, at: now, seq: c.seq, ...masked } as never });
   const transcript =
     masked.type === 'transcript_line' ? [...c.transcript, { speaker: masked.speaker, text: masked.text }] : c.transcript;
-  return { ...c, seq: c.seq + 1, transcript };
+  return { ...held(c, masked.type, now), seq: c.seq + 1, transcript };
+}
+
+// The Call_Events that change the status the app shows (pwa Req 5.1).
+const STATUS_EVENTS: ReadonlySet<string> = new Set(['call_started', 'menu_heard', 'key_pressed', 'on_hold', 'person_detected', 'user_joined', 'call_ended']);
+
+// Hold time counted the way the app counts it (pwa Req 5.3), so the
+// Call_Record and the screen agree: a hold ends at the next Call_Event that
+// changes the status, such as a person answering, and not at the call's end.
+function held(c: CallState, type: string, now: number): CallState {
+  if (!STATUS_EVENTS.has(type)) return c;
+  if (type === 'on_hold') return c.holdOpenAtMs === null ? { ...c, holdOpenAtMs: now } : c;
+  if (c.holdOpenAtMs === null) return c;
+  return { ...c, heldSeconds: c.heldSeconds + Math.max(0, Math.floor((now - c.holdOpenAtMs) / 1000)), holdOpenAtMs: null };
+}
+
+// Whole seconds on hold over the call, a hold still under way counted to `now`.
+export function holdSecondsOf(c: CallState, now: number): number {
+  return c.heldSeconds + (c.holdOpenAtMs === null ? 0 : Math.max(0, Math.floor((now - c.holdOpenAtMs) / 1000)));
 }
 
 function line(c: CallState, speaker: Speaker, text: string, now: number, fx: Fx): CallState {
@@ -207,7 +225,7 @@ function endCall(c: CallState, status: FinalCallStatus, now: number, fx: Fx, han
   next = emit(next, { type: 'call_ended', status }, now, fx);
   next = { ...next, phase: 'ended', endedAtMs: now, finalStatus: status, queued: [] };
   log(fx, 'info', 'call ended', { callId: c.callId, status });
-  return ask(next, 'planning', { purpose: 'summary', transcript: next.transcript, path: path(next), status }, now, fx);
+  return ask(next, 'planning', { purpose: 'summary', transcript: next.transcript, path: path(next), status, holdSeconds: holdSecondsOf(next, now) }, now, fx);
 }
 
 // A summary built from the Call_Path and the final Call_Status (Req 4.12).
@@ -240,7 +258,7 @@ function finish(state: Record<string, CallState>, c: CallState, summaryText: str
     goalLabel: c.goalLabel,
     reason: mask(c.reason),
     status: c.finalStatus ?? 'ended',
-    holdSeconds: c.holdStartedAtMs === null ? 0 : Math.round(((c.endedAtMs ?? now) - c.holdStartedAtMs) / 1000),
+    holdSeconds: holdSecondsOf(c, c.endedAtMs ?? now),
     transcript: done.transcript,
     summary: text,
     costLines: costLines(done),
@@ -285,6 +303,8 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     createdAtMs: null,
     answeredAtMs: null,
     holdStartedAtMs: null,
+    heldSeconds: 0,
+    holdOpenAtMs: null,
     joinedAtMs: null,
     endedAtMs: null,
     finalStatus: null,

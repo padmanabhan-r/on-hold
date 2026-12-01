@@ -92,6 +92,7 @@ export type ModelAsk =
       readonly transcript: readonly TranscriptLine[];
       readonly path: CallPath | null;
       readonly status: FinalCallStatus;
+      readonly holdSeconds: number; // as the Call_Record keeps it
     };
 export type ModelPurpose = ModelAsk['purpose'];
 
@@ -274,7 +275,11 @@ export interface CallState {
   readonly startedAtMs: TimeValue;
   readonly createdAtMs: TimeValue | null; // the create-call request
   readonly answeredAtMs: TimeValue | null;
-  readonly holdStartedAtMs: TimeValue | null;
+  readonly holdStartedAtMs: TimeValue | null; // the first on hold, for the Hold_Cap
+  // The hold time the app shows (pwa Req 5.3): each hold runs from an on hold
+  // Call_Event to the next Call_Event that changes the status.
+  readonly heldSeconds: number; // whole seconds of the holds that have ended
+  readonly holdOpenAtMs: TimeValue | null; // the hold under way
   readonly joinedAtMs: TimeValue | null;
   readonly endedAtMs: TimeValue | null;
   readonly finalStatus: FinalCallStatus | null;

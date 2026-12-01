@@ -54,7 +54,7 @@ describe('thinking never uses up an in-call answer', () => {
       ['hold', { purpose: 'hold', text: 'Please stay on the line.', announcements: [] }],
       ['handover', { purpose: 'handover', text: 'Sure, go ahead.' }],
       ['goal', { purpose: 'goal', reason, knownLabels: [] }],
-      ['summary', { purpose: 'summary', transcript: [], path: null, status: 'ended' }],
+      ['summary', { purpose: 'summary', transcript: [], path: null, status: 'ended', holdSeconds: 0 }],
     ] as const) {
       const seen: MessageRequest[] = [];
       const reply = await anthropicModels('test-key', fakeApi(kind, seen)).ask(kind === 'goal' || kind === 'summary' ? 'planning' : 'fast', ask);

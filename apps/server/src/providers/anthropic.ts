@@ -141,10 +141,19 @@ const HANDOVER_SYSTEM =
 
 const SUMMARY_SYSTEM =
   "An automated assistant made a customer-service phone call for someone. Write the summary they read when it ends. " +
-  'You get how the call ended, the menu steps taken and the transcript lines. Reply with only one JSON object: ' +
+  'You get how the call ended, the menu steps taken, the time spent on hold and the transcript lines. Reply with only one JSON object: ' +
   '{"summary": "<at most 60 words, plain English, past tense>"}: which department the assistant went for and the keys it pressed, ' +
-  'how long the hold was if the lines show it, and how the call ended. Say only what the steps and lines show. ' +
+  'how long the hold was (from the time on hold given; leave the hold out if there was none), and how the call ended. ' +
+  'Say only what you are given, and never remark on anything that is missing or not shown. ' +
   'Put no phone number or personal detail in it.';
+
+// m:ss, or h:mm:ss from an hour, as the app shows hold time.
+export function holdLength(seconds: number): string {
+  if (seconds <= 0) return 'none';
+  const s = Math.floor(seconds);
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return s < 3600 ? `${Math.floor(s / 60)}:${pad(s % 60)}` : `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+}
 
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
@@ -264,7 +273,7 @@ function promptFor(ask: ModelAsk): Prompt | null {
       return {
         model: PLANNING_MODEL_ID,
         system: SUMMARY_SYSTEM,
-        user: `How the call ended: ${ENDINGS[ask.status]}\nMenu steps:\n${pathLines(ask.path)}\nTranscript:\n${lines.join('\n') || '(none)'}`,
+        user: `How the call ended: ${ENDINGS[ask.status]}\nTime on hold: ${holdLength(ask.holdSeconds)}\nMenu steps:\n${pathLines(ask.path)}\nTranscript:\n${lines.join('\n') || '(none)'}`,
         maxTokens: 400,
         parse: parseSummary,
       };

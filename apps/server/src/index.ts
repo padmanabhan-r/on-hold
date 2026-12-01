@@ -45,6 +45,7 @@ import { EventLog } from './calls/event-log.ts';
 import { engineUrls } from './calls/http.ts';
 import { anonymousId } from './calls/identity.ts';
 import { CallRunner } from './calls/runner.ts';
+import { registerVoiceAgentCall } from './calls/voice-agent.ts';
 import { InboundLegs, watchPrice } from './calls/pricing.ts';
 import { DEMO_COMPANY } from './calls/state.ts';
 import { MemoryCallRecords, type StoredCallRecords } from './calls/records.ts';
@@ -234,12 +235,32 @@ async function start(): Promise<void> {
   };
   sweep();
   setInterval(sweep, 60 * 60 * 1000).unref();
+  // The voice-assistant agent (calls/voice-agent.ts): a talking voice
+  // assistant on a real company's line is handed to it. Not on the laptop's
+  // Real_Call_Run, whose spend gate wraps every call update.
+  const voiceAgentId = realCallRun ? null : config.voiceAgentId;
+  const companyName = (companyId: string): string => listedCompanies(listSource).find((c) => c.id === companyId)?.name ?? 'the company';
   const runner = new CallRunner({
     ctx: {
       assistantNumber: config.assistantNumber,
       allowList: allowList(listSource),
       verifiedNumber: (accountId) => accounts?.verifiedNumber(accountId) ?? null,
+      voiceAgent: voiceAgentId !== null,
     },
+    ...(voiceAgentId === null
+      ? {}
+      : {
+          voiceAgent: {
+            connect: (r) =>
+              registerVoiceAgentCall({
+                apiKey: config.elevenLabsApiKey,
+                agentId: voiceAgentId,
+                from: r.from,
+                to: r.to,
+                call: { company: companyName(r.companyId), reason: r.reason, botSaid: r.botSaid, firstReply: r.firstReply, hasAccountNumber: r.hasAccountNumber },
+              }),
+          },
+        }),
     control: realCallRun
       ? gatedCallControl(control, { api: callApi, log, now: Date.now })
       : control,

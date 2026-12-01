@@ -21,6 +21,14 @@ These rules outrank features, demos and deadlines. If a design can't meet one, s
 ## The assistant is honest
 - It never claims to be a person. If asked, it says it is an automated assistant calling for a customer.
 - It shares nothing about the user beyond what the user typed for this call.
+- Talking voice assistants (owner's decision, 1 Dec 2026). On a real company's line, a talking voice assistant (a phone
+  bot) may be handed to On Hold's ElevenLabs voice agent, which talks with it in the assistant's voice. The same rules
+  bind it: it never claims to be a person and says it is an automated assistant if asked, answers only from what the
+  user typed for this call, and gives no personal details. It is told only whether an account number exists, never the
+  number, which the engine keys or says itself. Its language model is never a Claude model, and ElevenLabs keeps no
+  recording or transcript of it (zero retention). The engine keeps listening the whole time and takes the line back
+  for the queue, an account number, or a person: to a person the agent says nothing beyond "One moment, please."
+  before the engine plays the Notice and rings the user, as below.
 
 ## The account or reference number
 The user may type an optional account or reference number beside the reason (owner's decision, 1 Dec 2026).

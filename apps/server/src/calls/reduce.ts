@@ -34,6 +34,7 @@ import { costLines } from './cost.ts';
 import { checkDialNumber } from './dial-rules.ts';
 import { planRoute, shiftSteps } from './route.ts';
 import {
+  AGENT_LINE_OFF,
   callLengthCapMs,
   COMPANY_CONCURRENCY_CAP,
   CONFIRMATION_LIMIT,
@@ -507,6 +508,9 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     saidPhrases: [],
     saidTexts: [],
     speaking: null,
+    // The voice-assistant agent takes a talking voice assistant on a real
+    // company's line; the demo helpline's one spoken step is answered by the engine.
+    agent: { ...AGENT_LINE_OFF, allowed: ctx.voiceAgent === true && companyId !== DEMO_COMPANY },
     spokeUntilMs: null,
     heardConfidence: 1,
     heardStartMs: null,
@@ -697,6 +701,12 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     next = { ...next, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null, speaking: null, route: null };
     return confirmPerson(next, text, PERSON_FROM_MENU_CONFIDENCE, next.segmentSerial, now, fx);
   }
+  if (next.agent.mode !== 'off' && (choice.kind === 'speech' || choice.kind === 'wait' || choice.kind === 'key')) {
+    // The voice-assistant agent has the line: it answers and presses keys
+    // itself. The engine still listens, for a person, the queue or an
+    // Account_Number request, which it handles itself.
+    return { ...next, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null };
+  }
   // A voice assistant is one step on the map (Apple call 2a76eb21): a spoken
   // answer marks it, and while it is the last step its announcements and
   // further questions add no step; the next stage hangs off it by a wait.
@@ -743,6 +753,9 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
         log(fx, 'info', repeat ? 'spoken answer not said: said before' : 'spoken answer not said: a person already asked for', { callId: c.callId });
         return { ...next, pendingAction: { action: { kind: 'wait' }, at: now } };
       }
+      // A talking voice assistant on a real company's line goes to the voice
+      // agent, which opens with this answer and carries the conversation on.
+      if (agentCanTake(next)) return handToAgent(next, phrase, heard, now, fx);
       // It waits its turn: played once the line falls quiet (call 2a76eb21).
       const speaking = {
         stage: 'waiting' as const,
@@ -1232,12 +1245,102 @@ function expire(ctx: EngineContext, calls: Record<string, CallState>, c: CallSta
     log(fx, 'info', 'join window passed', { callId: c.callId });
     return missed(next, now, fx);
   }
+  if (next.agent.mode === 'connecting' && next.agent.pendingTwiml !== null) next = tryAgent(next, now, fx);
   if (next.speaking?.stage === 'waiting') next = trySpeak(next, now, fx);
   else if (next.speaking?.stage === 'playing' && now >= next.speaking.capMs) next = { ...next, speaking: null, spokeUntilMs: now };
   const confirming = next.confirming;
   if (confirming?.by === 'question' && now >= confirming.deadlineMs) next = personFound(next, confirming.confidence, now, fx);
   else if (confirming?.by === 'clip_heard' && now >= confirming.deadlineMs) next = drain(unsure(next, now, fx), now, fx);
   return next;
+}
+
+// ---- the voice-assistant agent (1 Dec 2026) ------------------------------
+//
+// A talking voice assistant on a real company's line is handed to an
+// ElevenLabs agent (calls/voice-agent.ts) that talks with it, in the
+// assistant's voice, until a person answers. The engine stays in charge: it
+// keeps listening, and any call update it makes (a key, a clip, the Notice,
+// a ring, the wait, the hang-up) replaces the agent's TwiML and so ends it.
+// If ElevenLabs can't take the line, the engine says the answer itself.
+
+const AGENT_MAX_CONNECTS = 3;
+const AGENT_WAIT_CAP_MS = SPEAK_WAIT_CAP_MS;
+// Every Effect that replaces the call's TwiML, and so takes the line back.
+const TAKES_THE_LINE: readonly Effect['kind'][] = ['keyUpdate', 'accountKeys', 'clipUpdate', 'dialBrowser', 'dialPhone', 'listenAgain', 'waitAgain', 'hangUp'];
+
+function agentCanTake(c: CallState): boolean {
+  return c.agent.allowed && c.agent.mode === 'off' && c.agent.connects < AGENT_MAX_CONNECTS && c.phase === 'menu' && c.listening;
+}
+
+function handToAgent(c: CallState, phrase: string, botSaid: string, now: number, fx: Fx): CallState {
+  const connectId = c.nextId;
+  fx.push({ kind: 'connectAgent', callId: c.callId, connectId, companyId: c.companyId, reason: c.reason, botSaid: mask(botSaid), firstReply: phrase });
+  log(fx, 'info', 'voice agent asked to take the line', { callId: c.callId, connect: c.agent.connects + 1 });
+  return {
+    ...c,
+    nextId: c.nextId + 1,
+    agent: { ...c.agent, mode: 'connecting', connects: c.agent.connects + 1, connectId, firstReply: phrase, pendingTwiml: null, readySinceMs: null },
+    spokenAnswers: c.spokenAnswers + 1,
+    saidPhrases: [...c.saidPhrases, normalForm(phrase)].slice(-10),
+    saidTexts: [...c.saidTexts, mask(phrase)].slice(-10),
+    // As a spoken answer: the voice assistant is one step on the map, and what follows hangs off it by a wait.
+    pendingAction: { action: { kind: 'wait' }, at: now },
+  };
+}
+
+function agentReady(c: CallState, connectId: number, twiml: string, now: number, fx: Fx): CallState {
+  if (c.agent.mode !== 'connecting' || connectId !== c.agent.connectId) return c; // taken back already
+  return tryAgent({ ...c, agent: { ...c.agent, pendingTwiml: twiml, readySinceMs: now } }, now, fx);
+}
+
+// Hands the line over once it is quiet, as a spoken answer waits its turn.
+function tryAgent(c: CallState, now: number, fx: Fx): CallState {
+  const a = c.agent;
+  if (a.mode !== 'connecting' || a.pendingTwiml === null) return c;
+  if (c.phase !== 'menu' || !c.listening) return { ...c, agent: { ...a, mode: 'off', pendingTwiml: null, readySinceMs: null, firstReply: null } };
+  if (!lineQuiet(c, now) && now < (a.readySinceMs ?? now) + AGENT_WAIT_CAP_MS) return c;
+  fx.push({ kind: 'agentTwiml', callId: c.callId, twiml: a.pendingTwiml });
+  log(fx, 'info', 'voice agent has the line', { callId: c.callId });
+  const next: CallState = { ...c, agent: { ...a, mode: 'on', pendingTwiml: null, readySinceMs: null, firstReply: null } };
+  // The agent opens with this answer: the page shows it as On Hold's line.
+  return a.firstReply === null || a.firstReply === '' ? next : emit(next, { type: 'speech_said', text: a.firstReply }, now, fx);
+}
+
+function agentFailed(c: CallState, connectId: number, now: number, fx: Fx): CallState {
+  if (c.agent.mode !== 'connecting' || connectId !== c.agent.connectId) return c;
+  log(fx, 'warn', 'voice agent could not take the line; On Hold answers itself', { callId: c.callId });
+  const phrase = c.agent.firstReply;
+  // No second try on this call: each would cost the line another wait.
+  const next: CallState = {
+    ...c,
+    agent: { ...c.agent, allowed: false, mode: 'off', pendingTwiml: null, readySinceMs: null, firstReply: null },
+    spokenAnswers: Math.max(0, c.spokenAnswers - 1),
+  };
+  if (phrase === null || next.phase !== 'menu' || !next.listening || next.speaking !== null) return next;
+  const speaking = { stage: 'waiting' as const, phrase, sinceMs: now, capMs: now + SPEAK_WAIT_CAP_MS, heard: '', pieces: [], heardConfidence: 1, heardStartMs: null };
+  return trySpeak({ ...next, speaking }, now, fx);
+}
+
+// The agent's stream ended on its own (its time limit, or ElevenLabs closed
+// it): the call came back by the <Redirect> after it, and waits again.
+function agentEnded(c: CallState, fx: Fx): CallState {
+  if (c.agent.mode !== 'on') return c;
+  log(fx, 'info', 'voice agent let the line go', { callId: c.callId });
+  if (c.phase === 'menu' && c.listening) fx.push({ kind: 'waitAgain', callId: c.callId });
+  return { ...c, agent: { ...c.agent, mode: 'off' } };
+}
+
+// After every input: the engine took the line back (a call update), or the
+// call moved on from the voice assistant (the queue, a person, the end).
+function agentAfterStep(c: CallState, fx: Fx): CallState {
+  const took = fx.some((e) => 'callId' in e && e.callId === c.callId && TAKES_THE_LINE.includes(e.kind));
+  const movedOn = c.phase !== 'menu' || !c.listening;
+  if (!took && !movedOn) return c;
+  if (c.agent.mode === 'on') {
+    if (!took) fx.push({ kind: 'waitAgain', callId: c.callId });
+    log(fx, 'info', 'voice agent taken off the line', { callId: c.callId });
+  }
+  return { ...c, agent: { ...c.agent, mode: 'off', pendingTwiml: null, readySinceMs: null, firstReply: null } };
 }
 
 // ---- the reducer ---------------------------------------------------------
@@ -1275,6 +1378,12 @@ function onCall(
     }
     case 'clipFinished':
       return clipFinished(ctx, c, input.clipId, now, fx);
+    case 'agentReady':
+      return agentReady(c, input.connectId, input.twiml, now, fx);
+    case 'agentFailed':
+      return agentFailed(c, input.connectId, now, fx);
+    case 'agentEnded':
+      return agentEnded(c, fx);
     case 'browserLeg':
       return browserLeg(c, input.status, input.dialId, input.via ?? 'status', now, fx);
     case 'appMessage':
@@ -1336,6 +1445,9 @@ export function reduce(ctx: EngineContext, state: EngineState, input: EngineInpu
       const after = onCall(ctx, calls, c, input, now, fx);
       if (after !== null && calls[c.callId] !== undefined) calls[c.callId] = after;
     }
+  }
+  for (const c of Object.values(calls)) {
+    if (c.agent.mode !== 'off') calls[c.callId] = agentAfterStep(c, fx);
   }
   return { state: { calls, nowMs: now }, effects: fx };
 }

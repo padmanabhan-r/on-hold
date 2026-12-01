@@ -35,6 +35,7 @@ export function engineUrls(publicBaseUrl: string): EngineUrls & { status: (callI
     whisper: (callId, dialId) => `${base}/${callId}/whisper?dial=${dialId}`,
     phoneWhisper: (callId, dialId) => `${base}/${callId}/phone-whisper?dial=${dialId}`,
     joinKey: (callId, dialId) => `${base}/${callId}/join-key?dial=${dialId}`,
+    agentDone: (callId) => `${base}/${callId}/agent-done`,
   };
 }
 
@@ -131,7 +132,7 @@ export async function handleEngine(
     json(res, 200, { identity, ...deps.accessToken(identity) });
     return true;
   }
-  const match = /^\/twilio\/calls\/([^/]+)\/(status|stream|clip-done|dial-status|dial-done|whisper|phone-whisper|join-key)$/.exec(url.pathname);
+  const match = /^\/twilio\/calls\/([^/]+)\/(status|stream|clip-done|dial-status|dial-done|whisper|phone-whisper|join-key|agent-done)$/.exec(url.pathname);
   if (match === null) return false;
   if (req.method !== 'POST') return (reply(res, 405, '', 'text/plain'), true);
   const raw = await body();
@@ -272,6 +273,11 @@ function twilioWebhook(deps: EngineHttpDeps, res: ServerResponse, callId: string
         if (status !== null) runner.browserLeg(callId, id, status, 'action');
       });
       return xml(res, twiml ?? hangUpTwiml());
+    }
+    case 'agent-done': {
+      // The voice-assistant agent's stream ended on its own: the call waits again.
+      const twiml = control.answerWebhook(callId, () => runner.agentEnded(callId));
+      return xml(res, twiml ?? waitTwiml());
     }
     case 'phone-whisper': {
       // The user's phone answered: ask for a 1 before anything is bridged.

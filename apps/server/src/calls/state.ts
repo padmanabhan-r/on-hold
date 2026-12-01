@@ -68,6 +68,9 @@ export interface EngineContext {
   // The verified number of a signed-in account, looked up at the moment its
   // phone is rung; null when there is none (the browser is rung instead).
   readonly verifiedNumber?: (accountId: string) => string | null;
+  // The voice-assistant agent (calls/voice-agent.ts) is set up: a talking
+  // voice assistant on a real company's line is handed to it. Off when unset.
+  readonly voiceAgent?: boolean;
 }
 
 // The Confirmation_Clip and the Automated_Answer (requirements glossary).
@@ -191,6 +194,11 @@ export type EngineInput =
   | { readonly kind: 'sttCommitted'; readonly nowMs: TimeValue; readonly callId: string; readonly text: string; readonly confidence: number }
   | { readonly kind: 'modelAnswer'; readonly nowMs: TimeValue; readonly callId: string; readonly askId: number; readonly answer: ModelAnswer | null; readonly usage: ModelUsage | null }
   | { readonly kind: 'clipFinished'; readonly nowMs: TimeValue; readonly callId: string; readonly clipId: number }
+  // The voice-assistant agent: ElevenLabs' TwiML for the hand-off, or why not.
+  | { readonly kind: 'agentReady'; readonly nowMs: TimeValue; readonly callId: string; readonly connectId: number; readonly twiml: string }
+  | { readonly kind: 'agentFailed'; readonly nowMs: TimeValue; readonly callId: string; readonly connectId: number }
+  // The agent's stream ended on its own and the call came back (its <Redirect>).
+  | { readonly kind: 'agentEnded'; readonly nowMs: TimeValue; readonly callId: string }
   // `via`: 'action' when the user's Dial is over (its action URL), the one
   // report the call's next TwiML can answer; 'status' (the default) for the
   // user's own leg's status callbacks and the whisper.
@@ -228,6 +236,21 @@ export type Effect =
   | { readonly kind: 'listenAgain'; readonly callId: string }
   // The wait, with the Listen_Stream left as it is: the reply to a late Dial end.
   | { readonly kind: 'waitAgain'; readonly callId: string }
+  // The voice-assistant agent (1 Dec 2026): ask ElevenLabs to take the line,
+  // opening with `firstReply`. The runner adds what only it holds (the
+  // numbers, whether an Account_Number exists) and comes back with
+  // agentReady or agentFailed. Never logged: it carries the caller's reason.
+  | {
+      readonly kind: 'connectAgent';
+      readonly callId: string;
+      readonly connectId: number;
+      readonly companyId: string;
+      readonly reason: string;
+      readonly botSaid: string;
+      readonly firstReply: string;
+    }
+  // Hand the call's own leg to the agent: its TwiML replaces the wait.
+  | { readonly kind: 'agentTwiml'; readonly callId: string; readonly twiml: string }
   | { readonly kind: 'emit'; readonly callId: string; readonly anonId: string; readonly event: CallEvent }
   // Listen in (task 16): one Frame of the call's inbound audio, for the page of the Anonymous_Id that started it.
   | { readonly kind: 'listenAudio'; readonly callId: string; readonly anonId: string; readonly ulaw: string; readonly speakers?: Speakers }
@@ -348,6 +371,21 @@ export interface SavedRouteRun {
   readonly continueAt: string | null;
 }
 
+// The voice-assistant agent's hold on the line (calls/voice-agent.ts).
+// `connecting`: ElevenLabs asked; `on`: the agent has the line; the engine
+// keeps listening throughout and takes the line back by any call update.
+export interface AgentLine {
+  readonly allowed: boolean; // set up, a real company, and it hasn't failed on this call
+  readonly mode: 'off' | 'connecting' | 'on';
+  readonly connects: number; // hand-offs this call
+  readonly connectId: number; // the latest hand-off asked for
+  readonly firstReply: string | null; // said by the engine itself if the hand-off fails
+  readonly pendingTwiml: string | null; // ready, waiting for the line to fall quiet
+  readonly readySinceMs: TimeValue | null;
+}
+
+export const AGENT_LINE_OFF: AgentLine = { allowed: false, mode: 'off', connects: 0, connectId: 0, firstReply: null, pendingTwiml: null, readySinceMs: null };
+
 export interface SegmentStart {
   readonly atMs: TimeValue;
   readonly serial: number;
@@ -398,6 +436,7 @@ export interface CallState {
   // quiet), or playing now. What the line began saying before the answer
   // finished playing is kept in the transcript but never answered again.
   readonly speaking: Speaking | null;
+  readonly agent: AgentLine;
   readonly spokeUntilMs: TimeValue | null; // when the last spoken answer finished playing
   readonly heardConfidence: number;
   readonly heardStartMs: TimeValue | null;

@@ -6,7 +6,7 @@
 // numbers. The one number query here filters by the exact number.
 import twilio from 'twilio';
 import type { AfterClip, ClipRef } from '../calls/state.ts';
-import { clipTwiml, dialTwiml, hangUpTwiml, keysTwiml, LISTEN_STREAM_NAME, listenTwiml, phoneDialTwiml, waitTwiml, type EngineUrls } from '../calls/twiml.ts';
+import { agentTwiml, clipTwiml, dialTwiml, hangUpTwiml, keysTwiml, LISTEN_STREAM_NAME, listenTwiml, phoneDialTwiml, waitTwiml, type EngineUrls } from '../calls/twiml.ts';
 import type { CallControl, CreateCallRequest, CreateCallResult } from './ports.ts';
 
 // X-Twilio-Signature check (call-engine Req 4.4, 4.5), with twilio's own
@@ -293,6 +293,11 @@ export class TwilioCallControl implements CallControl {
 
   waitAgain(callId: string): Promise<void> {
     return this.send(callId, waitTwiml());
+  }
+
+  // The voice-assistant agent takes the call's own leg; the Listen_Stream runs on.
+  connectAgent(callId: string, twiml: string): Promise<void> {
+    return this.send(callId, agentTwiml(this.deps.urls, callId, twiml));
   }
 
   async hangUp(callId: string): Promise<void> {

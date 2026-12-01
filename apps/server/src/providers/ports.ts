@@ -32,6 +32,29 @@ export interface CallControl {
   listenAgain(callId: string): Promise<void>; // a new Listen_Stream, then the wait
   waitAgain(callId: string): Promise<void>; // the wait, the stream left as it is
   hangUp(callId: string): Promise<void>;
+  // The voice-assistant agent (1 Dec 2026): the call's own leg runs the
+  // agent's TwiML; the Listen_Stream keeps running. Optional: a control
+  // without it never hands the line over, and the engine answers itself.
+  connectAgent?(callId: string, twiml: string): Promise<void>;
+}
+
+// ElevenLabs Agents: the voice-assistant agent (calls/voice-agent.ts). One
+// hand-off: the TwiML that connects the call to it, or null when it can't.
+// It is told only what the caller typed for this call and whether an
+// Account_Number exists, never the number itself (safety.md).
+export interface VoiceAgentRequest {
+  readonly callId: string;
+  readonly from: string; // the Assistant_Line
+  readonly to: string; // the company's number on the Allow_List
+  readonly companyId: string;
+  readonly reason: string;
+  readonly botSaid: string;
+  readonly firstReply: string;
+  readonly hasAccountNumber: boolean;
+}
+
+export interface VoiceAgentLine {
+  connect(request: VoiceAgentRequest): Promise<string | null>;
 }
 
 // ElevenLabs realtime STT, one session per Live_Call. Exactly one committed

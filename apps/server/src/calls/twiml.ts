@@ -33,6 +33,8 @@ export interface EngineUrls {
   readonly whisper: (callId: string, dialId: number) => string;
   readonly phoneWhisper: (callId: string, dialId: number) => string;
   readonly joinKey: (callId: string, dialId: number) => string;
+  // Where the call comes back when the voice-assistant agent's stream ends on its own.
+  readonly agentDone?: (callId: string) => string;
 }
 
 // How long the user has to press 1 once their phone is answered.
@@ -121,6 +123,15 @@ export function phoneWhisperTwiml(urls: EngineUrls, callId: string, dialId: numb
   gather.play(promptUrl);
   response.hangup();
   return response.toString();
+}
+
+// The voice-assistant agent's TwiML (ElevenLabs' <Connect><Stream>), with a
+// <Redirect> after it: when the agent's stream ends on its own, the call
+// comes back to the engine instead of running out of TwiML and hanging up.
+export function agentTwiml(urls: EngineUrls, callId: string, twiml: string): string {
+  if (urls.agentDone === undefined) return twiml;
+  const redirect = `<Redirect method="POST">${urls.agentDone(callId).replace(/&/g, '&amp;')}</Redirect>`;
+  return twiml.replace(/<\/Response>\s*$/, `${redirect}</Response>`);
 }
 
 export function hangUpTwiml(): string {

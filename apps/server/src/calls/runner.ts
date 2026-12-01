@@ -10,7 +10,7 @@ import { FrameSplitter } from '../audio/frames.ts';
 import { TrackMixer } from '../audio/mix.ts';
 import { isSilentFrame } from '../audio/silence-gate.ts';
 import type { Logger } from '../log.ts';
-import type { CallControl, CallRecords, Clock, EventSink, MenuStore, Models, SpeechToText, SttSession } from '../providers/ports.ts';
+import type { CallControl, CallRecords, Clock, EventSink, MenuStore, Models, SpeechToText, SttSession, VoiceAgentLine } from '../providers/ports.ts';
 import { reduce } from './reduce.ts';
 import {
   INITIAL_STATE,
@@ -34,6 +34,8 @@ export interface RunnerDeps {
   readonly events: EventSink;
   readonly logger: Logger;
   readonly clock: Clock;
+  // The voice-assistant agent; unset, the engine answers voice assistants itself.
+  readonly voiceAgent?: VoiceAgentLine;
 }
 
 export interface StartRequestFor {
@@ -146,6 +148,11 @@ export class CallRunner {
     this.mixers.get(callId)?.pushOutbound(Buffer.from(payloadBase64, 'base64'));
   }
 
+  // The voice-assistant agent's stream ended and the call came back (agent-done webhook).
+  agentEnded(callId: string): void {
+    this.dispatch({ kind: 'agentEnded', callId });
+  }
+
   clipFinished(callId: string, clipId: number): void {
     this.dispatch({ kind: 'clipFinished', callId, clipId });
   }
@@ -244,6 +251,38 @@ export class CallRunner {
         control.playClip(e.callId, e.clipId, clip, e.then).catch((error: unknown) => this.warn('clip update failed', error, e.callId));
         return;
       }
+      case 'connectAgent': {
+        // What only the runner holds goes in here: the numbers, and whether an
+        // Account_Number exists (never the number). The reason is masked too.
+        const agent = this.deps.voiceAgent;
+        const to = this.deps.ctx.allowList(e.companyId);
+        const failed = () => this.dispatch({ kind: 'agentFailed', callId: e.callId, connectId: e.connectId });
+        if (agent === undefined || control.connectAgent === undefined || to === null) return failed();
+        agent
+          .connect({
+            callId: e.callId,
+            from: this.deps.ctx.assistantNumber,
+            to,
+            companyId: e.companyId,
+            reason: this.maskAccount(e.callId, e.reason),
+            botSaid: this.maskAccount(e.callId, e.botSaid),
+            firstReply: this.maskAccount(e.callId, e.firstReply),
+            hasAccountNumber: this.accounts.has(e.callId),
+          })
+          .then((twiml) => (twiml === null ? failed() : this.dispatch({ kind: 'agentReady', callId: e.callId, connectId: e.connectId, twiml })))
+          .catch((error: unknown) => {
+            this.warn('voice agent hand-off failed', error, e.callId);
+            failed();
+          });
+        return;
+      }
+      case 'agentTwiml':
+        (control.connectAgent?.(e.callId, e.twiml) ?? Promise.reject(new Error('no voice agent control'))).catch((error: unknown) => {
+          // The call kept its wait: the engine takes the line back.
+          this.warn('handing the line to the voice agent failed', error, e.callId);
+          this.dispatch({ kind: 'agentEnded', callId: e.callId });
+        });
+        return;
       case 'stopStream':
         control.stopStream(e.callId).catch((error: unknown) => this.warn('stream stop failed', error, e.callId));
         return;

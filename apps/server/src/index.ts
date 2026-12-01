@@ -274,7 +274,7 @@ async function start(): Promise<void> {
         caps.ended(record.callId, record.endedAtMs - record.createdAtMs).catch(capFailed);
         // The daily dollar limit counts the estimate now and Twilio's price once it comes (task 13).
         const estimateUsd = twilioUsd(record.costLines);
-        caps.addTwilioCost(record.createdAtMs, estimateUsd).catch(capFailed);
+        caps.addTwilioCost(record.createdAtMs, estimateUsd, record.callId).catch(capFailed);
         // Twilio prices the legs later; the record's estimates are replaced then (Req 10.9).
         const legs = {
           outbound: control.sidOf(record.callId),
@@ -286,7 +286,7 @@ async function start(): Promise<void> {
           update: (callId, costLines) => records.updateCostLines(callId, costLines),
           onPriced: (callId, totalUsd) => {
             log.info('call record priced by Twilio', { callId, twilioUsd: totalUsd });
-            caps.addTwilioCost(record.createdAtMs, totalUsd - estimateUsd).catch(capFailed);
+            caps.addTwilioCost(record.createdAtMs, totalUsd - estimateUsd, record.callId).catch(capFailed);
           },
         });
         // Twilio's last callbacks (stream-stopped, completed) come just after the record.

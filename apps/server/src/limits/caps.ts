@@ -51,9 +51,13 @@ export const DEFAULT_CAPS: CapSettings = {
 };
 
 // Who a start counts against: a demo caller by browser and IP, or a signed-in account.
+// The owner (OWNER_PHONE_NUMBER) is outside the daily caps (owner's decision, 1 Dec
+// 2026): only the off switch stops them, and their calls use none of the service's
+// daily minutes or dollars, so the owner's testing never takes the judges' allowance.
 export type CapSubject =
   | { readonly kind: 'demo'; readonly anonId: string; readonly ip: string }
-  | { readonly kind: 'real'; readonly accountId: string; readonly exempt: boolean };
+  | { readonly kind: 'real'; readonly accountId: string; readonly exempt: boolean }
+  | { readonly kind: 'owner'; readonly accountId: string };
 
 export function utcDay(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
@@ -84,6 +88,9 @@ export class Caps {
   // Minutes held for calls still live, by callId. In memory: after a restart
   // the minutes a live call held stay counted, which errs on the safe side.
   private readonly held = new Map<string, Held>();
+  // The owner's calls, by callId, with when they started: their Twilio cost is
+  // not counted to the day (Twilio prices a call within hours; kept a day).
+  private readonly ownerCalls = new Map<string, number>();
 
   constructor(store: CounterStore, now: () => number, settings: CapSettings = DEFAULT_CAPS) {
     this.store = store;
@@ -102,6 +109,7 @@ export class Caps {
     const resetsAt = nextUtcMidnight(now);
     const keys = this.keys(day);
     if ((await this.store.get(OFF_SWITCH_KEY)) > 0) return { cap: 'off_switch', resetsAt: null };
+    if (subject.kind === 'owner') return null;
     if ((await this.store.get(keys.cost)) >= Math.round(this.settings.dailyTwilioLimitUsd * MICROS)) return { cap: 'daily_cost_limit', resetsAt };
     if (subject.kind === 'demo') {
       if ((await this.store.get(`browser#${day}#${subject.anonId}`)) >= this.settings.demoPerBrowserPerDay) return { cap: 'calls_per_user_per_day', resetsAt };
@@ -118,6 +126,11 @@ export class Caps {
     const now = this.now();
     const day = utcDay(now);
     const dayEndMs = nextUtcMidnight(now) + DAY_MS;
+    if (subject.kind === 'owner') {
+      for (const [id, at] of this.ownerCalls) if (at < now - DAY_MS) this.ownerCalls.delete(id);
+      this.ownerCalls.set(callId, now);
+      return;
+    }
     this.held.set(callId, { day, dayEndMs, minutes: callMinutes, subject });
     await this.store.add(this.keys(day).minutes, callMinutes, dayEndMs);
     if (subject.kind === 'demo') {
@@ -149,8 +162,9 @@ export class Caps {
 
   // Twilio's cost of a call, counted to the UTC day the call was placed: its
   // Cost_Lines' estimate when it ends, then the difference once Twilio prices it.
-  async addTwilioCost(callCreatedAtMs: number, usd: number): Promise<void> {
+  async addTwilioCost(callCreatedAtMs: number, usd: number, callId?: string): Promise<void> {
     if (!Number.isFinite(usd) || usd === 0) return;
+    if (callId !== undefined && this.ownerCalls.has(callId)) return;
     await this.store.add(this.keys(utcDay(callCreatedAtMs)).cost, Math.round(usd * MICROS), nextUtcMidnight(callCreatedAtMs) + DAY_MS);
   }
 

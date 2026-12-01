@@ -196,8 +196,12 @@ async function startCall(deps: EngineHttpDeps, req: IncomingMessage, res: Server
   if (!demo && (account === null || deps.accounts === null)) return json(res, 401, { ok: false, error: 'sign_in_required' });
   if (!demo && account !== null && deps.accounts?.accounts.isReviewer(account) === true) return json(res, 403, { ok: false, error: 'demo_only' });
   // The Caps (task 13): counted before the call is placed, given back if the engine refuses it.
-  const subject: CapSubject =
-    demo || account === null ? { kind: 'demo', anonId, ip } : { kind: 'real', accountId: account.accountId, exempt: deps.accounts?.accounts.isOwner(account) === true };
+  const owner = account !== null && deps.accounts?.accounts.isOwner(account) === true;
+  const subject: CapSubject = owner
+    ? { kind: 'owner', accountId: account.accountId }
+    : demo || account === null
+      ? { kind: 'demo', anonId, ip }
+      : { kind: 'real', accountId: account.accountId, exempt: false };
   const minutes = Math.ceil(callLengthCapMs(companyId) / 60_000);
   const capped = await deps.limits.caps.check(subject, minutes);
   if (capped !== null) return refuse(res, capped.cap === 'off_switch' ? 503 : 429, capped.cap, capped.resetsAt);

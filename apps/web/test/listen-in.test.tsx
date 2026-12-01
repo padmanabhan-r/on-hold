@@ -17,6 +17,7 @@ afterEach(() => {
 
 class FakeContext implements PlayerContext {
   currentTime = 10;
+  readonly sampleRate = 48000;
   closed = false;
   resumed = 0;
   readonly destination = {} as AudioNode;
@@ -90,7 +91,8 @@ describe('Listen in', () => {
       source.emitAudio(piece(0));
       source.emitAudio(piece(1));
     });
-    expect(context.started.map((s) => s.at)).toEqual([10 + LISTEN_DELAY_S, 10 + LISTEN_DELAY_S + 0.1]);
+    // Half a second behind, then straight after the first piece's 4,794 frames at 48 kHz.
+    expect(context.started.map((s) => Math.round(s.at * context.sampleRate))).toEqual([(10 + LISTEN_DELAY_S) * 48000, (10 + LISTEN_DELAY_S) * 48000 + 4794]);
     await user.click(screen.getByRole('button', { name: STOP_LISTENING_BUTTON }));
     expect(source.listenRequests).toEqual([true, false]);
     expect(context.closed).toBe(true);
@@ -143,15 +145,16 @@ describe('Listen in', () => {
 });
 
 describe('createListenPlayer', () => {
-  it('decodes μ-law to samples and lays the pieces end to end, catching up when far behind', () => {
+  it('decodes μ-law to samples at the context rate and lays the pieces end to end, catching up when far behind', () => {
     const context = new FakeContext();
     const player = createListenPlayer(context);
     expect(context.resumed).toBe(1);
     player.play(piece(0));
     player.play(piece(1));
-    expect(context.started.map((s) => [s.at, s.length])).toEqual([
-      [10.5, 800],
-      [10.6, 800],
+    // 48 kHz frames; the first piece's last sample waits for the next piece to meet it.
+    expect(context.started.map((s) => [Math.round(s.at * context.sampleRate), s.length])).toEqual([
+      [10.5 * 48000, 4794],
+      [10.5 * 48000 + 4794, 4800],
     ]);
     // μ-law 0xff is silence.
     expect(context.started[0]?.first).toBe(0);

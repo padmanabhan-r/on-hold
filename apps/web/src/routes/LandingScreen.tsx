@@ -257,7 +257,7 @@ export function LandingScreen() {
             </h2>
             <p className="offer__lede">
               Calls are prepaid: a call starts only when a credit is set aside, and there is never a bill afterwards. A
-              credit covers up to 60 minutes on hold.
+              credit covers up to 60 minutes on hold, and comes back if no person answers.
             </p>
             <p className="offer__soon">
               <span className="tag">Coming soon</span> Payments aren’t open yet, so nothing here can be bought today.

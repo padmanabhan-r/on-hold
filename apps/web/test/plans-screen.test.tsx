@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 describe('Plans', () => {
-  it('lists the four plans with their prices, each Coming soon, and no buttons', () => {
+  it('lists the five plans with their prices, each Coming soon, and no buttons', () => {
     renderApp({ path: '/app/plans' });
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Plans');
     const plans = [...document.querySelectorAll('.plan')].map((plan) => [
@@ -19,13 +19,15 @@ describe('Plans', () => {
     ]);
     expect(plans).toEqual([
       ['First call', 'Free', 'Coming soon'],
-      ['One call', '$2.99', 'Coming soon'],
-      ['5 calls', '$9.99', 'Coming soon'],
-      ['Plus', '$5.99 a month', 'Coming soon'],
+      ['One call', '$3.99', 'Coming soon'],
+      ['3 calls', '$9.99', 'Coming soon'],
+      ['10 calls', '$29.99', 'Coming soon'],
+      ['Plus', '$8.99 a month', 'Coming soon'],
     ]);
     expect(within(screen.getByRole('main')).queryAllByRole('button')).toHaveLength(0);
     expect(screen.getByRole('main').textContent).toContain('A credit covers up to 60 minutes on hold');
     expect(screen.getByRole('main').textContent).toContain('prepaid');
+    expect(screen.getByRole('main').textContent).toContain('If no person answers, the credit comes back.');
   });
 
   it('is a tab in the app, and a section of the landing page', () => {

@@ -105,7 +105,7 @@ Joining in this version is simulated: Join selects the recording's `joined` endi
 
 1. WHEN a demo call ends, THE App SHALL store its menu and a call record on the phone.
 2. THE saved screen SHALL list the stored menus and past calls, and SHALL keep them after the App restarts.
-3. THE plans screen SHALL show First call free, One call $2.99, 5 calls $9.99 and Plus $5.99 a month, each marked "Coming soon", with no payment button.
+3. THE plans screen SHALL show First call free, One call $3.99, 3 calls $9.99, 10 calls $29.99 and Plus $8.99 a month, each marked "Coming soon", with no payment button. (1 Dec 2026: prices changed by the owner's decision, from One call $2.99, 5 calls $9.99 and Plus $5.99, to the ones in `docs/business-model.md`, which a call's measured costs support.)
 
 ### Requirement 8: Look, feel and accessibility
 

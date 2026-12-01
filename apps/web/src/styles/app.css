@@ -3266,8 +3266,10 @@ dd.call-detail__hold {
     align-items: start;
   }
   .offer__list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* Five plans: three to a row keeps every price, "$29.99" included, inside its column. */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: 0;
+    row-gap: var(--space-6);
   }
   .offer__plan {
     min-height: 100%;

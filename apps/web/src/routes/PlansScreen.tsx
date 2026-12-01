@@ -1,6 +1,7 @@
 // The Plans page: what calls will cost once payments open, from
 // docs/business-model.md. Every plan is marked Coming soon and there is no
-// way to pay. Calls are prepaid; a credit covers up to 60 minutes on hold.
+// way to pay. Calls are prepaid; a credit covers up to 60 minutes on hold and
+// 30 minutes talking, and comes back if no person answers.
 import { followLink } from '../router.ts';
 
 export const PLANS_TITLE = 'Plans';
@@ -10,25 +11,31 @@ export const PLANS = [
     name: 'First call',
     price: 'Free',
     per: null,
-    detail: 'One real call, up to 30 minutes on hold. Once per verified phone number.',
+    detail: 'One real call, up to 30 minutes on hold and 10 minutes talking. Once per verified phone number.',
   },
   {
     name: 'One call',
-    price: '$2.99',
+    price: '$3.99',
     per: null,
-    detail: 'One call credit: up to 60 minutes on hold.',
+    detail: 'One call credit: up to 60 minutes on hold and 30 minutes talking.',
   },
   {
-    name: '5 calls',
+    name: '3 calls',
     price: '$9.99',
     per: null,
-    detail: 'Five call credits that don’t expire, each up to 60 minutes on hold.',
+    detail: 'Three call credits that don’t expire.',
+  },
+  {
+    name: '10 calls',
+    price: '$29.99',
+    per: null,
+    detail: 'Ten call credits that don’t expire.',
   },
   {
     name: 'Plus',
-    price: '$5.99',
+    price: '$8.99',
     per: 'a month',
-    detail: '4 calls a month, your call history and saved routes. Or $49 a year.',
+    detail: '3 calls a month, your call history and saved routes. Or $79 a year.',
   },
 ] as const;
 
@@ -38,7 +45,8 @@ export function PlansScreen() {
         <h1 className="page-title">{PLANS_TITLE}</h1>
         <p className="lede">
           Calls are prepaid: a call starts only when a credit is set aside, and there is never a bill afterwards. A
-          credit covers up to 60 minutes on hold, and you’re asked before a second one is used.
+          credit covers up to 60 minutes on hold and 30 minutes talking, and you’re asked before a second one is used.
+          If no person answers, the credit comes back.
         </p>
         <p className="plans__soon">
           <span className="tag">Coming soon</span> Payments aren’t open yet, so nothing here can be bought today.

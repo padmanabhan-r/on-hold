@@ -90,7 +90,7 @@ describe('Landing page', () => {
     expect(within(honest).getByRole('link', { name: 'Read the privacy page' }).getAttribute('href')).toBe('/privacy');
   });
 
-  it('lists the four plans, each Coming soon, with nothing to buy', () => {
+  it('lists the five plans, each Coming soon, with nothing to buy', () => {
     renderApp({ path: '/' });
     const plans = screen.getByRole('region', { name: 'Plans' });
     const rows = [...plans.querySelectorAll('.offer__plan')].map((plan) => [
@@ -100,9 +100,10 @@ describe('Landing page', () => {
     ]);
     expect(rows).toEqual([
       ['First call', 'Free', 'Coming soon'],
-      ['One call', '$2.99', 'Coming soon'],
-      ['5 calls', '$9.99', 'Coming soon'],
-      ['Plus', '$5.99 a month', 'Coming soon'],
+      ['One call', '$3.99', 'Coming soon'],
+      ['3 calls', '$9.99', 'Coming soon'],
+      ['10 calls', '$29.99', 'Coming soon'],
+      ['Plus', '$8.99 a month', 'Coming soon'],
     ]);
     expect(within(plans).queryAllByRole('button')).toHaveLength(0);
     expect(plans.textContent).toContain('A credit covers up to 60 minutes on hold');

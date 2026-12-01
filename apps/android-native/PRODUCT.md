@@ -44,7 +44,7 @@ The call is made visible. The live menu map, drawn branch by branch as the call 
 - **No Kotlin port of the menu map.** `scripts/export-android-demo.ts` writes the recording and one map view per event; the app draws those views and never rebuilds the tree.
 - **Background:** a `shortService` foreground service (about 3 minutes; the longest demo call is about 87 s). Notification permission is asked before the first demo call on Android 13 and later; if it is denied, the replay and the in-app green moment still run.
 - **Storage:** DataStore on the phone. Saved menus keyed by company, call records appended. Kept after restart.
-- **Plans:** First call free, One call $2.99, 5 calls $9.99, Plus $5.99 a month, each "Coming soon", with no payment button. Payments come later, after the hackathon.
+- **Plans:** First call free, One call $3.99, 3 calls $9.99, 10 calls $29.99, Plus $8.99 a month, each "Coming soon", with no payment button. Payments come later, after the hackathon.
 - **Menu map terms** (from `packages/menu-map`): prompt nodes (what the menu said) and outcome nodes (`queue`, `person`, `message`, `cut_off`, `unknown`), joined by actions (key presses, speech, waiting, connecting). Nodes carry `active`, `here`, `kind` and `depth`; edges carry `status` and `active`.
 - **Out of scope for this version:** the server's app WebSocket, "Your own call", sign-up, ringing the user's phone, real in-app joining, push, any language other than English.
 - **Open:** what system Back does on a live call (leave the screen with the call running, or ask before ending it). Decide when the live-call screen's Back behaviour is designed.

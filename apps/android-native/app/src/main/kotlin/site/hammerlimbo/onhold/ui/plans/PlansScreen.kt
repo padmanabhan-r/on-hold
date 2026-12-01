@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -63,7 +64,8 @@ data class Plan(
 val Plans = listOf(
     Plan(R.string.plan_first_name, R.string.plan_first_price, null, R.string.plan_first_per_call, R.string.plan_first_detail),
     Plan(R.string.plan_one_name, R.string.plan_one_price, null, R.string.plan_one_per_call, R.string.plan_one_detail),
-    Plan(R.string.plan_five_name, R.string.plan_five_price, null, R.string.plan_five_per_call, R.string.plan_five_detail),
+    Plan(R.string.plan_three_name, R.string.plan_three_price, null, R.string.plan_three_per_call, R.string.plan_three_detail),
+    Plan(R.string.plan_ten_name, R.string.plan_ten_price, null, R.string.plan_ten_per_call, R.string.plan_ten_detail),
     Plan(R.string.plan_plus_name, R.string.plan_plus_price, R.string.plan_plus_per, R.string.plan_plus_per_call, R.string.plan_plus_detail),
 )
 
@@ -102,6 +104,8 @@ fun PlansScreen(wide: Boolean, onTryDemo: () -> Unit, modifier: Modifier = Modif
                         if (row > 0) Hairline()
                         Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                             for (plan in pair) PlanRow(plan, soon, Modifier.weight(1f))
+                            // An odd plan out keeps its column's width.
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 } else {

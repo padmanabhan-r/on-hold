@@ -1,7 +1,16 @@
 // New call, the app's first page (Req 7, 2.6, 10.4): today's demo card,
 // glowing, as the main action, then your own call with the company list.
 // While a call is live, Back to your call takes the demo card's place.
-import { DIAL_RULE_TEXT, startRefusalText, type StartByNumberRequest, type StartRefusal, type StartRequest } from '@on-hold/protocol';
+import {
+  ACCOUNT_NUMBER_MAX_CHARS,
+  ACCOUNT_NUMBER_PROBLEM_TEXT,
+  checkAccountNumber,
+  DIAL_RULE_TEXT,
+  startRefusalText,
+  type StartByNumberRequest,
+  type StartRefusal,
+  type StartRequest,
+} from '@on-hold/protocol';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useCall } from '../calls/CallProvider.tsx';
 import { DEMO_COMPANY, REASON_MAX, REASON_MIN, reasonIsValid } from '../companies.ts';
@@ -27,6 +36,7 @@ export const OWN_UNKNOWN_TEXT = "That company isn't on the list yet. Type its cu
 export const SIGN_IN_REQUIRED_TEXT = 'Real helplines need you signed in first. The demo needs no sign-in.';
 export const DEMO_ONLY_TEXT = 'This account can place demo calls only.';
 export const SIGN_IN_FIRST_TEXT = 'Real helplines need sign-in first, above. The demo never does.';
+export const ACCOUNT_HINT_TEXT = 'Entered only if the company’s phone menu asks for it, on this call only. Never saved or shown.';
 export const NUMBER_WAY_OUT_TEXT = 'Pick a company from the list, or try the Cobweb Lane demo.';
 export const OWN_NUMBER_TEXT =
   'Calls to a number you type open with sign-up, which isn’t ready yet. Before it dials, On Hold checks every number against its list of customer-service lines. Until then, try the Cobweb Lane demo.';
@@ -106,8 +116,11 @@ export function useStarter() {
     if (result.ok) navigate('/app/call');
     else setOutcome({ refusal: result.refusal, problem: result.problem ?? null, failed: result.refusal === null && result.problem === undefined });
   }
-  const run = (companyId: string, reason: string) => begin({ companyId, reason: reason.trim() });
-  const runNumber = (number: string, reason: string) => begin({ number: number.trim(), reason: reason.trim() });
+  // The Account_Number goes only when one was typed (safety.md).
+  const withAccount = (accountNumber: string | undefined) => (accountNumber !== undefined && accountNumber.trim() !== '' ? { accountNumber: accountNumber.trim() } : {});
+  const run = (companyId: string, reason: string, accountNumber?: string) => begin({ companyId, reason: reason.trim(), ...withAccount(accountNumber) });
+  const runNumber = (number: string, reason: string, accountNumber?: string) =>
+    begin({ number: number.trim(), reason: reason.trim(), ...withAccount(accountNumber) });
   return { starting, outcome, run, runNumber };
 }
 
@@ -184,22 +197,25 @@ function OwnCall() {
   const { starting, outcome, run, runNumber } = useStarter();
   const [target, setTarget] = useState('');
   const [reason, setReason] = useState('');
+  const [account, setAccount] = useState('');
   // A message about the form, tied to the field it is about.
   const [note, setNote] = useState<{
     readonly tone: 'info' | 'error';
     readonly text: string;
-    readonly field: 'target' | 'reason';
+    readonly field: 'target' | 'reason' | 'account';
   } | null>(null);
-  const fields = { target: useRef<HTMLInputElement>(null), reason: useRef<HTMLInputElement>(null) };
+  const fields = { target: useRef<HTMLInputElement>(null), reason: useRef<HTMLInputElement>(null), account: useRef<HTMLInputElement>(null) };
   const ids = {
     title: useId(),
     target: useId(),
     coverage: useId(),
     reason: useId(),
+    account: useId(),
+    accountHint: useId(),
     companies: useId(),
     note: useId(),
   };
-  function refuse(field: 'target' | 'reason', text: string) {
+  function refuse(field: 'target' | 'reason' | 'account', text: string) {
     setNote({ tone: 'error', text, field });
     fields[field].current?.focus();
   }
@@ -235,17 +251,27 @@ function OwnCall() {
           refuse('reason', OWN_REASON_TEXT);
           return;
         }
+        if (!accountIsValid()) return;
         setNote(null);
-        void runNumber(target, reason);
+        void runNumber(target, reason, account);
         return;
       case 'company':
         if (!reasonIsValid(reason)) {
           refuse('reason', OWN_REASON_TEXT);
           return;
         }
+        if (!accountIsValid()) return;
         setNote(null);
-        void run(read.company.id, reason);
+        void run(read.company.id, reason, account);
     }
+  }
+  // An empty field is fine: the number is optional.
+  function accountIsValid(): boolean {
+    if (account.trim() === '') return true;
+    const checked = checkAccountNumber(account);
+    if (checked.ok) return true;
+    refuse('account', ACCOUNT_NUMBER_PROBLEM_TEXT[checked.problem]);
+    return false;
   }
   return (
     <section className="own-call" aria-labelledby={ids.title}>
@@ -322,6 +348,34 @@ function OwnCall() {
             aria-describedby={note?.field === 'reason' ? ids.note : undefined}
             onChange={(event) => {
               setReason(event.target.value);
+              setNote(null);
+            }}
+          />
+        </div>
+        <div className="own-call__field">
+          <label className="field-label" htmlFor={ids.account}>
+            Account or reference number <span className="field-label__optional">optional</span>
+          </label>
+          <p className="field-hint" id={ids.accountHint}>
+            <span className="field-hint__mark" aria-hidden="true" />
+            {ACCOUNT_HINT_TEXT}
+          </p>
+          <input
+            ref={fields.account}
+            id={ids.account}
+            className="field"
+            type="text"
+            inputMode="text"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            maxLength={ACCOUNT_NUMBER_MAX_CHARS}
+            placeholder="For example 4471-2290"
+            value={account}
+            aria-invalid={note?.tone === 'error' && note.field === 'account'}
+            aria-describedby={note?.field === 'account' ? `${ids.accountHint} ${ids.note}` : ids.accountHint}
+            onChange={(event) => {
+              setAccount(event.target.value);
               setNote(null);
             }}
           />

@@ -27,6 +27,13 @@ import {
 } from '@on-hold/protocol';
 import type { ConnectionState, EventSource, RingState, SourceStartResult, StartProblem } from './event-source.ts';
 
+// The optional Account_Number goes to the server only when one was typed: the
+// server uses it on this call only and never stores it (safety.md).
+function accountField(accountNumber: string | undefined): { accountNumber?: string } {
+  const typed = accountNumber?.trim() ?? '';
+  return typed === '' ? {} : { accountNumber: typed };
+}
+
 // The part of a WebSocket the source uses, so tests can pass a fake.
 export interface SocketLike {
   onopen: (() => void) | null;
@@ -152,13 +159,13 @@ export class LiveSource implements EventSource {
   }
 
   start(request: StartRequest): Promise<SourceStartResult> {
-    return this.#start({ companyId: request.companyId, reason: request.reason });
+    return this.#start({ companyId: request.companyId, reason: request.reason, ...accountField(request.accountNumber) });
   }
 
   // A typed number goes to the server as typed; the server checks it and
   // dials its own list's number for that company, never this text.
   startByNumber(request: StartByNumberRequest): Promise<SourceStartResult> {
-    return this.#start({ number: request.number, reason: request.reason });
+    return this.#start({ number: request.number, reason: request.reason, ...accountField(request.accountNumber) });
   }
 
   // The companies the server may call: names and ids, never a number.

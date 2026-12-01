@@ -1,0 +1,64 @@
+// The optional Account_Number on the own-call form (safety.md, "The account or
+// reference number"): sent only when typed, refused at its own field when it
+// looks like a card, phone or Social Security number, and never sent then.
+import { ACCOUNT_NUMBER_PROBLEM_TEXT, DEMO_COMPANY_ID, type ListedCompany } from '@on-hold/protocol';
+import { screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
+import { DEMO_COMPANY } from '../../src/companies.ts';
+import { ACCOUNT_HINT_TEXT } from '../../src/routes/NewCallScreen.tsx';
+import { FakeEventSource } from '../support/fake-source.ts';
+import { renderApp } from '../support/render-app.tsx';
+
+const LISTED: ListedCompany[] = [
+  { id: DEMO_COMPANY_ID, name: DEMO_COMPANY.name, fictional: true, signInRequired: false },
+  { id: 'example-airline', name: 'Example Airline', fictional: false, signInRequired: true },
+];
+
+afterEach(() => {
+  window.history.replaceState(null, '', '/');
+});
+
+async function fill(account: string) {
+  const user = userEvent.setup();
+  const source = new FakeEventSource();
+  source.offerLive(LISTED);
+  renderApp({ source });
+  await user.click(await screen.findByRole('button', { name: 'Example Airline' }));
+  await user.type(screen.getByRole('textbox', { name: 'What it’s about, in one line' }), 'A refund');
+  const field = screen.getByRole('textbox', { name: /Account or reference number/ });
+  const hint = document.getElementById(field.getAttribute('aria-describedby') ?? '')?.textContent;
+  if (account !== '') await user.type(field, account);
+  await user.click(screen.getByRole('button', { name: 'Start my call' }));
+  return { source, field, hint };
+}
+
+describe('the Account_Number field', () => {
+  it('is optional and explains when it is used: nothing is sent when it is empty', async () => {
+    const { source, hint } = await fill('');
+    expect(source.requests).toEqual([{ companyId: 'example-airline', reason: 'A refund' }]);
+    expect(hint).toBe(ACCOUNT_HINT_TEXT);
+  });
+
+  it('sends a typed account number with the start request, trimmed', async () => {
+    const { source } = await fill(' 4471-2290 ');
+    expect(source.requests).toEqual([{ companyId: 'example-airline', reason: 'A refund', accountNumber: '4471-2290' }]);
+  });
+
+  it('refuses a card number at its own field, sends nothing and moves focus there', async () => {
+    const { source, field } = await fill('4111 1111 1111 1111');
+    expect(source.requests).toEqual([]);
+    expect(document.activeElement).toBe(field);
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    const described = (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent);
+    expect(described).toContain(ACCOUNT_NUMBER_PROBLEM_TEXT.card);
+  });
+
+  it('refuses a phone number the same way', async () => {
+    // Digits built at run time, so no phone number sits in the source.
+    const { source, field } = await fill(['41' + '5', '55' + '5', '26' + '71'].join(''));
+    expect(source.requests).toEqual([]);
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText(ACCOUNT_NUMBER_PROBLEM_TEXT.phone)).toBeTruthy();
+  });
+});

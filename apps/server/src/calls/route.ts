@@ -1,8 +1,10 @@
 // A Saved_Route turned into Send_Digits (call-engine Req 5.8, 5.9; design.md,
 // "SendDigits pattern"). Pure.
 //
-// The route is used only when it is made of Key_Actions alone and its
-// Trust_Score is at least Route_Trust_Threshold. Each key is sent after a run
+// The route is used when its Trust_Score is at least Route_Trust_Threshold and
+// it starts with Key_Actions. A route that later needs speech (the demo asks
+// what the refund is for) sends only its leading keys and hands over at that
+// prompt, which the engine then answers live (owner, 1 Dec 2026). Each key is sent after a run
 // of `W` (1 s) pauses sized from the saved tree: the time from the Action
 // before it to the moment its prompt was first heard, rounded up, plus one
 // second so the menu's Gather exists. The demo helpline nests its prompts in
@@ -62,15 +64,21 @@ export function planRoute(tree: MenuTree | null, goalLabel: string, nowMs: TimeV
   if (!found.ok || found.value.kind !== 'saved') return null;
   const route = found.value;
   if (route.trustScore < ROUTE_TRUST_THRESHOLD || route.actions.length === 0) return null;
-  if (!route.actions.every((action) => action.kind === 'key')) return null;
-  const hops = hopsTo(tree, route.targetNodeId);
-  if (hops === null || hops[0]?.edge.action.kind !== 'connect') return null;
+  const allHops = hopsTo(tree, route.targetNodeId);
+  if (allHops === null || allHops[0]?.edge.action.kind !== 'connect') return null;
+  // Up to the first Action that is not a key: the prompt it answers is where
+  // the route hands over.
+  const firstOther = allHops.findIndex((hop, i) => i > 0 && hop.edge.action.kind !== 'key');
+  const hops = firstOther === -1 ? allHops : allHops.slice(0, firstOther);
+  const handOver = firstOther === -1 ? null : hops[hops.length - 1]?.node;
+  if (handOver !== null && (handOver === undefined || handOver.kind !== 'prompt' || hops.length < 2)) return null;
   const waits = pauses(hops);
   if (waits === null) return null;
-  const keys = route.actions.map((action) => (action.kind === 'key' ? action.keys : ''));
+  const keys = hops.slice(1).map((hop) => (hop.edge.action.kind === 'key' ? hop.edge.action.keys : ''));
   const sendDigits = keys.map((k, i) => 'W'.repeat(waits[i] ?? 1) + k).join('');
   if (sendDigits.length > SEND_DIGITS_MAX || !/^[0-9*#W]+$/.test(sendDigits)) return null;
-  const prompts = hops.flatMap((hop) => (hop.node.kind === 'prompt' ? [hop.node.text] : []));
+  // The prompts the keys answer; a hand-over prompt is left for the engine.
+  const prompts = hops.slice(0, -1).flatMap((hop) => (hop.node.kind === 'prompt' ? [hop.node.text] : []));
   // The route's Path_Steps up to its last prompt, and its last key, timed
   // from the answer (0) as the pauses send them.
   const steps: PathStep[] = [];
@@ -89,7 +97,13 @@ export function planRoute(tree: MenuTree | null, goalLabel: string, nowMs: TimeV
   }
   const lastAction = hops[hops.length - 1]?.edge.action;
   if (lastAction === undefined) return null;
-  return { sendDigits, prompts, steps, lastKey: { action: lastAction, at: actionAt } };
+  return {
+    sendDigits,
+    prompts,
+    steps,
+    lastKey: { action: lastAction, at: actionAt },
+    continueAt: handOver === null || handOver === undefined || handOver.kind !== 'prompt' ? null : handOver.text,
+  };
 }
 
 // The route's steps moved from the answer (0) to the call's own clock.

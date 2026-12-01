@@ -22,6 +22,8 @@ import {
   DEMO_HOLD_MESSAGES,
   DEMO_MAIN_MENU,
   DEMO_QUEUE_INTRO,
+  DEMO_REASON_NOTED,
+  DEMO_REASON_PROMPT,
   demoClosedLine,
 } from '@on-hold/protocol';
 import { AUTOMATED_ANSWER_TEXT, CONFIRMATION_TEXT, type FixedClip } from '../calls/state.ts';
@@ -77,6 +79,8 @@ export const FIXED_CLIPS: Readonly<Record<string, string>> = {
   'menu-billing': DEMO_BILLING_MENU.prompt,
   ...closedLines('main'),
   ...closedLines('billing'),
+  'reason-prompt': DEMO_REASON_PROMPT,
+  'reason-noted': DEMO_REASON_NOTED,
   'queue-intro': DEMO_QUEUE_INTRO,
   'agent-greeting': DEMO_AGENT_GREETING,
   'agent-simulated': DEMO_AGENT_SIMULATED,
@@ -138,13 +142,15 @@ export function readManifest(dir = FIXED_CLIP_DIR): ClipManifest | null {
   return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as ClipManifest) : null;
 }
 
-// Milliseconds the queue message and the hold track play before the agent's
-// greeting, by their stored lengths, or null if the manifest lacks one.
+// Milliseconds the noted line, the queue message and the hold track play
+// before the agent's greeting, by their stored lengths, or null if the
+// manifest lacks one.
 export function agentGreetingDelayMs(manifest: ClipManifest): number | null {
+  const noted = manifest.clips['reason-noted']?.seconds;
   const queueIntro = manifest.clips['queue-intro']?.seconds;
   const hold = manifest.hold.seconds;
-  if (queueIntro === undefined || !Number.isFinite(queueIntro) || !Number.isFinite(hold)) return null;
-  return Math.round((queueIntro + hold) * 1000);
+  if (noted === undefined || queueIntro === undefined || ![noted, queueIntro, hold].every(Number.isFinite)) return null;
+  return Math.round((noted + queueIntro + hold) * 1000);
 }
 
 export interface SpeechMaker {

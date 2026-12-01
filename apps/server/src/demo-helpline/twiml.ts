@@ -77,7 +77,7 @@ export interface MenuChoice {
 export type MenuOutcome =
   | { readonly kind: 'menu'; readonly menu: MenuName; readonly attempt: 0 | 1; readonly misses: number }
   | { readonly kind: 'closed'; readonly key: string; readonly from: MenuName }
-  | { readonly kind: 'queue' }
+  | { readonly kind: 'reason'; readonly attempt: 0 | 1 }
   | { readonly kind: 'goodbye' };
 
 // Where a key (or no key) leads (Req 2.4–2.6, 3.1).
@@ -86,7 +86,7 @@ export function menuOutcome(choice: MenuChoice): MenuOutcome {
   const offered = shape.options.some((o) => o.key === choice.digits);
   if (offered) {
     const target = next[choice.digits];
-    if (target === 'queue') return { kind: 'queue' };
+    if (target === 'reason') return { kind: 'reason', attempt: 0 };
     if (target !== undefined) return { kind: 'menu', menu: target, attempt: 0, misses: 0 };
     return { kind: 'closed', key: choice.digits, from: choice.menu };
   }
@@ -108,19 +108,55 @@ export function menuChoiceTwiml(ctx: HelplineContext, choice: MenuChoice): strin
       menuGather(ctx, response, 'main', 0, 0, [fixed(`closed-${outcome.from}-${outcome.key}`)]);
       return response.toString();
     }
-    case 'queue':
-      return queueTwiml(ctx);
+    case 'reason':
+      return reasonTwiml(ctx, outcome.attempt);
     case 'goodbye':
       return playThenHangUp(ctx, [ctx.clipFile(fixed('goodbye'), 'menu')]);
   }
 }
 
-// Keys 2 then 1: the queue message and the hold track, then the agent picks up
+// Seconds the reason step waits for the caller to start speaking: the
+// assistant hears the prompt, chooses its words and has them spoken, which
+// took about 3 to 4 s in the engine's timings.
+export const REASON_GATHER_TIMEOUT_S = 8;
+
+// Keys 2 then 1: the helpline asks what the refund is for and listens for
+// speech (or a key), as a real phone system can.
+export function reasonTwiml(ctx: HelplineContext, attempt: 0 | 1): string {
+  const response = new VoiceResponse();
+  const gather = response.gather({
+    input: ['speech', 'dtmf'],
+    timeout: REASON_GATHER_TIMEOUT_S,
+    speechTimeout: 'auto',
+    language: 'en-US',
+    actionOnEmptyResult: true,
+    method: 'POST',
+    action: ctx.routeUrl('/demo/reason', { attempt }),
+  });
+  gather.play(ctx.clipUrl(ctx.clipFile(fixed('reason-prompt'), 'menu')));
+  return response.toString();
+}
+
+// The caller's answer: a spoken (or keyed) answer is noted, then the queue.
+// Nothing said asks once more, then puts the caller through anyway, so a
+// caller who can't answer still reaches the team.
+export function reasonAnswerTwiml(ctx: HelplineContext, answer: { readonly said: boolean; readonly attempt: 0 | 1 }): string {
+  if (!answer.said && answer.attempt === 0) return reasonTwiml(ctx, 1);
+  return queueTwiml(ctx, answer.said ? [ctx.clipFile(fixed('reason-noted'), 'menu')] : []);
+}
+
+// Whether a reason answer leads to the queue (and so the agent's greeting).
+export function reasonLeadsToQueue(answer: { readonly said: boolean; readonly attempt: 0 | 1 }): boolean {
+  return answer.said || answer.attempt === 1;
+}
+
+// After the reason: the queue message and the hold track, then the agent picks up
 // with its greeting and listens for the caller's first turn (Req 3.1, 3.3,
 // 3.5). All in one document, so no webhook round trip sits between the end of
 // the hold and the greeting. The route starts the agent's clock (agent.ts).
-export function queueTwiml(ctx: HelplineContext): string {
+export function queueTwiml(ctx: HelplineContext, before: readonly string[] = []): string {
   const response = new VoiceResponse();
+  for (const file of before) response.play(ctx.clipUrl(file));
   response.play(ctx.clipUrl(ctx.clipFile(fixed('queue-intro'), 'menu')));
   response.play(ctx.clipUrl(HOLD_FILE));
   addAgentListen(ctx, response, [ctx.clipFile(fixed('agent-greeting'), 'agent')]);

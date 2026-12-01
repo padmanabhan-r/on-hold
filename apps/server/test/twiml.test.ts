@@ -8,10 +8,11 @@ import {
   DEMO_GREETING,
   DEMO_MAIN_MENU,
   DEMO_QUEUE_INTRO,
+  DEMO_REASON_NOTED,
   demoClosedLine,
 } from '@on-hold/protocol';
 import { describe, expect, it } from 'vitest';
-import { answerTwiml, MENU_MISS_LIMIT, menuChoiceTwiml, type MenuChoice } from '../src/demo-helpline/twiml.ts';
+import { answerTwiml, MENU_MISS_LIMIT, menuChoiceTwiml, reasonAnswerTwiml, type MenuChoice } from '../src/demo-helpline/twiml.ts';
 import {
   clipStore,
   clipUrlFor,
@@ -47,10 +48,11 @@ describe('demo helpline menu', () => {
     expect(actionOf(twiml).searchParams.get('menu')).toBe('billing');
   });
 
-  it('keys 2 then 1 play the queue message, the hold track and the agent greeting, then a speech Gather, with no Redirect', () => {
-    const twiml = choose({ menu: 'billing', digits: '1' });
+  it('a spoken reason after keys 2 then 1 plays the noted line, the queue message, the hold track and the agent greeting, then a speech Gather, with no Redirect', () => {
+    const twiml = reasonAnswerTwiml(ctx, { said: true, attempt: 0 });
     const holdVersion = createHash('sha256').update(FAKE_MP3).digest('hex').slice(0, 12);
     expect(playedUrls(twiml)).toEqual([
+      clipUrlFor(DEMO_REASON_NOTED),
       clipUrlFor(DEMO_QUEUE_INTRO),
       `${TEST_BASE_URL}/clips/hold.mp3?v=${holdVersion}`,
       clipUrlFor(DEMO_AGENT_GREETING, 'agent'),

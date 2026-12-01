@@ -154,9 +154,11 @@ describe('the agent after the hold', () => {
   const signedPost = (origin: string, path: string, params: Record<string, string>): Promise<Response> =>
     post(origin, path, params, sign(path, params));
 
-  it('starts its 120 s clock when the greeting is due, not when the queue TwiML is made', async () => {
+  it('starts its 120 s clock when the greeting is due, not when the queue TwiML is made after the spoken reason', async () => {
     const { origin, advance } = await start();
-    const queue = await signedPost(origin, '/demo/menu?menu=billing&attempt=0&misses=0', { CallSid: sid, Digits: '1' });
+    const reason = await signedPost(origin, '/demo/menu?menu=billing&attempt=0&misses=0', { CallSid: sid, Digits: '1' });
+    expect(await reason.text()).toContain('/demo/reason?attempt=0');
+    const queue = await signedPost(origin, '/demo/reason?attempt=0', { CallSid: sid, SpeechResult: 'A double charge on my bill' });
     expect(playedUrls(await queue.text()).at(-1)).toBe(`${TEST_BASE_URL}/clips/${testClipFile(DEMO_AGENT_GREETING, 'agent')}`);
     advance(GREETING_DELAY_MS + 119_999);
     expect(await (await signedPost(origin, '/demo/agent/turn', { CallSid: sid, SpeechResult: 'One more thing' })).text()).not.toContain(

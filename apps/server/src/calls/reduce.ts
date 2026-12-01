@@ -501,7 +501,11 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     if (!hasWords(text)) return next;
     const heardItem: HeardItem = { kind: 'prompt', text: mask(text), heardAt: next.heardStartMs ?? now, confidence: clamp01(next.heardConfidence), goalLabels: [] };
     next = emit(next, { type: 'menu_heard', text, confidence: clamp01(next.heardConfidence) }, now, fx);
-    if (next.route !== null) next = { ...next, route: null, pathBroken: true }; // the route didn't land (Req 5.10)
+    if (next.route !== null) {
+      // The route didn't land (Req 5.10), unless this is the prompt it hands over at.
+      const handedOver = next.route.continueAt !== null && sameText(next.route.continueAt, text);
+      next = { ...next, route: null, pathBroken: next.pathBroken || !handedOver };
+    }
     next = addStep(next, heardItem, now, fx);
   }
   next = { ...next, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null };

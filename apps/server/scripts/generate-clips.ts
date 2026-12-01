@@ -50,6 +50,10 @@ const MUSIC_PROMPT =
 const AGENT_DEADLINE_S = 75;
 const SPARE_S = 4;
 const KEY_GAP_S = 1; // a key pressed about a second after each menu prompt ends
+// The assistant's spoken reason, from the end of the prompt to the end of its
+// words: it chooses them (about 1.4 s), they are made and played (about 3 s),
+// and the helpline hears the pause that ends them (about 1.5 s).
+const REASON_ANSWER_S = 6;
 // Where the announcement starts, as a share of the music's length.
 const ANNOUNCEMENT_AT = 0.4;
 // The hold track is cut here, with a short fade, so the agent picks up with
@@ -116,7 +120,16 @@ async function main(): Promise<number> {
   // The hold track's length, from the clips the caller hears before it.
   const lead = (name: string): number => clips[name]?.seconds ?? 0;
   const beforeHold =
-    lead('fictional') + lead('greeting') + lead('menu-main') + KEY_GAP_S + lead('menu-billing') + KEY_GAP_S + lead('queue-intro');
+    lead('fictional') +
+    lead('greeting') +
+    lead('menu-main') +
+    KEY_GAP_S +
+    lead('menu-billing') +
+    KEY_GAP_S +
+    lead('reason-prompt') +
+    REASON_ANSWER_S +
+    lead('reason-noted') +
+    lead('queue-intro');
   const fitS = Math.floor(AGENT_DEADLINE_S - SPARE_S - beforeHold);
   const musicLengthMs = Math.min(40, Math.max(30, fitS)) * 1000;
   if (fitS < 30) console.warn(`Warning: only ${fitS} s are left for the hold before the 75 s deadline.`);

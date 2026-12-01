@@ -43,6 +43,11 @@ export const DEMO_BILLING_MENU: DemoMenu = {
   ],
 };
 
+// After billing key 1, the helpline asks for the refund's reason in the
+// caller's own words, listening for speech (owner, 1 Dec 2026), then notes it.
+export const DEMO_REASON_PROMPT = 'Refunds. In a few words, please tell us what the refund is for.';
+export const DEMO_REASON_NOTED = "Got it, we've noted that.";
+
 export const DEMO_QUEUE_INTRO = 'Thank you. Please hold for the refunds team.';
 
 export const DEMO_HOLD_MESSAGES: readonly string[] = [

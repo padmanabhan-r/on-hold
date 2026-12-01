@@ -263,6 +263,9 @@ export interface SavedRouteRun {
   readonly prompts: readonly string[]; // the prompts the route passes, in order
   readonly steps: readonly PathStep[]; // up to the last prompt
   readonly lastKey: { readonly action: Action; readonly at: TimeValue };
+  // The prompt where the route hands over to be answered live (a spoken
+  // step), or null when its keys reach the end of the route.
+  readonly continueAt: string | null;
 }
 
 export interface SegmentStart {

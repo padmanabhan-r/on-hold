@@ -48,6 +48,8 @@ export {
   DEMO_HOLD_MESSAGES,
   DEMO_MAIN_MENU,
   DEMO_QUEUE_INTRO,
+  DEMO_REASON_NOTED,
+  DEMO_REASON_PROMPT,
   demoClosedLine,
 } from './recordings/demo-company.ts';
 export type { DemoMenu, DemoMenuOption } from './recordings/demo-company.ts';

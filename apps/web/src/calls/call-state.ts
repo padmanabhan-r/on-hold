@@ -170,6 +170,10 @@ function reduceEvent(state: CallState, event: CallEvent): CallState {
       // Transcription stops when the user joins (Req 5.5).
       if (!state.userJoined) next = { ...next, transcript: { text: event.text, speaker: event.speaker } };
       break;
+    case 'speech_said':
+      // The assistant answered a menu out loud, in its own voice: shown as its line.
+      if (!state.userJoined) next = { ...next, transcript: { text: event.text, speaker: 'assistant' } };
+      break;
     case 'user_joined':
       next = { ...next, userJoined: true };
       break;

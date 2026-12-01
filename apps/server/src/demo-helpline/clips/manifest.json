@@ -83,6 +83,20 @@
       "seconds": 4.23,
       "bytes": 68588
     },
+    "reason-prompt": {
+      "file": "1265949443774053f6c38cf0.mp3",
+      "text": "Refunds. In a few words, please tell us what the refund is for.",
+      "voice": "menu",
+      "seconds": 2.93,
+      "bytes": 47690
+    },
+    "reason-noted": {
+      "file": "9b498c807106e32c8c27fed4.mp3",
+      "text": "Got it, we've noted that.",
+      "voice": "menu",
+      "seconds": 1.21,
+      "bytes": 20523
+    },
     "queue-intro": {
       "file": "0220e485805bfb1bdf5f2765.mp3",
       "text": "Thank you. Please hold for the refunds team.",
@@ -166,9 +180,9 @@
     "seconds": 31,
     "bytes": 372759,
     "musicModelId": "music_v2_5",
-    "musicLengthMs": 40000,
+    "musicLengthMs": 33000,
     "prompt": "Gentle, lightly spooky instrumental hold music for a telephone line: a soft music-box and celesta melody over warm strings and pizzicato, a slow waltz feel, calm and friendly with a playful Halloween mood, a clean simple mix that stays clear on a phone line, no vocals.",
     "announcement": "All our agents are out checking the street lanterns. Please stay on the line.",
-    "announcementAtSeconds": 16
+    "announcementAtSeconds": 13.2
   }
 }

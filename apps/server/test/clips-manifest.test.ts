@@ -41,8 +41,9 @@ describe('clips manifest', () => {
     expect(announcementAtSeconds + spoken).toBeLessThan(seconds);
   });
 
-  it('times the agent greeting from the queue message and the hold track', () => {
+  it('times the agent greeting from the noted line, the queue message and the hold track', () => {
+    const noted = manifest.clips['reason-noted']?.seconds ?? NaN;
     const queueIntro = manifest.clips['queue-intro']?.seconds ?? NaN;
-    expect(agentGreetingDelayMs(manifest)).toBe(Math.round((queueIntro + manifest.hold.seconds) * 1000));
+    expect(agentGreetingDelayMs(manifest)).toBe(Math.round((noted + queueIntro + manifest.hold.seconds) * 1000));
   });
 });

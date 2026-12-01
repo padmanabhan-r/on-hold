@@ -3,11 +3,9 @@
 // works, drawn along the wire the map uses; what the person who answers is
 // told and what is kept; the plans, all coming soon; and the button again.
 import { DEMO_APOLOGY, DEMO_NOTICE } from '@on-hold/protocol';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import type { CallStatus } from '../calls/call-state.ts';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useCall } from '../calls/CallProvider.tsx';
 import { DEMO_COMPANY } from '../companies.ts';
-import type { LightTone } from '../components/AppShell.tsx';
 import { LandingFrame } from '../components/LandingFrame.tsx';
 import { MapPreview } from '../components/MapPreview.tsx';
 import { followLink, navigate, useHash } from '../router.ts';
@@ -19,11 +17,12 @@ export const HEADLINE_LEAD = 'Companies put a robot between you and their people
 export const HEADLINE_TURN = 'On Hold hands you the person.';
 export const TRY_BUTTON = 'Try a sample call';
 export const REAL_CALL_LINK = 'Call a real company';
-export const TRY_FACTS = 'Cobweb Lane, a made-up company · about 2 minutes · no sign-in';
+// How long the sample takes: the recording about a minute; a real sample call on the live site about two.
+export const tryFacts = (live: boolean) => `Cobweb Lane, a made-up company · about ${live ? '2 minutes' : 'a minute'} · no sign-in`;
 
 // One tap: the app opens on the demo call, with today's reason for it.
 function TryDemo() {
-  const { live, dialsNumbers } = useCall();
+  const { live, dialsNumbers, joinsInBrowser } = useCall();
   // Calls to real companies run in the live app; the recorded preview links straight there.
   const realHref = dialsNumbers ? '/app' : LIVE_APP_URL;
   const { starting, outcome, run } = useStarter();
@@ -48,7 +47,7 @@ function TryDemo() {
         </button>
       )}
       <p className="try__facts" id={factsId}>
-        {TRY_FACTS.split(' · ').map((fact, i) => (
+        {tryFacts(joinsInBrowser).split(' · ').map((fact, i) => (
           <span key={fact}>
             {i > 0 && ' · '}
             <span className="try__fact">{fact}</span>
@@ -138,7 +137,7 @@ const KEPT = [
   { what: 'Call audio', how: 'On Hold keeps none. Speech is turned into text as the call goes, by ElevenLabs, which may keep the audio under its own terms.' },
   { what: 'Transcripts', how: 'Kept for 7 days, then deleted. Transcription stops when you join.' },
   { what: 'Menu maps', how: 'Kept, so the next call to that company goes straight through. They hold menu wording and key presses, not your details.' },
-  { what: 'The demo', how: 'Its saved menus and past calls stay in your browser, on this device, until you forget them.' },
+  { what: 'The sample call', how: 'Its saved menus and past calls stay in your browser, on this device, until you forget them.' },
 ] as const;
 
 // True once the element has come into view: the signal runs along the wire then, a few times, and stops.
@@ -162,9 +161,6 @@ function useSeen(element: { readonly current: HTMLElement | null }): boolean {
 }
 
 export function LandingScreen() {
-  const [previewStatus, setPreviewStatus] = useState<CallStatus | null>(null);
-  const onStatus = useCallback((status: CallStatus | null) => setPreviewStatus(status), []);
-  const light: LightTone = previewStatus === 'person_answered' ? 'answered' : previewStatus === null ? 'idle' : 'working';
   const hash = useHash();
   const wire = useRef<HTMLOListElement>(null);
   const wireSeen = useSeen(wire);
@@ -176,7 +172,7 @@ export function LandingScreen() {
   }, [hash]);
 
   return (
-    <LandingFrame light={light}>
+    <LandingFrame>
       <main className="landing" id="main">
         <div className="landing__hero">
           <section className="intro" aria-labelledby="intro-title">
@@ -191,7 +187,7 @@ export function LandingScreen() {
               <TryDemo />
             </div>
             <div className="intro__preview">
-              <MapPreview onStatus={onStatus} />
+              <MapPreview />
             </div>
           </section>
         </div>

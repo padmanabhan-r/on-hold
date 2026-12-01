@@ -15,7 +15,7 @@ import { formatDate } from '../format.ts';
 import { placeNew } from '../map/grid-layout.ts';
 import { nodeNames } from '../map/node-names.ts';
 import { actionWords, OUTCOME_WORDS } from '../map/words.ts';
-import { SampleStartButton } from '../components/SampleSticker.tsx';
+import { SampleCard } from '../components/SampleSticker.tsx';
 import { followLink } from '../router.ts';
 
 export const SAVED_TITLE = 'Saved menus';
@@ -165,7 +165,7 @@ export function SavedScreen({ companyId }: SavedScreenProps) {
             <div className="empty-state">
               <p className="empty">{NO_MENUS_TEXT}</p>
               <p className="empty-state__next">Each menu a call works through is saved here.</p>
-              <SampleStartButton />
+              <SampleCard />
             </div>
           ) : (
             <ul className="saved__companies">

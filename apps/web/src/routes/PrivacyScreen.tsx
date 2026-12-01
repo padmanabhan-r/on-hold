@@ -19,13 +19,13 @@ export const PROCESSORS = [
 const KEPT = [
   {
     what: 'Your phone number',
-    why: 'Only for real calls, to ring you when a person answers. It is never read out in a call. The demo needs no sign-up, so On Hold holds no number today.',
+    why: 'Only for real calls, to ring you when a person answers. It is never read out in a call. The sample call needs no sign-up.',
     long: 'Sign-in is not built yet, and no period is set yet. This page will say how long before sign-in opens.',
   },
   {
     what: 'The reason you type',
     why: 'To tell the model what the call is about. It is also saved with the call so you can read it later.',
-    long: 'On the server it stays with the call record, and no period is set yet. In the demo it stays in your browser until you forget it.',
+    long: 'On the server it stays with the call record, and no period is set yet. On the sample call it stays in your browser until you forget it.',
   },
   {
     what: 'Call events',

@@ -5,6 +5,7 @@
 // own, sped up like the map. It can be paused (WCAG 2.2.2), stops while
 // scrolled out of view, and under reduced motion or when paused shows the
 // finished call, still.
+import { NOT_ON_HOLD_TEXT } from './StatusPanel.tsx';
 import { emptyTree, type MenuTree } from '@on-hold/menu-map';
 import { DEMO_COMPANY_ID, FIRST_RECORDING, type CallEvent, type CallEventBody } from '@on-hold/protocol';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -39,8 +40,8 @@ const HOLD_SPAN = beatAt('person_detected') - HOLD_FROM;
 const RECORDED_HOLD_MS = recordedAt('person_detected') - recordedAt('on_hold');
 export const PAUSE_LABEL = 'Pause the preview';
 export const PLAY_LABEL = 'Play the preview';
-export const PREVIEW_NOTE = 'The recorded demo call to Cobweb Lane (fictional), muted and sped up.';
-const PREVIEW_NOTE_SHORT = 'Recorded demo call, muted and sped up';
+export const PREVIEW_NOTE = 'The recorded sample call to Cobweb Lane (fictional), muted and sped up.';
+const PREVIEW_NOTE_SHORT = 'Recorded sample call, muted and sped up';
 const T0 = 0; // the preview's own clock; only differences matter
 
 // The recording's own events, in its order, at the preview's beats.
@@ -219,8 +220,12 @@ export function MapPreview({ onStatus }: MapPreviewProps = {}) {
               <span className="preview__note">{PREVIEW_NOTE_SHORT}</span>
             </span>
           </span>
-          <span className="preview__time" data-holding={status === 'on_hold' || status === 'person_answered' ? 'yes' : 'no'}>
-            {formatDuration(seconds)}
+          <span
+            className="preview__time"
+            data-holding={status === 'on_hold' || status === 'person_answered' ? 'yes' : 'no'}
+            data-idle={seconds === 0 && status !== 'on_hold' ? 'yes' : 'no'}
+          >
+            {seconds === 0 && status !== 'on_hold' ? NOT_ON_HOLD_TEXT : formatDuration(seconds)}
           </span>
         </div>
       </div>

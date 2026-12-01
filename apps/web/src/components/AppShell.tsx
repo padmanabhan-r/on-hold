@@ -184,9 +184,9 @@ export function AppShell({ route, children }: AppShellProps) {
     <div className="shell shell--tabs">
       <header className="bar">
         <Brand light={light} />
-        <SampleSticker placement="bar" />
       </header>
       <div className="shell__main">
+        <SampleSticker placement="page" />
         {children}
         <PhoneFoot />
       </div>

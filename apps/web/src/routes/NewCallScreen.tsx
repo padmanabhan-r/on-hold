@@ -3,8 +3,9 @@
 // account number, how to join, Call). The sample call is not a choice here:
 // it is the sticker on the app's frame, one tap from every page. A short "how
 // a call goes" sits beside the form on a laptop and folds away on a phone.
-// The recorded preview places no calls, so there the page sends you to the
-// live app. While a call is live, the page leads back to it instead.
+// The recorded build places no calls, so there the page offers the sample
+// and links to call.hammerlimbo.site for real calls. While a call is live,
+// the page leads back to it instead.
 import { ACCOUNT_NUMBER_MAX_CHARS, ACCOUNT_NUMBER_PROBLEM_TEXT, checkAccountNumber } from '@on-hold/protocol';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useCall } from '../calls/CallProvider.tsx';
@@ -15,6 +16,7 @@ import { Banner } from '../components/Banner.tsx';
 import { JoinChoice, REVIEWER_TEXT, SignedInBar, SignInForm } from '../components/SignIn.tsx';
 import { CallArrow, OutcomeBanners, problemText, useStarter } from '../components/Starter.tsx';
 import { useMedia } from '../components/use-media.ts';
+import { SampleCard } from '../components/SampleSticker.tsx';
 import { useAccount } from '../calls/AccountProvider.tsx';
 import { readTarget } from '../own-call.ts';
 import { navigate } from '../router.ts';
@@ -36,10 +38,10 @@ export const TARGET_LABEL = 'Who should On Hold call?';
 export const ACCOUNT_LABEL = 'Your account number with them';
 export const ADD_ACCOUNT_BUTTON = 'Add your account number with them (optional)';
 export const COMPANY_INTRO_TEXT = 'On Hold calls customer-service lines in the US and Canada, waits on hold for you, and rings you when a person picks up. Sign in first.';
-// The live app, where calls to real companies run; the recorded preview links to it.
+// Where real calls run; the recorded build links to it.
 export const LIVE_APP_URL = 'https://call.hammerlimbo.site/app';
-export const PREVIEW_TEXT = 'This preview plays a recorded sample call. Calls to real companies run in the live app.';
-export const LIVE_APP_BUTTON = 'Open the live app';
+export const PREVIEW_TEXT = 'Here the sample call plays as a recording. Calls to real companies run at call.hammerlimbo.site.';
+export const LIVE_APP_BUTTON = 'Call a real company';
 export const INSECURE_TEXT = "Install and notifications aren't available on this connection.";
 export const REASON_ERROR = `The reason must be ${String(REASON_MIN)} to ${String(REASON_MAX)} characters.`;
 export const COVERAGE_TEXT = 'Pick a company, or type their customer-service number. US and Canada only.';
@@ -286,8 +288,9 @@ function CompanyPanel() {
   if (!dialsNumbers) {
     return (
       <div className="company company--preview">
+        <SampleCard />
         <p className="panel-lede">{PREVIEW_TEXT}</p>
-        <a className="button button--primary" href={LIVE_APP_URL}>
+        <a className="button button--quiet" href={LIVE_APP_URL}>
           {LIVE_APP_BUTTON}
           <CallArrow className="button__arrow" size={20} />
         </a>
@@ -300,6 +303,7 @@ function CompanyPanel() {
       <div className="company">
         <p className="panel-lede">{COMPANY_INTRO_TEXT}</p>
         <SignInForm onSignedIn={() => setJustSignedIn(true)} />
+        <SampleCard />
       </div>
     );
   }

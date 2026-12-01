@@ -66,12 +66,12 @@ export function PlansScreen() {
         </ul>
         <section className="plans__demo" aria-labelledby="plans-demo">
           <h2 className="plans__demo-title" id="plans-demo">
-            The demo stays free
+            The sample call stays free
           </h2>
           <p>
             Calling Cobweb Lane, the fictional company, needs no sign-up and no credit.{' '}
             <a className="text-link" href="/app" onClick={followLink('/app')}>
-              Try the demo
+              Try a sample call
             </a>
           </p>
         </section>

@@ -7,7 +7,7 @@ import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEMO_COMPANY, rememberCompanies } from '../src/companies.ts';
-import { SAMPLE_BUTTON, STICKER_FACTS, STICKER_LEAD } from '../src/components/SampleSticker.tsx';
+import { SAMPLE_BUTTON, SAMPLE_CARD_TITLE, sampleFacts, STICKER_LEAD } from '../src/components/SampleSticker.tsx';
 import { CONNECTING_TITLE } from '../src/routes/LiveCallScreen.tsx';
 import { formatTime } from '../src/format.ts';
 import {
@@ -32,21 +32,31 @@ afterEach(() => {
   rememberCompanies([]);
 });
 
-const sticker = () => within(screen.getByRole('banner')).getByRole('button', { name: SAMPLE_BUTTON });
+const sticker = () => screen.getByRole('button', { name: SAMPLE_BUTTON });
 const reasonField = () => screen.getByRole('textbox', { name: 'What the call is about' });
 const targetField = () => screen.getByRole('textbox', { name: 'Who should On Hold call?' });
 
 describe('New call', () => {
-  it('has no tabs: the sample call is a sticker in the bar, saying what it is for', () => {
+  it('has no tabs: on the recorded build New call offers the sample card, and every other page the sticker', () => {
     renderApp();
     expect(screen.queryByRole('tab')).toBeNull();
     expect(screen.queryByRole('tablist')).toBeNull();
+    // New call here has nothing else to start: the sample card, and no second offer.
+    expect(screen.getByRole('heading', { name: SAMPLE_CARD_TITLE })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: SAMPLE_BUTTON })).toHaveLength(1);
+    expect(document.querySelector('.sticker')).toBeNull();
+    expect(document.querySelector('img')).toBeNull();
+  });
+
+  it('puts the sticker on a page with something else to do, saying what it is, with no word for judges', () => {
+    renderApp({ path: '/app/plans' });
     const button = sticker();
     expect(button.textContent).toContain(STICKER_LEAD);
     expect(button.textContent).toContain(SAMPLE_BUTTON);
-    expect(document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent).toBe(STICKER_FACTS);
-    expect(STICKER_FACTS).toContain('no sign-in');
-    expect(document.querySelector('img')).toBeNull();
+    expect(document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent).toBe(sampleFacts(false));
+    expect(sampleFacts(false)).toBe('No sign-in · about a minute');
+    expect(sampleFacts(true)).toBe('No sign-in · about 2 minutes');
+    expect(document.body.textContent?.toLowerCase()).not.toContain('judge');
   });
 
   it('starts the sample in one tap from the sticker, with the sample’s own reason', async () => {

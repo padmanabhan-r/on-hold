@@ -124,7 +124,7 @@ describe('Sign-in for real calls', () => {
     expect(screen.getByText(COMPANY_INTRO_TEXT)).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: 'Who should On Hold call?' })).toBeNull();
     // The sample call stays one tap away, on the sticker.
-    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Try a sample call' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try a sample call' })).toBeTruthy();
   });
 
   it('names why a code could not be sent', async () => {

@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { DEMO_COMPANY } from '../src/companies.ts';
 import { CONTACT_EMAIL } from '../src/components/AppShell.tsx';
 import { PAUSE_LABEL, PLAY_LABEL, PREVIEW_NOTE, previewHoldSeconds } from '../src/components/MapPreview.tsx';
-import { HEADLINE_LEAD, HEADLINE_TURN, TRY_BUTTON, TRY_FACTS } from '../src/routes/LandingScreen.tsx';
+import { HEADLINE_LEAD, HEADLINE_TURN, TRY_BUTTON, tryFacts } from '../src/routes/LandingScreen.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
 import { renderApp } from './support/render-app.tsx';
 
@@ -25,8 +25,10 @@ describe('Landing page', () => {
     const first = document.querySelector<HTMLElement>('main button, main a[href]');
     expect(first).toBe(tryButtons()[0]);
     const facts = document.getElementById(first?.getAttribute('aria-describedby') ?? '');
-    expect(facts?.textContent).toBe(TRY_FACTS);
-    expect(TRY_FACTS).toBe('Cobweb Lane, a made-up company · about 2 minutes · no sign-in');
+    // The recording plays in about a minute; a real sample call on the live site takes about two.
+    expect(facts?.textContent).toBe(tryFacts(false));
+    expect(tryFacts(false)).toBe('Cobweb Lane, a made-up company · about a minute · no sign-in');
+    expect(tryFacts(true)).toBe('Cobweb Lane, a made-up company · about 2 minutes · no sign-in');
   });
 
   it('starts the demo call in one tap, with today’s reason, and opens it in the app', async () => {

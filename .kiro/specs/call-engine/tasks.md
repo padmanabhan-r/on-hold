@@ -105,13 +105,14 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Note: the live build (`pnpm --filter @on-hold/web build:live`) uses the Live_Source and is served by the call server on its own origin, so the page, its cookie and its calls share one origin through the tunnel. The public site keeps the recorded demo until the server is deployed, since it has no server to call before then.
   - Note: the UI steps ran as one critique at phone size (390 × 844 and 360 × 640), every finding fixed; shape, audit and polish were skipped, as directed. The fixes: the live footer and Join note kept to the recorded demo's height, the microphone asked for while on hold, the screen kept awake while the call can ring the page, a banner when the page can't register to ring, and Join described for screen readers.
 
-- [ ] 11. Checkpoint, with the calls left under the run's cap.
+- [x] 11. Checkpoint, with the calls left under the run's cap.
   - Ensure all tests pass, ask the user if questions arise.
   - Run the app through a `cloudflared` quick tunnel. The user taps "Try it" on their phone, watches the map draw itself, hears the menu, the hold and the agent, and joins from the browser; then a second call on the saved route.
   - Before each call, check the run's spend rules (see Notes); restore the Demo_Number's voice URL when the run ends.
   - Log every call and its cost in `docs/runs.md` (date, target, attempt, result, successes out of attempts, no number), and give the measured cost of a held minute with the hold seconds it was measured over, any unmeasured part labelled an estimate.
   - Read the staged diff, commit "Record real-call checkpoint" and push to `origin main`. Stop.
   - _Requirements: 12.6, 12.7, 12.8, 12.9, 12.10_
+  - Done: two calls from Paddy's phone on 1 Dec 2026 (`docs/runs.md`). The first found the first-visit id defect (fixed in `b7fc664`); the second followed the call with Listen in and joined it. The held minute is $0.0184 on Twilio for a real helpline, measured over 107.5 s of hold. The second call on the saved route was skipped by the owner's choice, since one more call would pass the $1.00 cap at its worst case; task 7's real call already took a saved route. Found and fixed on the way: hold time counted past the join (`c5dd6c4`); Listen in's crackle is being fixed.
 
 ### Deploy, guards and the judges' path (tasks 12 to 27)
 

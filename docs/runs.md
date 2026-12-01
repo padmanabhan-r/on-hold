@@ -191,3 +191,28 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
   - *Fix:* the page asks for its Access_Token first, which gives a first visit its id, then opens the App_Socket, registers with that same token and sends the start request. If the token request fails, the start request gives the id and the rest follow it. `apps/web/test/regressions/first-visit-one-identity.test.ts` answers the way the server does, with a new id for every request without a cookie: it failed with two ids before the fix and passes with one after.
 - **Cost:** $0.0795 for the Twilio legs the run counts, priced by Twilio: outbound $0.0420 and the helpline's inbound $0.0255, 122 s each, with the stream estimated at $0.0120.
 - **Real_Call_Run so far:** 7 of 10 calls, $0.3710 of the $1.00 cap.
+## 1 Dec 2026: the phone checkpoint, second call (`call-engine` task 11)
+- **Target:** the demo helpline again, from the same phone after the first-visit fix was live and the page reloaded. No real helpline was called.
+- **Spend gate before placing:** $0.3710 priced over 7 calls, plus $0.57 worst case for this call: $0.9410 of $1.00.
+- **Result:** 1 of 1. The phone followed the call from start to end and joined it.
+- **What happened** (seconds after the start request):
+  - Listen in was turned on before the helpline answered, so the menu, the hold and the agent played on the phone.
+  - The main menu came in two Segments (27.0 s, 33.7 s); no key on that split first hearing. On the repeat (51.8 s) it pressed 2, 1.4 s after the Segment.
+  - The billing menu (67.4 s): it pressed 1 for a refund, 1.3 s after the Segment.
+  - "Thank you. Please hold for the refunds team." (73.1 s), then `on_hold` (74.5 s). The two hold announcements were labelled `menu`.
+  - The agent's greeting (110.2 s) was taken for a person at 0.95, and the notice was said. The Browser_Leg rang after the notice (123.0 s), and the phone was in the call 1.1 s later; the Listen_Stream stopped 0.7 s after that, after 5,699 media messages.
+  - Paddy talked with the agent for about a minute and ended the call from the app (183.3 s, `ended`). The summary followed 2.5 s later.
+- **No saved route on this call:** the first phone call's route was saved under the other id the first-visit defect gave out, so this phone's id had no tree yet; this call saved one.
+- **Found on this call, fixed since:**
+  - *Hold time:* the Call_Record counted hold from `on_hold` to the end of the call, so it said 109 s where the hold was 35.7 s (to `person_detected`); the proof call before it said 84 s for 36.5 s. The app's own timer was right. The record and the summary request now count the hold the way the app does, and the summary is given the hold length (it had written "The lines show no hold length"). Regression: `apps/server/test/regressions/hold-time-stops-when-a-person-answers.test.ts`, 4 tests that failed before the fix.
+  - *Listen in:* the call's audio played with a light crackle on the phone. Being fixed.
+- **After:** the demo number's voice URL was restored to its earlier, empty value. The run ends here, with $0.55 of the cap left: less than one more call's $0.57 worst case.
+- **Cost:** $0.0795 for the Twilio legs the run counts, priced by Twilio: outbound $0.0420 and the helpline's inbound $0.0255, 173 s each, with the stream estimated at $0.0120. The phone's own leg (about 1 minute) is about $0.004 at Twilio's list price.
+- **Real_Call_Run so far:** 8 of 10 calls, $0.4505 of the $1.00 cap.
+## The cost of a held minute (`call-engine` task 11)
+- **Measured over:** 107.5 s on hold across three calls today: the proof call (36.5 s), and the two phone calls (35.3 s and 35.7 s), each from `on_hold` to `person_detected`.
+- **From Twilio's prices for those calls' legs:** the outbound leg bills $0.0420 for 3 started minutes, $0.0140 a minute; the demo helpline's inbound leg $0.0255 for 3, $0.0085 a minute. Twilio bills a leg by the started minute, so a held minute costs a leg's minute rate.
+- **Estimate:** the Media Stream at $0.0044 a minute (Twilio prices it only in the account's usage totals, not per call).
+- **A held minute, Twilio:** $0.0184 on a real helpline (outbound and stream); $0.0269 on the demo helpline, which also pays for its own inbound leg.
+- **Outside Twilio:** speech-to-text of the hold at $0.22 an hour, $0.0037 a minute; the Fast_Model's hold asks come to under $0.001 a call.
+- **The saved-route call the checkpoint names** was not repeated: one more call would have passed the run's $1.00 cap at its worst case, and the owner chose to skip it. A real call on a saved route was made on 30 Nov (task 7, above).

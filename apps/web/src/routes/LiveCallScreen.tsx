@@ -84,7 +84,22 @@ function LiveBar({ light, children }: { readonly light: LightTone; readonly chil
   );
 }
 
-function NoCall({ phone }: { readonly phone: boolean }) {
+export const CONNECTING_TITLE = 'Starting your call';
+
+function NoCall({ phone, connecting }: { readonly phone: boolean; readonly connecting: boolean }) {
+  if (connecting) {
+    return (
+      <div className="screen">
+        {phone && <LiveBar light="working" />}
+        <main className="page" id="main">
+          <h1 className="page-title">{CONNECTING_TITLE}</h1>
+          <p className="lede" role="status">
+            On Hold is placing the call. Its menu map draws itself here in a moment.
+          </p>
+        </main>
+      </div>
+    );
+  }
   return (
     <div className="screen">
       {phone && <LiveBar light="idle" />}
@@ -193,7 +208,7 @@ function Footer({ status, inBrowser, mic, onMic }: FooterProps) {
 }
 
 export function LiveCallScreen() {
-  const { call, session, connection, treeCleared, saveFailed, joinsInBrowser, ringState, join, end, layoutFor } = useCall();
+  const { call, session, connection, connecting, treeCleared, saveFailed, joinsInBrowser, ringState, join, end, layoutFor } = useCall();
   const [confirming, setConfirming] = useState(false);
   const [endedByUser, setEndedByUser] = useState(false);
   const endButton = useRef<HTMLButtonElement>(null);
@@ -206,7 +221,7 @@ export function LiveCallScreen() {
   // A phone left face up must not lock while the call can still ring here.
   useWakeLock(waiting);
 
-  if (call === null || session === null || layout === null) return <NoCall phone={phone} />;
+  if (call === null || session === null || layout === null) return <NoCall phone={phone} connecting={connecting} />;
 
   const ended = hasEnded(call);
   const status = call.status;

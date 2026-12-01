@@ -1,7 +1,8 @@
-// The companies the app offers (Req 7.5). Until the server's allow-list
-// exists, the list holds only the Demo_Company. A company is a name in plain
-// text, never a logo, and the browser never holds a number to dial.
-import { DEMO_COMPANY_ID, DEMO_COMPANY_NAME, DEMO_GOAL_LABEL } from '@on-hold/protocol';
+// The companies the app offers (Req 7.5). The recorded demo offers only the
+// Demo_Company; a live build also offers the server's list (names and ids
+// only). A company is a name in plain text, never a logo, and the browser
+// never holds a number to dial.
+import { DEMO_COMPANY_ID, DEMO_COMPANY_NAME, DEMO_GOAL_LABEL, type ListedCompany } from '@on-hold/protocol';
 
 export interface Company {
   readonly id: string;
@@ -10,6 +11,7 @@ export interface Company {
   readonly agentSimulated: boolean;
   readonly defaultReason: string; // 1 to 200 characters (Req 7.2)
   readonly goalLabel: string;
+  readonly signInRequired: boolean; // a real helpline: calls need a signed-in account
 }
 
 export const DEMO_COMPANY: Company = Object.freeze({
@@ -19,12 +21,38 @@ export const DEMO_COMPANY: Company = Object.freeze({
   agentSimulated: true,
   defaultReason: 'I was charged twice for my October bill and need a refund.',
   goalLabel: DEMO_GOAL_LABEL,
+  signInRequired: false,
 });
 
 export const COMPANIES: readonly Company[] = Object.freeze([DEMO_COMPANY]);
 
+// A company from the server's list, as the screens show it.
+export function fromListed(listed: ListedCompany): Company {
+  if (listed.id === DEMO_COMPANY_ID) return DEMO_COMPANY;
+  return Object.freeze({
+    id: listed.id,
+    name: listed.name,
+    fictional: listed.fictional,
+    agentSimulated: false,
+    defaultReason: '',
+    goalLabel: '',
+    signInRequired: listed.signInRequired,
+  });
+}
+
+// The companies known on this page: the demo, and the server's list once read.
+let known: readonly Company[] = COMPANIES;
+
+export function rememberCompanies(companies: readonly Company[]): void {
+  known = companies.some((company) => company.id === DEMO_COMPANY_ID) ? companies : [DEMO_COMPANY, ...companies];
+}
+
+export function knownCompanies(): readonly Company[] {
+  return known;
+}
+
 export function findCompany(id: string): Company | null {
-  return COMPANIES.find((company) => company.id === id) ?? null;
+  return known.find((company) => company.id === id) ?? null;
 }
 
 // The name to show for a Company_Id; an id off the list shows as itself.

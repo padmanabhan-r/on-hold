@@ -1,10 +1,11 @@
 // New call, the app's first page (Req 7, 2.6, 10.4): today's demo card,
 // glowing, as the main action, then your own call with the company list.
 // While a call is live, Back to your call takes the demo card's place.
-import type { StartRefusal } from '@on-hold/protocol';
+import { DIAL_RULE_TEXT, startRefusalText, type StartByNumberRequest, type StartRefusal, type StartRequest } from '@on-hold/protocol';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useCall } from '../calls/CallProvider.tsx';
-import { COMPANIES, DEMO_COMPANY, REASON_MAX, REASON_MIN, reasonIsValid } from '../companies.ts';
+import { DEMO_COMPANY, REASON_MAX, REASON_MIN, reasonIsValid } from '../companies.ts';
+import type { StartProblem } from '../calls/event-source.ts';
 import { Banner } from '../components/Banner.tsx';
 import { formatTime } from '../format.ts';
 import { readTarget } from '../own-call.ts';
@@ -21,37 +22,42 @@ export const OWN_EMPTY_TEXT = 'Pick a company from the list or type its customer
 export const OWN_REASON_TEXT = 'Say in a line what the call is about, up to 200 characters.';
 export const OWN_BAD_NUMBER_TEXT = 'Type a 10-digit US or Canadian number, or pick a company from the list.';
 export const OWN_UNKNOWN_TEXT = "That company isn't on the list yet. Type its customer-service number instead.";
+export const SIGN_IN_REQUIRED_TEXT = 'Real helplines need you signed in first. The demo needs no sign-in.';
+export const DEMO_ONLY_TEXT = 'This account can place demo calls only.';
 export const OWN_NUMBER_TEXT =
   'Calls to a number you type open with sign-up, which isn’t ready yet. Before it dials, On Hold checks every number against its list of customer-service lines. Until then, try the Cobweb Lane demo.';
 
-// Names the cap and the reset time the refusal gives (Req 2.6; call-engine Req 10.3 to 10.5).
+// Names the cap and the reset time the refusal gives, in the words every
+// screen uses (Req 2.6; call-engine Req 10.3 to 10.5).
 export function refusalText(refusal: StartRefusal): string {
-  const at = refusal.resetsAt === null ? null : formatTime(refusal.resetsAt);
-  switch (refusal.cap) {
-    case 'one_call_per_user':
-      return 'You already have a call under way. End it, or wait for it to finish, to start another.';
-    case 'calls_per_user_per_day':
-      return `You've used today's demo calls. They reset at ${at ?? 'midnight UTC'}.`;
-    case 'calls_per_ip_per_day':
-      return `Today's calls from this network are used up. They reset at ${at ?? 'midnight UTC'}.`;
-    case 'company_concurrency':
-      return 'This company already has as many calls from On Hold as it takes at once. Try again when one ends.';
-    case 'service_minutes_per_day':
-      return `On Hold has used all of today's call minutes. They reset at ${at ?? 'midnight UTC'}.`;
-    case 'rate_limit':
-      return at === null ? 'Too many tries in a short time. Try again in a minute.' : `Too many tries in a short time. Try again after ${at}.`;
-    case 'off_switch':
-      return 'On Hold has paused new calls for now. Try again later.';
+  return startRefusalText(refusal.cap, refusal.resetsAt === null ? null : formatTime(refusal.resetsAt));
+}
+
+// A live refusal in one plain line: a real-call cap, the dial rule a typed
+// number broke, or sign-in.
+export function problemText(problem: StartProblem): string {
+  switch (problem.kind) {
+    case 'cap':
+      return startRefusalText(problem.cap, problem.resetsAt === null ? null : formatTime(problem.resetsAt));
+    case 'dial_rule':
+      return DIAL_RULE_TEXT[problem.rule];
+    case 'not_listed':
+      return DIAL_RULE_TEXT.not_on_list;
+    case 'sign_in_required':
+      return SIGN_IN_REQUIRED_TEXT;
+    case 'demo_only':
+      return DEMO_ONLY_TEXT;
   }
 }
 
-type Outcome = { readonly refusal: StartRefusal | null; readonly failed: boolean };
-const NO_OUTCOME: Outcome = { refusal: null, failed: false };
+type Outcome = { readonly refusal: StartRefusal | null; readonly problem: StartProblem | null; readonly failed: boolean };
+const NO_OUTCOME: Outcome = { refusal: null, problem: null, failed: false };
 
 export function OutcomeBanners({ outcome }: { readonly outcome: Outcome }) {
   return (
     <>
       {outcome.refusal !== null && <Banner tone="error">{refusalText(outcome.refusal)}</Banner>}
+      {outcome.problem !== null && <Banner tone="error">{problemText(outcome.problem)}</Banner>}
       {outcome.failed && <Banner tone="error">{START_FAILED_TEXT}</Banner>}
     </>
   );
@@ -71,16 +77,18 @@ export function useStarter() {
   const { start } = useCall();
   const [starting, setStarting] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>(NO_OUTCOME);
-  async function run(companyId: string, reason: string) {
+  async function begin(request: StartRequest | StartByNumberRequest) {
     if (starting) return;
     setStarting(true);
     setOutcome(NO_OUTCOME);
-    const result = await start({ companyId, reason: reason.trim() });
+    const result = await start(request);
     setStarting(false);
     if (result.ok) navigate('/app/call');
-    else setOutcome({ refusal: result.refusal, failed: result.refusal === null });
+    else setOutcome({ refusal: result.refusal, problem: result.problem ?? null, failed: result.refusal === null && result.problem === undefined });
   }
-  return { starting, outcome, run };
+  const run = (companyId: string, reason: string) => begin({ companyId, reason: reason.trim() });
+  const runNumber = (number: string, reason: string) => begin({ number: number.trim(), reason: reason.trim() });
+  return { starting, outcome, run, runNumber };
 }
 
 function DemoCard() {
@@ -146,8 +154,8 @@ function DemoCard() {
 }
 
 function OwnCall() {
-  const { live } = useCall();
-  const { starting, outcome, run } = useStarter();
+  const { live, companies, dialsNumbers } = useCall();
+  const { starting, outcome, run, runNumber } = useStarter();
   const [target, setTarget] = useState('');
   const [reason, setReason] = useState('');
   // A message about the form, tied to the field it is about.
@@ -172,7 +180,7 @@ function OwnCall() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (live || starting) return;
-    const read = readTarget(target);
+    const read = readTarget(target, companies);
     switch (read.kind) {
       case 'empty':
         refuse('target', OWN_EMPTY_TEXT);
@@ -184,7 +192,18 @@ function OwnCall() {
         refuse('target', OWN_UNKNOWN_TEXT);
         return;
       case 'number':
-        setNote({ tone: 'info', text: OWN_NUMBER_TEXT, field: 'target' });
+        // The recorded demo sends a typed number nowhere. A live build sends
+        // it as typed; the server checks it and dials its own list's number.
+        if (!dialsNumbers) {
+          setNote({ tone: 'info', text: OWN_NUMBER_TEXT, field: 'target' });
+          return;
+        }
+        if (!reasonIsValid(reason)) {
+          refuse('reason', OWN_REASON_TEXT);
+          return;
+        }
+        setNote(null);
+        void runNumber(target, reason);
         return;
       case 'company':
         if (!reasonIsValid(reason)) {
@@ -230,7 +249,7 @@ function OwnCall() {
               On the list
             </span>
             <ul className="company-list" aria-labelledby={ids.companies}>
-              {COMPANIES.map((company) => (
+              {companies.map((company) => (
                 <li key={company.id} className="company-list__item">
                   <button
                     type="button"

@@ -1,9 +1,10 @@
 // New call, the app's first page (Req 7, 2.6, 10.4).
-import { DEMO_COMPANY_ID, START_CAPS } from '@on-hold/protocol';
+import { DEMO_COMPANY_ID, DIAL_RULE_TEXT, START_CAPS, startRefusalText, type ListedCompany } from '@on-hold/protocol';
 import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEMO_COMPANY } from '../src/companies.ts';
+import { DEMO_COMPANY, rememberCompanies } from '../src/companies.ts';
+import { CONNECTING_TITLE } from '../src/routes/LiveCallScreen.tsx';
 import { formatTime } from '../src/format.ts';
 import {
   COVERAGE_TEXT,
@@ -15,12 +16,14 @@ import {
   OWN_REASON_TEXT,
   REASON_ERROR,
   refusalText,
+  SIGN_IN_REQUIRED_TEXT,
 } from '../src/routes/NewCallScreen.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
 import { renderApp } from './support/render-app.tsx';
 
 afterEach(() => {
   window.history.replaceState(null, '', '/');
+  rememberCompanies([]);
 });
 
 function controls(): HTMLElement[] {
@@ -189,3 +192,72 @@ describe('refusalText (call-engine Req 10.3 to 10.5)', () => {
     expect(refusalText({ cap: 'one_call_per_user', resetsAt: null })).toContain('already have a call');
   });
 });
+
+const LISTED: ListedCompany[] = [
+  { id: DEMO_COMPANY_ID, name: DEMO_COMPANY.name, fictional: true, signInRequired: false },
+  { id: 'example-airline', name: 'Example Airline', fictional: false, signInRequired: true },
+];
+
+describe('New call on a live build', () => {
+  // Digits built at run time, so no phone number sits in the source.
+  const tollFree = () => ['8', '0', '0'].join('') + '5550' + '1' + '23';
+
+  it('offers the server’s companies by name, with the honest tag only on the fictional one', async () => {
+    const source = new FakeEventSource();
+    source.offerLive(LISTED);
+    renderApp({ source });
+    const list = screen.getByRole('list', { name: 'On the list' });
+    expect(await within(list).findByRole('button', { name: 'Example Airline' })).toBeTruthy();
+    expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual([`${DEMO_COMPANY.name} Fictional`, 'Example Airline']);
+    expect(document.querySelector('img')).toBeNull();
+  });
+
+  it('sends a typed number as {number, reason}, says it is starting, then shows the company the server named', async () => {
+    const user = userEvent.setup();
+    const source = new FakeEventSource();
+    source.offerLive(LISTED);
+    renderApp({ source });
+    await user.type(screen.getByRole('textbox', { name: 'Company or customer-service number' }), tollFree());
+    await user.type(screen.getByRole('textbox', { name: 'What it’s about, in one line' }), 'A refund');
+    await user.click(screen.getByRole('button', { name: 'Start my call' }));
+    expect(source.numberRequests).toEqual([{ number: tollFree(), reason: 'A refund' }]);
+    expect(source.requests).toEqual([]);
+    expect(window.location.pathname).toBe('/app/call');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(CONNECTING_TITLE);
+    act(() => {
+      source.emit({ type: 'call_started', companyId: 'example-airline', goalLabel: 'refunds' });
+    });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Example Airline');
+  });
+
+  it('names the dial rule a typed number broke, and stays on New call', async () => {
+    const user = userEvent.setup();
+    const source = new FakeEventSource();
+    source.offerLive(LISTED);
+    source.result = { ok: false, problem: { kind: 'dial_rule', rule: 'not_on_list' } };
+    renderApp({ source });
+    await user.type(screen.getByRole('textbox', { name: 'Company or customer-service number' }), tollFree());
+    await user.type(screen.getByRole('textbox', { name: 'What it’s about, in one line' }), 'A refund');
+    await user.click(screen.getByRole('button', { name: 'Start my call' }));
+    expect(screen.getByRole('alert').textContent).toBe(DIAL_RULE_TEXT.not_on_list);
+    expect(window.location.pathname).toBe('/app');
+  });
+
+  it('says a real helpline needs sign-in, and names a real-call cap with its reset time', async () => {
+    const user = userEvent.setup();
+    const source = new FakeEventSource();
+    source.offerLive(LISTED);
+    source.result = { ok: false, problem: { kind: 'sign_in_required' } };
+    renderApp({ source });
+    await user.click(await screen.findByRole('button', { name: 'Example Airline' }));
+    await user.type(screen.getByRole('textbox', { name: 'What it’s about, in one line' }), 'A refund');
+    await user.click(screen.getByRole('button', { name: 'Start my call' }));
+    expect(source.requests).toEqual([{ companyId: 'example-airline', reason: 'A refund' }]);
+    expect(screen.getByRole('alert').textContent).toBe(SIGN_IN_REQUIRED_TEXT);
+    const resetsAt = Date.UTC(2026, 11, 2);
+    source.result = { ok: false, problem: { kind: 'cap', cap: 'daily_cost_limit', resetsAt } };
+    await user.click(screen.getByRole('button', { name: 'Start my call' }));
+    expect(screen.getByRole('alert').textContent).toBe(startRefusalText('daily_cost_limit', formatTime(resetsAt)));
+  });
+});
+

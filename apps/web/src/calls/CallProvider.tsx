@@ -4,9 +4,9 @@
 // person answers, and lets join reach the source at most once per call.
 // Screens see only useCall(); they never touch the source (Req 2.2).
 import type { MapView, TimeValue } from '@on-hold/menu-map';
-import type { CallEvent, StartRefusal, StartRequest } from '@on-hold/protocol';
+import type { CallEvent, StartByNumberRequest, StartRefusal, StartRequest } from '@on-hold/protocol';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { companyName, findCompany } from '../companies.ts';
+import { COMPANIES, companyName, findCompany, fromListed, knownCompanies, rememberCompanies, type Company } from '../companies.ts';
 import { placeNew, type Layout } from '../map/grid-layout.ts';
 import {
   checkNotifications,
@@ -18,7 +18,7 @@ import {
 import type { LocalStore } from '../store/local-store.ts';
 import type { PastCall } from '../store/past-calls.ts';
 import { createCallState, holdSeconds, reduceCall, type CallInput, type CallState, type CallStatus } from './call-state.ts';
-import type { ConnectionState, EventSource, RingState } from './event-source.ts';
+import type { ConnectionState, EventSource, RingState, StartProblem } from './event-source.ts';
 
 // What the screens know about the call besides its Call_Events.
 export interface CallSession {
@@ -30,20 +30,24 @@ export interface CallSession {
 
 export type StartOutcome =
   | { readonly ok: true }
-  | { readonly ok: false; readonly refusal: StartRefusal } // a cap is reached (Req 2.6)
-  | { readonly ok: false; readonly refusal: null }; // the source failed, or a call is already live
+  | { readonly ok: false; readonly refusal: StartRefusal; readonly problem?: undefined } // a cap is reached (Req 2.6)
+  // A live refusal (a real-call cap, a dial rule, sign-in), or with no problem: the source failed, or a call is already live
+  | { readonly ok: false; readonly refusal: null; readonly problem?: StartProblem };
 
 export interface CallContextValue {
   readonly call: CallState | null; // the current call, or the last one once it ended
   readonly session: CallSession | null;
   readonly live: boolean; // a call is under way and hasn't ended
+  readonly connecting: boolean; // a call to a typed number started; its company isn't known yet
+  readonly companies: readonly Company[]; // the companies this page can call
+  readonly dialsNumbers: boolean; // a typed number can be sent to the server (live calls)
   readonly connection: ConnectionState;
   readonly treeCleared: boolean; // the stored tree couldn't be read at call start
   readonly saveFailed: boolean; // a Local_Store write failed when the call ended
   readonly notify: NotifyState | 'checking';
   readonly joinsInBrowser: boolean; // a live call: Join brings it to this page
   readonly ringState: RingState | null; // live calls: whether this page can ring
-  start(request: StartRequest): Promise<StartOutcome>;
+  start(request: StartRequest | StartByNumberRequest): Promise<StartOutcome>;
   join(): void;
   end(): void;
   requestNotify(): Promise<void>;
@@ -77,6 +81,13 @@ export interface CallProviderProps {
   readonly children: ReactNode;
 }
 
+// The goal the call worked toward: the company's, or the one its first event named.
+function goalOf(state: CallState, session: CallSession): string {
+  if (session.goalLabel !== '') return session.goalLabel;
+  for (const event of state.events) if (event.type === 'call_started' && event.goalLabel !== '') return event.goalLabel;
+  return 'call';
+}
+
 function pastCallOf(state: CallState, session: CallSession): PastCall | null {
   if (state.status !== 'ended' && state.status !== 'missed' && state.status !== 'cut_off') return null;
   return {
@@ -84,7 +95,7 @@ function pastCallOf(state: CallState, session: CallSession): PastCall | null {
     date: Math.floor(session.requestedAt),
     companyId: session.companyId,
     reason: session.reason,
-    goalLabel: session.goalLabel,
+    goalLabel: goalOf(state, session),
     status: state.status,
     holdSeconds: holdSeconds(state),
     summary: state.summary,
@@ -102,12 +113,17 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
   const [saveFailed, setSaveFailed] = useState(false);
   const [notify, setNotify] = useState<NotifyState | 'checking'>('checking');
   const [ringState, setRingState] = useState<RingState | null>(null);
+  const [companies, setCompanies] = useState<readonly Company[]>(COMPANIES);
+  const [connecting, setConnecting] = useState(false);
 
   // The reducer runs outside React's updaters, so join can tell at once
   // whether it was accepted, and each side effect runs once per transition.
   const callRef = useRef<CallState | null>(null);
   const sessionRef = useRef<CallSession | null>(null);
   const pendingRef = useRef<CallEvent[]>([]); // Call_Events that came before start resolved
+  // A call to a typed number: its company is named by its first event, so
+  // its events wait here until then.
+  const awaitingRef = useRef<{ readonly callId: string; readonly reason: string; readonly requestedAt: number; readonly events: CallEvent[] } | null>(null);
   const startingRef = useRef(false);
   const notifiedRef = useRef(false);
   const savedRef = useRef(false);
@@ -160,10 +176,52 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
     [afterChange],
   );
 
+  // Sets up the call on screen once its company is known, then plays the events that came first.
+  const begin = useCallback(
+    (callId: string, companyId: string, reason: string, requestedAt: number, events: readonly CallEvent[]) => {
+      const loaded = store.loadTree(companyId);
+      const nextSession: CallSession = {
+        companyId,
+        reason,
+        goalLabel: findCompany(companyId)?.goalLabel ?? '',
+        requestedAt,
+      };
+      const state = createCallState({ callId, startTree: loaded.tree, now: requestedAt });
+      sessionRef.current = nextSession;
+      callRef.current = state;
+      notifiedRef.current = false;
+      savedRef.current = false;
+      setSession(nextSession);
+      setCall(state);
+      setTreeCleared(loaded.cleared);
+      setSaveFailed(false);
+      for (const event of events) apply({ kind: 'event', event });
+    },
+    [store, apply],
+  );
+
+  // An event for a call to a typed number, before its company is known.
+  const awaitCompany = useCallback(
+    (event: CallEvent) => {
+      const awaiting = awaitingRef.current;
+      if (awaiting === null || event.callId !== awaiting.callId) return;
+      awaiting.events.push(event);
+      if (event.type !== 'call_started') return;
+      awaitingRef.current = null;
+      setConnecting(false);
+      begin(awaiting.callId, event.companyId, awaiting.reason, awaiting.requestedAt, awaiting.events);
+    },
+    [begin],
+  );
+
   useEffect(() => {
     const offEvent = source.onEvent((event) => {
       if (startingRef.current) {
         pendingRef.current.push(event);
+        return;
+      }
+      if (awaitingRef.current !== null) {
+        awaitCompany(event);
         return;
       }
       if (apply({ kind: 'event', event })) apply({ kind: 'tick', now: Math.floor(clock()) });
@@ -178,7 +236,24 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
       offConnection();
       offRing?.();
     };
-  }, [source, apply, clock]);
+  }, [source, apply, awaitCompany, clock]);
+
+  // A live build reads the server's company list once: names and ids only.
+  useEffect(() => {
+    if (source.companies === undefined) return undefined;
+    let cancelled = false;
+    source
+      .companies()
+      .then((listed) => {
+        if (cancelled) return;
+        rememberCompanies(listed.map(fromListed));
+        setCompanies(knownCompanies());
+      })
+      .catch(() => undefined); // the demo stays on offer without the list
+    return () => {
+      cancelled = true;
+    };
+  }, [source]);
 
   useEffect(() => {
     let cancelled = false;
@@ -190,7 +265,7 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
     };
   }, [notifyEnv]);
 
-  const live = call !== null && !hasEnded(call);
+  const live = connecting || (call !== null && !hasEnded(call));
 
   // The clock for the hold timer and the Join_Window while the call is live
   // (Req 5.3, 6.1). Their shown seconds change once a second; reading the
@@ -206,16 +281,19 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
   }, [live, apply, clock]);
 
   const start = useCallback(
-    async (request: StartRequest): Promise<StartOutcome> => {
-      if (startingRef.current || (callRef.current !== null && !hasEnded(callRef.current))) {
+    async (request: StartRequest | StartByNumberRequest): Promise<StartOutcome> => {
+      if (startingRef.current || awaitingRef.current !== null || (callRef.current !== null && !hasEnded(callRef.current))) {
         return { ok: false, refusal: null };
       }
-      const loaded = store.loadTree(request.companyId);
+      const byNumber = 'number' in request;
+      const startByNumber = source.startByNumber?.bind(source);
+      if (byNumber && startByNumber === undefined) return { ok: false, refusal: null };
       startingRef.current = true;
       pendingRef.current = [];
       let result;
       try {
-        result = await source.start(request);
+        if ('number' in request) result = await (startByNumber ?? source.start.bind(source))(request as StartByNumberRequest & StartRequest);
+        else result = await source.start(request);
       } catch {
         startingRef.current = false;
         return { ok: false, refusal: null };
@@ -223,27 +301,19 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
       startingRef.current = false;
       const pending = pendingRef.current;
       pendingRef.current = [];
-      if (!result.ok) return { ok: false, refusal: result.refusal };
+      if (!result.ok) return 'refusal' in result ? { ok: false, refusal: result.refusal } : { ok: false, refusal: null, problem: result.problem };
       const now = Math.floor(clock());
-      const nextSession: CallSession = {
-        companyId: request.companyId,
-        reason: request.reason,
-        goalLabel: findCompany(request.companyId)?.goalLabel ?? '',
-        requestedAt: now,
-      };
-      const state = createCallState({ callId: result.callId, startTree: loaded.tree, now });
-      sessionRef.current = nextSession;
-      callRef.current = state;
-      notifiedRef.current = false;
-      savedRef.current = false;
-      setSession(nextSession);
-      setCall(state);
-      setTreeCleared(loaded.cleared);
-      setSaveFailed(false);
-      for (const event of pending) apply({ kind: 'event', event });
+      if (byNumber) {
+        // The server named no company; the call's first event will.
+        awaitingRef.current = { callId: result.callId, reason: request.reason, requestedAt: now, events: [] };
+        setConnecting(true);
+        for (const event of pending) awaitCompany(event);
+        return { ok: true };
+      }
+      begin(result.callId, request.companyId, request.reason, now, pending);
       return { ok: true };
     },
-    [source, store, clock, apply],
+    [source, clock, begin, awaitCompany],
   );
 
   const join = useCallback(() => {
@@ -271,6 +341,9 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
       call,
       session,
       live,
+      connecting,
+      companies,
+      dialsNumbers: source.startByNumber !== undefined,
       connection,
       treeCleared,
       saveFailed,
@@ -285,7 +358,7 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
       store,
       clock,
     }),
-    [call, session, live, connection, treeCleared, saveFailed, notify, source, ringState, start, join, end, requestNotify, layoutFor, store, clock],
+    [call, session, live, connecting, companies, connection, treeCleared, saveFailed, notify, source, ringState, start, join, end, requestNotify, layoutFor, store, clock],
   );
 
   return <CallContext value={value}>{children}</CallContext>;

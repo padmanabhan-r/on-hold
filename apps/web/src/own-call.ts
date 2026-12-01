@@ -1,8 +1,9 @@
 // What the "Your own call" field holds: a company on the list, a US or
-// Canadian number, or neither. The browser never sends a number anywhere
-// (safety.md): a typed number is only checked for shape here, and real calls
-// wait for sign-up, when the server checks it against its list at dialling.
-import { COMPANIES, type Company } from './companies.ts';
+// Canadian number, or neither. A typed number is only checked for shape
+// here. The recorded demo sends it nowhere; a live build sends it to the
+// server, which checks it against the dial rules and its list and dials the
+// list's number, never the typed text (safety.md).
+import { knownCompanies, type Company } from './companies.ts';
 
 export type OwnTarget =
   | { readonly kind: 'empty' }
@@ -27,7 +28,7 @@ export function isNorthAmericanNumber(text: string): boolean {
   return !/^[2-9]11$/.test(area);
 }
 
-export function readTarget(text: string): OwnTarget {
+export function readTarget(text: string, companies: readonly Company[] = knownCompanies()): OwnTarget {
   const value = text.trim();
   if (value === '') return { kind: 'empty' };
   if (/\d/.test(value) && NUMBER_CHARS.test(value)) {
@@ -35,9 +36,9 @@ export function readTarget(text: string): OwnTarget {
   }
   // The whole name, or the start of exactly one name ("Cobweb Lane").
   const wanted = value.toLowerCase().replace(/\s+/g, ' ');
-  const exact = COMPANIES.find((entry) => entry.name.toLowerCase() === wanted);
+  const exact = companies.find((entry) => entry.name.toLowerCase() === wanted);
   if (exact !== undefined) return { kind: 'company', company: exact };
-  const starts = wanted.length >= 3 ? COMPANIES.filter((entry) => entry.name.toLowerCase().startsWith(wanted)) : [];
+  const starts = wanted.length >= 3 ? companies.filter((entry) => entry.name.toLowerCase().startsWith(wanted)) : [];
   const [only] = starts;
   return starts.length === 1 && only !== undefined ? { kind: 'company', company: only } : { kind: 'unknown-company' };
 }

@@ -152,6 +152,77 @@ describe('LiveSource', () => {
     await expect(t.source.start({ companyId: 'demo-helpline', reason: '' })).rejects.toThrow('HTTP 400');
   });
 
+  it('sends a typed number as typed, for the server to look up on its list', async () => {
+    const t = setup({ status: 201, body: { ok: true, callId: 'call-1' } });
+    // Digits built at run time, so no phone number sits in the source.
+    const typed = ['8', '0', '0'].join('') + ' 555 01' + '23';
+    const started = t.source.startByNumber({ number: typed, reason: 'refund' });
+    t.sockets[0]?.open();
+    expect(await started).toEqual({ ok: true, callId: 'call-1' });
+    expect(JSON.parse(String(t.requests[0]?.init.body))).toEqual({ number: typed, reason: 'refund' });
+  });
+
+  it('names each live refusal: a real-call cap, a dial rule, sign-in, demo only and a company off the list', async () => {
+    const cases: [unknown, unknown][] = [
+      [{ ok: false, refusal: { cap: 'daily_cost_limit', resetsAt: 1_800_086_400_000 } }, { kind: 'cap', cap: 'daily_cost_limit', resetsAt: 1_800_086_400_000 }],
+      [{ ok: false, refusal: { cap: 'free_call_used', resetsAt: null } }, { kind: 'cap', cap: 'free_call_used', resetsAt: null }],
+      [{ ok: false, dialRule: 'premium' }, { kind: 'dial_rule', rule: 'premium' }],
+      [{ ok: false, dialRule: 'not_on_list' }, { kind: 'dial_rule', rule: 'not_on_list' }],
+      [{ ok: false, error: 'sign_in_required' }, { kind: 'sign_in_required' }],
+      [{ ok: false, error: 'demo_only' }, { kind: 'demo_only' }],
+      [{ ok: false, error: 'not_on_allow_list' }, { kind: 'not_listed' }],
+    ];
+    for (const [body, problem] of cases) {
+      const t = setup({ status: 403, body });
+      expect(await t.source.start({ companyId: 'example-airline', reason: 'refund' }), JSON.stringify(body)).toEqual({ ok: false, problem });
+    }
+    const unknown = setup({ status: 403, body: { ok: false, dialRule: 'something_else' } });
+    await expect(unknown.source.start({ companyId: 'example-airline', reason: 'refund' })).rejects.toThrow('HTTP 403');
+  });
+
+  it('reads the company list, names and ids only, and drops any entry that isn’t one', async () => {
+    const t = setup({
+      status: 200,
+      body: {
+        companies: [
+          { id: 'demo-helpline', name: 'Cobweb Lane Power and Light', fictional: true, signInRequired: false },
+          { id: 'example-airline', name: 'Example Airline', fictional: false, signInRequired: true },
+          { id: 'Bad Id', name: 'Broken', fictional: false, signInRequired: true },
+          { id: 'no-flag', name: 'No flag' },
+        ],
+      },
+    });
+    expect(await t.source.companies()).toEqual([
+      { id: 'demo-helpline', name: 'Cobweb Lane Power and Light', fictional: true, signInRequired: false },
+      { id: 'example-airline', name: 'Example Airline', fictional: false, signInRequired: true },
+    ]);
+    expect(t.requests[0]?.url).toBe('/api/companies');
+    const down = setup({ status: 503, body: { error: 'unavailable' } });
+    await expect(down.source.companies()).rejects.toThrow('HTTP 503');
+  });
+
+  it('asks to listen in on its own call only, and passes on that call’s audio and nothing else', async () => {
+    const t = setup({ status: 201, body: { ok: true, callId: 'call-1' } });
+    t.source.listen(true);
+    expect(t.sockets).toHaveLength(0);
+    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });
+    const socket = t.sockets[0];
+    socket?.open();
+    await started;
+    const heard: unknown[] = [];
+    t.source.onListenAudio((audio) => heard.push(audio));
+    t.source.listen(true);
+    expect(socket?.sent.at(-1)).toEqual({ type: 'listen', callId: 'call-1', on: true });
+    const audio = { type: 'listen_audio', callId: 'call-1', seq: 0, format: 'mulaw_8000', payload: '//8=' };
+    socket?.deliver(audio);
+    socket?.deliver({ ...audio, callId: 'call-2' });
+    socket?.deliver({ ...audio, format: 'pcm' });
+    expect(heard).toEqual([audio]);
+    expect(t.received).toEqual([]);
+    t.source.listen(false);
+    expect(socket?.sent.at(-1)).toEqual({ type: 'listen', callId: 'call-1', on: false });
+  });
+
   it('joins the Browser_Leg at once when it rings, or the moment it rings after Join', async () => {
     const t = setup({ status: 201, body: { ok: true, callId: 'call-1' } });
     const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });

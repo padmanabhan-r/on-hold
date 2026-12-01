@@ -1,13 +1,17 @@
 // A real Event_Source the test drives by hand: it is an implementation of the
 // interface, not a mock of the code under test. Events are stamped with the
 // call identifier, the next sequence number and the (fake) clock.
-import type { CallEvent, CallEventBody, StartRequest, StartResult } from '@on-hold/protocol';
-import type { ConnectionState, EventSource, RingState } from '../../src/calls/event-source.ts';
+import type { CallEvent, CallEventBody, ListedCompany, StartByNumberRequest, StartRequest } from '@on-hold/protocol';
+import type { ConnectionState, EventSource, RingState, SourceStartResult } from '../../src/calls/event-source.ts';
 
 export class FakeEventSource implements EventSource {
   callId = 'fake-call-1';
   joinsInBrowser = false; // true plays the part of a live call
-  result: StartResult | null = null; // null: accept with callId
+  result: SourceStartResult | null = null; // null: accept with callId
+  // Set by offerLive(): the live server's company list and typed-number start.
+  companies?: () => Promise<readonly ListedCompany[]>;
+  startByNumber?: (request: StartByNumberRequest) => Promise<SourceStartResult>;
+  readonly numberRequests: StartByNumberRequest[] = [];
   failStart = false;
   readonly requests: StartRequest[] = [];
   joins = 0;
@@ -26,7 +30,18 @@ export class FakeEventSource implements EventSource {
     for (const listener of [...this.#ring]) listener(state);
   }
 
-  start(request: StartRequest): Promise<StartResult> {
+  // Plays the part of a live server: its company list, and starts by a typed number.
+  offerLive(listed: readonly ListedCompany[]): void {
+    this.joinsInBrowser = true;
+    this.companies = () => Promise.resolve(listed);
+    this.startByNumber = (request) => {
+      this.numberRequests.push(request);
+      this.#seq = 0;
+      return Promise.resolve(this.result ?? { ok: true, callId: this.callId });
+    };
+  }
+
+  start(request: StartRequest): Promise<SourceStartResult> {
     this.requests.push(request);
     this.#seq = 0;
     if (this.failStart) return Promise.reject(new Error('start failed'));

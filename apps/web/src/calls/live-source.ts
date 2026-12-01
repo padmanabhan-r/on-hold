@@ -13,8 +13,19 @@
 // - Joining: the browser registers for the Browser_Leg when the call starts,
 //   so it can ring while the page is open. Join accepts it, at once if it is
 //   ringing, or the moment it starts ringing.
-import { parseCallEvent, START_CAPS, type CallEvent, type StartRefusal, type StartRequest, type StartResult } from '@on-hold/protocol';
-import type { ConnectionState, EventSource, RingState } from './event-source.ts';
+import {
+  DIAL_RULES,
+  LIVE_START_CAPS,
+  parseCallEvent,
+  START_CAPS,
+  type CallEvent,
+  type ListedCompany,
+  type ListenAudio,
+  type StartByNumberRequest,
+  type StartRefusal,
+  type StartRequest,
+} from '@on-hold/protocol';
+import type { ConnectionState, EventSource, RingState, SourceStartResult, StartProblem } from './event-source.ts';
 
 // The part of a WebSocket the source uses, so tests can pass a fake.
 export interface SocketLike {
@@ -54,6 +65,50 @@ export interface LiveSourceOptions {
 const OPEN = 1;
 const RETRY_MS = [500, 1_000, 2_000, 4_000, 8_000];
 
+// A refusal the server named that only real calls have, or a reason a typed
+// number or a real helpline can't be called.
+function problemOf(body: unknown): StartProblem | null {
+  const value = body as { refusal?: { cap?: unknown; resetsAt?: unknown }; dialRule?: unknown; error?: unknown } | null;
+  const cap = LIVE_START_CAPS.find((c) => c === value?.refusal?.cap);
+  if (cap !== undefined) {
+    const at = value?.refusal?.resetsAt;
+    return { kind: 'cap', cap, resetsAt: typeof at === 'number' && Number.isFinite(at) ? at : null };
+  }
+  const rule = DIAL_RULES.find((r) => r === value?.dialRule);
+  if (rule !== undefined) return { kind: 'dial_rule', rule };
+  switch (value?.error) {
+    case 'sign_in_required':
+      return { kind: 'sign_in_required' };
+    case 'demo_only':
+      return { kind: 'demo_only' };
+    case 'not_on_allow_list':
+      return { kind: 'not_listed' };
+    default:
+      return null;
+  }
+}
+
+function isListedCompany(value: unknown): value is ListedCompany {
+  const c = value as Partial<ListedCompany> | null;
+  return (
+    typeof c?.id === 'string' &&
+    /^[a-z0-9-]{1,200}$/.test(c.id) &&
+    typeof c.name === 'string' &&
+    c.name.length > 0 &&
+    c.name.length <= 120 &&
+    typeof c.fictional === 'boolean' &&
+    typeof c.signInRequired === 'boolean'
+  );
+}
+
+// One message of Listen in: 100 ms of the call's audio, for this call only.
+function listenAudioOf(value: unknown, callId: string | null): ListenAudio | null {
+  const m = value as Partial<ListenAudio> | null;
+  if (m?.type !== 'listen_audio' || m.callId !== callId || callId === null) return null;
+  if (m.format !== 'mulaw_8000' || typeof m.payload !== 'string' || typeof m.seq !== 'number') return null;
+  return m as ListenAudio;
+}
+
 function refusalOf(body: unknown): StartRefusal | null {
   const refusal = (body as { refusal?: { cap?: unknown; resetsAt?: unknown } } | null)?.refusal;
   const cap = START_CAPS.find((c) => c === refusal?.cap);
@@ -74,6 +129,7 @@ export class LiveSource implements EventSource {
   readonly #eventListeners = new Set<(event: CallEvent) => void>();
   readonly #connectionListeners = new Set<(state: ConnectionState) => void>();
   readonly #ringListeners = new Set<(state: RingState) => void>();
+  readonly #audioListeners = new Set<(audio: ListenAudio) => void>();
   #ring: RingState | null = null;
   #socket: SocketLike | null = null;
   #connection: ConnectionState = 'lost';
@@ -92,7 +148,41 @@ export class LiveSource implements EventSource {
     });
   }
 
-  async start(request: StartRequest): Promise<StartResult> {
+  start(request: StartRequest): Promise<SourceStartResult> {
+    return this.#start({ companyId: request.companyId, reason: request.reason });
+  }
+
+  // A typed number goes to the server as typed; the server checks it and
+  // dials its own list's number for that company, never this text.
+  startByNumber(request: StartByNumberRequest): Promise<SourceStartResult> {
+    return this.#start({ number: request.number, reason: request.reason });
+  }
+
+  // The companies the server may call: names and ids, never a number.
+  async companies(): Promise<readonly ListedCompany[]> {
+    const res = await this.#options.fetch(`${this.#options.baseUrl}/api/companies`, { method: 'GET', credentials: 'include' });
+    if (!res.ok) throw new Error(`The company list could not be read (HTTP ${res.status}).`);
+    const body: unknown = await res.json();
+    const list = (body as { companies?: unknown } | null)?.companies;
+    if (!Array.isArray(list)) throw new Error('The company list was not a list.');
+    return list.filter(isListedCompany);
+  }
+
+  // Listen in, on or off, for the call under way. Receive-only: the page
+  // sends this one request and nothing else; the microphone is never opened.
+  listen(on: boolean): void {
+    if (this.#callId === null || this.#ended) return;
+    this.#send({ type: 'listen', callId: this.#callId, on });
+  }
+
+  onListenAudio(listener: (audio: ListenAudio) => void): () => void {
+    this.#audioListeners.add(listener);
+    return () => {
+      this.#audioListeners.delete(listener);
+    };
+  }
+
+  async #start(payload: Record<string, string>): Promise<SourceStartResult> {
     if (this.#callId !== null && !this.#ended) throw new Error('A call is already live; end it before starting another.');
     this.#connect();
     // Registering takes a moment; the person answers a minute or more later.
@@ -101,7 +191,7 @@ export class LiveSource implements EventSource {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ companyId: request.companyId, reason: request.reason }),
+      body: JSON.stringify(payload),
     });
     const body: unknown = await res.json().catch(() => null);
     if (res.status === 201) {
@@ -116,6 +206,8 @@ export class LiveSource implements EventSource {
     }
     const refusal = refusalOf(body);
     if (refusal !== null) return { ok: false, refusal };
+    const problem = problemOf(body);
+    if (problem !== null) return { ok: false, problem };
     throw new Error(`The call could not be started (HTTP ${res.status}).`);
   }
 
@@ -219,6 +311,11 @@ export class LiveSource implements EventSource {
     try {
       value = JSON.parse(data);
     } catch {
+      return;
+    }
+    const audio = listenAudioOf(value, this.#callId);
+    if (audio !== null) {
+      for (const listener of [...this.#audioListeners]) listener(audio);
       return;
     }
     const parsed = parseCallEvent(value);

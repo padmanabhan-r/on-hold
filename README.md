@@ -13,7 +13,7 @@
 [![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#kiroween-2026)
 [![Live](https://img.shields.io/badge/live-onhold.hammerlimbo.site-2fd16a?style=flat-square&labelColor=1c1e21)](https://onhold.hammerlimbo.site)
 [![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
-[![Tests](https://img.shields.io/badge/tests-313_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
+[![Tests](https://img.shields.io/badge/tests-782_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
 [![Licence](https://img.shields.io/badge/licence-MIT-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
 
 <table align="center">
@@ -63,7 +63,9 @@ and On Hold stops listening the moment you join. Both are rules in code, checked
 change.
 
 Measured on real calls: keys pressed mid-call landed 5 of 5 times, in 0.5 to 1.2 s, with no gap in listening, and
-listening stopped at the hand-over on 7 of 7 calls.
+listening stopped at the hand-over on 7 of 7 calls. On whole calls to our demo helpline, On Hold heard the menu,
+pressed 2 for billing and 1 for refunds, waited out the hold and knew the agent for a person, 3 times out of 3. On
+the last call, it rang the phone that started it, and the phone was in the call a second later.
 
 **For the judges:** open [onhold.hammerlimbo.site](https://onhold.hammerlimbo.site) on a phone or laptop and tap
 **Try it**. It runs a whole call to Cobweb Lane Power and Light, our
@@ -150,7 +152,10 @@ these.
 | 24 Nov 2026 | Ringing the user's phone | 3 of 3 rang, 9.1 to 10.9 s after the hand-over; on the joined call, audio both ways 5/5 | same |
 | 24 Nov 2026 | Listening stops when the user is brought in | 7 of 7, confirmed by Twilio 335 to 764 ms after the hand-over | same |
 | 28 Nov 2026 | The map on a phone-sized screen | Nodes appeared at 2.1, 6.1 and 14.1 s; the person at 50.1 s; no node moved | [`docs/runs.md`](docs/runs.md) |
-| 30 Nov 2026 | The test suite in CI | 313 tests in 42 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| 1 Dec 2026 | A whole call to the demo helpline: hearing the menu, choosing the keys, waiting, spotting the person | 3 of 3 calls pressed 2, then 1, each 1.3 to 1.4 s after the menu was heard, and reached the queue; 3 of 3 knew the agent's greeting for a person (0.93 to 0.95), and no hold announcement was taken for one | [`docs/runs.md`](docs/runs.md) |
+| 1 Dec 2026 | Joining when the person answers, from a browser and from a phone | 2 of 3 joined, 1.1 and 2.0 s after the ring; listening stopped 0.25 to 0.7 s after the join. The third, a phone's first visit, found a defect that is fixed and has its own test | same |
+| 1 Dec 2026 | The cost of a held minute, from Twilio's prices for those calls | $0.0184 a minute on a real helpline: $0.0140 for the outbound leg, from Twilio's prices, and $0.0044 for the audio stream, an estimate at list price. Measured over 107.5 s on hold | same |
+| 1 Dec 2026 | The test suite | 782 tests in 95 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
 The call engine's own figures, each with its N (keys pressed and how many were right, people detected and false
 alarms, seconds saved on a saved route, time on hold, cost per call), are in [`docs/results.md`](docs/results.md),
@@ -160,18 +165,19 @@ written by `pnpm measure` from the recorded calls and `docs/runs.md`.
 
 | Part | Built with | What it does | Where |
 |---|---|---|---|
-| Phone line | Twilio Programmable Voice | Places the call from the assistant's US number, with a `TimeLimit` on every call | Call engine, being built |
-| Listening | Twilio Media Streams, a one-way `<Start><Stream>` | Sends the call's audio (8 kHz μ-law) to the server | [`spikes/2026-11-23-press-keys`](spikes/2026-11-23-press-keys) |
+| Phone line | Twilio Programmable Voice | Places the call from the assistant's US number, with a `TimeLimit` on every call | [`apps/server/src/calls`](apps/server/src/calls) |
+| Listening | Twilio Media Streams, a one-way `<Start><Stream>` | Sends the call's audio (8 kHz μ-law) to the server | [`apps/server/src/calls`](apps/server/src/calls), [`spikes/2026-11-23-press-keys`](spikes/2026-11-23-press-keys) |
 | Pressing keys | TwiML `<Play digits>` call updates; `SendDigits` for a saved route | Presses keys mid-call without a gap in listening | same |
-| Hearing | ElevenLabs realtime speech-to-text (`scribe_v3_live`) | Transcribes the menu prompts and the person who answers | Call engine, being built |
-| Deciding | Claude Haiku 5.5 (`claude-haiku-5-5`), Anthropic API | Chooses the key from the menu and your reason; tells a recording from a person | Call engine, being built |
-| Demo helpline | Twilio `<Gather>`, ElevenLabs text-to-speech and Eleven Music, Claude Haiku 5.5 | A fictional company with a two-level spooky menu, hold music with a recorded announcement, and a simulated agent | Call engine, being built |
-| Joining | Twilio Voice JavaScript SDK; a call to your phone | Brings you into the call in the browser, or on your phone | [`spikes/2026-11-24-ring-back`](spikes/2026-11-24-ring-back) |
+| Hearing | ElevenLabs realtime speech-to-text (`scribe_v3_live`) | Transcribes the menu prompts and the person who answers | [`apps/server/src/providers/elevenlabs-stt.ts`](apps/server/src/providers/elevenlabs-stt.ts) |
+| Deciding | Claude Haiku 5.5 (`claude-haiku-5-5`) and Claude Sonnet 5.5 (`claude-sonnet-5-5`), Anthropic API | Haiku chooses the key from the menu and your reason, and tells a recording from a person; Sonnet reads your reason before the call and writes the summary after it | [`apps/server/src/providers/anthropic.ts`](apps/server/src/providers/anthropic.ts) |
+| Demo helpline | Twilio `<Gather>`, ElevenLabs text-to-speech and Eleven Music, Claude Haiku 5.5 | A fictional company with a two-level spooky menu, hold music with a recorded announcement, and a simulated agent | [`apps/server/src/demo-helpline`](apps/server/src/demo-helpline) |
+| Joining | Twilio Voice JavaScript SDK; a call to your phone | Brings you into the call in the browser, or on your phone | [`apps/web/src/calls/voice-join.ts`](apps/web/src/calls/voice-join.ts) |
+| Listen in | The call's audio stream, relayed over the app's WebSocket, played with Web Audio | Lets you hear the call on the page while it waits, with your microphone off | [`apps/web/src/calls/listen-player.ts`](apps/web/src/calls/listen-player.ts) |
 | Menu map | TypeScript with no I/O; fast-check | Merges each call's path into the company's menu tree and finds the saved route | [`packages/menu-map`](packages/menu-map) |
 | Call events | TypeScript | The events the server sends and the app draws, and the recorded demo call | [`packages/protocol`](packages/protocol) |
 | Web app | React 19, Vite 8, React Flow 13 (`@xyflow/react`), Archivo | A landing page at `/` and an installable app under `/app`: start a call, watch it live, get called back in when a person answers, see saved menus and past calls | [`apps/web`](apps/web) |
-| Sign-up | Twilio Verify | A phone number confirmed by a one-time code, for real calls | Being built |
-| Hosting | AWS Fargate behind an Application Load Balancer, DynamoDB, Secrets Manager, AWS CDK, in `us-east-1` | One always-on server that holds a call's audio stream for an hour | Being built |
+| Sign-up | Twilio Verify | A phone number confirmed by a one-time code, for real calls | [`apps/server/src/accounts`](apps/server/src/accounts) |
+| Hosting | AWS Fargate behind an Application Load Balancer, DynamoDB, Secrets Manager, AWS CDK, in `us-east-1` | One always-on server that holds a call's audio stream for an hour | [`infra/`](infra) |
 | Checks | GitHub Actions | Build, lint, typecheck, tests and a check that no phone number is committed, on every push | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
 ## Run it yourself
@@ -237,9 +243,11 @@ run it again only for a new line or another voice.
 ## Status and limits
 
 Working today: the web app, live at [onhold.hammerlimbo.site](https://onhold.hammerlimbo.site), plays a whole recorded call to the demo helpline, with the map drawing itself, the hold
-timer, the person-answered alert and saved menus; the menu-map library with its 14 properties; pressing keys and
-bringing the user in, proven on real calls. Being built now: the live call engine and the demo helpline, then the
-deploy on AWS, sign-up and the phone ring.
+timer, the person-answered alert and saved menus; the menu-map library with its 14 properties. The call engine works
+whole live calls to the demo helpline, proven on real calls: it hears the menu, presses the keys, waits on hold, knows
+the person, and rings the page that started the call, on a laptop or a phone. Listen in, sign-up and ringing your
+phone number are built too. The engine runs on our own server for now; next it moves to AWS, so the live site places
+live calls.
 
 - On Hold calls customer-service lines in the US and Canada (+1), checked by the server at the moment it dials:
   never emergency, premium-rate, tax, benefits or bank lines. A typed number must be toll-free and on On Hold's
@@ -253,8 +261,8 @@ deploy on AWS, sign-up and the phone ring.
 
 ## Next steps
 
-Being built now: live calls through the call engine, the call server on AWS, sign-up with a phone code, and the native
-Android app on Google Play. After the hackathon:
+Next: the call server on AWS, so the live site places live calls, and the native Android app on Google Play. After the
+hackathon:
 
 - **The iOS app** on the App Store.
 - **Paid plans,** through RevenueCat on the web, Android and iOS: the first call free, then pay per call (one call
@@ -269,6 +277,9 @@ Android app on Google Play. After the hackathon:
 | Path | What it is |
 |---|---|
 | [`apps/web`](apps/web) | The web app: React, Vite, React Flow |
+| [`apps/server`](apps/server) | The call server: the call engine, the demo helpline, sign-up and the caps |
+| [`apps/android-native`](apps/android-native) | The native Android app |
+| [`infra/`](infra) | The AWS stack, in AWS CDK |
 | [`packages/menu-map`](packages/menu-map) | The menu map: merging calls into a company's tree, saved routes, property tests |
 | [`packages/protocol`](packages/protocol) | Call events and the recorded demo call |
 | [`spikes/`](spikes) | The two measured experiments: pressing keys, and bringing the user in |
@@ -281,7 +292,7 @@ Android app on Google Play. After the hackathon:
 ```bash
 pnpm lint          # ESLint, no warnings allowed
 pnpm typecheck     # TypeScript, every package
-pnpm test          # Vitest, 313 tests
+pnpm test          # Vitest, 782 tests
 pnpm check:phones  # no phone numbers in tracked files
 pnpm build         # the web app
 ```

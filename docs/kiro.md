@@ -21,14 +21,14 @@ Specs                 4 (feature 4)
   pwa                 feature: 10 requirements, 77 acceptance criteria, 0 correctness properties
 Requirements          49 (440 acceptance criteria)
 Correctness props     61
-Tests                 642 tests defined (it, test, @Test) in 105 files (7 property test files, 2 replay test files)
+Tests                 803 tests defined (it, test, @Test) in 126 files (8 property test files, 2 replay test files)
 Hooks                 8 (PostFileSave 2, PostToolUse 1, PreTaskExec 1, PreToolUse 1, Stop 2, UserPromptSubmit 1)
 Steering files        7
 Agents                1
 MCP servers           1 in .kiro/settings/mcp.json (on-hold-calls)
 MCP tools             4 (on-hold-calls)
 Powers                1 (phone-menu-maps)
-Commits               108
+Commits               147
 
 Kiro ledger (.kiro/ledger)
 Hook runs             9 (9 pass, 0 finding, 0 blocked)

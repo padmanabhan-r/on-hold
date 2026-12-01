@@ -112,7 +112,7 @@ Each task leaves `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm check:phon
   - Log every call and its cost in `docs/runs.md` (date, target, attempt, result, successes out of attempts, no number), and give the measured cost of a held minute with the hold seconds it was measured over, any unmeasured part labelled an estimate.
   - Read the staged diff, commit "Record real-call checkpoint" and push to `origin main`. Stop.
   - _Requirements: 12.6, 12.7, 12.8, 12.9, 12.10_
-  - Done: two calls from Paddy's phone on 1 Dec 2026 (`docs/runs.md`). The first found the first-visit id defect (fixed in `b7fc664`); the second followed the call with Listen in and joined it. The held minute is $0.0184 on Twilio for a real helpline, measured over 107.5 s of hold. The second call on the saved route was skipped by the owner's choice, since one more call would pass the $1.00 cap at its worst case; task 7's real call already took a saved route. Found and fixed on the way: hold time counted past the join (`c5dd6c4`); Listen in's crackle is being fixed.
+  - Done: two calls from Paddy's phone on 1 Dec 2026 (`docs/runs.md`). The first found the first-visit id defect (fixed in `b7fc664`); the second followed the call with Listen in and joined it. The held minute is $0.0184 on Twilio for a real helpline, measured over 107.5 s of hold. The second call on the saved route was skipped by the owner's choice, since one more call would pass the $1.00 cap at its worst case; task 7's real call already took a saved route. Found and fixed on the way: hold time counted past the join (`c5dd6c4`); Listen in crackled at every 100 ms piece (`b9ff579`).
 
 ### Deploy, guards and the judges' path (tasks 12 to 27)
 

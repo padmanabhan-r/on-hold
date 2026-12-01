@@ -185,20 +185,23 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - Note (1 Dec 2026): both open points are closed. `REAL_CALL_RUN` now comes from the environment and is off unless set to `1` or `true`, so the deployed server never runs the spend gate (`d355b24`); and with `MENUS_TABLE` and `CALLS_TABLE` set, saved menus and call records live in DynamoDB and survive a redeploy (`d5297e0`).
   - Note (1 Dec 2026), a departure from this task's design: the owner's AWS account is on AWS's free plan (credits only, nothing charged to a card), and the Fargate task, load balancer, public addresses and Secrets Manager came to about $40 a month. The stack is now one `t4g.micro` EC2 instance (CPU credits standard) with an Elastic IP, Caddy on it for HTTPS with a Let's Encrypt certificate kept on a Docker volume, the keys as SecureStrings under `/on-hold/server/` in Parameter Store (`infra/scripts/put-params.ts`), the settings and image under `/on-hold/config/` and `/on-hold/deploy/` so the user data never changes, and DynamoDB provisioned inside the always-free 25 read and 25 write units: about $10.50 a month of credits (SETUP.md section 7). No SSH; `infra/scripts/update-server.ts` restarts the server through SSM Run Command after asking it, from inside its container (`/internal/live-calls`, loopback only, refused by Caddy), whether a call is live. The ALB's one-hour idle timeout has no counterpart: Caddy keeps a proxied WebSocket open as long as both ends do. `TRUSTED_PROXY=alb` is now `proxy`.
 
-- [ ] 18. Deploy and point Twilio at it.
+- [x] 18. Deploy and point Twilio at it.
   - Deploy the CDK app. Update the voice URLs of the two numbers named in `.env` only, by exact match, as `safety.md` says. Drain active calls before every deploy.
   - Read the staged diff, commit "Deploy the call server" and push to `origin main`.
   - _Requirements: 2.10, 2.11, 2.12_
+  - Done (1 Dec 2026): the call server runs on AWS at call.hammerlimbo.site, one t4g.micro EC2 instance behind Caddy with keys in Parameter Store, inside the account's free credits (`5cee215`, task 17's dated note), deployed with `cdk deploy` and `infra/scripts/update-server.ts`, which refuses to restart while a call is live. The demo number's voice URL was pointed at it by exact match with `point-voice-url.ts`; the assistant line only places calls, so its voice URL was left as it was. Every later deploy went out from a clean copy of `origin/main` while no call was live.
 
 - [ ] 22. Live checkpoint, under a cap.
   - At most 5 calls from the live server to the demo helpline, `TimeLimit` 240, no retries; stop past $0.60 in Twilio's usage records. The owner opens the live address on a phone, taps "Try it" and joins from the browser; then signs up with a phone and takes one demo call with the phone ring.
   - Log the calls and their cost in `docs/runs.md`. Stop.
   - _Requirements: 12.6, 12.7, 12.8, 12.9_
+  - Note (1 Dec 2026): one demo call from the live server so far, from the owner's phone, joined in the browser and logged in `docs/runs.md`; the owner has signed up with a phone. Still to do: one demo call with the phone ring.
 
-- [ ] 23. One real helpline, by hand, under a cap.
+- [x] 23. One real helpline, by hand, under a cap.
   - The company the owner gives from the allow-list, with the owner's real question. One call, `TimeLimit` 2700; stop past $1.00.
   - Log it in `docs/runs.md` (company, reason, time on hold, whether a person was reached; no numbers). Save its transcript, with every number removed, as a replay fixture.
   - _Requirements: 12.9_
+  - Done (1 Dec 2026): four calls, each with the owner's yes for that company and under the $1.00 cap: Apple Support twice, Marriott Reservations and Costco Member Services, all logged in `docs/runs.md`. All four reached a voice assistant; two reached a person (James at Marriott, Joseph at Costco), and both joins were missed, for defects since fixed (a person taken for the menu, `f9e70e5`; Join greyed out before the server's window closed, `d174acd`). Their transcripts, with numbers removed, are replay fixtures under `apps/server/test/fixtures/transcripts/`. A call that joins a real person is still to come.
 
 - [x] 24. The first real defect gets a Bug Fix write-up, not a quick edit.
   - Whatever broke first on a live or real call (a missed option, a wrong key, a false alarm) is written up with its current, expected and unchanged behaviour. Its replay fixture fails before the fix and passes after.
@@ -219,6 +222,7 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - Note (1 Dec 2026, owner's decision): no standing contact address. The app's sidebar, the phone foot and the landing footer carry a quiet Privacy link only; the contact address appears on the Privacy page, in its contact section, and nowhere else. The sample call is a sticker on the app's frame, not a tab on New call.
   - Read the staged diff, commit "Add the Kiro page and the footer" and push to `origin main`.
   - _Requirements: 4.9_
+  - Note (1 Dec 2026): still open. The footer part is settled (a quiet Privacy link, and Plans in the nav), but the in-app Kiro page is not built yet, and its wording needs the owner's approval.
 
 - [ ] 27. Checkpoint.
   - Show that a call to a number off the list is refused, that a lowered cap stops a call, and that the judges' path works logged out on the owner's phone. Stop.

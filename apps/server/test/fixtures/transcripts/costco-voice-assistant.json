@@ -1,0 +1,70 @@
+{
+  "about": "The fourth real helpline call (1 Dec 2026, Costco Member Services, US, call 4f9931c): what speech-to-text committed of the company's side, Segment by Segment, with when each was committed in seconds after the Listen_Stream started. Costco's AI virtual assistant asked how it could help; the engine handed the line to On Hold's voice agent at handedToAgentAt, about 0.3 s after the question ended, and the two voices overlapped. The assistant answered the question itself, asked about a membership and the phone number on file (nothing was given), and transferred; the hold began at onHoldAt and a person, Joseph, greeted the caller at personAt (the last Segment). The notice played and the page was rung at ringAt; the join was missed. No number was spoken; none is kept.",
+  "reason": "I'd like to ask about upgrading my membership to Executive and how the annual reward works.",
+  "handedToAgentAt": 35.74,
+  "onHoldAt": 106.31,
+  "personAt": 136.82,
+  "ringAt": 149.41,
+  "segments": [
+    {
+      "at": 12.84,
+      "speaker": "company",
+      "text": "Thank you for calling Costco Wholesale. Due to an unusually high volume of calls, we are experiencing longer than normal hold times. We sincerely apologize for any inconvenience this has caused"
+    },
+    {
+      "at": 29.77,
+      "speaker": "company",
+      "text": "Hello. I am Costco's AI virtual assistant, not a live agent. You agree that this call may be monitored and recorded by Costco and/or our service providers. For more information, visit your privacy rights on costco.com. I can help you with membership renew-"
+    },
+    {
+      "at": 34.67,
+      "speaker": "company",
+      "text": "... rules, executive rewards information, and more. Tell me, how can I help you?"
+    },
+    {
+      "at": 60.49,
+      "speaker": "company",
+      "text": "With an executive membership, you earn an annual 2% reward on qualifying purchases, which is mailed with your renewal notice approximately two months before your renewal date. Is there anything else I can help you with?"
+    },
+    {
+      "at": 67.73,
+      "speaker": "company",
+      "text": "Are you still there?"
+    },
+    {
+      "at": 70.37,
+      "speaker": "company",
+      "text": "Let me know if you need help with anything else."
+    },
+    {
+      "at": 80.89,
+      "speaker": "company",
+      "text": "Do you have a membership with Costco?"
+    },
+    {
+      "at": 88.11,
+      "speaker": "company",
+      "text": "Do you have a membership with Costco?"
+    },
+    {
+      "at": 96.5,
+      "speaker": "company",
+      "text": "What is the phone number on file for your Costco membership?"
+    },
+    {
+      "at": 105.57,
+      "speaker": "company",
+      "text": "Please hold while I transfer you to a customer service representative."
+    },
+    {
+      "at": 115.57,
+      "speaker": "company",
+      "text": "Your estimated wait time is 20 minutes. Please continue to wait for the next available representative."
+    },
+    {
+      "at": 136.82,
+      "speaker": "person",
+      "text": "Thank you for calling Costco Membership Services. My name is Joseph. How can I assist?"
+    }
+  ]
+}

@@ -201,6 +201,10 @@ export type EngineInput =
   // The voice-assistant agent: ElevenLabs' TwiML for the hand-off, or why not.
   | { readonly kind: 'agentReady'; readonly nowMs: TimeValue; readonly callId: string; readonly connectId: number; readonly twiml: string }
   | { readonly kind: 'agentFailed'; readonly nowMs: TimeValue; readonly callId: string; readonly connectId: number }
+  // What the agent said on the line, relayed by the agent bridge (masked).
+  | { readonly kind: 'agentSaid'; readonly nowMs: TimeValue; readonly callId: string; readonly text: string }
+  // The bridge couldn't start the agent's conversation; the engine says `phrase` itself.
+  | { readonly kind: 'agentBridgeFailed'; readonly nowMs: TimeValue; readonly callId: string; readonly phrase: string }
   // The agent's stream ended on its own and the call came back (its <Redirect>).
   | { readonly kind: 'agentEnded'; readonly nowMs: TimeValue; readonly callId: string }
   // `via`: 'action' when the user's Dial is over (its action URL), the one

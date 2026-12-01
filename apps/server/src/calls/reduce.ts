@@ -1370,9 +1370,30 @@ function tryAgent(c: CallState, now: number, fx: Fx): CallState {
   if (c.phase !== 'menu' || !c.listening) return { ...c, agent: { ...a, mode: 'off', pendingTwiml: null, readySinceMs: null, firstReply: null } };
   fx.push({ kind: 'agentTwiml', callId: c.callId, twiml: a.pendingTwiml });
   log(fx, 'info', 'voice agent has the line', { callId: c.callId });
-  const next: CallState = { ...c, agent: { ...a, mode: 'on', pendingTwiml: null, readySinceMs: null, firstReply: null } };
-  // The agent's first reply, when the engine chose one: the page shows it as On Hold's line.
-  return a.firstReply === null || a.firstReply === '' ? next : emit(next, { type: 'speech_said', text: a.firstReply }, now, fx);
+  // What the agent says reaches the page through the bridge (agentSaid), in its own words, when it says it.
+  return { ...c, agent: { ...a, mode: 'on', pendingTwiml: null, readySinceMs: null, firstReply: null } };
+}
+
+// The agent said something on the line (relayed by the agent bridge): On
+// Hold's line on the page, in Listen in's transcript and in the summary.
+function agentSaid(c: CallState, text: string, now: number, fx: Fx): CallState {
+  if (c.agent.mode !== 'on' || c.phase !== 'menu' || text.trim() === '') return c;
+  return emit(c, { type: 'speech_said', text: text.trim() }, now, fx);
+}
+
+// The bridge couldn't start the agent's conversation after the line was
+// handed over: no more hand-offs on this call, and the engine says the reply
+// itself (its clip replaces the <Connect>).
+function agentBridgeFailed(c: CallState, phrase: string, now: number, fx: Fx): CallState {
+  if (c.agent.mode !== 'on') return c;
+  log(fx, 'warn', 'voice agent bridge failed; On Hold answers itself', { callId: c.callId });
+  const next: CallState = { ...c, agent: { ...c.agent, allowed: false, mode: 'off', pendingTwiml: null, readySinceMs: null, firstReply: null } };
+  if (phrase.trim() === '' || next.phase !== 'menu' || !next.listening || next.speaking !== null) {
+    if (next.phase === 'menu' && next.listening) fx.push({ kind: 'waitAgain', callId: c.callId });
+    return next;
+  }
+  const speaking = { stage: 'waiting' as const, phrase, sinceMs: now, capMs: now + SPEAK_WAIT_CAP_MS, heard: '', pieces: [], heardConfidence: 1, heardStartMs: null };
+  return trySpeak({ ...next, speaking }, now, fx);
 }
 
 function agentFailed(c: CallState, connectId: number, now: number, fx: Fx): CallState {
@@ -1453,6 +1474,10 @@ function onCall(
       return agentFailed(c, input.connectId, now, fx);
     case 'agentEnded':
       return agentEnded(c, fx);
+    case 'agentSaid':
+      return agentSaid(c, input.text, now, fx);
+    case 'agentBridgeFailed':
+      return agentBridgeFailed(c, input.phrase, now, fx);
     case 'browserLeg':
       return browserLeg(c, input.status, input.dialId, input.via ?? 'status', now, fx);
     case 'appMessage':

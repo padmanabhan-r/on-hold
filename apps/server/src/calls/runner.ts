@@ -148,6 +148,28 @@ export class CallRunner {
     this.mixers.get(callId)?.pushOutbound(Buffer.from(payloadBase64, 'base64'));
   }
 
+  // The voice-assistant agent's audio, relayed by the agent bridge: Listen in
+  // hears it as On Hold speaking, and the who's-talking light follows it.
+  agentAudio(callId: string, payloadBase64: string): void {
+    this.mixers.get(callId)?.pushAgent(Buffer.from(payloadBase64, 'base64'));
+  }
+
+  // The company spoke over the agent: what was queued for Listen in is dropped too.
+  agentInterrupted(callId: string): void {
+    this.mixers.get(callId)?.clearAgent();
+  }
+
+  // What the agent said: On Hold's line on the page and in the summary. The
+  // Account_Number never reaches the agent, but its words are masked anyway.
+  agentSaid(callId: string, text: string): void {
+    this.dispatch({ kind: 'agentSaid', callId, text: this.maskAccount(callId, text) });
+  }
+
+  // ElevenLabs couldn't start the agent's conversation: the engine says the reply itself.
+  agentBridgeFailed(callId: string, phrase: string): void {
+    this.dispatch({ kind: 'agentBridgeFailed', callId, phrase: this.maskAccount(callId, phrase) });
+  }
+
   // The voice-assistant agent's stream ended and the call came back (agent-done webhook).
   agentEnded(callId: string): void {
     this.dispatch({ kind: 'agentEnded', callId });

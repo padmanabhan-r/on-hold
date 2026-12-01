@@ -13,7 +13,8 @@ import { describe, expect, it } from 'vitest';
 import { SERVER_ROOT } from '../../src/config.ts';
 import type { EngineContext, Effect, ModelAnswer } from '../../src/calls/state.ts';
 import { agentTwiml, waitTwiml } from '../../src/calls/twiml.ts';
-import { registerVoiceAgentCall, voiceAgentBody, voiceAgentPrompt, voiceAgentVariables } from '../../src/calls/voice-agent.ts';
+import { voiceAgentBody, voiceAgentPrompt, voiceAgentVariables } from '../../src/calls/voice-agent.ts';
+import { bridgeTwiml, voiceAgentSignedUrl } from '../../src/calls/agent-bridge.ts';
 import { CallRunner } from '../../src/calls/runner.ts';
 import { emptyTree, merge } from '@on-hold/menu-map';
 import { VOICE_ASSISTANT_PROMPT } from '@on-hold/protocol';
@@ -113,7 +114,9 @@ describe('a talking voice assistant goes to the voice agent', () => {
     expect(call.of('agentTwiml')).toEqual([{ kind: 'agentTwiml', callId: call.id, twiml: CONNECT }]);
     expect(call.of('clipUpdate')).toEqual([]);
     expect(call.agent()?.mode).toBe('on');
-    // The page shows the agent's opening line as On Hold's.
+    // Nothing is claimed said at the hand-off: the agent's own words come through the bridge.
+    expect(call.said()).toEqual([]);
+    call.feed({ kind: 'agentSaid', nowMs: call.later(1_500), callId: call.id, text: FIRST });
     expect(call.said()).toEqual([FIRST]);
   });
 
@@ -128,7 +131,8 @@ describe('a talking voice assistant goes to the voice agent', () => {
     call.answer(menu({ kind: 'key', keys: '2' }));
     expect(call.of('clipUpdate')).toEqual([]);
     expect(call.of('keyUpdate')).toEqual([]);
-    expect(call.said()).toEqual([FIRST]);
+    // The engine's own choices are never said while the agent has the line.
+    expect(call.said()).toEqual([]);
     expect(call.agent()?.mode).toBe('on');
   });
 
@@ -236,8 +240,11 @@ describe('the agent and its hand-off', () => {
     const body = voiceAgentBody();
     expect(JSON.stringify(body).toLowerCase()).not.toContain('claude');
     expect(body.platform_settings.privacy).toEqual({ record_voice: false, zero_retention_mode: true, retention_days: -1 });
-    const tools = Object.keys(body.conversation_config.agent.prompt.built_in_tools);
-    expect(tools.sort()).toEqual(['play_keypad_touch_tone', 'skip_turn']);
+    const builtIn = body.conversation_config.agent.prompt.built_in_tools;
+    // Keys go through On Hold's bridge as a client tool; the system keypad tool is removed.
+    expect(builtIn.play_keypad_touch_tone).toBeNull();
+    expect(Object.keys(builtIn).filter((k) => builtIn[k as keyof typeof builtIn] !== null)).toEqual(['skip_turn']);
+    expect(body.conversation_config.agent.prompt.tools.map((t) => `${t.type}:${t.name}`)).toEqual(['client:press_keys']);
     // It joins silent and replies on its own turn detection; the engine's chosen reply rides in the prompt.
     expect(body.conversation_config.agent.first_message).toBe('');
     expect(body.conversation_config.agent.prompt.prompt).toContain('{{first_reply}}');
@@ -254,22 +261,22 @@ describe('the agent and its hand-off', () => {
     expect(p).toMatch(/Never give personal details/);
   });
 
-  it('registers an outbound call with only what the caller typed, and whether an account number exists', async () => {
-    const seen: { url: string; body: Record<string, unknown> }[] = [];
+  it('asks ElevenLabs for a signed conversation URL with the API key, and connects the call to its own bridge', async () => {
+    const seen: { url: string; key: string | null }[] = [];
     const ok = (async (url: string, init: RequestInit) => {
-      seen.push({ url, body: JSON.parse(String(init.body)) as Record<string, unknown> });
-      return new Response(CONNECT, { status: 200 });
+      seen.push({ url, key: new Headers(init.headers).get('xi-api-key') });
+      return new Response(JSON.stringify({ signed_url: 'wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_x&token=t' }), { status: 200 });
     }) as unknown as typeof fetch;
-    const call = { company: 'Marriott Reservations', reason: MARRIOTT.reason, botSaid: seg(4), firstReply: FIRST, hasAccountNumber: true };
-    const twiml = await registerVoiceAgentCall({ apiKey: 'k', agentId: 'agent_x', from: '+1XXXXXXXXX0', to: '+1XXXXXXXXX1', call, fetch: ok });
-    expect(twiml).toBe(CONNECT);
-    expect(seen[0]?.url).toBe('https://api.elevenlabs.io/v1/convai/twilio/register-call');
-    expect(seen[0]?.body).toMatchObject({ agent_id: 'agent_x', direction: 'outbound', conversation_initiation_client_data: { dynamic_variables: voiceAgentVariables(call) } });
-    expect(voiceAgentVariables(call).has_account_number).toBe('yes');
+    expect(await voiceAgentSignedUrl({ apiKey: 'k', agentId: 'agent_x', fetch: ok })).toBe('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_x&token=t');
+    expect(seen[0]).toEqual({ url: 'https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=agent_x', key: 'k' });
     const failing = (async () => new Response('nope', { status: 500 })) as unknown as typeof fetch;
-    expect(await registerVoiceAgentCall({ apiKey: 'k', agentId: 'agent_x', from: '+1', to: '+1', call, fetch: failing })).toBeNull();
-    const notTwiml = (async () => new Response('{"ok":true}', { status: 200 })) as unknown as typeof fetch;
-    expect(await registerVoiceAgentCall({ apiKey: 'k', agentId: 'agent_x', from: '+1', to: '+1', call, fetch: notTwiml })).toBeNull();
+    expect(await voiceAgentSignedUrl({ apiKey: 'k', agentId: 'agent_x', fetch: failing })).toBeNull();
+    const call = { company: 'Marriott Reservations', reason: MARRIOTT.reason, botSaid: seg(4), firstReply: FIRST, hasAccountNumber: true };
+    expect(voiceAgentVariables(call).has_account_number).toBe('yes');
+    const twiml = bridgeTwiml('https://call.example.test', 'call-1');
+    expect(twiml).toBe(
+      '<?xml version="1.0" encoding="UTF-8"?><Response><Connect><Stream url="wss://call.example.test/twilio/agent-stream"><Parameter name="callId" value="call-1"/></Stream></Connect></Response>',
+    );
   });
 
   it('puts a hand-back after the agent, so the call comes back instead of hanging up', () => {

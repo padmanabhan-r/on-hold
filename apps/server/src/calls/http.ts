@@ -16,6 +16,7 @@ import { isValidTwilioSignature } from '../providers/twilio.ts';
 import type { EventLog } from './event-log.ts';
 import { browserIdentity } from './reduce.ts';
 import type { CallRunner } from './runner.ts';
+import type { AgentBridges, BridgeSocket } from './agent-bridge.ts';
 import { checkStartRequest } from './start-request.ts';
 import { callLengthCapMs, DEMO_COMPANY, type AfterClip, type CallLegStatus } from './state.ts';
 import { dialTwiml, emptyTwiml, hangUpTwiml, phoneDialTwiml, phoneWhisperTwiml, waitTwiml, type EngineUrls } from './twiml.ts';
@@ -73,6 +74,8 @@ export interface EngineHttpDeps {
     readonly byNumber: (number: string) => string | null;
     readonly listed: () => readonly ListedCompany[];
   };
+  // The voice-assistant agent's bridge (agent-bridge.ts); unset when the agent is off.
+  readonly agentBridge?: { readonly bridges: AgentBridges; readonly openAgent: (signedUrl: string) => BridgeSocket };
 }
 
 // The Caps, rate limits and Off_Switch (Req 10.2 to 10.4; limits/).

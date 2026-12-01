@@ -19,6 +19,7 @@ import { isValidStreamSignature, isValidTwilioSignature } from './providers/twil
 import { recordStream } from './recorder/stream-recorder.ts';
 import { handleAppSocket } from './calls/app-socket.ts';
 import { APP_SOCKET_PATH, handleEngine, handleMediaSocket, MEDIA_PATH, type EngineHttpDeps } from './calls/http.ts';
+import { AGENT_STREAM_PATH, handleAgentSocket, type BridgeSocket } from './calls/agent-bridge.ts';
 import { readAnonymousId } from './calls/identity.ts';
 import { ONCE_CLIP_PATH, type OnceClips } from './calls/once-clips.ts';
 import { isLive } from './calls/state.ts';
@@ -236,7 +237,10 @@ export function createApp(deps: AppDeps): Server {
     }
     const signature = req.headers['x-twilio-signature'];
     const header = typeof signature === 'string' ? signature : undefined;
-    const known = path === RECORDER_PATH || (path === MEDIA_PATH && deps.engine !== undefined);
+    const known =
+      path === RECORDER_PATH ||
+      (path === MEDIA_PATH && deps.engine !== undefined) ||
+      (path === AGENT_STREAM_PATH && deps.engine?.agentBridge !== undefined);
     if (!known || !isValidStreamSignature(deps.authToken, header, `${wssBase}${req.url ?? ''}`)) {
       deps.log.warn('refused a WebSocket upgrade', { path });
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
@@ -245,6 +249,16 @@ export function createApp(deps: AppDeps): Server {
     const engine = deps.engine;
     if (path === MEDIA_PATH && engine !== undefined) {
       sockets.handleUpgrade(req, socket, head, (ws) => handleMediaSocket(engine, ws));
+      return;
+    }
+    const bridge = engine?.agentBridge;
+    if (path === AGENT_STREAM_PATH && engine !== undefined && bridge !== undefined) {
+      sockets.handleUpgrade(req, socket, head, (ws) =>
+        handleAgentSocket(
+          { bridges: bridge.bridges, openAgent: bridge.openAgent, runner: engine.runner, hasCall: (id, sid) => engine.control.hasCall(id, sid), log: deps.log },
+          ws as unknown as BridgeSocket,
+        ),
+      );
       return;
     }
     sockets.handleUpgrade(req, socket, head, (ws) => {

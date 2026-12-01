@@ -47,10 +47,29 @@ export interface MixedFrame {
   readonly speakers: Speakers;
 }
 
+// The voice-assistant agent's audio arrives from ElevenLabs faster than it
+// plays (bursts of seconds), and Twilio plays it out in real time: it waits
+// here up to this long, paired one Frame per inbound Frame as the call plays
+// it. An interruption clears it, as Twilio clears its playback.
+export const MAX_AGENT_FRAMES = 1500; // 30 s
+
 // One call's outbound track, cut into Frames and paired with inbound ones.
 export class TrackMixer {
   private readonly splitter = new FrameSplitter();
   private waiting: Uint8Array[] = [];
+  private readonly agentSplitter = new FrameSplitter();
+  private agent: Uint8Array[] = [];
+
+  // The voice-assistant agent's audio, relayed by the agent bridge: it plays
+  // on the call, so Listen in hears it as On Hold speaking.
+  pushAgent(bytes: Uint8Array): void {
+    this.agent.push(...this.agentSplitter.push(bytes));
+    if (this.agent.length > MAX_AGENT_FRAMES) this.agent = this.agent.slice(-MAX_AGENT_FRAMES);
+  }
+
+  clearAgent(): void {
+    this.agent = [];
+  }
 
   pushOutbound(bytes: Uint8Array): void {
     this.waiting.push(...this.splitter.push(bytes));
@@ -60,7 +79,9 @@ export class TrackMixer {
   // The inbound Frame as Listen in plays it: mixed with the next outbound
   // Frame if one is waiting, with who is talking in it.
   mix(inbound: Uint8Array, inboundSilent: boolean): MixedFrame {
-    const out = this.waiting.shift();
+    const fromAgent = this.agent.shift();
+    const fromTrack = this.waiting.shift();
+    const out = fromAgent ?? fromTrack;
     if (out === undefined || out.length !== FRAME_BYTES) return { ulaw: inbound, speakers: { assistant: false, company: !inboundSilent } };
     const assistant = !isSilentFrame(out);
     return { ulaw: assistant ? mixFrames(inbound, out) : inbound, speakers: { assistant, company: !inboundSilent } };

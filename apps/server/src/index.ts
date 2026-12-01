@@ -45,7 +45,9 @@ import { EventLog } from './calls/event-log.ts';
 import { engineUrls } from './calls/http.ts';
 import { anonymousId } from './calls/identity.ts';
 import { CallRunner } from './calls/runner.ts';
-import { registerVoiceAgentCall } from './calls/voice-agent.ts';
+import { voiceAgentVariables } from './calls/voice-agent.ts';
+import { AgentBridges, bridgeTwiml, voiceAgentSignedUrl, type BridgeSocket } from './calls/agent-bridge.ts';
+import { WebSocket } from 'ws';
 import { InboundLegs, watchPrice } from './calls/pricing.ts';
 import { DEMO_COMPANY } from './calls/state.ts';
 import { MemoryCallRecords, type StoredCallRecords } from './calls/records.ts';
@@ -239,6 +241,7 @@ async function start(): Promise<void> {
   // assistant on a real company's line is handed to it. Not on the laptop's
   // Real_Call_Run, whose spend gate wraps every call update.
   const voiceAgentId = realCallRun ? null : config.voiceAgentId;
+  const agentBridges = new AgentBridges();
   const companyName = (companyId: string): string => listedCompanies(listSource).find((c) => c.id === companyId)?.name ?? 'the company';
   const runner = new CallRunner({
     ctx: {
@@ -251,14 +254,15 @@ async function start(): Promise<void> {
       ? {}
       : {
           voiceAgent: {
-            connect: (r) =>
-              registerVoiceAgentCall({
-                apiKey: config.elevenLabsApiKey,
-                agentId: voiceAgentId,
-                from: r.from,
-                to: r.to,
-                call: { company: companyName(r.companyId), reason: r.reason, botSaid: r.botSaid, firstReply: r.firstReply, hasAccountNumber: r.hasAccountNumber },
-              }),
+            // The call's own leg is bridged through this server (agent-bridge.ts), so
+            // Listen in, the who's-talking light and the transcript carry the agent.
+            connect: async (r) => {
+              const signedUrl = await voiceAgentSignedUrl({ apiKey: config.elevenLabsApiKey, agentId: voiceAgentId });
+              if (signedUrl === null) return null;
+              const call = { company: companyName(r.companyId), reason: r.reason, botSaid: r.botSaid, firstReply: r.firstReply, hasAccountNumber: r.hasAccountNumber };
+              agentBridges.prepare(r.callId, { signedUrl, variables: voiceAgentVariables(call), phrase: r.firstReply });
+              return bridgeTwiml(config.publicBaseUrl, r.callId);
+            },
           },
         }),
     control: realCallRun
@@ -304,6 +308,9 @@ async function start(): Promise<void> {
     engine: {
       runner,
       control,
+      ...(voiceAgentId === null
+        ? {}
+        : { agentBridge: { bridges: agentBridges, openAgent: (signedUrl: string) => new WebSocket(signedUrl) as unknown as BridgeSocket } }),
       authToken: config.twilioAuthToken,
       publicBaseUrl: config.publicBaseUrl,
       log,

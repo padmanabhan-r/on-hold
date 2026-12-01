@@ -7,7 +7,8 @@
 // keeps listening on the Listen_Stream, presses keypad menus itself, keys the
 // Account_Number itself, and the moment its own recording-or-person check
 // hears a person, or the line goes on hold, it replaces the call's TwiML,
-// which ends the agent's <Connect><Stream>.
+// which ends the <Connect><Stream> to this server's agent bridge
+// (agent-bridge.ts) and with it the agent's conversation.
 //
 // What the agent is told for one call (ElevenLabs dynamic variables, never
 // logged): the company's name, the caller's reason, whether an
@@ -17,11 +18,11 @@
 // The agent's language model runs at ElevenLabs and is never a Claude model
 // (Claude runs only on the owner's own Anthropic key). The agent keeps no
 // recording and no transcript (zero retention mode).
-// https://elevenlabs.io/docs/eleven-agents/phone-numbers/twilio-integration/register-call
-// https://elevenlabs.io/docs/eleven-agents/customization/tools/system-tools/play-keypad-touch-tone
+// https://elevenlabs.io/docs/eleven-agents/libraries/web-sockets
+// https://elevenlabs.io/docs/eleven-agents/customization/tools/client-tools
 // https://elevenlabs.io/docs/eleven-agents/customization/tools/system-tools/skip-turn
 import { DEFAULT_VOICE_IDS, VOICE_SETTINGS } from '../demo-helpline/voices.ts';
-import { ELEVEN_AGENT_ANALYSIS_LLM, ELEVEN_AGENT_BACKUP_LLMS, ELEVEN_AGENT_LLM, REGISTER_CALL_URL } from '../demo-helpline/eleven-agent.ts';
+import { ELEVEN_AGENT_ANALYSIS_LLM, ELEVEN_AGENT_BACKUP_LLMS, ELEVEN_AGENT_LLM } from '../demo-helpline/eleven-agent.ts';
 
 export const VOICE_AGENT_NAME = 'On Hold – voice assistant line';
 
@@ -82,7 +83,7 @@ export function voiceAgentPrompt(): string {
     '  "One moment, please." and then stay silent, because it will be entered for you. Otherwise say "I don\'t have that',
     '  to hand.", adding a request for an agent only if you have not asked for one yet.',
     '- If asked whether you are a person, a robot or a bot, say "I\'m an automated assistant calling for a customer."',
-    '- If the bot asks you to press a key to reach the right team or a person, use play_keypad_touch_tone with that one',
+    '- If the bot asks you to press a key to reach the right team or a person, use press_keys with that one',
     '  key. Never key anything else: no numbers, no codes. Decline surveys by pressing nothing and staying on the line.',
     '- If a real person comes on the line (they give their name, ask how they can help, or ask for your name), say only',
     '  "One moment, please." and then stay completely silent: the customer is being connected.',
@@ -128,13 +129,25 @@ export function voiceAgentBody() {
           temperature: 0.3,
           max_tokens: 80,
           backup_llm_config: { preference: 'override', order: [...ELEVEN_AGENT_BACKUP_LLMS] },
-          built_in_tools: {
-            play_keypad_touch_tone: {
-              type: 'system',
-              name: 'play_keypad_touch_tone',
+          // Keys go through On Hold's own bridge (calls/agent-bridge.ts), which plays
+          // them as touch tones: the system keypad tool works only on ElevenLabs'
+          // own Twilio connection, which this call no longer uses.
+          tools: [
+            {
+              type: 'client',
+              name: 'press_keys',
               description: 'Press one keypad key when the bot asks you to press a key to reach the right team or a person.',
-              params: { system_tool_type: 'play_keypad_touch_tone' },
+              expects_response: true,
+              response_timeout_secs: 5,
+              parameters: {
+                type: 'object',
+                properties: { keys: { type: 'string', description: 'The one key to press: a digit 0-9, * or #.' } },
+                required: ['keys'],
+              },
             },
+          ],
+          built_in_tools: {
+            play_keypad_touch_tone: null,
             skip_turn: {
               type: 'system',
               name: 'skip_turn',
@@ -174,38 +187,4 @@ export function voiceAgentVariables(call: VoiceAgentCall): Readonly<Record<strin
     first_reply: clip(call.firstReply, 200),
     has_account_number: call.hasAccountNumber ? 'yes' : 'no',
   };
-}
-
-// The register-call TwiML that connects the Live_Call's own leg to the agent,
-// or null if ElevenLabs gave an error, took too long or sent something that
-// isn't TwiML with a <Connect>.
-export async function registerVoiceAgentCall(opts: {
-  readonly apiKey: string;
-  readonly agentId: string;
-  readonly from: string; // the Assistant_Line
-  readonly to: string; // the company's number on the Allow_List
-  readonly call: VoiceAgentCall;
-  readonly fetch?: typeof fetch;
-  readonly timeoutMs?: number;
-}): Promise<string | null> {
-  const doFetch = opts.fetch ?? fetch;
-  try {
-    const res = await doFetch(REGISTER_CALL_URL, {
-      method: 'POST',
-      headers: { 'xi-api-key': opts.apiKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        agent_id: opts.agentId,
-        from_number: opts.from,
-        to_number: opts.to,
-        direction: 'outbound',
-        conversation_initiation_client_data: { dynamic_variables: voiceAgentVariables(opts.call) },
-      }),
-      signal: AbortSignal.timeout(opts.timeoutMs ?? VOICE_AGENT_CONNECT_TIMEOUT_MS),
-    });
-    if (!res.ok) return null;
-    const twiml = (await res.text()).trim();
-    return /<Response[\s>]/.test(twiml) && /<Connect[\s>]/.test(twiml) && /<\/Response>\s*$/.test(twiml) ? twiml : null;
-  } catch {
-    return null;
-  }
 }

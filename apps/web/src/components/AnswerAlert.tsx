@@ -5,12 +5,13 @@
 // sound, the page alert and the title still show (Req 8.11). The chime is synthesised here with Web Audio, so
 // no one else's recording is used; the audio is unlocked by the user's own tap
 // (browsers allow sound only after a gesture). Nothing is rendered.
+import { APP_NAME, pageTitle } from '../page-title.ts';
 import { useEffect, useRef } from 'react';
 import { joinSecondsLeft } from '../calls/call-state.ts';
 import { useCall } from '../calls/CallProvider.tsx';
 import { PERSON_ANSWERED_VIBRATION } from '../pwa/notify.ts';
 
-export const BASE_TITLE = 'On Hold';
+export const BASE_TITLE = APP_NAME;
 export const ANSWERED_TITLE = '● A person answered · On Hold';
 export const joinTitle = (seconds: number) => `Join within ${String(seconds)} s · On Hold`;
 
@@ -91,12 +92,12 @@ export function AnswerAlert() {
   // The tab title, flipping each second, restored when the moment passes.
   useEffect(() => {
     if (!answered || left === null || left <= 0) {
-      document.title = BASE_TITLE;
+      document.title = pageTitle();
       return undefined;
     }
     document.title = left % 2 === 0 ? ANSWERED_TITLE : joinTitle(left);
     return () => {
-      document.title = BASE_TITLE;
+      document.title = pageTitle();
     };
   }, [answered, left]);
 

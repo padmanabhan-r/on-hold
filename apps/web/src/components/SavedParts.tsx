@@ -14,7 +14,10 @@ export function CompanyName({ id, fallback }: { readonly id: string; readonly fa
       {findCompany(id)?.fictional === true && (
         <>
           {' '}
-          <span className="tag">Fictional</span>
+          <span className="tag" aria-hidden="true">
+            Fictional
+          </span>
+          <span className="sr-only"> (fictional)</span>
         </>
       )}
     </>
@@ -67,7 +70,7 @@ export function ForgetSaved({ store, onForgot }: ForgetSavedProps) {
           </div>
         </div>
       ) : (
-        <button type="button" className="button button--quiet" onClick={() => setForgetting(true)}>
+        <button type="button" className="text-button forget__button" onClick={() => setForgetting(true)}>
           Forget saved data
         </button>
       )}

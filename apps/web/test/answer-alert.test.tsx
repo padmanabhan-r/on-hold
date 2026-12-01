@@ -3,6 +3,7 @@
 import { DEMO_BILLING_MENU, DEMO_COMPANY_ID, DEMO_MAIN_MENU } from '@on-hold/protocol';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { titleFor } from '../src/App.tsx';
 import { ANSWERED_TITLE, BASE_TITLE, joinTitle } from '../src/components/AnswerAlert.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
 import { renderApp } from './support/render-app.tsx';
@@ -30,7 +31,7 @@ describe('Answer alert', () => {
     const source = new FakeEventSource();
     renderApp({ source });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Start the sample call' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Try a sample call' }));
       await Promise.resolve();
     });
     for (const body of [
@@ -43,7 +44,8 @@ describe('Answer alert', () => {
       act(() => void source.emit(body as Parameters<FakeEventSource['emit']>[0]));
     }
     await advance(10);
-    expect(document.title).toBe(BASE_TITLE);
+    // The live call's own title, restored after the alert.
+    expect(document.title).toBe(titleFor('call'));
     act(() => void source.emit({ type: 'person_detected', confidence: 0.97 }));
     await advance(10);
     const seen = new Set<string>([document.title]);
@@ -59,6 +61,6 @@ describe('Answer alert', () => {
       await Promise.resolve();
     });
     await advance(10);
-    expect(document.title).toBe(BASE_TITLE);
+    expect(document.title).toBe(titleFor('call'));
   });
 });

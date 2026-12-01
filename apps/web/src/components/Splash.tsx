@@ -3,8 +3,9 @@
 // between, key ticks fly down the line and the amber hold ring turns once;
 // then the line flashes green and races on to a person in a headset, the
 // wordmark settles and the splash fades onto the start screen, which has been
-// loading behind it all along. Plays once per visit, a tap or key skips it,
-// and under reduced motion the final frame shows still for a moment.
+// loading behind it all along. It plays on a device's first visit only, a tap
+// or key skips it at once, and under reduced motion the final frame shows
+// still for a moment.
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useReducedMotion } from './use-reduced-motion.ts';
 
@@ -14,7 +15,7 @@ export const SPLASH_MS = 2800; // the whole motion, fade included; never more th
 export const SPLASH_STILL_MS = 1000; // how long the still frame shows under reduced motion
 export const SPLASH_LEAVE_MS = 2500; // the fade starts: taps pass through to the start screen from here
 
-// Once per visit (this tab's session), and only when the visit opens on the
+// Once per device (kept in local storage), and only when the visit opens on the
 // start screen: a deep link to a call or a saved menu goes straight there.
 // Reading is pure; markSplashSeen writes the flag once the splash shows.
 export function shouldShowSplash(pathname: string, storage: Storage | null): boolean {
@@ -34,9 +35,10 @@ export function markSplashSeen(storage: Storage | null): void {
   }
 }
 
+// Once per device: a returning visitor goes straight to the start screen.
 function sessionStore(): Storage | null {
   try {
-    return window.sessionStorage;
+    return window.localStorage;
   } catch {
     return null;
   }

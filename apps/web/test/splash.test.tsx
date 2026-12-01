@@ -29,7 +29,7 @@ function reduceMotion() {
 }
 
 beforeEach(() => {
-  window.sessionStorage.clear();
+  window.localStorage.clear();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
 });
 
@@ -55,7 +55,7 @@ describe('Opening splash', () => {
     first.unmount();
     renderApp({ path: '/' });
     expect(splash()).toBeNull();
-    expect(window.sessionStorage.getItem(SPLASH_KEY)).toBe('1');
+    expect(window.localStorage.getItem(SPLASH_KEY)).toBe('1');
   });
 
   it('is skipped by a tap, and the tap does nothing else', () => {
@@ -102,7 +102,7 @@ describe('Opening splash', () => {
     expect(splash()).toBeNull();
     renderApp({ path: '/app/saved' });
     expect(splash()).toBeNull();
-    expect(shouldShowSplash('/app/call', window.sessionStorage)).toBe(false);
+    expect(shouldShowSplash('/app/call', window.localStorage)).toBe(false);
     expect(shouldShowSplash('/', null)).toBe(false);
     const refusing = { getItem: () => { throw new Error('denied'); } } as unknown as Storage;
     expect(shouldShowSplash('/', refusing)).toBe(false);

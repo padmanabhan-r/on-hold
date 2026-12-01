@@ -26,7 +26,9 @@ function check(property: (driver: EngineDriver) => void): void {
   );
 }
 
-describe('call-engine Safety_Properties', () => {
+// Each property runs its generated calls in about a second alone; the whole
+// suite in parallel can slow one past vitest's 5 s default, so they get room.
+describe('call-engine Safety_Properties', { timeout: 30_000 }, () => {
   // **Validates: Requirements 5.5, 5.6, 11.2**
   it('Feature: call-engine, Property 1: A number off the allow-list is never dialled', () => {
     check(allowListOnly);

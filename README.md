@@ -58,6 +58,9 @@ or type its customer-service number, and describe the issue in one line. It dial
 answers: in the browser, or on your phone. While it waits, the screen draws the company's phone menu as a map, and
 every menu is saved, so the next call skips straight to the right queue.
 
+**Who it's for:** anyone who calls customer service a few times a year, and next, people who call companies for a
+living: medical billing staff chasing health insurers, patient advocates, travel advisors and small businesses.
+
 It never pretends to be you. The person who answers first hears that an automated assistant is connecting a customer,
 and On Hold stops listening the moment you join. Both are rules in code, checked by property-based tests on every
 change.
@@ -274,15 +277,17 @@ their voice assistants and reached a person, and every defect those calls showed
 
 ## Next steps
 
-Next: the call server on AWS, so the live site places live calls, and the native Android app on Google Play. After the
-hackathon:
+Next: the native Android app on Google Play. After the hackathon:
 
 - **The iOS app** on the App Store.
-- **Paid plans,** through RevenueCat on the web, Android and iOS: the first call free, then pay per call (one call
-  $2.99, five for $9.99) or Plus at $5.99 a month for people who call often. Calls are prepaid, and a credit covers up
-  to 60 minutes on hold. The numbers behind the prices are in [`docs/business-model.md`](docs/business-model.md).
-- **Family and Business plans:** one account calling for parents or relatives, and small businesses that wait on
-  suppliers, insurers and carriers every week.
+- **Paid plans,** on the web, Android and iOS: the first call free, then $3.99 a call, 3 calls for $9.99 or 10 for
+  $29.99, or Plus at $8.99 a month with 3 calls. Calls are prepaid, a credit covers up to 60 minutes on hold and 30
+  minutes talking, and it comes back if no person answers. A typical call costs about $1.10 to run; the numbers behind
+  every price are in [`docs/business-model.md`](docs/business-model.md).
+- **Business plans,** for people who call companies for a living: $3.50 per connected call, or a team seat at $99 a
+  month with 40 connected calls, several calls at once, saved routes per company and notes. Patient advocates and
+  travel advisors first, then medical billing teams once health-data agreements are in place.
+- **A Family plan:** one account calling for parents or relatives.
 - **The menu maps themselves:** every call adds to a map of a company's phone menu that the company doesn't publish.
 
 ## Repository

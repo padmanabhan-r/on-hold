@@ -138,11 +138,12 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - Note: `limits/caps.ts` counts through `CounterStore`: in memory by default, `providers/dynamo-counters.ts` once `COUNTERS_TABLE` is set (one atomic UpdateItem with ADD per count, TTL in seconds), tested against a fake DynamoDB in `limits.test.ts`. The admin's off switch is the `switch#off` counter, set with one `aws dynamodb put-item` once deployed; `ON_HOLD_OFF` still works. The per-IP caps trust only the proxy's own header (`TRUSTED_PROXY`: the tunnel's CF-Connecting-IP, or the last X-Forwarded-For entry behind the ALB), so a caller can't pick the address counted. Property 4 now checks each company's own Call_Length_Cap.
   - Note: the new refusals (`daily_cost_limit`, `free_call_used`) are `LiveStartCap` in `packages/protocol` with `startRefusalText`, kept out of `StartCap` so today's web build still compiles; the web app's new shell shows them.
 
-- [ ] 14. The judges' path: no sign-up and no phone number for the demo call.
+- [x] 14. The judges' path: no sign-up and no phone number for the demo call.
   - "Try it" calls the demo helpline and the browser rings; real helplines are open to signed-in users under task 13's caps.
   - Check in headless Chrome, logged out, at phone and laptop sizes on the live build: the demo starts with one tap, asks for no sign-up and no number, and reaches the live call screen.
   - Read the staged diff, commit "Check the judges' path logged out" and push to `origin main`.
   - _Requirements: 4.9, 10.1_
+  - Note: checked in headless Chrome with a fresh profile (logged out, no cookies), at 390 × 844 and 1440 × 900, on both builds: the public build (`dist`, the recorded demo) and the live build (`dist-live`, served by a local stand-in for the server's API so no call was placed). From the landing page, one tap on Try the demo call opened `/app/call` on Cobweb Lane, with no sign-in, no sign-up and no number field anywhere on the way; one tap on Call Cobweb Lane in the app did the same. The live build's start request carried only `companyId` and `reason`, and it asked for no account (`/api/me` answered signed out). No horizontal overflow at either size.
 
 - [x] 15. Sign-up and the phone ring, for real calls.
   - Sign up and sign in with a phone number confirmed by a one-time code from Twilio Verify ([docs](https://www.twilio.com/docs/verify/api)). No passwords; a signed, HTTP-only session cookie. The code is sent by SMS only and is never read out on a voice call (`safety.md`). Say what a verification costs.

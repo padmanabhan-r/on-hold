@@ -39,10 +39,10 @@ You put your phone down, watch the menu map draw itself branch by branch while t
 - Inbound calls to On Hold.
 - Payments: they come after the hackathon, through RevenueCat (see `docs/business-model.md`). Until then, record each call's measured cost and keep the caps per account, so credits fit in later.
 - Any language other than English.
-- The Android app, after the hackathon.
+- Shipping the native Android app (`apps/android-native`) before it is in step with the web app. Android ships as the trusted web activity in `apps/android`, which is the web app itself (owner's decision, 1 Dec 2026); the native app is developed in its own folder to replace it later.
 
 ## Rules for every file and screen
-- English only. Licence: MIT.
+- English only. Licence: Apache 2.0.
 - No other product is named or compared with in any file. The UI shows no other company's logo; a company being called appears as plain text.
 - Honest labels: anything fictional or simulated says so.
 

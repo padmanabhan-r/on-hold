@@ -4,7 +4,7 @@
 
 web
 
-An installable PWA. Wrapping it for Android as a Trusted Web Activity (Bubblewrap) is a later extra, so the design language stays web, not native Android.
+An installable PWA. On Android it ships as a trusted web activity of the live app (`apps/android`, from 1 Dec 2026), so Android always shows this web app and the design language stays web. A native app is in development separately in `apps/android-native`.
 
 ## Stack
 

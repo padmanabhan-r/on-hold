@@ -1,5 +1,7 @@
 # Requirements Document
 
+> **Decision, 1 Dec 2026 (the owner):** "Either a proper android that is in sync with web or no android", then "Let's continue building native in separate folder too." What ships on Android now is the trusted web activity in `apps/android`, which opens the live web app at https://call.hammerlimbo.site/app full screen, so the Android app is always the same product as the web app (task 13). The native app in `apps/android-native` stays in development in its own folder, with its tests, as the future replacement on the same Play listing (`site.hammerlimbo.onhold`); it is not shipped until it is in step with the web app, and its versionCode must then be above the trusted web activity's. Tasks 1 to 12 describe the native app.
+
 ## Introduction
 
 A native Android app for On Hold, in `apps/android-native`. It replaces the trusted web activity in `apps/android` as an update to the same Play listing (`site.hammerlimbo.onhold`). This version plays the recorded demo call to the fictional Cobweb Lane Power and Light exactly as the web app does, with the live menu map as the hero, and keeps saved menus and past calls on the phone. A live server connection, ringing the user's phone, real in-app audio joining and push are a later version and out of scope.

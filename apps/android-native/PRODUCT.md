@@ -6,7 +6,7 @@ This record covers the native Android app in `apps/android-native`. It shares pr
 
 android
 
-A native app in Kotlin and Jetpack Compose with Material 3, themed with On Hold's own look. It ships as an update to the existing Play listing `site.hammerlimbo.onhold` and replaces the trusted web activity in `apps/android`, so current installs move to it. It is a native design language, not a copy of the web page: Material 3 structure, system Back, edge to edge, Compose motion, haptics, TalkBack and the system animation setting.
+A native app in Kotlin and Jetpack Compose with Material 3, themed with On Hold's own look. It is in development and not shipped yet (owner's decision, 1 Dec 2026): Android ships as the trusted web activity in `apps/android`, the web app itself. This app will replace it as an update to the same Play listing `site.hammerlimbo.onhold` once it is in step with the web app, with a versionCode above the trusted web activity's. It is a native design language, not a copy of the web page: Material 3 structure, system Back, edge to edge, Compose motion, haptics, TalkBack and the system animation setting.
 
 ## Stack
 

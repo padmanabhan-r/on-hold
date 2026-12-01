@@ -4,7 +4,7 @@ A Kotlin and Jetpack Compose app that replays the recorded demo call to Cobweb L
 
 It has four tabs (Call, Saved menus, Past calls and Plans), with the live call full screen above them. When a person answers, an alert with a Join action reaches the lock screen whether the app is open or not. Every launch opens with the web app's 2.8-second splash: a line from your phone to their robot, On Hold's robot working the menu, and the line turning green through to a person. A tap skips it, and with the system's animations removed its final frame shows at once.
 
-It ships as an update to the Play listing `site.hammerlimbo.onhold`, replacing the trusted web activity in `apps/android`. Version 0.2.0 (versionCode 2), minSdk 26, targetSdk 36, compileSdk 37.2. This folder is not a pnpm workspace package. CI doesn't build it, so everything below is run and checked locally.
+**In development, not shipped yet** (1 Dec 2026). Android ships as the trusted web activity in `apps/android`, which is the web app itself. This app will replace it as an update to the same Play listing `site.hammerlimbo.onhold` once it is in step with the web app; its versionCode must then be above the trusted web activity's (4). Version 0.3.0 (versionCode 3), minSdk 26, targetSdk 36, compileSdk 37.2. This folder is not a pnpm workspace package. CI doesn't build it, so everything below is run and checked locally.
 
 ## Setup
 

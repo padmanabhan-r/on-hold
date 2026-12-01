@@ -66,7 +66,7 @@ for (const s of sizes) {
   // A few seconds into the hold, so the timer is running.
   await sleep(8000);
   await shot(`${s.name}-hold`);
-  console.log('person answered:', await waitFor(joinVisible, 90000));
+  console.log('person answered:', await waitFor(joinVisible, 150000));
   await sleep(1500);
   await shot(`${s.name}-person`);
   console.log('join clicked:', await clickText('button', 'Join'));

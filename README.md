@@ -13,7 +13,7 @@
 [![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#kiroween-2026)
 [![Live](https://img.shields.io/badge/live-onhold.hammerlimbo.site-2fd16a?style=flat-square&labelColor=1c1e21)](https://onhold.hammerlimbo.site)
 [![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
-[![Tests](https://img.shields.io/badge/tests-955_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
+[![Tests](https://img.shields.io/badge/tests-982_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
 [![Licence](https://img.shields.io/badge/licence-Apache_2.0-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
 
 <table align="center">
@@ -116,9 +116,9 @@ than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.busi
 
 | Landing page | On hold | A person answered | Saved menus |
 |---|---|---|---|
-| <img src="assets/screens/phone-start.jpg" width="200" alt="The landing page: the headline, the green Try a sample call button with a Call a real company link under it, and the sample call's map drawing itself"> | <img src="assets/screens/phone-hold.jpg" width="200" alt="The sample call on hold: the menu map with the refund queue ringed in amber, the status Hold music, listening for a person, and the hold timer"> | <img src="assets/screens/phone-person.jpg" width="200" alt="A person answered: the map's Person node ringed in green, the hold time, a 30-second countdown and the Join button"> | <img src="assets/screens/phone-saved.jpg" width="200" alt="Saved menus: the company's card with its map in miniature and when each step was last confirmed, above the app's tabs"> |
+| <img src="assets/screens/phone-start.jpg" width="200" alt="The landing page: the headline, the green Try a sample call button with a Call a real company link under it, and the sample call's map drawing itself"> | <img src="assets/screens/phone-hold.jpg" width="200" alt="The sample call on hold: the menu map with the refund queue ringed in amber, the status Hold music, listening for a person, and the hold timer"> | <img src="assets/screens/phone-person.jpg" width="200" alt="A person answered in the sample call: the map's Person node ringed in green, the hold time on one line, the assistant's notice, a 29-second countdown, the line They've been told an assistant is calling for you, and the Join button"> | <img src="assets/screens/phone-saved.jpg" width="200" alt="Saved menus: the See how it works, Try a sample call sticker at the top, then the company's card with its map in miniature and when each step was last confirmed, above the app's tabs"> |
 
-<img src="assets/screens/laptop-person.jpg" width="100%" alt="The sample call on a laptop when a person answers: the sidebar lit green, the branching menu map with the Person node ringed, the time on hold, the assistant's notice and the path so far, and the green Join bar along the bottom">
+<img src="assets/screens/laptop-person.jpg" width="100%" alt="The sample call on a laptop when a person answers, marked as a recorded sample: the sidebar lit green, the branching menu map with the Person node ringed, the time on hold, the assistant's notice and the path so far, and the green Join bar along the bottom">
 
 ## Kiroween 2026
 
@@ -154,7 +154,7 @@ the record, and [`docs/kiro.md`](docs/kiro.md) counts it.
 
 ## Real runs
 
-Measured on real calls between our own two Twilio numbers, on the app itself, and on three calls to real helplines.
+Measured on real calls between our own two Twilio numbers, on the app itself, and on four calls to real helplines.
 
 | Date | What was tested | Result | Measured in |
 |---|---|---|---|
@@ -167,8 +167,8 @@ Measured on real calls between our own two Twilio numbers, on the app itself, an
 | 1 Dec 2026 | A whole call to the demo helpline: hearing the menu, choosing the keys, waiting, spotting the person | 3 of 3 calls pressed 2, then 1, each 1.3 to 1.4 s after the menu was heard, and reached the queue; 3 of 3 knew the agent's greeting for a person (0.93 to 0.95), and no hold announcement was taken for one | [`docs/runs.md`](docs/runs.md) |
 | 1 Dec 2026 | Joining when the person answers, from a browser and from a phone | 2 of 3 joined, 1.1 and 2.0 s after the ring; listening stopped 0.25 to 0.7 s after the join. The third, a phone's first visit, found a defect that is fixed and has its own test | same |
 | 1 Dec 2026 | The cost of a held minute, from Twilio's prices for those calls | $0.0184 a minute on a real helpline: $0.0140 for the outbound leg, from Twilio's prices, and $0.0044 for the audio stream, an estimate at list price. Measured over 107.5 s on hold | same |
-| 1 Dec 2026 | Three calls to real helplines (Apple Support twice, Marriott Reservations) | 3 of 3 connected and worked a voice assistant; 1 of 3 reached a person, missed by the engine then and caught on every step since. Each defect found is fixed with a regression test built from its transcript | [`docs/runs.md`](docs/runs.md) |
-| 1 Dec 2026 | The test suite | 955 tests in 123 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| 1 Dec 2026 | Four calls to real helplines (Apple Support twice, Marriott Reservations, Costco Member Services) | 4 of 4 connected and worked a voice assistant. 2 of 4 reached a person: at Marriott the engine missed him, a defect fixed since; at Costco On Hold's voice agent worked the assistant to a transfer, the engine found the person within a second of his greeting and gave the notice, and the join was missed because the page closed it 13 s early, also fixed. Each defect is fixed with a regression test built from its transcript | [`docs/runs.md`](docs/runs.md) |
+| 1 Dec 2026 | The test suite | 982 tests in 127 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
 The call engine's own figures, each with its N (keys pressed and how many were right, people detected and false
 alarms, seconds saved on a saved route, time on hold, cost per call), are in [`docs/results.md`](docs/results.md),
@@ -261,8 +261,8 @@ timer, the person-answered alert and saved menus; the menu-map library with its 
 whole live calls to the demo helpline, proven on real calls: it hears the menu, presses the keys, waits on hold, knows
 the person, and rings the page that started the call, on a laptop or a phone. Listen in, sign-up and ringing your
 phone number are built too, with Take over and Hand back, and an optional account number keyed only when a menu
-asks for it and never kept. It has called real helplines too (Apple Support and Marriott Reservations): it worked
-their voice assistants and reached a person, and every defect those calls showed is fixed with its own test
+asks for it and never kept. It has called real helplines too (Apple Support, Marriott Reservations and Costco Member
+Services): it worked their voice assistants and reached a person, and every defect those calls showed is fixed with its own test
 ([`docs/runs.md`](docs/runs.md)). The engine runs on AWS at [call.hammerlimbo.site](https://call.hammerlimbo.site).
 
 - On Hold calls customer-service lines in the US and Canada (+1), checked by the server at the moment it dials:
@@ -310,7 +310,7 @@ Next: the native Android app on Google Play. After the hackathon:
 ```bash
 pnpm lint          # ESLint, no warnings allowed
 pnpm typecheck     # TypeScript, every package
-pnpm test          # Vitest, 955 tests
+pnpm test          # Vitest, 982 tests
 pnpm check:phones  # no phone numbers in tracked files
 pnpm build         # the web app
 ```

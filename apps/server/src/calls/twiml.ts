@@ -1,8 +1,9 @@
 // TwiML for a Live_Call's own leg (call-engine Req 4.4, 5.6, 6.1, 6.5 to 6.7,
 // 8.1, 8.2; tech.md "Call pipeline"). Pure.
 //
-// - The call opens a one-way <Start><Stream> of the inbound track, the
-//   Listen_Stream, then waits. The stream keeps running through every later
+// - The call opens a one-way <Start><Stream> of both tracks, the
+//   Listen_Stream, then waits. STT hears only the inbound track (the company);
+//   the outbound track (On Hold's own clips) is mixed in for Listen in alone. The stream keeps running through every later
 //   call update until it is stopped by name.
 //   https://www.twilio.com/docs/voice/twiml/stream
 // - A Key_Press_Update is <Play digits>, then the wait again.
@@ -48,7 +49,7 @@ export function listenTwiml(urls: EngineUrls, callId: string): string {
   const stream = response.start().stream({
     name: LISTEN_STREAM_NAME,
     url: urls.mediaWss,
-    track: 'inbound_track',
+    track: 'both_tracks',
     statusCallback: urls.streamStatus(callId),
     statusCallbackMethod: 'POST',
   });

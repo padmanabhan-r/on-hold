@@ -135,6 +135,10 @@ Take over and hand back (added 1 Dec 2026, the owner's request; call-engine Req 
 10. WHEN a user took over Call_Event arrives, THE Live call screen SHALL show the Call_Status `taken_over`, end the hold the timer counts, mark on the map the node where the user took over, and show a keypad whose keys play their tones down the user's leg only (never sent to the Server, transcribed or saved), with a Hand back control saying On Hold keeps waiting and rings the user when a person answers.
 11. WHEN the user activates Hand back, THE Web_App SHALL ask the Event_Source to hand back once and never hang up its own leg first; WHEN a handed back Call_Event arrives, THE Live call screen SHALL return to the hold (or to where the call was, if the user never reached the line) and offer Take over again. The map's Call_Path SHALL stop at the user took over Call_Event.
 
+Who's talking (added 1 Dec 2026, the owner's request after the first real helpline call):
+
+12. WHILE Listen in is on, THE Live call screen SHALL show a light for On Hold and one for the company under it, each lit by its own side's sound in the audio the page plays (timed to that audio, held briefly so it doesn't flicker), said in words as well as light, announced politely to a screen reader when it changes, and without pulsing when the device asks for reduced motion. WHEN Listen in gives no such sound, an assistant line said to the company SHALL light On Hold for about as long as the phrase takes.
+
 ### Requirement 7: Start screen
 
 **User Story:** As a first-time visitor, I want to start a demo call with one tap, so that I reach a live call in under a minute on a phone with no instructions.

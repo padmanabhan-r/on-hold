@@ -14,6 +14,7 @@
 //    and a call to a real company is ended after Hold_Cap on hold.
 // 5. One live call per Anonymous_Id, at most Company_Concurrency_Cap per company.
 // 6. Every text in a log, Call_Event or Call_Record goes through the masker.
+import type { Speakers } from '../audio/mix.ts';
 import { normalForm, sameText, type Action, type CallPath, type HeardItem, type PathStep } from '@on-hold/menu-map';
 import { DEMO_APOLOGY, DEMO_NOTICE, parseMenuOptions, TAKE_OVER_LIMIT, type CallEventBody, type DialRule, type FinalCallStatus, type Speaker } from '@on-hold/protocol';
 import { CLOSED, stepSegment } from '../audio/segment.ts';
@@ -868,9 +869,9 @@ const LISTEN_IN_PHASES: readonly CallState['phase'][] = ['planning', 'dialling',
 
 // The page hears what the Listen_Stream carries, while the stream runs. Its
 // audio goes only to the Anonymous_Id that started the call.
-function listenAudio(c: CallState, ulaw: string, fx: Fx): CallState {
+function listenAudio(c: CallState, ulaw: string, speakers: Speakers | undefined, fx: Fx): CallState {
   if (!c.listenIn || !c.streamLive || !LISTEN_IN_PHASES.includes(c.phase)) return c;
-  fx.push({ kind: 'listenAudio', callId: c.callId, anonId: c.anonId, ulaw });
+  fx.push({ kind: 'listenAudio', callId: c.callId, anonId: c.anonId, ulaw, ...(speakers === undefined ? {} : { speakers }) });
   return c;
 }
 
@@ -1042,7 +1043,7 @@ function onCall(
     case 'streamStop':
       return { ...c, streamLive: false };
     case 'frame':
-      return frame(listenAudio(c, input.ulaw, fx), input.ulaw, input.silent, now, fx);
+      return frame(listenAudio(c, input.listenUlaw ?? input.ulaw, input.speakers, fx), input.ulaw, input.silent, now, fx);
     case 'sttCommitted':
       return drain(segmentText(c, input.text, input.confidence, now, fx), now, fx);
     case 'modelAnswer': {

@@ -119,7 +119,10 @@ function listenAudioOf(value: unknown, callId: string | null): ListenAudio | nul
   const m = value as Partial<ListenAudio> | null;
   if (m?.type !== 'listen_audio' || m.callId !== callId || callId === null) return null;
   if (m.format !== 'mulaw_8000' || typeof m.payload !== 'string' || typeof m.seq !== 'number') return null;
-  return m as ListenAudio;
+  // Who was talking in it, both sides (1 Dec 2026): kept only when well formed.
+  const s = m.speakers;
+  const speakers = s !== undefined && typeof s.assistant === 'boolean' && typeof s.company === 'boolean' ? { assistant: s.assistant, company: s.company } : undefined;
+  return { type: 'listen_audio', callId, seq: m.seq, format: 'mulaw_8000', payload: m.payload, ...(speakers === undefined ? {} : { speakers }) };
 }
 
 function refusalOf(body: unknown): StartRefusal | null {

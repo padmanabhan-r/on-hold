@@ -11,13 +11,21 @@ export interface ListenRequest {
   readonly on: boolean;
 }
 
-// To the page: 100 ms of the call's inbound audio, 8 kHz μ-law, base64.
+// To the page: 100 ms of the call's audio, 8 kHz μ-law, base64. Both sides
+// (1 Dec 2026): the company, and On Hold's own clips mixed in, with who was
+// talking in those 100 ms, for the page's "who's talking" light.
 export interface ListenAudio {
   readonly type: 'listen_audio';
   readonly callId: string;
   readonly seq: number; // from 0, one per message, for the page to spot a gap
   readonly format: 'mulaw_8000';
   readonly payload: string;
+  readonly speakers?: ListenSpeakers;
+}
+
+export interface ListenSpeakers {
+  readonly assistant: boolean; // On Hold was speaking to the company
+  readonly company: boolean; // the company's side made sound: its menu, a recording or a person
 }
 
 export const LISTEN_SAMPLE_RATE = 8000;

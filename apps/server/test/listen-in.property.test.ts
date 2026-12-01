@@ -179,8 +179,9 @@ describe('Listen in', () => {
     mine.emit('message', Buffer.from(JSON.stringify({ type: 'listen', callId: 'call-9', on: true })), false);
     runner.media('call-9', Buffer.alloc(1_600, 0x20).toString('base64'));
     expect(audio().map((s) => JSON.parse(s) as { seq: number; format: string; payload: string })).toEqual([
-      { type: 'listen_audio', callId: 'call-9', seq: 0, format: 'mulaw_8000', payload: Buffer.alloc(800, 0x20).toString('base64') },
-      { type: 'listen_audio', callId: 'call-9', seq: 1, format: 'mulaw_8000', payload: Buffer.alloc(800, 0x20).toString('base64') },
+      // Who was talking (1 Dec 2026): the company made sound; On Hold played nothing.
+      { type: 'listen_audio', callId: 'call-9', seq: 0, format: 'mulaw_8000', payload: Buffer.alloc(800, 0x20).toString('base64'), speakers: { assistant: false, company: true } },
+      { type: 'listen_audio', callId: 'call-9', seq: 1, format: 'mulaw_8000', payload: Buffer.alloc(800, 0x20).toString('base64'), speakers: { assistant: false, company: true } },
     ]);
     expect(other.sent.filter((s) => s.includes('"listen_audio"'))).toEqual([]);
     runner.streamStopped('call-9');

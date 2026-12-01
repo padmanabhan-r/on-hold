@@ -2,6 +2,7 @@
 // reducer", "Data Models" and "Chosen values"). The reducer in reduce.ts is
 // pure: it takes an EngineInput and returns the next EngineState and the
 // Effects for a runner to carry out. Every time it uses comes in on an input.
+import type { Speakers } from '../audio/mix.ts';
 import type { Action, CallPath, MenuTree, PathStep, TimeValue } from '@on-hold/menu-map';
 import type { CallEvent, DialRule, FinalCallStatus, Speaker } from '@on-hold/protocol';
 import type { Segmenter } from '../audio/segment.ts';
@@ -165,7 +166,15 @@ export type EngineInput =
   | { readonly kind: 'createFailed'; readonly nowMs: TimeValue; readonly callId: string; readonly code: number | null }
   | { readonly kind: 'callStatus'; readonly nowMs: TimeValue; readonly callId: string; readonly status: CallLegStatus }
   | { readonly kind: 'streamStart' | 'streamStop'; readonly nowMs: TimeValue; readonly callId: string }
-  | { readonly kind: 'frame'; readonly nowMs: TimeValue; readonly callId: string; readonly ulaw: string; readonly silent: boolean }
+  | {
+      readonly kind: 'frame';
+      readonly nowMs: TimeValue;
+      readonly callId: string;
+      readonly ulaw: string; // the inbound track: what STT hears
+      readonly silent: boolean;
+      readonly listenUlaw?: string; // the same Frame with On Hold's own audio mixed in, for Listen in alone
+      readonly speakers?: Speakers;
+    }
   | { readonly kind: 'sttCommitted'; readonly nowMs: TimeValue; readonly callId: string; readonly text: string; readonly confidence: number }
   | { readonly kind: 'modelAnswer'; readonly nowMs: TimeValue; readonly callId: string; readonly askId: number; readonly answer: ModelAnswer | null; readonly usage: ModelUsage | null }
   | { readonly kind: 'clipFinished'; readonly nowMs: TimeValue; readonly callId: string; readonly clipId: number }
@@ -208,7 +217,7 @@ export type Effect =
   | { readonly kind: 'waitAgain'; readonly callId: string }
   | { readonly kind: 'emit'; readonly callId: string; readonly anonId: string; readonly event: CallEvent }
   // Listen in (task 16): one Frame of the call's inbound audio, for the page of the Anonymous_Id that started it.
-  | { readonly kind: 'listenAudio'; readonly callId: string; readonly anonId: string; readonly ulaw: string }
+  | { readonly kind: 'listenAudio'; readonly callId: string; readonly anonId: string; readonly ulaw: string; readonly speakers?: Speakers }
   | { readonly kind: 'merge'; readonly callId: string; readonly storeKey: string; readonly path: CallPath }
   | { readonly kind: 'writeRecord'; readonly record: CallRecord }
   | { readonly kind: 'log'; readonly level: 'info' | 'warn'; readonly message: string; readonly fields: Readonly<Record<string, string | number | boolean | null>> };

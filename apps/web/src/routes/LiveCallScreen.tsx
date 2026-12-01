@@ -280,7 +280,9 @@ export function LiveCallScreen() {
           <ListenIn
             // Until you join: it stops at the Join tap, at Take over, and when your phone rings for a real call.
             active={!ended && status !== 'joined' && !call.joinRequested && call.takeOver === 'none' && status !== 'taken_over' && !(byPhone && answered)}
-            note={joinsInBrowser ? liveNote(company?.fictional === true) : DEMO_NOTE} />
+            note={joinsInBrowser ? liveNote(company?.fictional === true) : DEMO_NOTE}
+            companyName={companyName(session.companyId)}
+          />
           {!ended && <TakeOverControl byPhone={byPhone} />}
         </header>
         <div className="live__banners">

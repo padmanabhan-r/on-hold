@@ -3,6 +3,7 @@
 // interfaces. The real wrappers implement them in this folder; the replay and
 // the tests implement them with fakes that play back a fixture. Nothing in
 // calls/ talks to an outside service except through these.
+import type { Speakers } from '../audio/mix.ts';
 import type { CallPath, MenuTree, PathError, Result } from '@on-hold/menu-map';
 import type { CallEvent } from '@on-hold/protocol';
 import type { AfterClip, CallRecord, ClipRef, ModelAnswer, ModelAsk, ModelUsage } from '../calls/state.ts';
@@ -70,7 +71,7 @@ export interface CallRecords {
 export interface EventSink {
   deliver(anonId: string, event: CallEvent): void;
   // Listen in (task 16): one Frame of a call's inbound audio for that Anonymous_Id's pages.
-  audio?(anonId: string, callId: string, ulawBase64: string): void;
+  audio?(anonId: string, callId: string, ulawBase64: string, speakers?: Speakers): void;
 }
 
 export interface Clock {

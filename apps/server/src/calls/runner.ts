@@ -7,6 +7,7 @@
 import { Buffer } from 'node:buffer';
 import { spokenAccountNumber, type AccountNumberKind, type DialRule } from '@on-hold/protocol';
 import { FrameSplitter } from '../audio/frames.ts';
+import { TrackMixer } from '../audio/mix.ts';
 import { isSilentFrame } from '../audio/silence-gate.ts';
 import type { Logger } from '../log.ts';
 import type { CallControl, CallRecords, Clock, EventSink, MenuStore, Models, SpeechToText, SttSession } from '../providers/ports.ts';
@@ -60,6 +61,7 @@ export class CallRunner {
   private busy = false;
   private readonly sessions = new Map<string, SttSession>();
   private readonly splitters = new Map<string, FrameSplitter>();
+  private readonly mixers = new Map<string, TrackMixer>(); // the outbound track, for Listen in
   private readonly sids = new Map<string, string>(); // callId → Twilio Call SID
   private readonly accounts = new Map<string, string>(); // callId → Account_Number, for the call's life only
   private lastStart: StartOutcome | null = null;
@@ -114,11 +116,13 @@ export class CallRunner {
 
   streamStarted(callId: string): void {
     this.splitters.set(callId, new FrameSplitter());
+    this.mixers.set(callId, new TrackMixer());
     this.dispatch({ kind: 'streamStart', callId });
   }
 
   streamStopped(callId: string): void {
     this.splitters.delete(callId);
+    this.mixers.delete(callId);
     this.dispatch({ kind: 'streamStop', callId });
   }
 
@@ -126,9 +130,20 @@ export class CallRunner {
   media(callId: string, payloadBase64: string): void {
     const splitter = this.splitters.get(callId);
     if (splitter === undefined) return;
+    const mixer = this.mixers.get(callId);
     for (const frame of splitter.push(Buffer.from(payloadBase64, 'base64'))) {
-      this.dispatch({ kind: 'frame', callId, ulaw: Buffer.from(frame).toString('base64'), silent: isSilentFrame(frame) });
+      const silent = isSilentFrame(frame);
+      const ulaw = Buffer.from(frame).toString('base64');
+      const mixed = mixer?.mix(frame, silent);
+      const listenUlaw = mixed === undefined || mixed.ulaw === frame ? undefined : Buffer.from(mixed.ulaw).toString('base64');
+      this.dispatch({ kind: 'frame', callId, ulaw, silent, ...(listenUlaw === undefined ? {} : { listenUlaw }), ...(mixed === undefined ? {} : { speakers: mixed.speakers }) });
     }
+  }
+
+  // One outbound `media` message: what the call plays to the company. Kept
+  // only to be mixed into Listen in; it never reaches STT.
+  outboundMedia(callId: string, payloadBase64: string): void {
+    this.mixers.get(callId)?.pushOutbound(Buffer.from(payloadBase64, 'base64'));
   }
 
   clipFinished(callId: string, clipId: number): void {
@@ -287,7 +302,7 @@ export class CallRunner {
         this.deps.events.deliver(e.anonId, e.event);
         return;
       case 'listenAudio':
-        this.deps.events.audio?.(e.anonId, e.callId, e.ulaw);
+        this.deps.events.audio?.(e.anonId, e.callId, e.ulaw, e.speakers);
         return;
       case 'merge': {
         const merged = this.deps.store.merge(e.storeKey, e.path);

@@ -335,9 +335,13 @@ export function handleMediaSocket(deps: EngineHttpDeps, ws: WebSocket): void {
       deps.runner.streamStarted(id);
     } else if (message.event === 'media' && callId !== null) {
       const payload = message.media?.payload;
-      if (payload !== undefined && (message.media?.track ?? 'inbound') === 'inbound') {
+      const track = message.media?.track ?? 'inbound';
+      if (payload !== undefined && track === 'inbound') {
         frames += 1;
         deps.runner.media(callId, payload);
+      } else if (payload !== undefined && track === 'outbound') {
+        // What the call plays to the company: heard by Listen in, never by STT.
+        deps.runner.outboundMedia(callId, payload);
       }
     } else if (message.event === 'stop') {
       ended();

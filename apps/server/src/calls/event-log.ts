@@ -2,6 +2,7 @@
 // can send them to the Anonymous_Id that started the call and resend from a
 // sequence number after a reconnect. A call's events are dropped an hour
 // after it ends. Logs carry each event's type and sequence number only.
+import type { Speakers } from '../audio/mix.ts';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CallEvent } from '@on-hold/protocol';
@@ -18,7 +19,7 @@ interface CallLog {
 }
 
 export type EventListener = (event: CallEvent) => void;
-export type AudioListener = (callId: string, ulawBase64: string) => void;
+export type AudioListener = (callId: string, ulawBase64: string, speakers?: Speakers) => void;
 
 export class EventLog implements EventSink {
   private readonly calls = new Map<string, CallLog>();
@@ -79,8 +80,8 @@ export class EventLog implements EventSink {
   }
 
   // Listen in: audio is passed on as it comes and never kept.
-  audio(anonId: string, callId: string, ulawBase64: string): void {
-    for (const listener of this.audioListeners.get(anonId) ?? []) listener(callId, ulawBase64);
+  audio(anonId: string, callId: string, ulawBase64: string, speakers?: Speakers): void {
+    for (const listener of this.audioListeners.get(anonId) ?? []) listener(callId, ulawBase64, speakers);
   }
 
   subscribeAudio(anonId: string, listener: AudioListener): () => void {

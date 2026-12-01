@@ -2843,6 +2843,75 @@ li {
   color: var(--text-2);
 }
 
+/* Who's talking (1 Dec 2026): under Listen in, a light for On Hold and one for
+   the company. Words say it too; the light only pulses with motion allowed. */
+.talking {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  min-width: 0;
+}
+.talking__who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid var(--line-3);
+  border-radius: 999px;
+  color: var(--text-3);
+  font: 600 13px/1.2 var(--font);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out), background 160ms var(--ease-out);
+}
+.talking__light {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-3);
+}
+.talking__word {
+  font-weight: 500;
+}
+.talking__who[data-on='yes'] {
+  color: var(--text);
+}
+.talking__who[data-who='assistant'][data-on='yes'] {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+.talking__who[data-who='assistant'][data-on='yes'] .talking__light {
+  background: var(--amber);
+  box-shadow: 0 0 0 3px var(--amber-soft);
+}
+.talking__who[data-who='company'][data-on='yes'] {
+  border-color: var(--text-3);
+  background: var(--panel-2);
+}
+.talking__who[data-who='company'][data-on='yes'] .talking__light {
+  background: var(--text);
+  box-shadow: 0 0 0 3px var(--line-3);
+}
+.talking[data-motion='full'] .talking__who[data-on='yes'] .talking__light {
+  animation: talking-pulse 900ms var(--ease-out) infinite;
+}
+@keyframes talking-pulse {
+  50% {
+    transform: scale(1.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .talking__light {
+    animation: none !important;
+  }
+}
+
 /* Take over (1 Dec 2026): under Listen in, while the menu or the hold runs.
    Same pill as Listen in: a quiet offer, never louder than the map. */
 .take-over {

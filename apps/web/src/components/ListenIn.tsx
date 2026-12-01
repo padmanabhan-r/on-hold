@@ -1,10 +1,12 @@
 // Listen in, on a live call: from dialling until you join, the page plays the
 // call as the assistant hears it, about half a second behind. Receive-only:
 // the microphone is never opened for it, and nothing you say reaches the call.
-// It stops by itself when you join or the call ends.
+// It stops by itself when you join or the call ends. Under it, who's talking
+// (components/TalkingNow.tsx): both sides are heard, On Hold's voice too.
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useCall } from '../calls/CallProvider.tsx';
 import { createListenPlayer, type ListenPlayer } from '../calls/listen-player.ts';
+import { TalkingNow } from './TalkingNow.tsx';
 
 export const LISTEN_BUTTON = 'Listen in';
 export const STOP_LISTENING_BUTTON = 'Stop listening';
@@ -35,7 +37,7 @@ function SpeakerMark({ on }: { readonly on: boolean }) {
 }
 
 // The call's note line, with the Listen in toggle at its end while it is offered.
-export function ListenIn({ active, note }: { readonly active: boolean; readonly note: string }) {
+export function ListenIn({ active, note, companyName }: { readonly active: boolean; readonly note: string; readonly companyName: string }) {
   const { canListen, listen, onListenAudio, newPlayerContext } = useCall();
   const [on, setOn] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -79,28 +81,31 @@ export function ListenIn({ active, note }: { readonly active: boolean; readonly 
   }
 
   return (
-    <div className="listen-in" data-on={on ? 'yes' : 'no'}>
-      <p className="call-head__demo listen-in__note" aria-live="polite">
-        {unavailable ? LISTEN_UNAVAILABLE_TEXT : on ? LISTENING_NOTE : note}
-      </p>
-      <span className="sr-only" id={hintId}>
-        {LISTEN_HINT}
-      </span>
-      {!unavailable && (
-        <button
-          type="button"
-          className="listen-in__button"
-          data-on={on ? 'yes' : 'no'}
-          aria-describedby={hintId}
-          onClick={() => {
-            if (on) stop(true);
-            else start();
-          }}
-        >
-          <SpeakerMark on={on} />
-          {on ? STOP_LISTENING_BUTTON : LISTEN_BUTTON}
-        </button>
-      )}
-    </div>
+    <>
+      <div className="listen-in" data-on={on ? 'yes' : 'no'}>
+        <p className="call-head__demo listen-in__note" aria-live="polite">
+          {unavailable ? LISTEN_UNAVAILABLE_TEXT : on ? LISTENING_NOTE : note}
+        </p>
+        <span className="sr-only" id={hintId}>
+          {LISTEN_HINT}
+        </span>
+        {!unavailable && (
+          <button
+            type="button"
+            className="listen-in__button"
+            data-on={on ? 'yes' : 'no'}
+            aria-describedby={hintId}
+            onClick={() => {
+              if (on) stop(true);
+              else start();
+            }}
+          >
+            <SpeakerMark on={on} />
+            {on ? STOP_LISTENING_BUTTON : LISTEN_BUTTON}
+          </button>
+        )}
+      </div>
+      <TalkingNow listening={on} companyName={companyName} />
+    </>
   );
 }

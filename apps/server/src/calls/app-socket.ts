@@ -10,7 +10,8 @@
 //   {"type":"take_over","callId":"…"}            put the user on the line before a person answers
 //   {"type":"hand_back","callId":"…"}            leave the line and let On Hold wait again
 // To the page, besides Call_Events, while Listen in is on:
-//   {"type":"listen_audio","callId":"…","seq":n,"format":"mulaw_8000","payload":"…"}  100 ms of the call's audio
+//   {"type":"listen_audio","callId":"…","seq":n,"format":"mulaw_8000","payload":"…","speakers":{…}}  100 ms of the call's
+//   audio, both sides, with who was talking in it
 // Nothing the page sends ever reaches the call: binary messages are dropped,
 // and the five text messages above are all the socket reads.
 import { LISTEN_FRAMES_PER_MESSAGE, parseCallEvent, type CallEvent, type ListenAudio } from '@on-hold/protocol';
@@ -35,14 +36,29 @@ function sendEvent(ws: WebSocket, event: CallEvent): void {
 export function handleAppSocket(deps: AppSocketDeps, ws: WebSocket, anonId: string): void {
   const unsubscribe = deps.events.subscribe(anonId, (event) => sendEvent(ws, event));
   // Listen in: Frames gathered into 100 ms messages, per call.
-  const pending = new Map<string, { frames: Buffer[]; seq: number }>();
-  const unsubscribeAudio = deps.events.subscribeAudio(anonId, (callId, ulaw) => {
-    const batch = pending.get(callId) ?? { frames: [], seq: 0 };
+  const pending = new Map<string, { frames: Buffer[]; seq: number; assistant: boolean; company: boolean; known: boolean }>();
+  const unsubscribeAudio = deps.events.subscribeAudio(anonId, (callId, ulaw, speakers) => {
+    const batch = pending.get(callId) ?? { frames: [], seq: 0, assistant: false, company: false, known: false };
     pending.set(callId, batch);
     batch.frames.push(Buffer.from(ulaw, 'base64'));
+    if (speakers !== undefined) {
+      batch.known = true;
+      batch.assistant ||= speakers.assistant;
+      batch.company ||= speakers.company;
+    }
     if (batch.frames.length < LISTEN_FRAMES_PER_MESSAGE) return;
-    const message: ListenAudio = { type: 'listen_audio', callId, seq: batch.seq, format: 'mulaw_8000', payload: Buffer.concat(batch.frames).toString('base64') };
+    const message: ListenAudio = {
+      type: 'listen_audio',
+      callId,
+      seq: batch.seq,
+      format: 'mulaw_8000',
+      payload: Buffer.concat(batch.frames).toString('base64'),
+      ...(batch.known ? { speakers: { assistant: batch.assistant, company: batch.company } } : {}),
+    };
     batch.frames = [];
+    batch.assistant = false;
+    batch.company = false;
+    batch.known = false;
     batch.seq += 1;
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
   });

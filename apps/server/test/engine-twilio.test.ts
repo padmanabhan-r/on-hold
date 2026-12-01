@@ -23,7 +23,7 @@ const urls = engineUrls('https://engine.example.test');
 describe("the Live_Call's TwiML", () => {
   it('opens a one-way stream of the inbound track named listen, with the call id, then waits', () => {
     const twiml = listenTwiml(urls, 'call-1');
-    expect(twiml).toContain('<Start><Stream name="listen" url="wss://engine.example.test/twilio/media" track="inbound_track"');
+    expect(twiml).toContain('<Start><Stream name="listen" url="wss://engine.example.test/twilio/media" track="both_tracks"');
     expect(twiml).toContain('<Parameter name="callId" value="call-1"/>');
     // The wait outlasts a real call's 45-minute Call_Length_Cap; TimeLimit ends each call at its own cap.
     expect(twiml).toContain('<Pause length="2700"/>');

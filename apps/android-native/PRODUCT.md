@@ -51,7 +51,7 @@ The call is made visible. The live menu map, drawn branch by branch as the call 
 
 ## Brand Commitments
 
-- Name: **On Hold**. English only. MIT licence.
+- Name: **On Hold**. English only. Apache 2.0 licence.
 - The launcher icon and splash come from `apps/web/public/icons` (an amber ring and a white box on graphite); no other artwork. There is no wordmark beyond the name set in type.
 - No other product is named or compared with. The app shows no other company's logo; a company appears as plain text.
 - Honest labels: Cobweb Lane Power and Light is labelled fictional and its agent simulated wherever either appears, and Join is labelled a simulated join with no audio connection.

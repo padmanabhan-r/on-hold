@@ -14,7 +14,7 @@
 [![Live](https://img.shields.io/badge/live-onhold.hammerlimbo.site-2fd16a?style=flat-square&labelColor=1c1e21)](https://onhold.hammerlimbo.site)
 [![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
 [![Tests](https://img.shields.io/badge/tests-885_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
-[![Licence](https://img.shields.io/badge/licence-MIT-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
+[![Licence](https://img.shields.io/badge/licence-Apache_2.0-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
 
 <table align="center">
   <tr>
@@ -318,4 +318,4 @@ Archivo (SIL Open Font License), self-hosted from `@fontsource-variable/archivo`
 
 ## License
 
-[MIT](LICENSE)
+[Apache License 2.0](LICENSE)

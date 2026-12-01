@@ -2,7 +2,7 @@
   "name": "@on-hold/server",
   "private": true,
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "scripts": {
     "start": "node src/index.ts",
     "typecheck": "tsc -p tsconfig.json"

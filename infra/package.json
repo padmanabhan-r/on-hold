@@ -2,7 +2,7 @@
   "name": "@on-hold/infra",
   "private": true,
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "description": "The AWS CDK app for the call server. Not a workspace package: install it on its own with `pnpm install --ignore-workspace`.",
   "scripts": {
     "synth": "cdk synth",

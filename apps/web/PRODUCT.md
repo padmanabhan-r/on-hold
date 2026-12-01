@@ -47,7 +47,7 @@ The call is made visible. The page draws the company's phone menu as a map, bran
 ## Brand Commitments
 
 - Name: **On Hold**. No logo or wordmark exists yet.
-- English only. MIT licence.
+- English only. Apache 2.0 licence.
 - No other product is named or compared with. The UI shows no other company's logo; a company being called appears as plain text.
 - Honest labels: anything fictional or simulated says so, wherever it appears.
 - The Halloween theme lives in the demo helpline's content (its menu, its voice, its hold music). The app itself stays clear enough that anyone can use it on their first try.

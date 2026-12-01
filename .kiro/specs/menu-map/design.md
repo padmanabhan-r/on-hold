@@ -180,7 +180,7 @@ Root `package.json` (shape):
   "name": "on-hold",
   "private": true,
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "packageManager": "pnpm@10.33.2",
   "engines": { "node": ">=24.0.0 <25.0.0" },
   "scripts": {

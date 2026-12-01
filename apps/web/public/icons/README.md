@@ -1,6 +1,6 @@
 # Icons
 
-Provenance of every icon file here. All of them are our own work, released with the repository under the MIT licence. No other product's logo or artwork is used.
+Provenance of every icon file here. All of them are our own work, released with the repository under the Apache 2.0 licence. No other product's logo or artwork is used.
 
 | File | Made from | How |
 |---|---|---|

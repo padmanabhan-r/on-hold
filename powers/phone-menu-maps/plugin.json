@@ -9,6 +9,6 @@
   },
   "homepage": "https://github.com/padmanabhan-r/on-hold/tree/main/powers/phone-menu-maps",
   "repository": "https://github.com/padmanabhan-r/on-hold",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "keywords": ["on hold", "phone menu", "menu map", "menu tree", "ivr", "saved route", "hold", "helpline", "call events"]
 }

@@ -3,7 +3,7 @@
   "private": true,
   "description": "THROWAWAY spike, not a workspace package",
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "engines": { "node": ">=24" },
   "dependencies": {
     "@twilio/voice-sdk": "2.19.0",

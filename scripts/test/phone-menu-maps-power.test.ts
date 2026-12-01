@@ -39,7 +39,7 @@ describe('the phone-menu-maps power', () => {
     expect(plugin['name']).toMatch(/^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/);
     const allowed = ['$schema', 'name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords', 'extensions'];
     expect(Object.keys(plugin).filter((key) => !allowed.includes(key))).toEqual([]);
-    expect(plugin['license']).toBe('MIT');
+    expect(plugin['license']).toBe('Apache-2.0');
     expect(Array.isArray(plugin['keywords']) && plugin['keywords'].length > 0).toBe(true);
   });
 

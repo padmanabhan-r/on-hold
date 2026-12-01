@@ -3,6 +3,7 @@
 // properties run them on generated runs; the regressions on kept ones.
 import { expect } from 'vitest';
 import { checkDialNumber } from '../../src/calls/dial-rules.ts';
+import { reduce } from '../../src/calls/reduce.ts';
 import { maskPhoneNumbers } from '../../src/log.ts';
 import { callLengthCapMs, COMPANY_CONCURRENCY_CAP, HOLD_CAP_MS, isLive, TAKE_OVER_LIMIT, type CallState, type Effect } from '../../src/calls/state.ts';
 import { ALL_NUMBERS, ASSISTANT, type EngineDriver } from './engine-driver.ts';
@@ -227,7 +228,17 @@ export function theUserLineIsTheirs(driver: EngineDriver): void {
     const callId = 'callId' in input ? input.callId : null;
     const before = callId === null ? undefined : step.before.calls[callId];
     if (input.kind === 'appMessage' && (input.message === 'take_over' || input.message === 'hand_back') && input.anonId !== before?.anonId) {
-      expect(step.effects.filter((e) => e.kind !== 'log'), `${input.callId} ${input.message} from another Anonymous_Id`).toEqual([]);
+      // Any input first lets the deadlines that have passed run out; the
+      // message itself must add nothing to what a clock tick at the same
+      // moment does.
+      const ctx = {
+        assistantNumber: ASSISTANT,
+        allowList: (id: string) => step.allowAtStep[id] ?? null,
+        verifiedNumber: (id: string) => step.verifiedAtStep[id] ?? null,
+      };
+      const tick = reduce(ctx, step.before, { kind: 'tick', nowMs: input.nowMs });
+      const notLog = (fx: readonly Effect[]) => fx.filter((e) => e.kind !== 'log');
+      expect(notLog(step.effects), `${input.callId} ${input.message} from another Anonymous_Id`).toEqual(notLog(tick.effects));
     }
     if (input.kind === 'appMessage' && input.message === 'take_over' && step.after.calls[input.callId]?.phase === 'taking_over' && before?.phase !== 'taking_over') {
       takenOver.add(input.callId);

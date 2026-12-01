@@ -105,9 +105,9 @@ than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.busi
 
 | Landing page | On hold | A person answered | Saved menus |
 |---|---|---|---|
-| <img src="assets/screens/phone-start.jpg" width="200" alt="The landing page: the headline, the green Try the demo call button and the demo's map drawing itself"> | <img src="assets/screens/phone-hold.jpg" width="200" alt="Live call on hold: the menu map with the refund queue ringed in amber, and the hold timer"> | <img src="assets/screens/phone-person.jpg" width="200" alt="A person answered: the map's last node ringed in green, the hold time and the Join button"> | <img src="assets/screens/phone-saved.jpg" width="200" alt="Saved menus: the company's card with its map in miniature and when each branch was last confirmed, above the app's tabs"> |
+| <img src="assets/screens/phone-start.jpg" width="200" alt="The landing page: the headline, the green Try a sample call button with a Call a real company link under it, and the sample call's map drawing itself"> | <img src="assets/screens/phone-hold.jpg" width="200" alt="The sample call on hold: the menu map with the refund queue ringed in amber, the status Hold music, listening for a person, and the hold timer"> | <img src="assets/screens/phone-person.jpg" width="200" alt="A person answered: the map's Person node ringed in green, the hold time, a 30-second countdown and the Join button"> | <img src="assets/screens/phone-saved.jpg" width="200" alt="Saved menus: the company's card with its map in miniature and when each step was last confirmed, above the app's tabs"> |
 
-<img src="assets/screens/laptop-person.jpg" width="100%" alt="The live call on a laptop, beside the app's sidebar: the branching menu map, the hold time, the assistant's notice and the path so far, and the green Join bar along the bottom">
+<img src="assets/screens/laptop-person.jpg" width="100%" alt="The sample call on a laptop, beside the app's sidebar: the branching menu map, the hold time, the assistant's notice and the path so far, and the green Join bar along the bottom">
 
 ## Kiroween 2026
 

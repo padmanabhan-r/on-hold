@@ -108,6 +108,7 @@ describe('Call_Engine reducer', () => {
 
     expect(call.events()).toEqual([
       'call_started',
+      'call_answered',
       'transcript_line',
       'menu_heard',
       'key_pressed',
@@ -147,7 +148,7 @@ describe('Call_Engine reducer', () => {
     // Each prompt was first heard 1.1 s after the Action before it: 2 s, plus 1 s of margin.
     expect(call.of('createCall')[0]?.sendDigits).toBe('WWW2WWW1');
     call.feed({ kind: 'callStatus', nowMs: call.later(2_000), callId: call.id, status: 'in-progress' });
-    expect(call.events()).toEqual(['call_started', 'menu_heard', 'key_pressed', 'menu_heard', 'key_pressed']);
+    expect(call.events()).toEqual(['call_started', 'call_answered', 'menu_heard', 'key_pressed', 'menu_heard', 'key_pressed']);
     expect(call.of('keyUpdate')).toEqual([]); // the keys went with the create-call request
 
     call.segment(DEMO_QUEUE_INTRO);

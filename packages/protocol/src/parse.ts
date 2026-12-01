@@ -64,6 +64,7 @@ const BODY_FIELDS: Readonly<Record<CallEventType, Fields>> = {
     ['text', text],
     ['speaker', oneOf(['menu', 'assistant', 'agent'])],
   ],
+  call_answered: [],
   on_hold: [],
   person_detected: [['confidence', confidence]],
   user_joined: [],

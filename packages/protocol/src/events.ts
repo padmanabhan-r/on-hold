@@ -10,6 +10,8 @@ export type FinalCallStatus = 'ended' | 'missed' | 'cut_off';
 export type CallEventBody =
   // goalLabel: the department aimed for, for example `refunds`.
   | { readonly type: 'call_started'; readonly companyId: string; readonly goalLabel: string }
+  // The company's line answered: the menu is being listened to.
+  | { readonly type: 'call_answered' }
   | { readonly type: 'menu_heard'; readonly text: string; readonly confidence: number }
   // keys: '0'-'9', '*', '#'. reason: why the assistant chose them.
   | { readonly type: 'key_pressed'; readonly keys: string; readonly reason: string }
@@ -33,6 +35,7 @@ export type CallEvent = CallEventMeta & CallEventBody;
 
 export const CALL_EVENT_TYPES: readonly CallEventType[] = Object.freeze([
   'call_started',
+  'call_answered',
   'menu_heard',
   'key_pressed',
   'speech_said',

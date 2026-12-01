@@ -24,6 +24,7 @@ describe('Replay_Runner', () => {
     const types = result.events.map((e) => e.type);
     expect(types.filter((t) => t !== 'transcript_line')).toEqual([
       'call_started',
+      'call_answered',
       'menu_heard',
       'key_pressed',
       'menu_heard',

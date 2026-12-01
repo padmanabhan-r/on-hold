@@ -126,7 +126,7 @@ function emit(c: CallState, body: CallEventBody, now: number, fx: Fx): CallState
 }
 
 // The Call_Events that change the status the app shows (pwa Req 5.1).
-const STATUS_EVENTS: ReadonlySet<string> = new Set(['call_started', 'menu_heard', 'key_pressed', 'on_hold', 'person_detected', 'user_joined', 'call_ended']);
+const STATUS_EVENTS: ReadonlySet<string> = new Set(['call_started', 'call_answered', 'menu_heard', 'key_pressed', 'on_hold', 'person_detected', 'user_joined', 'call_ended']);
 
 // Hold time counted the way the app counts it (pwa Req 5.3), so the
 // Call_Record and the screen agree: a hold ends at the next Call_Event that
@@ -385,6 +385,8 @@ function dial(ctx: EngineContext, c: CallState, goal: string | null, now: number
 
 function answered(c: CallState, now: number, fx: Fx): CallState {
   let next: CallState = { ...c, phase: 'menu', answeredAtMs: now, listening: true };
+  // The page leaves Dialling now, not at the first words heard (1 Dec 2026).
+  next = emit(next, { type: 'call_answered' }, now, fx);
   if (c.route !== null) {
     // The route's keys go by Send_Digits; draw what it passes (Req 5.8).
     const steps = shiftSteps(c.route.steps, now);

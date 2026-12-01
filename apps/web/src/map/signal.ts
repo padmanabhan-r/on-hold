@@ -11,6 +11,7 @@ export function signalFor(status: CallStatus | null): Signal {
     case null:
     case 'dialling':
       return 'dialling';
+    case 'connected':
     case 'in_menu':
       return 'menu';
     case 'on_hold':
@@ -68,6 +69,7 @@ export function ringFor(status: CallStatus | null): RingMode {
   switch (status) {
     case null:
     case 'dialling':
+    case 'connected':
     case 'in_menu':
       return 'steady';
     case 'on_hold':

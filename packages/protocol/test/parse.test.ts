@@ -6,6 +6,7 @@ const META = { callId: 'demo-call-1', at: 1000, seq: 3 };
 // One valid example of each Call_Event type (Req 1.1, 1.2).
 const VALID: readonly CallEvent[] = [
   { ...META, type: 'call_started', companyId: 'demo-helpline', goalLabel: 'refunds' },
+  { ...META, type: 'call_answered' },
   { ...META, type: 'menu_heard', text: 'For billing, press 2.', confidence: 0.9 },
   { ...META, type: 'key_pressed', keys: '2#', reason: 'Billing handles refunds.' },
   { ...META, type: 'speech_said', text: 'refund' },

@@ -26,6 +26,7 @@ import type { ConnectionState } from './event-source.ts';
 
 export type CallStatus =
   | 'dialling'
+  | 'connected'
   | 'in_menu'
   | 'on_hold'
   | 'person_answered'
@@ -126,6 +127,9 @@ function statusAfter(event: CallEvent, current: CallStatus | null): CallStatus |
   switch (event.type) {
     case 'call_started':
       return 'dialling';
+    case 'call_answered':
+      // Only out of Dialling: a late or repeated one never moves a call back.
+      return current === 'dialling' || current === null ? 'connected' : current;
     case 'menu_heard':
     case 'key_pressed':
       return 'in_menu';

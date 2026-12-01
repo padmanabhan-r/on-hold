@@ -55,6 +55,8 @@ function describeEvent(event: CallEvent): string {
   switch (event.type) {
     case 'call_started':
       return `company ${event.companyId}, goal ${quote(event.goalLabel)}`;
+    case 'call_answered':
+      return 'the line answered';
     case 'menu_heard':
       return `${quote(event.text)} (confidence ${event.confidence.toFixed(2)})`;
     case 'key_pressed':

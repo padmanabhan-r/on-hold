@@ -4,6 +4,7 @@ import type { CallStatus } from './call-state.ts';
 
 export const STATUS_TEXT: Readonly<Record<CallStatus, string>> = Object.freeze({
   dialling: 'Dialling',
+  connected: 'Connected, listening to the menu',
   in_menu: 'In the menu, pressing keys',
   on_hold: 'Hold music, listening for a person',
   person_answered: 'A person answered',

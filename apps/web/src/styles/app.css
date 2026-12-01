@@ -422,9 +422,7 @@ li {
   position: absolute;
   inset: -1.5px;
   border-radius: inherit;
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--green) 25%, transparent),
-    0 10px 42px -6px color-mix(in srgb, var(--green) 42%, transparent);
+  box-shadow: 0 18px 40px -16px color-mix(in srgb, var(--green) 42%, transparent);
   opacity: 0.55;
   pointer-events: none;
   animation: card-glow 4.8s ease-in-out 4 alternate;
@@ -556,7 +554,7 @@ li {
   position: relative;
 }
 .preview__map .live-map {
-  height: clamp(250px, 62vw, 340px);
+  height: clamp(232px, 60vw, 340px);
   border: 0;
   border-radius: 0;
 }
@@ -997,7 +995,7 @@ li {
   font-size: 72px;
   font-weight: 880;
   line-height: 0.86;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
 .hold-timer[data-playing='yes'] .hold-timer__time {
@@ -1906,6 +1904,11 @@ li {
   padding: 7px 0;
   border-top: var(--hairline) solid var(--line);
 }
+.route-arrow {
+  display: inline-block;
+  margin: 0 2px;
+  vertical-align: 1px;
+}
 .company-card__route {
   color: var(--text);
   font-weight: 650;
@@ -2093,12 +2096,18 @@ li {
   display: flex;
   flex-direction: column;
 }
-.landing > section {
+.landing > section,
+.landing__hero > section {
   width: 100%;
   max-width: calc(1168px + 2 * var(--space-4));
   margin: 0 auto;
   padding-left: var(--space-4);
   padding-right: var(--space-4);
+}
+/* The hero's closing seam runs the full width, like the bar's. */
+.landing__hero {
+  padding-bottom: 7px;
+  background: var(--seam) repeat-x left bottom;
 }
 .landing__head {
   font-size: clamp(1.75rem, 1.25rem + 1.6vw, 2.5rem);
@@ -2109,8 +2118,8 @@ li {
 }
 .intro {
   display: grid;
-  gap: var(--space-6);
-  padding-top: var(--space-5);
+  gap: var(--space-5);
+  padding-top: var(--space-4);
   padding-bottom: var(--space-7);
 }
 .intro__title {
@@ -2130,10 +2139,10 @@ li {
 }
 .intro__lede {
   max-width: 440px;
-  margin-top: var(--space-5);
+  margin-top: var(--space-4);
   color: var(--text-2);
-  font-size: 17px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.45;
 }
 .intro__preview {
   min-width: 0;
@@ -2141,9 +2150,9 @@ li {
 .try {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--space-3);
   max-width: 420px;
-  margin-top: var(--space-6);
+  margin-top: var(--space-5);
 }
 .try__call {
   display: flex;
@@ -2186,6 +2195,9 @@ li {
   font-size: 13.5px;
   font-weight: 500;
 }
+.try__fact {
+  white-space: nowrap;
+}
 
 /* How it works: three stations on one wire, as the map draws them */
 .how {
@@ -2195,17 +2207,17 @@ li {
   padding-top: var(--space-7);
   padding-bottom: var(--space-7);
 }
-.landing > .how {
-  background: var(--seam) repeat-x left top;
-}
 .wire {
   display: grid;
   gap: 0;
 }
+.wire {
+  --station: 92px;
+}
 .wire__stage {
   position: relative;
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: var(--station) minmax(0, 1fr);
   column-gap: 20px;
   row-gap: var(--space-1);
   align-content: start;
@@ -2216,12 +2228,12 @@ li {
 }
 .station {
   display: block;
-  width: 72px;
-  height: 72px;
+  width: var(--station);
+  height: var(--station);
   overflow: visible;
 }
 .wire__title {
-  padding-top: 12px;
+  padding-top: 22px;
   font-size: 21px;
   font-weight: 850;
   line-height: 1.15;
@@ -2235,8 +2247,8 @@ li {
 .wire__stage:not(:last-child)::before,
 .wire__signal {
   position: absolute;
-  left: 35px;
-  top: 80px;
+  left: calc(var(--station) / 2 - 1px);
+  top: calc(var(--station) + 6px);
   bottom: 6px;
   width: 2.25px;
 }
@@ -2250,7 +2262,7 @@ li {
 .wire__stage:not(:last-child)::after {
   content: '';
   position: absolute;
-  left: 30px;
+  left: calc(var(--station) / 2 - 6px);
   bottom: 2px;
   width: 12px;
   height: 8px;
@@ -2261,7 +2273,7 @@ li {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%232fd16a' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 .wire__signal {
-  left: 30px;
+  left: calc(var(--station) / 2 - 6px);
   width: 12px;
   opacity: 0;
   background: repeat-y center top / 12px 30px
@@ -2294,23 +2306,27 @@ li {
   stroke: var(--text);
   stroke-width: 2.25;
 }
+.station__label {
+  fill: var(--ink);
+  font: 650 15px var(--font);
+}
 .station__badge {
   fill: var(--canvas);
   stroke: var(--amber);
-  stroke-width: 1.5;
+  stroke-width: 1.75;
 }
 .station__key {
   fill: var(--amber);
-  font: 800 12px var(--font);
+  font: 800 15px var(--font);
 }
 .station__queue {
   fill: var(--paper);
   stroke: var(--amber);
-  stroke-width: 2;
+  stroke-width: 2.5;
 }
 .station__word {
   fill: var(--ink);
-  font: 850 9.5px var(--font);
+  font: 850 14px var(--font);
   letter-spacing: 0.02em;
 }
 .station__dot {
@@ -2462,6 +2478,12 @@ li {
   font-size: 19px;
   font-weight: 850;
   letter-spacing: -0.02em;
+}
+.offer__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
 }
 .offer__amount {
   font-size: clamp(2.2rem, 1.8rem + 1.2vw, 2.9rem);
@@ -2894,11 +2916,13 @@ dd.call-detail__hold {
     margin-left: var(--space-3);
   }
   .landing > section,
+  .landing__hero > section,
   .site-foot {
     padding-left: var(--space-6);
     padding-right: var(--space-6);
   }
-  .landing > section {
+  .landing > section,
+  .landing__hero > section {
     max-width: calc(1168px + 2 * var(--space-6));
   }
   .wire {
@@ -2911,19 +2935,22 @@ dd.call-detail__hold {
     padding: 0 var(--space-6) 0 0;
   }
   .wire__title {
-    padding-top: var(--space-3);
+    padding-top: var(--space-2);
+  }
+  .wire {
+    --station: 112px;
   }
   .wire__stage:not(:last-child)::before,
   .wire__signal {
-    top: 35px;
-    left: 84px;
+    top: calc(var(--station) / 2 - 1px);
+    left: calc(var(--station) + 12px);
     right: 10px;
     bottom: auto;
     width: auto;
     height: 2.25px;
   }
   .wire__stage:not(:last-child)::after {
-    top: 30px;
+    top: calc(var(--station) / 2 - 6px);
     left: auto;
     right: 6px;
     bottom: auto;
@@ -2936,7 +2963,7 @@ dd.call-detail__hold {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12'%3E%3Cpath d='M1.5 1.5 6 6l-4.5 4.5' fill='none' stroke='%232fd16a' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
   .wire__signal {
-    top: 30px;
+    top: calc(var(--station) / 2 - 6px);
     height: 12px;
     background: repeat-x left center / 30px 12px
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='12'%3E%3Cpath d='M12 2l4 4-4 4' fill='none' stroke='%23f5a524' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -2980,8 +3007,11 @@ dd.call-detail__hold {
   }
   .intro__lede {
     margin-top: 26px;
+    font-size: 17px;
+    line-height: 1.5;
   }
   .try {
+    gap: 18px;
     margin-top: 30px;
   }
   .try__call {

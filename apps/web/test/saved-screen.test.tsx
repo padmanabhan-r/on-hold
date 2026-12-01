@@ -8,7 +8,10 @@ import { STATUS_TEXT } from '../src/calls/status-text.ts';
 import { formatDate, formatDateTime } from '../src/format.ts';
 import {
   CALL_UNREADABLE_TEXT,
+  JOINED_TEXT,
   NO_CALLS_TEXT,
+  NO_PERSON_TEXT,
+  outcomeText,
   NO_PATH_TEXT,
   NO_SUCH_CALL_TEXT,
 } from '../src/routes/PastCallsScreen.tsx';
@@ -144,7 +147,7 @@ describe('Past calls', () => {
 
   it('opens a call’s details: summary, date, hold time, how it ended, the reason, the path and the map with that path lit', async () => {
     const user = userEvent.setup();
-    const withPath: PastCall = { ...CALLS[0]!, status: 'ended', summary: 'Reached Morgan in refunds.', path: demoPath() };
+    const withPath: PastCall = { ...CALLS[0]!, status: 'ended', summary: 'Reached Morgan in refunds.', path: demoPath(), answered: true, joined: true };
     renderApp({ path: '/app/calls', storage: filledStorage([withPath]) });
     await user.click(screen.getByRole('link', { name: /Double charge/ }));
     expect(window.location.pathname).toBe('/app/calls/call-1');
@@ -156,7 +159,7 @@ describe('Past calls', () => {
       fact.querySelector('dd')?.textContent,
     ]);
     expect(facts).toEqual([
-      ['How it ended', STATUS_TEXT.ended],
+      ['How it ended', JOINED_TEXT],
       ['Hold time', '0:36'],
       ['Why you called', 'Double charge'],
     ]);
@@ -184,6 +187,15 @@ describe('Past calls', () => {
     renderApp({ path: '/app/calls/call-9', storage: filledStorage() });
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Call not found');
     expect(screen.getByText(NO_SUCH_CALL_TEXT)).toBeTruthy();
+  });
+
+  it('says how each call really ended: joined, no person, missed or cut off', () => {
+    const base = CALLS[1]!;
+    expect(outcomeText({ ...base, answered: true, joined: true })).toBe(JOINED_TEXT);
+    expect(outcomeText({ ...base, answered: false, joined: false })).toBe(NO_PERSON_TEXT);
+    expect(outcomeText(base)).toBe(STATUS_TEXT.ended);
+    expect(outcomeText({ ...base, status: 'missed', answered: true, joined: false })).toBe(STATUS_TEXT.missed);
+    expect(outcomeText({ ...base, status: 'cut_off', answered: false })).toBe(STATUS_TEXT.cut_off);
   });
 
   it('clears calls it cannot read, says so, and shows the rest', () => {

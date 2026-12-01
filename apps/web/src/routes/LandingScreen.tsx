@@ -44,22 +44,31 @@ function TryDemo() {
         </button>
       )}
       <p className="try__facts" id={factsId}>
-        {TRY_FACTS}
+        {TRY_FACTS.split(' · ').map((fact, i) => (
+          <span key={fact}>
+            {i > 0 && ' · '}
+            <span className="try__fact">{fact}</span>
+          </span>
+        ))}
       </p>
       <OutcomeBanners outcome={outcome} />
     </div>
   );
 }
 
-// The three stages, each a station on the wire, drawn as the map draws them:
-// a key badge on the line, the queue with its hold ring, the person answering.
+// The three stages, each a station on the wire, drawn as the map draws them
+// and at its scale: a lit menu card with the key pressed under it, the queue
+// with its hold ring, the person answering.
 function KeyStation() {
   return (
-    <svg className="station" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
-      <rect className="station__card" x="10" y="8" width="52" height="22" rx="6" />
-      <path className="station__line" d="M36 30v14" />
-      <rect className="station__badge" x="24" y="44" width="24" height="20" rx="10" />
-      <text className="station__key" x="36" y="58.5" textAnchor="middle">
+    <svg className="station" viewBox="0 0 112 112" aria-hidden="true" focusable="false">
+      <rect className="station__card" x="8" y="14" width="96" height="40" rx="10" />
+      <text className="station__label" x="56" y="39" textAnchor="middle">
+        Billing
+      </text>
+      <path className="station__line" d="M56 54v16" />
+      <rect className="station__badge" x="40" y="70" width="32" height="26" rx="13" />
+      <text className="station__key" x="56" y="88" textAnchor="middle">
         2
       </text>
     </svg>
@@ -68,18 +77,18 @@ function KeyStation() {
 
 const RING = Array.from({ length: 12 }, (_, i) => {
   const angle = (i / 12) * Math.PI * 2 - Math.PI / 2;
-  return { x: 36 + 29 * Math.cos(angle), y: 36 + 29 * Math.sin(angle), i };
+  return { x: 56 + 46 * Math.cos(angle), y: 56 + 46 * Math.sin(angle), i };
 });
 
 function HoldStation() {
   return (
-    <svg className="station" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
-      <circle className="station__queue" cx="36" cy="36" r="21" />
-      <text className="station__word" x="36" y="40" textAnchor="middle">
+    <svg className="station" viewBox="0 0 112 112" aria-hidden="true" focusable="false">
+      <circle className="station__queue" cx="56" cy="56" r="34" />
+      <text className="station__word" x="56" y="61" textAnchor="middle">
         QUEUE
       </text>
       {RING.map((dot) => (
-        <circle key={dot.i} className="station__dot" cx={dot.x} cy={dot.y} r="2.6" style={{ opacity: dot.i < 4 ? 1 - dot.i * 0.22 : 0.22 }} />
+        <circle key={dot.i} className="station__dot" cx={dot.x} cy={dot.y} r="3.6" style={{ opacity: dot.i < 4 ? 1 - dot.i * 0.22 : 0.22 }} />
       ))}
     </svg>
   );
@@ -87,10 +96,10 @@ function HoldStation() {
 
 function PersonStation() {
   return (
-    <svg className="station" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
-      <circle className="station__halo" cx="36" cy="36" r="31" />
-      <circle className="station__person" cx="36" cy="36" r="24" />
-      <text className="station__word station__word--ink" x="36" y="40" textAnchor="middle">
+    <svg className="station" viewBox="0 0 112 112" aria-hidden="true" focusable="false">
+      <circle className="station__halo" cx="56" cy="56" r="48" />
+      <circle className="station__person" cx="56" cy="56" r="36" />
+      <text className="station__word" x="56" y="61" textAnchor="middle">
         PERSON
       </text>
     </svg>
@@ -162,21 +171,23 @@ export function LandingScreen() {
   return (
     <LandingFrame light={light}>
       <main className="landing" id="main">
-        <section className="intro" aria-labelledby="intro-title">
-          <div className="intro__words">
-            <h1 className="intro__title" id="intro-title">
-              <span className="intro__lead">{HEADLINE_LEAD}</span> <span className="intro__turn">{HEADLINE_TURN}</span>
-            </h1>
-            <p className="intro__lede">
-              It calls the company, presses the keys in its phone menu, sits through the hold music, and brings you in
-              the moment a real person answers.
-            </p>
-            <TryDemo />
-          </div>
-          <div className="intro__preview">
-            <MapPreview onStatus={onStatus} />
-          </div>
-        </section>
+        <div className="landing__hero">
+          <section className="intro" aria-labelledby="intro-title">
+            <div className="intro__words">
+              <h1 className="intro__title" id="intro-title">
+                <span className="intro__lead">{HEADLINE_LEAD}</span> <span className="intro__turn">{HEADLINE_TURN}</span>
+              </h1>
+              <p className="intro__lede">
+                It calls the company, presses the keys in its phone menu, sits through the hold music, and brings you in
+                the moment a real person answers.
+              </p>
+              <TryDemo />
+            </div>
+            <div className="intro__preview">
+              <MapPreview onStatus={onStatus} />
+            </div>
+          </section>
+        </div>
 
         <section className="how" id="how" aria-labelledby="how-title">
           <h2 className="landing__head" id="how-title">

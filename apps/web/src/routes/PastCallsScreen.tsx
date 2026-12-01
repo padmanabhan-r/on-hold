@@ -24,6 +24,17 @@ export const NO_SUCH_CALL_TEXT = 'This call isn’t kept on this device.';
 export const CALL_UNREADABLE_TEXT = "A past call couldn't be read and was cleared";
 export const NO_SUMMARY_TEXT = 'No summary was written for this call.';
 export const NO_PATH_TEXT = 'The path wasn’t kept for this call.';
+export const JOINED_TEXT = 'You joined the person';
+export const NO_PERSON_TEXT = 'Ended before a person answered';
+
+// How the call really ended: whether a person picked up and you joined them.
+// Calls kept before this was recorded show their final status alone.
+export function outcomeText(call: PastCall): string {
+  if (call.status !== 'ended') return STATUS_TEXT[call.status];
+  if (call.joined === true) return JOINED_TEXT;
+  if (call.answered === false) return NO_PERSON_TEXT;
+  return STATUS_TEXT.ended;
+}
 
 // The past calls, newest first, read once per page; entries that can't be read are removed (Req 8.4).
 function usePastCalls(version: number): { readonly calls: readonly PastCall[] | null; readonly cleared: boolean } {
@@ -53,7 +64,7 @@ function PastCallRow({ call }: { readonly call: PastCall }) {
           <q>{call.reason}</q>
         </span>
         <span className="past-call__result">
-          {STATUS_TEXT[call.status]} · Hold <span className="num">{formatDuration(call.holdSeconds)}</span>
+          {outcomeText(call)} · Hold <span className="num">{formatDuration(call.holdSeconds)}</span>
         </span>
         {call.summary !== null && <span className="past-call__summary">{call.summary}</span>}
       </a>
@@ -146,7 +157,7 @@ export function CallDetailScreen({ callId }: { readonly callId: string }) {
       <dl className="call-detail__facts">
         <div className="call-detail__fact">
           <dt>How it ended</dt>
-          <dd>{STATUS_TEXT[call.status]}</dd>
+          <dd>{outcomeText(call)}</dd>
         </div>
         <div className="call-detail__fact">
           <dt>Hold time</dt>

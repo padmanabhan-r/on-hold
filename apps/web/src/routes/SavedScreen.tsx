@@ -9,7 +9,7 @@ import { companyName } from '../companies.ts';
 import { Banner } from '../components/Banner.tsx';
 import { LiveMap } from '../components/LiveMap.tsx';
 import { MapMiniature } from '../components/MapMiniature.tsx';
-import { BackMark } from '../components/NavIcons.tsx';
+import { BackMark, RouteArrow } from '../components/NavIcons.tsx';
 import { CompanyName, ForgetSaved, viewOf } from '../components/SavedParts.tsx';
 import { formatDate } from '../format.ts';
 import { placeNew } from '../map/grid-layout.ts';
@@ -95,7 +95,7 @@ function CompanyCard({ tree }: { readonly tree: MenuTree }) {
           .map((edge) => (
             <li key={edge.childId} className="company-card__branch">
               <span className="company-card__route">
-                {actionWords(edge.action)} <span aria-hidden="true">→</span>
+                {actionWords(edge.action)} <RouteArrow />
                 <span className="sr-only">to</span> {names.get(edge.childId) ?? ''}
               </span>
               <span className="company-card__date">

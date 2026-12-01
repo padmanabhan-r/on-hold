@@ -59,6 +59,15 @@ export function CreditMark() {
   );
 }
 
+// A key press leading to where it went, inside a line of text.
+export function RouteArrow() {
+  return (
+    <svg {...common} className="route-arrow" width={14} height={10} viewBox="0 0 14 10" strokeWidth={1.8}>
+      <path d="M1 5h11M8.5 1.5 12 5 8.5 8.5" />
+    </svg>
+  );
+}
+
 // Back to where you came from.
 export function BackMark() {
   return (

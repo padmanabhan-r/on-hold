@@ -245,7 +245,7 @@ describe('the agent and its hand-off', () => {
     expect(builtIn.play_keypad_touch_tone).toBeNull();
     expect(Object.keys(builtIn).filter((k) => builtIn[k as keyof typeof builtIn] !== null)).toEqual(['skip_turn']);
     expect(body.conversation_config.agent.prompt.tools.map((t) => `${t.type}:${t.name}`)).toEqual(['client:press_keys']);
-    // It joins silent and replies on its own turn detection; the engine's chosen reply rides in the prompt.
+    // Silent by default; the bridge sets the opening per call when the bot has already asked (WestJet call 6d800d55).
     expect(body.conversation_config.agent.first_message).toBe('');
     expect(body.conversation_config.agent.prompt.prompt).toContain('{{first_reply}}');
     expect(body.conversation_config.tts.voice_id).toBe('HdI8DDQNjJGf1UOh1gG0');

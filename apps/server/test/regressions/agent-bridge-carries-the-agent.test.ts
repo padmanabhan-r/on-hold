@@ -102,7 +102,8 @@ describe('the agent bridge', () => {
     b.twilio.message({ event: 'media', media: { payload: 'early', track: 'inbound' } });
     expect(b.opened).toEqual([SIGNED]);
     b.agent.emit('open');
-    expect(b.agent.sent[0]).toEqual({ type: 'conversation_initiation_client_data', dynamic_variables: VARIABLES });
+    // The bot has asked, so the agent opens with the engine's reply at once (WestJet call 6d800d55).
+    expect(b.agent.sent[0]).toEqual({ type: 'conversation_initiation_client_data', dynamic_variables: VARIABLES, conversation_config_override: { agent: { first_message: PHRASE } } });
     b.agent.message({ type: 'conversation_initiation_metadata', conversation_initiation_metadata_event: { conversation_id: 'c' } });
     b.twilio.message({ event: 'media', media: { payload: 'later', track: 'inbound' } });
     // Audio held while the conversation started goes first, in order.

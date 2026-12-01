@@ -44,10 +44,10 @@ export function voiceAgentPrompt(): string {
     "The customer's reason for calling: {{reason}}",
     "You are talking with {{company}}'s automated voice assistant, a phone bot. It last said: {{bot_said}}",
     'Your one goal is to get the call through to a human agent who can help with the reason. You are not the customer.',
-    'When you join, the bot may still be talking: never speak while it is talking, and never start your first reply',
-    'until its turn has ended. Your first reply, when your turn comes (the bot has finished, or the line has gone quiet',
-    'after its question): if this is not empty, say exactly this: "{{first_reply}}"; if it is empty, explain the reason in',
-    'one natural sentence. If the bot has said nothing new since your last reply, call skip_turn and stay silent.',
+    'Your opening line: if this is not empty, you have already said it as your first message the moment you joined,',
+    'because the bot had just asked: "{{first_reply}}". Never say it again. If it is empty, you joined before the bot',
+    'asked anything: never speak while it is talking, and when its first question ends, explain the reason in one',
+    'natural sentence. If the bot has said nothing new since your last reply, call skip_turn and stay silent.',
     'How to talk:',
     'Before every reply, decide one thing: did the bot just finish asking you a question, or asking you to say, choose or',
     'press something? If not, call the skip_turn tool and say nothing at all. Statements, announcements, adverts, privacy',
@@ -162,6 +162,8 @@ export function voiceAgentBody() {
       analysis_llm: ELEVEN_AGENT_ANALYSIS_LLM,
       // No recording and nothing kept (zero retention mode needs retention_days -1).
       privacy: { record_voice: false, zero_retention_mode: true, retention_days: -1 },
+      // The bridge sets the opening line per call (calls/agent-bridge.ts initiationMessage).
+      overrides: { conversation_config_override: { agent: { first_message: true } } },
     },
   };
 }

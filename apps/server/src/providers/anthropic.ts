@@ -148,6 +148,9 @@ const MENU_SYSTEM =
   'one piece ends can be wrong: a word that ends a piece, such as "for", may belong to the start of the next one. Choose "key" as ' +
   'soon as you have heard the option that leads to the department, with its key, and the menu has gone on to a later option or ' +
   'paused after it; you do not need the menu to finish or repeat. ' +
+  'A language choice is answered at once: the caller speaks English, so "To continue in English, press 1." gets "key" 1 the ' +
+  'moment it is heard, even when it is the only option heard so far. Never press a key for another language ("Pour ' +
+  'continuer en français, appuyez sur le 2", "Para español, oprima nueve"): that gets "wait". ' +
   'Optional extras, such as a survey, a callback or a text message ("press one for a short survey", "to decline, press two or ' +
   'stay on the line"), get "wait" unless the reason asks for them. ' +
   'Spoken lines: answer with "speech" only when the newest piece asks the caller a question or asks them to say or choose ' +
@@ -176,9 +179,14 @@ const MENU_SYSTEM =
   'talking to a person, a bot or a machine, say "I\'m an automated assistant calling for a customer." ' +
   'Use "person" when a live person has picked up and is speaking to the caller: they give their own name, say how they can ' +
   'help, or ask for the caller\'s name or details the way a person would, such as "Thank you for calling. My name is James. May ' +
-  'I have your first and last name, please?". Never answer a person with "speech". ' +
-  'Use "queue" when the caller is now waiting for an agent: hold music, "please hold", "your call is important to us", ' +
-  '"let me connect you", "one moment while I transfer you". Use "wait" when nothing should be pressed or said. ' +
+  'I have your first and last name, please?". Never answer a person with "speech". A voice assistant that has introduced ' +
+  'itself ("I am Ava, WestJet\'s virtual assistant") is never a person, whatever it asks ("Are you satisfied with the ' +
+  'information I provided?", "Is there anything else?"): a person comes only after it passes the call on. ' +
+  'Use "queue" when the caller is now waiting for an agent: the line says it is transferring or connecting the call to an ' +
+  'agent, associate or representative, gives a wait time or the next available agent, or plays hold music or "your call is ' +
+  'important to us". A voice assistant saying it is working on your question ("Please hold on while I get that sorted for ' +
+  'you.", "One moment while I look that up.", "Let me check.") is not the queue: choose "wait". ' +
+  'Use "wait" when nothing should be pressed or said. ' +
   'Never key or say a card number, date of birth, identity number, password, payment or purchase, even if the reason holds one: ' +
   'choose "wait", or ask for a person, or the option that leads to a person. ' +
   'Use "account" when the line asks the caller to enter or say their account, reference, customer or membership number and the ' +
@@ -189,12 +197,16 @@ const MENU_SYSTEM =
   'assistant is still talking and has not asked anything yet.';
 
 const HOLD_SYSTEM =
-  'A caller is on hold with a company. You get one stretch of what was heard and the recordings heard before it. ' +
+  'A caller is on hold with a company. You get one stretch of what was heard and the recordings heard before it, and ' +
+  'whether the line had an automated voice assistant. ' +
   'Say what it is. Reply with only one JSON object: {"label": "person" | "recording" | "menu" | "unsure", ' +
   '"evidence": "<for recording: words copied exactly from the text that show it is recorded>", "confidence": <0 to 1>}. ' +
   '"person": a live person has picked up and is speaking to the caller, such as greeting them or asking how they can help. ' +
   '"recording": a hold message, an announcement, an advert or a message that repeats. ' +
-  '"menu": a new automated menu offering options to press or say. "unsure": anything else, such as noise or cut-off words.';
+  '"menu": a new automated menu offering options to press or say, or a voice assistant speaking. ' +
+  '"unsure": anything else, such as noise or cut-off words. When the line had a voice assistant, its own questions and ' +
+  'offers ("Are you satisfied with the information I provided?", "Is there anything else I can help with?") are "menu", ' +
+  'never "person": a person introduces themselves by name or as an agent, or greets the caller after a transfer.';
 
 const HANDOVER_SYSTEM =
   'An automated assistant told the person who answered a phone call that it is calling for a customer, that the call is ' +
@@ -368,7 +380,7 @@ function promptFor(ask: ModelAsk): Prompt | null {
       return {
         model: FAST_MODEL_ID,
         system: HOLD_SYSTEM,
-        user: `Heard: ${JSON.stringify(ask.text)}\nRecordings heard before: ${JSON.stringify(ask.announcements)}`,
+        user: `Heard: ${JSON.stringify(ask.text)}\nRecordings heard before: ${JSON.stringify(ask.announcements)}${ask.assistantLine === true ? '\nThe line had an automated voice assistant before this.' : ''}`,
         maxTokens: 200,
         parse: parseHold,
       };

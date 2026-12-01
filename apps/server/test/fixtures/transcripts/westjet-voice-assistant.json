@@ -1,0 +1,58 @@
+{
+  "about": "The sixth real helpline call (1 Dec 2026, WestJet, Canada, call 6d800d55): what speech-to-text committed of the company's side, Segment by Segment, with when each was committed in seconds after the Listen_Stream started (times from the engine's menu choices, to the nearest tenth). The engine waited on the lone 'To continue in English, press 1.', pressed 1 only after 'I didn't catch that', then pressed 1 again on the French option. WestJet's voice assistant, Ava, asked how it could help; the engine handed the line to On Hold's voice agent at handedToAgentAt, but the agent joined silent and spoke only after Ava's re-prompt, 65 s later. Ava's 'Please hold on while I get that sorted for you.' was taken for the queue, and her 'Are you satisfied with the information I provided?' for a person, so the Notice was read to a bot and the owner was rung. The Notice and what followed are not Segments here.",
+  "reason": "I have a question about the checked baggage allowance and fees for an economy flight next month.",
+  "handedToAgentAt": 56.1,
+  "agentSpokeAt": 120.7,
+  "falseQueueAt": 133.7,
+  "falsePersonAt": 167.4,
+  "segments": [
+    {
+      "at": 5.6,
+      "text": "For calling WestJet"
+    },
+    {
+      "at": 9.2,
+      "text": "To continue in English, press 1."
+    },
+    {
+      "at": 20.8,
+      "text": "I didn't catch that"
+    },
+    {
+      "at": 23.8,
+      "text": "To continue in English, press 1."
+    },
+    {
+      "at": 37.1,
+      "text": "Pour continuer en français, veuillez appuyer sur le 2. We use AI and automation tools to support our guests and employees to better serve you. Calls may be recorded for quality assurance, training, analysis, and service improvement."
+    },
+    {
+      "at": 51.7,
+      "text": "By providing your information on this call, you agree to our privacy policy. Please learn how we collect, protect, share, and use your information at westjet.com/privacy to help us serve you better. Have your WestJet Rewards ID ready."
+    },
+    {
+      "at": 55.9,
+      "text": "I am Ava, WestJet's virtual assistant. How may I assist you?"
+    },
+    {
+      "at": 119.8,
+      "text": "How may I assist you today? Are you still there?"
+    },
+    {
+      "at": 133.7,
+      "text": "Please hold on while I get that sorted for you."
+    },
+    {
+      "at": 142.0,
+      "text": "Here's the checked baggage allowance for economy fares. Each checked bag must not exceed 157 centimeters, which is 62 inches, in total dimensions and cannot weigh more than 23 kilograms or 50 pounds. Guests are allowed to check up to four bag-"
+    },
+    {
+      "at": 152.0,
+      "text": "... per person, although some flights may have lower limits. Any checked bag exceeding the size or weight allowance is subject to oversized and overweight restrictions and fees. To find baggage fees based on your booking, you can access our fee calculator at westjet.com/baggage"
+    },
+    {
+      "at": 167.4,
+      "text": "Are you satisfied with the information I provided?"
+    }
+  ]
+}

@@ -59,6 +59,20 @@ export interface PendingBridge {
   readonly phrase: string; // the first reply, for the engine to say if the agent can't start
 }
 
+// The first message to ElevenLabs. The engine hands over only after the bot
+// has asked (WestJet call 6d800d55, where the agent joined silent and spoke
+// only after the bot's re-prompt, 65 s later), so the agent opens with the
+// engine's reply at once; it still stops if the bot speaks over it. A line
+// known to open on a voice assistant hands over before the bot has asked
+// (an empty phrase): then the agent waits for its turn.
+export function initiationMessage(bridge: PendingBridge): Record<string, unknown> {
+  return {
+    type: 'conversation_initiation_client_data',
+    dynamic_variables: bridge.variables,
+    ...(bridge.phrase.trim() === '' ? {} : { conversation_config_override: { agent: { first_message: bridge.phrase } } }),
+  };
+}
+
 // Bridges prepared by the runner's hand-off, waiting for Twilio's stream.
 export class AgentBridges {
   private readonly pending = new Map<string, PendingBridge & { readonly at: number }>();
@@ -316,7 +330,7 @@ export function handleAgentSocket(deps: AgentBridgeDeps, twilio: BridgeSocket): 
         finish(true);
         return;
       }
-      agent.on('open', () => toAgent({ type: 'conversation_initiation_client_data', dynamic_variables: bridge.variables }));
+      agent.on('open', () => toAgent(initiationMessage(bridge)));
       agent.on('message', onAgentMessage);
       agent.on('error', () => finish(!started));
       agent.on('close', () => finish(!started));

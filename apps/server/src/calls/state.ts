@@ -113,7 +113,7 @@ export type ModelAsk =
       readonly spoken?: number; // spoken answers given so far on this call
       readonly said?: readonly string[]; // what On Hold has already said on this call, masked, so it never repeats itself
     }
-  | { readonly purpose: 'hold'; readonly text: string; readonly announcements: readonly string[] }
+  | { readonly purpose: 'hold'; readonly text: string; readonly announcements: readonly string[]; readonly assistantLine?: boolean }
   | { readonly purpose: 'handover'; readonly text: string }
   | {
       readonly purpose: 'summary';
@@ -443,6 +443,15 @@ export interface CallState {
   readonly spokenAnswers: number; // speech Actions said to the line so far
   readonly saidPhrases: readonly string[]; // their Normal_Forms, so the same answer is never said twice
   readonly saidTexts: readonly string[]; // the same answers as said, masked, for the menu ask
+  // The line is a voice assistant: it introduced itself as one ("I am Ava,
+  // WestJet's virtual assistant"), or On Hold has answered it out loud, or the
+  // voice agent has the line. Its own words are never a person (WestJet call
+  // 6d800d55: "Are you satisfied with the information I provided?").
+  readonly botLine: boolean;
+  // The line has said it is passing the call to a person ("I'll transfer you
+  // to an associate", "your estimated wait time is…"), or the call went into the
+  // queue: after that, a greeting can be a person.
+  readonly transferHeard: boolean;
   // A spoken answer chosen but not yet played (waiting for the line to fall
   // quiet), or playing now. What the line began saying before the answer
   // finished playing is kept in the transcript but never answered again.

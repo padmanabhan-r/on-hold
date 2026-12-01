@@ -88,6 +88,21 @@ const AGENT_ASK = /\b(advisor|adviser|agent|representative|associate|operator|re
 export const AGENT_ASK_LIMIT = 2;
 // The line didn't understand, or asks again what the caller needs: the only
 // times a second request for a person is made.
+// WestJet call 6d800d55 (1 Dec 2026). A line that says it is a bot; a line
+// that is passing the call to a person; a voice assistant saying it is working
+// on the answer ("Please hold on while I get that sorted for you."), which is
+// not the queue; a person introducing themselves.
+const BOT_SELF = /\b(virtual|automated|digital|ai|a\.i\.)\s+(assistant|agent|helper)\b|\bnot a live (agent|person)\b/i;
+const TRANSFER =
+  /\b(transfer\w*|connect(ing)? you|put(ting)? you through|next available|estimated wait|wait time|in the queue|(an?|the|next|our|a live) (available )?(agent|associate|representative|advisor|adviser|specialist|team member|person)\b|(hold|wait) for (the|a|an|our) [\w ]{0,30}(team|department|agent|associate|representative|advisor|specialist))/i;
+const ASSISTANT_WORKING =
+  /\b(hold on|one moment|bear with me|give me a (moment|second)|just a (moment|second)|please (hold|wait))\b[^.?!]{0,40}\b(while|as)\s+I\s+(get|check|look|pull|find|sort|search|grab|confirm|review|fetch|process|work)|\blet me (check|look|get|pull|find|see|sort)\b/i;
+const HUMAN_INTRO = /\b([Mm]y name is|[Mm]y name's|[Tt]his is|[Yy]ou'?re speaking (with|to)|[Yy]ou'?ve reached)\s+[A-Z][a-z]+|\b(I'?m|I am)\s+[A-Z][a-z]+\b(?!['’]s)/;
+// An option for another language ("Pour continuer en français, appuyez sur le
+// 2", "Para español, oprima nueve"): never keyed for an English-speaking caller.
+const OTHER_LANGUAGE = /\b(appuyez|appuyer|oprima|marque|presione|pulse|pour continuer|en français|para (español|continuar)|en español)\b/i;
+const ENGLISH_PRESS = /\b(press|dial|select|push)\s+(\d|one|two|three|four|five|six|seven|eight|nine|zero|star|pound|hash)\b/i;
+
 const ASKS_AGAIN = /\b(not sure (i|we) understand|didn'?t (get|catch|understand)|did not (get|catch|understand)|sorry|say that again|repeat that|what (are|were) you calling|what would you like|how (can|may) (i|we) help|what can (i|we) help|tell me (what|why)|what do you need)\b/i;
 
 // A spoken answer with any request for a person taken out, sentence by
@@ -521,6 +536,8 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     spokenAnswers: 0,
     saidPhrases: [],
     saidTexts: [],
+    botLine: false,
+    transferHeard: false,
     speaking: null,
     // The voice-assistant agent takes a talking voice assistant on a real
     // company's line; the demo helpline's one spoken step is answered by the engine.
@@ -651,6 +668,7 @@ function refusedChoice(c: CallState, heard: string, choice: Extract<ModelAnswer,
   }
   if (choice.kind === 'key') {
     if (choice.keys.length > MAX_KEYS) return 'more keys than a menu option takes';
+    if (OTHER_LANGUAGE.test(heard) && !ENGLISH_PRESS.test(heard)) return 'an option in another language';
     const reasonDigits = c.reason.replace(/\D/g, '');
     if (choice.keys.length >= 4 && reasonDigits.includes(choice.keys.replace(/\D/g, ''))) return 'digits from the reason';
     if (!isSensitive(heard)) return null;
@@ -719,6 +737,14 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     log(fx, 'warn', 'menu choice refused', { callId: c.callId, why: refused });
     choice = { kind: 'wait' };
   }
+  if (choice.kind === 'person' && !personAllowed(next, next.heardPieces.at(-1) ?? heard)) {
+    log(fx, 'info', 'person refused: the voice assistant itself', { callId: c.callId });
+    choice = { kind: 'wait' };
+  }
+  if (choice.kind === 'queue' && isBotLine(next) && ASSISTANT_WORKING.test(heard) && !TRANSFER.test(heard)) {
+    log(fx, 'info', 'queue refused: the voice assistant is working on it', { callId: c.callId });
+    choice = { kind: 'wait' };
+  }
   if (choice.kind === 'person') {
     // A live person picked up during the menu or a voice assistant, or after
     // a hold that went back to the menu: the person check, never speech.
@@ -746,6 +772,7 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
       }
       next = addStep(next, heardItem, now, fx);
     }
+    next = next.botLine ? next : { ...next, botLine: true };
   } else if (choice.kind !== 'queue') {
     const text = promptText(heard, answer.prompt);
     if (!hasWords(text)) return next;
@@ -816,6 +843,7 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     case 'wait':
       return { ...next, pendingAction: { action: { kind: 'wait' }, at: now } };
     case 'queue':
+      next = { ...next, transferHeard: true };
       next = emit(next, { type: 'on_hold' }, now, fx);
       next = setOutcome({ ...next, route: null }, 'queue', 1, now, fx);
       return { ...next, phase: 'hold', holdStartedAtMs: next.holdStartedAtMs ?? now };
@@ -834,7 +862,7 @@ function holdSegment(c: CallState, text: string, confidence: number, form: strin
     return recording(c, text, now, fx);
   }
   // Step 3: the Fast_Model.
-  return ask(c, 'fast', { purpose: 'hold', text, announcements: c.announcements }, now, fx, text, confidence, serial);
+  return ask(c, 'fast', { purpose: 'hold', text, announcements: c.announcements, ...(isBotLine(c) ? { assistantLine: true } : {}) }, now, fx, text, confidence, serial);
 }
 
 function recording(c: CallState, text: string, now: number, fx: Fx): CallState {
@@ -867,6 +895,10 @@ function holdAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'hold'
     case 'unsure':
       return line(next, 'menu', text, now, fx);
     case 'person':
+      if (!personAllowed(next, text)) {
+        log(fx, 'info', 'person refused: the voice assistant itself', { callId: c.callId });
+        return line(next, 'menu', text, now, fx);
+      }
       return confirmPerson(next, text, clamp01(answer?.confidence ?? pending?.confidence ?? 0), segmentSerial, now, fx);
   }
 }
@@ -1172,7 +1204,27 @@ function segmentText(c: CallState, raw: string, confidence: number, now: number,
   return handleText(next, queued, now, fx);
 }
 
-function handleText(c: CallState, q: QueuedText, now: number, fx: Fx): CallState {
+// What a Segment says about the line itself (WestJet call 6d800d55).
+function markLine(c: CallState, text: string): CallState {
+  const botLine = c.botLine || BOT_SELF.test(text);
+  const transferHeard = c.transferHeard || TRANSFER.test(text);
+  return botLine === c.botLine && transferHeard === c.transferHeard ? c : { ...c, botLine, transferHeard };
+}
+
+function isBotLine(c: CallState): boolean {
+  return c.botLine || inVoiceAssistant(c) || c.agent.mode !== 'off';
+}
+
+// A person can only be someone who picked up after the line passed the call
+// on, or who introduces themselves by name, never a voice assistant's own
+// question ("Are you satisfied with the information I provided?").
+function personAllowed(c: CallState, text: string): boolean {
+  if (!isBotLine(c) || c.transferHeard) return true;
+  return HUMAN_INTRO.test(text) && !BOT_SELF.test(text);
+}
+
+function handleText(c0: CallState, q: QueuedText, now: number, fx: Fx): CallState {
+  const c = markLine(c0, q.text);
   switch (c.phase) {
     case 'menu': {
       const heardLine = line(c, 'menu', q.text, now, fx);

@@ -313,6 +313,7 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     ask: null,
     queued: [],
     heard: '',
+    heardPieces: [],
     heardConfidence: 1,
     heardStartMs: null,
     segmentStarts: [],
@@ -429,18 +430,34 @@ function promptText(heard: string, prompt: string | null): string {
   return heard;
 }
 
+// The latest Segments that fit in max characters, the newest always kept
+// (cut from its start if it alone is longer).
+function lastPieces(pieces: readonly string[], max: number): string[] {
+  const kept: string[] = [];
+  let total = 0;
+  for (let i = pieces.length - 1; i >= 0; i--) {
+    const p = pieces[i] ?? '';
+    if (kept.length === 0 && p.length > max) return [p.slice(-max)];
+    if (total + p.length > max) break;
+    kept.unshift(p);
+    total += p.length + 1;
+  }
+  return kept;
+}
+
 function menuSegment(c: CallState, text: string, confidence: number, heardAtMs: number, serial: number, now: number, fx: Fx): CallState {
   if (c.route !== null && c.route.prompts.some((p) => sameText(p, text))) return c; // already keyed by the route
   const next: CallState = {
     ...c,
     heard: (c.heard === '' ? text : `${c.heard} ${text}`).slice(-MAX_HEARD_CHARS),
+    heardPieces: lastPieces([...c.heardPieces, text], MAX_HEARD_CHARS),
     heardConfidence: Math.min(c.heard === '' ? 1 : c.heardConfidence, confidence),
     heardStartMs: c.heardStartMs ?? heardAtMs,
   };
   return ask(
     next,
     'fast',
-    { purpose: 'menu', reason: c.reason, goalLabel: c.goalLabel, path: path(c), heard: next.heard },
+    { purpose: 'menu', reason: c.reason, goalLabel: c.goalLabel, path: path(c), heard: next.heard, pieces: next.heardPieces },
     now,
     fx,
     text,
@@ -468,7 +485,7 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     if (next.route !== null) next = { ...next, route: null, pathBroken: true }; // the route didn't land (Req 5.10)
     next = addStep(next, heardItem, now, fx);
   }
-  next = { ...next, heard: '', heardConfidence: 1, heardStartMs: null };
+  next = { ...next, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null };
   switch (choice.kind) {
     case 'key':
       fx.push({ kind: 'keyUpdate', callId: c.callId, keys: choice.keys });

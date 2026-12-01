@@ -84,6 +84,7 @@ export type ModelAsk =
       readonly goalLabel: string;
       readonly path: CallPath | null;
       readonly heard: string; // every Segment since the last Action, in order
+      readonly pieces?: readonly string[]; // the same Segments one by one: a Segment can end mid-sentence
     }
   | { readonly purpose: 'hold'; readonly text: string; readonly announcements: readonly string[] }
   | { readonly purpose: 'handover'; readonly text: string }
@@ -288,6 +289,7 @@ export interface CallState {
   readonly ask: PendingAsk | null;
   readonly queued: readonly QueuedText[]; // Segments heard while an ask was out
   readonly heard: string; // the menu Segments since the last Action
+  readonly heardPieces: readonly string[]; // the same Segments, one by one
   readonly heardConfidence: number;
   readonly heardStartMs: TimeValue | null;
   readonly segmentStarts: readonly SegmentStart[]; // Segments committed, text not back yet

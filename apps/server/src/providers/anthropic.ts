@@ -117,11 +117,15 @@ const MENU_SYSTEM =
   '{"action": "key" | "speech" | "wait" | "listen" | "queue", "keys": "<digits, for key>", "phrase": "<a few words, for speech>", ' +
   '"reason": "<one line, at most 120 characters, why>", "prompt": "<the whole menu with every option, copied word for word from what was heard, leaving out any greeting>", ' +
   '"goalLabel": "<the department the key leads to, lower case>"}. ' +
-  'Use "listen" while the menu is still reading out its options. Use "key" for the one option that leads to the department. ' +
+  'Use "key" for the one option that leads to the department. ' +
   'Use "speech" only when the menu asks the caller to say something and offers no key. Use "queue" when the caller is now waiting ' +
   'for an agent: hold music, "please hold", "your call is important to us". Use "wait" when nothing should be pressed. ' +
   'Never key or say a card number, date of birth, identity number, password, payment or purchase, even if the reason holds one: ' +
-  'choose "wait", or the option that leads to a person.';
+  'choose "wait", or the option that leads to a person. ' +
+  'The words come from speech recognition, one piece per line, with a pause between pieces. Its punctuation and the place where ' +
+  'one piece ends can be wrong: a word that ends a piece, such as "for", may belong to the start of the next one. Choose "key" as ' +
+  'soon as you have heard the option that leads to the department, with its key, and the menu has gone on to a later option or ' +
+  'paused after it; you do not need the menu to finish or repeat. Use "listen" while the department\'s option has not been heard yet.';
 
 const HOLD_SYSTEM =
   'A caller is on hold with a company. You get one stretch of what was heard and the recordings heard before it. ' +
@@ -146,6 +150,14 @@ const SUMMARY_SYSTEM =
   'how long the hold was (from the time on hold given; leave the hold out if there was none), and how the call ended. ' +
   'Say only what you are given, and never remark on anything that is missing or not shown. ' +
   'Put no phone number or personal detail in it.';
+
+// The Segments heard since the last action, one per line as `- "text"`: run
+// together, a Segment that ends mid-sentence ("press one for") reads as part
+// of the next option ("for Billing and refunds, press two").
+function heardLines(pieces: readonly string[] | undefined, heard: string): string {
+  const list = pieces !== undefined && pieces.length > 0 ? pieces : [heard];
+  return list.map((p) => `- ${JSON.stringify(p)}`).join('\n');
+}
 
 // m:ss, or h:mm:ss from an hour, as the app shows hold time.
 export function holdLength(seconds: number): string {
@@ -246,7 +258,8 @@ function promptFor(ask: ModelAsk): Prompt | null {
         system: MENU_SYSTEM,
         user:
           `Reason for the call: ${JSON.stringify(ask.reason)}\nDepartment: ${JSON.stringify(ask.goalLabel)}\n` +
-          `Steps so far:\n${pathLines(ask.path)}\nHeard since the last action: ${JSON.stringify(ask.heard)}`,
+          `Steps so far:\n${pathLines(ask.path)}\nHeard since the last action, one piece of speech per line, in order:\n` +
+          heardLines(ask.pieces, ask.heard),
         maxTokens: 300,
         parse: parseMenu,
       };

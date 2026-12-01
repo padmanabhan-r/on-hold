@@ -45,6 +45,12 @@ data class CallRecord(
     val summary: String? = null,
     val joined: Boolean = false,
     val mapView: MapView? = null,
+    /** A real call to a real company (false: the sample). */
+    val real: Boolean = false,
+    /** The company's name, as the server listed it (real calls). */
+    val companyName: String? = null,
+    /** How long the call ran, start to end, in whole seconds (real calls). */
+    val lengthSeconds: Int? = null,
 )
 
 @Serializable

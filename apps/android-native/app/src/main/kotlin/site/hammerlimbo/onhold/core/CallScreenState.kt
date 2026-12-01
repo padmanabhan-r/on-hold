@@ -10,10 +10,12 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class CallStatus {
     @SerialName("dialling") Dialling,
+    @SerialName("connected") Connected,
     @SerialName("in_menu") InMenu,
     @SerialName("on_hold") OnHold,
     @SerialName("person_answered") PersonAnswered,
     @SerialName("joined") Joined,
+    @SerialName("taken_over") TakenOver,
     @SerialName("missed") Missed,
     @SerialName("ended") Ended,
     @SerialName("cut_off") CutOff,

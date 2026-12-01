@@ -38,7 +38,7 @@ class ServerApiTest {
     @Test
     fun `sends the app's origin on every request`() = runBlocking {
         reply(202, """{"ok":true}""")
-        assertNull(api.sendCode("+1 555 0100"))
+        assertNull(api.sendCode("+1XXXXXXXXXX"))
         val request = server.takeRequest()
         assertEquals(server.url("/").toString().trimEnd('/'), request.getHeader("Origin"))
         assertEquals("/api/auth/code", request.path)
@@ -63,7 +63,7 @@ class ServerApiTest {
     @Test
     fun `keeps the session cookie from sign-in and sends it back`() = runBlocking {
         reply(200, """{"ok":true,"account":{"phone":"+•••34","joinBy":"browser","reviewer":false}}""", "Set-Cookie" to "onhold_session=abc; Path=/; Max-Age=3600; HttpOnly")
-        val (account, problem) = api.verify("+1 555 0100", "123456")
+        val (account, problem) = api.verify("+1XXXXXXXXXX", "123456")
         assertNull(problem)
         assertEquals("+•••34", account?.maskedPhone)
         assertEquals(JoinBy.Browser, account?.joinBy)
@@ -109,7 +109,7 @@ class ServerApiTest {
     @Test
     fun `sends a typed number and the account number only when given`() = runBlocking {
         reply(201, """{"ok":true,"callId":"c1"}""")
-        api.startCall(StartRequest(null, "1-800-555-0199", "Help", "AB-1234"))
+        api.startCall(StartRequest(null, "1-800-XXX-XXXX", "Help", "AB-1234"))
         val body = server.takeRequest().body.readUtf8()
         assertTrue(body.contains("\"number\""))
         assertTrue(body.contains("\"accountNumber\":\"AB-1234\""))

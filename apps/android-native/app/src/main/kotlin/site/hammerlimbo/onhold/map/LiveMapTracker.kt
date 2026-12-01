@@ -34,8 +34,18 @@ data class LiveMapFrame(
  */
 class LiveMapTracker(
     private val startView: MapView,
-    private val viewAt: (RecordingPosition) -> MapView,
+    private val views: MapViewSource,
 ) {
+    /** A tracker over a Recording: each event's view is the exported one at its position. */
+    constructor(startView: MapView, viewAt: (RecordingPosition) -> MapView) : this(
+        startView,
+        object : MapViewSource {
+            override fun reset() = Unit
+
+            override fun after(event: DeliveredEvent): MapView? = event.position?.let(viewAt)
+        },
+    )
+
     private var callId: String? = null
     private var seen = 0
     private var view = startView
@@ -58,6 +68,7 @@ class LiveMapTracker(
     }
 
     private fun reset(id: String?) {
+        views.reset()
         callId = id
         seen = 0
         view = startView
@@ -95,7 +106,7 @@ class LiveMapTracker(
             else -> Unit
         }
         // End's own call_ended has no position and leaves the map as it was.
-        val nextView = event.position?.let(viewAt) ?: view
+        val nextView = views.after(event) ?: view
         if (nextView != view) {
             view = nextView
             geometry = MapLayout.layout(nextView, geometry.cells)
@@ -121,5 +132,11 @@ class LiveMapTracker(
         /** A tracker over the bundled demo assets. */
         fun of(assets: DemoAssets): LiveMapTracker =
             LiveMapTracker(assets.mapViews.main.first()) { assets.viewAt(it.branch, it.index) }
+
+        /** A tracker over a real call: its own path, built from its events. */
+        fun live(): LiveMapTracker {
+            val path = LivePathView()
+            return LiveMapTracker(path.startView(), path)
+        }
     }
 }

@@ -13,10 +13,12 @@
     <!-- The fixed words for each call status, as apps/web/src/calls/status-text.ts -->
     <string name="status_connecting">Connecting</string>
     <string name="status_dialling">Dialling</string>
+    <string name="status_connected">Connected, listening to the menu</string>
     <string name="status_in_menu">In the menu, pressing keys</string>
     <string name="status_on_hold">Hold music, listening for a person</string>
     <string name="status_person_answered">A person answered</string>
     <string name="status_joined">You joined. Transcription stopped</string>
+    <string name="status_taken_over">You took over. On Hold stopped listening</string>
     <string name="status_missed">Missed. The assistant apologised and ended the call</string>
     <string name="status_ended">Call ended</string>
     <string name="status_cut_off">The call was cut off</string>

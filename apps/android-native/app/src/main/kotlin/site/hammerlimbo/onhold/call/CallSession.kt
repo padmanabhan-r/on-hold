@@ -16,6 +16,7 @@ import site.hammerlimbo.onhold.core.Clock
 import site.hammerlimbo.onhold.core.DeliveredEvent
 import site.hammerlimbo.onhold.core.DemoAssets
 import site.hammerlimbo.onhold.core.ReplayEngine
+import site.hammerlimbo.onhold.map.LiveMapTracker
 
 /**
  * Hosts one [ReplayEngine] for as long as [scope] lives: the process, in the
@@ -33,25 +34,29 @@ class CallSession(
     scope: CoroutineScope,
     private val clock: Clock,
     tickMs: Long? = ReplayEngine.TICK_MS,
-) {
+) : CallHost {
+    override val kind: CallKind = CallKind.Sample
+
     private val engine = ReplayEngine(assets, scope, clock, tickMs)
 
     /** The call on screen. */
-    val state: StateFlow<CallScreenState> = engine.state
+    override val state: StateFlow<CallScreenState> = engine.state
 
     /** Each event as it is delivered. */
     val events: SharedFlow<DeliveredEvent> = engine.events
 
     /** Every event delivered on the current (or last) call, in order. Changes only when [state] does. */
-    val delivered: List<DeliveredEvent> get() = engine.delivered
+    override val delivered: List<DeliveredEvent> get() = engine.delivered
 
     /** Now on the clock every [DeliveredEvent.at] is read from, for drawing the map's motion. */
-    fun now(): Long = clock.millis()
+    override fun now(): Long = clock.millis()
+
+    override fun newMapTracker(): LiveMapTracker = LiveMapTracker.of(assets)
 
     private val _liveCallId = MutableStateFlow<String?>(null)
 
     /** The live call's ID, or null when no call is live (none yet, or a `call_ended` was delivered). */
-    val liveCallId: StateFlow<String?> = _liveCallId.asStateFlow()
+    override val liveCallId: StateFlow<String?> = _liveCallId.asStateFlow()
 
     init {
         // A call also ends on its own (the Recording's call_ended), so follow
@@ -66,10 +71,10 @@ class CallSession(
     fun start(): String? = engine.start().also { syncLive() }
 
     /** Asks to join the person who answered. Returns whether the join counted. */
-    fun join(): Boolean = engine.join().also { syncLive() }
+    override fun join(): Boolean = engine.join().also { syncLive() }
 
     /** Ends the live call with one `call_ended{ended}`; does nothing when no call is live. */
-    fun end() {
+    override fun end() {
         engine.end()
         syncLive()
     }

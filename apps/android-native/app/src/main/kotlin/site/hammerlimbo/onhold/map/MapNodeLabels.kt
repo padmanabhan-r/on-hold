@@ -65,6 +65,8 @@ object MapNodeLabels {
     /** How the call stands at the node it is at now. */
     private fun here(kind: NodeKind, scene: MapScene, status: CallStatus?): String? = when (status) {
         null, CallStatus.Dialling -> if (kind == NodeKind.Start) "dialling" else "the call is here"
+        CallStatus.Connected -> "connected, listening to the menu"
+        CallStatus.TakenOver -> "you took over here"
         CallStatus.InMenu -> scene.pendingKey?.let { "pressed $it" } ?: "the call is here"
         CallStatus.OnHold -> "on hold"
         CallStatus.PersonAnswered -> "the call is here"

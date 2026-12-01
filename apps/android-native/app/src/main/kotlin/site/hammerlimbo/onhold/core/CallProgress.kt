@@ -12,6 +12,9 @@ internal data class CallProgress(
     val transcript: TranscriptLine?,
     val userJoined: Boolean,
     val personAt: Long?,
+    /** When the server opened the Join_Window and for how long (real calls); null in the sample. */
+    val joinOpenedAt: Long? = null,
+    val joinSeconds: Int = DEMO_JOIN_WINDOW_SECONDS,
     val joinRequested: Boolean,
     val summary: String?,
     val endedAs: FinalCallStatus?,
@@ -50,6 +53,8 @@ internal data class CallProgress(
             },
             userJoined = userJoined || body is CallEventBody.UserJoined,
             personAt = if (body is CallEventBody.PersonDetected && personAt == null) event.at else personAt,
+            joinOpenedAt = if (body is CallEventBody.JoinWindowOpened) event.at else joinOpenedAt,
+            joinSeconds = if (body is CallEventBody.JoinWindowOpened) body.seconds else joinSeconds,
             summary = if (body is CallEventBody.Summary) body.text else summary,
             endedAs = if (body is CallEventBody.CallEnded) body.status else endedAs,
             view = nextView,
@@ -70,9 +75,10 @@ internal data class CallProgress(
 
     /** Seconds left in the Join_Window at [now], from 30 down to 0, or null before a person answered. */
     fun joinSecondsLeft(now: Long): Int? {
-        val at = personAt ?: return null
+        // A real call counts from the server's join_window_opened (its one clock); the sample from the person.
+        val at = joinOpenedAt ?: personAt ?: return null
         val elapsed = Math.floorDiv(now - at, 1000L)
-        return (DEMO_JOIN_WINDOW_SECONDS - elapsed).coerceIn(0L, DEMO_JOIN_WINDOW_SECONDS.toLong()).toInt()
+        return (joinSeconds - elapsed).coerceIn(0L, joinSeconds.toLong()).toInt()
     }
 
     fun screenAt(now: Long): CallScreenState = CallScreenState(
@@ -108,16 +114,20 @@ internal data class CallProgress(
         /** call-state.ts `statusAfter`; other events leave the status as it was. */
         fun statusAfter(body: CallEventBody, current: CallStatus?): CallStatus? = when (body) {
             is CallEventBody.CallStarted -> CallStatus.Dialling
+            CallEventBody.CallAnswered -> if (current == null || current == CallStatus.Dialling) CallStatus.Connected else current
             is CallEventBody.MenuHeard, is CallEventBody.KeyPressed -> CallStatus.InMenu
             CallEventBody.OnHold -> CallStatus.OnHold
             is CallEventBody.PersonDetected -> CallStatus.PersonAnswered
             CallEventBody.UserJoined -> CallStatus.Joined
+            CallEventBody.UserTookOver -> CallStatus.TakenOver
+            CallEventBody.HandedBack -> CallStatus.OnHold
             is CallEventBody.CallEnded -> when (body.status) {
                 FinalCallStatus.Ended -> CallStatus.Ended
                 FinalCallStatus.Missed -> CallStatus.Missed
                 FinalCallStatus.CutOff -> CallStatus.CutOff
             }
-            is CallEventBody.SpeechSaid, is CallEventBody.TranscriptLineHeard, is CallEventBody.Summary -> current
+            is CallEventBody.SpeechSaid, is CallEventBody.TranscriptLineHeard, is CallEventBody.Summary,
+            is CallEventBody.JoinWindowOpened -> current
         }
     }
 }

@@ -23,17 +23,17 @@ data class Current(val tone: SignalTone, val speed: Float)
 object MapSignals {
     fun signalFor(status: CallStatus?): MapSignal = when (status) {
         null, CallStatus.Dialling -> MapSignal.Dialling
-        CallStatus.InMenu -> MapSignal.Menu
+        CallStatus.Connected, CallStatus.InMenu -> MapSignal.Menu
         CallStatus.OnHold -> MapSignal.Hold
         CallStatus.PersonAnswered -> MapSignal.Answered
-        CallStatus.Joined -> MapSignal.Joined
+        CallStatus.Joined, CallStatus.TakenOver -> MapSignal.Joined
         CallStatus.Missed, CallStatus.Ended, CallStatus.CutOff -> MapSignal.Still
     }
 
     fun ringFor(status: CallStatus?): RingMode = when (status) {
-        null, CallStatus.Dialling, CallStatus.InMenu -> RingMode.Steady
+        null, CallStatus.Dialling, CallStatus.Connected, CallStatus.InMenu -> RingMode.Steady
         CallStatus.OnHold -> RingMode.Chase
-        CallStatus.PersonAnswered, CallStatus.Joined -> RingMode.Lit
+        CallStatus.PersonAnswered, CallStatus.Joined, CallStatus.TakenOver -> RingMode.Lit
         CallStatus.Missed, CallStatus.Ended, CallStatus.CutOff -> RingMode.Off
     }
 

@@ -9,7 +9,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import site.hammerlimbo.onhold.call.ActiveCall
 import site.hammerlimbo.onhold.call.CallSession
+import site.hammerlimbo.onhold.live.LiveCallSession
+import site.hammerlimbo.onhold.live.OkHttpSocketConnector
+import site.hammerlimbo.onhold.net.CookieStore
+import site.hammerlimbo.onhold.net.ServerApi
 import site.hammerlimbo.onhold.core.Clock
 import site.hammerlimbo.onhold.demo.AndroidDemoAssets
 import site.hammerlimbo.onhold.store.CallSaver
@@ -45,6 +50,25 @@ class OnHoldApplication : Application() {
         super.onCreate()
         // Start reading the saved state now, off the main thread, so it is ready before a tab opens.
         savedState
+    }
+
+    /** The server's cookies (sign-in and the Anonymous_Id), in no-backup storage. */
+    val cookies: CookieStore by lazy { CookieStore(File(noBackupFilesDir, "server-cookies.json")) }
+
+    private val http by lazy { ServerApi.client(cookies) }
+
+    /** The live server's API. */
+    val server: ServerApi by lazy { ServerApi(http) }
+
+    /** Which call is on screen: the sample until a real call starts. */
+    val activeCall: ActiveCall by lazy { ActiveCall(callSession) }
+
+    /** The real call, one per process, on the main thread like the sample. */
+    val liveSession: LiveCallSession by lazy {
+        val scope = MainScope()
+        LiveCallSession(server, OkHttpSocketConnector(http), scope, Clock { SystemClock.uptimeMillis() }).also { session ->
+            CallSaver(session.events, { session.state.value }, savedStore, System::currentTimeMillis, real = { session.companyName }).start(scope)
+        }
     }
 
     val callSession: CallSession by lazy {

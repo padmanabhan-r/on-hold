@@ -41,6 +41,11 @@ sealed interface CallEventBody {
     @SerialName("call_started")
     data class CallStarted(val companyId: String, val goalLabel: String) : CallEventBody
 
+    /** The company's line answered (the web's "Connected, listening to the menu"). */
+    @Serializable
+    @SerialName("call_answered")
+    data object CallAnswered : CallEventBody
+
     @Serializable
     @SerialName("menu_heard")
     data class MenuHeard(val text: String, val confidence: Double) : CallEventBody
@@ -66,9 +71,24 @@ sealed interface CallEventBody {
     @SerialName("person_detected")
     data class PersonDetected(val confidence: Double) : CallEventBody
 
+    /** The user was rung: the Join_Window runs [seconds] from now, on the server's one clock. */
+    @Serializable
+    @SerialName("join_window_opened")
+    data class JoinWindowOpened(val seconds: Int) : CallEventBody
+
     @Serializable
     @SerialName("user_joined")
     data object UserJoined : CallEventBody
+
+    /** The user took the line over during the menu or the hold; On Hold stopped listening. */
+    @Serializable
+    @SerialName("user_took_over")
+    data object UserTookOver : CallEventBody
+
+    /** The user handed the line back; On Hold listens again. */
+    @Serializable
+    @SerialName("handed_back")
+    data object HandedBack : CallEventBody
 
     @Serializable
     @SerialName("call_ended")

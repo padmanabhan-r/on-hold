@@ -213,11 +213,12 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - _Requirements: 11.1, 11.2, 11.3, 11.4, 12.1_
   - Done: `net/ServerApi.kt`, `net/CookieStore.kt`, `core/AccountNumber.kt`, OkHttp 4.12.0 and `INTERNET`; `ServerApiTest` (9) against OkHttp's MockWebServer and `AccountNumberTest` (4, with 500 generated card numbers); lint and every unit test green.
 
-- [ ] 9. Follow a real call over the App_Socket
+- [x] 9. Follow a real call over the App_Socket
   - The four new event types and two statuses; `core/LiveEvents.kt`; `live/AppSocket.kt` (resume, reconnect with back-off, end, listen, take over, hand back); `live/LiveCallSession.kt` implementing `CallHost`; `map/LivePathView.kt`; `call/ActiveCall.kt`; `CallViewModel` reading the active host.
   - Tests: parsing (every type, malformed, repeats, unknown), a fake socket session (resume after a drop, skew), the path view, the status reducer with the new events.
   - Commit step: "Follow a real call on Android over the app socket".
   - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5_
+  - Done: the four event types and `Connected`/`TakenOver`; `core/LiveEvents.kt` (the protocol's parse rules, an unknown type skipped); `live/AppSocket.kt` and `live/LiveCallSession.kt` (resume, gap re-ask, reconnect back-off, the server-time skew, end/listen/take over/hand back); `map/LivePathView.kt` behind a `MapViewSource` the tracker reads, so a real call draws only its own path ("Every call must have a new map", the owner's decision); `CallHost`/`ActiveCall`, and `CallViewModel` reading the active call straight through; `CallSaver` keeps a real call's company, name and length. Tests: `LiveCallSessionTest` (7), `LivePathViewTest` (2); every unit test green.
 
 - [ ] 10. Start real calls from the Call tab
   - The sample sticker, the sign-in card, the New call form and the Call button on the Call tab, phone and Wide_Window, in the ZeroBars motion bar (AnimatedContent between signed out, code sent and signed in; spring press; haptics; a still version with animations off).

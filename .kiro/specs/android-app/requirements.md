@@ -154,7 +154,7 @@ Joining in this version is simulated: Join selects the recording's `joined` endi
 
 #### Acceptance Criteria
 
-1. WHEN signed in, THE Call tab SHALL offer the server's companies (`GET /api/companies`, real companies only) or a typed customer-service number, one line about the call, an optional account number (validated as `packages/protocol/src/account-number.ts`) and a Call button that names the company.
+1. WHEN signed in, THE Call tab SHALL offer the server's companies (`GET /api/companies`, real companies only) in a dropdown list ("Choose a company", alphabetical; a Material 3 `ExposedDropdownMenuBox`, never chips; the owner's decision, 1 Dec 2026), or, as a separate clear option, a typed customer-service number, one line about the call, an optional account number (validated as `packages/protocol/src/account-number.ts`) and a Call button that names the company.
 2. THE App SHALL join by ringing the user's phone (`joinBy: "phone"`, set with `POST /api/me` before the first call) and say how: "Your phone rings when a person answers. Press 1 to join."
 3. THE App SHALL start the call with `POST /api/calls` and show a refusal (a cap, sign-in, a number the dial rules refuse) next to the field it concerns.
 4. THE sample call SHALL stay one tap away on the Call tab, as the web's sticker ("See how it works", "Try a sample call"), and no screen SHALL mention judges.
@@ -167,7 +167,7 @@ Joining in this version is simulated: Join selects the recording's `joined` endi
 
 1. THE App SHALL open the App_Socket (`wss://call.hammerlimbo.site/api/socket`), ask for the call's events with `resume`, and after a lost connection reconnect and resume after the last sequence number delivered.
 2. THE App SHALL accept every Call_Event type of `packages/protocol/src/events.ts` (including `call_answered`, `join_window_opened`, `user_took_over` and `handed_back`), drop malformed or repeated events, and skip an unknown type instead of failing.
-3. THE live map SHALL draw this call's own path (start, each menu or the Voice assistant step, the keys and words between them, the queue, the person) from the events, in the same canvas and motion as the sample.
+3. THE live map SHALL draw only this call's own path, never a saved map or an earlier call's branches ("Every call must have a new map", the owner's decision, 1 Dec 2026; the Saved menus screen still shows the company's map) (start, each menu or the Voice assistant step, the keys and words between them, the queue, the person) from the events, in the same canvas and motion as the sample.
 4. THE live call screen SHALL show "Connected, listening to the menu" when the line answers, the hold time, the transcript, and the honest status of every phase; when a person answers it SHALL say the phone is ringing and count down the Join_Window from `join_window_opened`.
 5. End call SHALL ask to confirm and send `end`.
 

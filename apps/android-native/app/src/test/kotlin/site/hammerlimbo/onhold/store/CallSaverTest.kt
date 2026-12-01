@@ -40,7 +40,7 @@ class CallSaverTest {
     private fun TestScope.session(): CallSession {
         val session = CallSession(assets, backgroundScope, Clock { testScheduler.currentTime })
         // Wall time is the virtual time plus a fixed date, so the saved dates are known.
-        CallSaver(session.events, { session.state.value }, store) { WALL + testScheduler.currentTime }.start(backgroundScope)
+        CallSaver(session.events, { session.state.value }, store, wallClock = { WALL + testScheduler.currentTime }).start(backgroundScope)
         return session
     }
 

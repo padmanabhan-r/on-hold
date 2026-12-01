@@ -79,7 +79,9 @@ private const val SETTLE_MS = 2_000L
 @Composable
 fun rememberLiveMapFrame(viewModel: CallViewModel): LiveMapFrame {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val tracker = remember(viewModel) { LiveMapTracker.of(viewModel.assets) }
+    val host by viewModel.host.collectAsStateWithLifecycle()
+    // A tracker per call kind: the sample's recorded views, or a real call's own path.
+    val tracker = remember(host) { viewModel.newMapTracker() }
     // The state is the key, so each delivery folds in; the list itself holds
     // every event, so a conflated state never drops one.
     return remember(tracker, state) { tracker.update(viewModel.delivered) }

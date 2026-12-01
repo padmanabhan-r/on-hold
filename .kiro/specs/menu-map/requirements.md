@@ -109,7 +109,7 @@ Out of scope: database code, server code, UI code, phone calls, and pruning a tr
 #### Acceptance Criteria
 
 1. THE Call_Path SHALL hold its Company_Id and its Path_Steps in the order they happened, with the first Path_Step at index 0.
-2. THE Path_Step SHALL hold its Action, the Time_Value at which the Action was taken, and the Heard_Item that followed the Action.
+2. THE Path_Step SHALL hold its Action, the Time_Value at which the Action was taken, and the Heard_Item that followed the Action. (1 Dec 2026: a voice assistant's whole spoken exchange is recorded by the callers as one Prompt_Node with the reserved text "Voice assistant", its next stage reached by a Wait_Action; see the design's "A voice assistant is one Prompt_Node".)
 3. THE Heard_Item SHALL hold whether it is a prompt or an outcome, its Outcome_Kind when it is an outcome, its Time_Value, its Confidence, and zero or more Goal_Labels. It SHALL hold text when it is a prompt or a `message` outcome, and no text otherwise.
 4. WHEN a Valid_Call_Path whose last Path_Step holds a prompt is merged, THE Merge SHALL return a Menu_Tree and no Path_Error. This includes a Call_Path of exactly one Path_Step, so that a call still in progress can be merged.
 5. IF a Call_Path has no Path_Steps, THEN THE Merge SHALL return a Path_Error saying the Call_Path is empty and naming no Path_Step.

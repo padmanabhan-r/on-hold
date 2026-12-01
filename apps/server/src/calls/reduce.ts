@@ -16,7 +16,18 @@
 // 6. Every text in a log, Call_Event or Call_Record goes through the masker.
 import type { Speakers } from '../audio/mix.ts';
 import { normalForm, sameText, type Action, type CallPath, type HeardItem, type PathStep } from '@on-hold/menu-map';
-import { DEMO_APOLOGY, DEMO_NOTICE, parseMenuOptions, TAKE_OVER_LIMIT, type CallEventBody, type DialRule, type FinalCallStatus, type Speaker } from '@on-hold/protocol';
+import {
+  DEMO_APOLOGY,
+  DEMO_NOTICE,
+  isVoiceAssistantPrompt,
+  parseMenuOptions,
+  TAKE_OVER_LIMIT,
+  VOICE_ASSISTANT_PROMPT,
+  type CallEventBody,
+  type DialRule,
+  type FinalCallStatus,
+  type Speaker,
+} from '@on-hold/protocol';
 import { CLOSED, stepSegment } from '../audio/segment.ts';
 import { maskPhoneNumbers } from '../log.ts';
 import { costLines } from './cost.ts';
@@ -326,6 +337,12 @@ export function browserIdentity(anonId: string): string {
 }
 
 // ---- the Active_Path -----------------------------------------------------
+
+// The last step is a voice assistant (see menuAnswer).
+function inVoiceAssistant(c: CallState): boolean {
+  const last = c.steps[c.steps.length - 1];
+  return last !== undefined && last.heard.kind === 'prompt' && isVoiceAssistantPrompt(last.heard.text);
+}
 
 function path(c: CallState): CallPath | null {
   return c.steps.length === 0 ? null : { companyId: c.companyId, steps: c.steps };
@@ -680,7 +697,21 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     next = { ...next, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null, speaking: null, route: null };
     return confirmPerson(next, text, PERSON_FROM_MENU_CONFIDENCE, next.segmentSerial, now, fx);
   }
-  if (choice.kind !== 'queue') {
+  // A voice assistant is one step on the map (Apple call 2a76eb21): a spoken
+  // answer marks it, and while it is the last step its announcements and
+  // further questions add no step; the next stage hangs off it by a wait.
+  const voice = choice.kind === 'speech' || (inVoiceAssistant(next) && (choice.kind === 'wait' || choice.kind === 'account'));
+  if (voice) {
+    if (!inVoiceAssistant(next)) {
+      const heardItem: HeardItem = { kind: 'prompt', text: VOICE_ASSISTANT_PROMPT, heardAt: next.heardStartMs ?? now, confidence: clamp01(next.heardConfidence), goalLabels: [] };
+      next = emit(next, { type: 'menu_heard', text: VOICE_ASSISTANT_PROMPT, confidence: clamp01(next.heardConfidence) }, now, fx);
+      if (next.route !== null) {
+        const handedOver = next.route.continueAt !== null && isVoiceAssistantPrompt(next.route.continueAt);
+        next = { ...next, route: null, pathBroken: next.pathBroken || !handedOver };
+      }
+      next = addStep(next, heardItem, now, fx);
+    }
+  } else if (choice.kind !== 'queue') {
     const text = promptText(heard, answer.prompt);
     if (!hasWords(text)) return next;
     const heardItem: HeardItem = { kind: 'prompt', text: mask(text), heardAt: next.heardStartMs ?? now, confidence: clamp01(next.heardConfidence), goalLabels: [] };
@@ -723,7 +754,7 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
         heardConfidence: c.heardConfidence,
         heardStartMs: c.heardStartMs,
       };
-      next = { ...next, speaking, pendingAction: { action: { kind: 'speech', phrase: mask(phrase) }, at: now } };
+      next = { ...next, speaking, pendingAction: { action: { kind: 'wait' }, at: now } };
       return trySpeak(next, now, fx);
     }
     case 'account': {

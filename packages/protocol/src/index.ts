@@ -57,3 +57,4 @@ export { DEMO_HELPLINE_CALL } from './recordings/demo-helpline-call.ts';
 export { DEMO_APOLOGY, DEMO_NOTICE, FIRST_RECORDING } from './recordings/first-call.ts';
 export { LIVE_START_CAPS, START_CAPS, startRefusalText } from './start.ts';
 export type { AnyStartCap, LiveStartCap, StartCap, StartRefusal, StartRequest, StartResult } from './start.ts';
+export { isVoiceAssistantPrompt, VOICE_ASSISTANT_PROMPT } from './voice-assistant.ts';

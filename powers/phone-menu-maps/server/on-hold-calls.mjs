@@ -34,183 +34,6 @@ function eventsWithin(fixture, fromMs, toMs) {
 	});
 	return events.sort((a, b) => a.atMs - b.atMs);
 }
-// packages/protocol/src/call-path.ts
-var ON_HOLD_CONFIDENCE = 1;
-function toCallPath(events) {
-	let companyId = null;
-	let startedAt = 0;
-	let goalLabels = [];
-	const steps = [];
-	let pending = null;
-	let outcome = null;
-	function close(heard, at) {
-		steps.push({
-			action: pending?.action ?? { kind: "wait" },
-			at: pending?.at ?? at,
-			heard
-		});
-		pending = null;
-	}
-	for (const event of events) {
-		if (event.type === "user_took_over" && companyId !== null) break;
-		if (event.type === "call_started") {
-			if (companyId !== null) continue;
-			companyId = event.companyId;
-			startedAt = event.at;
-			goalLabels = [event.goalLabel];
-			continue;
-		}
-		if (companyId === null || outcome !== null && event.type !== "person_detected") continue;
-		switch (event.type) {
-			case "menu_heard": {
-				const heard = {
-					kind: "prompt",
-					text: event.text,
-					heardAt: event.at,
-					confidence: event.confidence,
-					goalLabels: []
-				};
-				if (steps.length === 0) steps.push({
-					action: { kind: "connect" },
-					at: startedAt,
-					heard
-				});
-				else close(heard, event.at);
-				break;
-			}
-			case "key_pressed":
-				if (steps.length > 0) pending = {
-					action: {
-						kind: "key",
-						keys: event.keys
-					},
-					at: event.at
-				};
-				break;
-			case "speech_said":
-				if (steps.length > 0) pending = {
-					action: {
-						kind: "speech",
-						phrase: event.text
-					},
-					at: event.at
-				};
-				break;
-			case "on_hold":
-				if (steps.length === 0) break;
-				close({
-					kind: "outcome",
-					outcome: "queue",
-					heardAt: event.at,
-					confidence: ON_HOLD_CONFIDENCE,
-					goalLabels
-				}, event.at);
-				outcome = "queue";
-				break;
-			case "person_detected": {
-				if (steps.length === 0 || outcome === "person") break;
-				const heard = {
-					kind: "outcome",
-					outcome: "person",
-					heardAt: event.at,
-					confidence: event.confidence,
-					goalLabels
-				};
-				const last = steps[steps.length - 1];
-				if (outcome === "queue" && last !== void 0) steps[steps.length - 1] = {
-					...last,
-					heard
-				};
-				else close(heard, event.at);
-				outcome = "person";
-				break;
-			}
-		}
-	}
-	if (companyId === null || steps.length === 0) return null;
-	return {
-		companyId,
-		steps
-	};
-}
-Object.freeze([
-	"call_started",
-	"call_answered",
-	"menu_heard",
-	"key_pressed",
-	"speech_said",
-	"transcript_line",
-	"on_hold",
-	"person_detected",
-	"user_joined",
-	"user_took_over",
-	"handed_back",
-	"call_ended",
-	"summary"
-]);
-// packages/protocol/src/menu-options.ts
-var KEY_WORDS = {
-	zero: "0",
-	one: "1",
-	two: "2",
-	three: "3",
-	four: "4",
-	five: "5",
-	six: "6",
-	seven: "7",
-	eight: "8",
-	nine: "9",
-	star: "*",
-	asterisk: "*",
-	hash: "#",
-	pound: "#"
-};
-var KEY = "((?:the\\s+)?(?:\\d|[a-z]+)(?:\\s+(?:key|button))?)";
-var LEAD_FORM = new RegExp(`^(?:for|to|if)\\s+(.+?),?\\s+(?:then\\s+)?(?:please\\s+)?press\\s+${KEY}$`, "i");
-var TRAIL_FORM = new RegExp(`^(?:please\\s+)?press\\s+${KEY}\\s+(?:for|to)\\s+(.+)$`, "i");
-var BARE_PRESS = /\bpress\b/i;
-var CLAUSE_BREAK = /,?\s+(?:or|and)\s+(?=(?:for|to|if|press)\b)/i;
-function keyOf(raw) {
-	const word = raw.toLowerCase().replace(/^the\s+/, "").replace(/\s+(?:key|button)$/, "");
-	if (/^\d$/.test(word)) return word;
-	return KEY_WORDS[word] ?? null;
-}
-function labelOf(raw) {
-	const text = raw.trim().replace(/[\s.,;:!?]+$/, "").replace(/\s+/g, " ");
-	if (text === "" || /\d|\bpress\b/i.test(text)) return null;
-	return text.charAt(0).toUpperCase() + text.slice(1);
-}
-function clauseOption(clause) {
-	const text = clause.trim().replace(/^(?:or|and)\s+/i, "");
-	let keyText;
-	let labelText;
-	const lead = LEAD_FORM.exec(text);
-	const trail = TRAIL_FORM.exec(text);
-	if (lead?.[1] !== void 0 && lead[2] !== void 0) [labelText, keyText] = [lead[1], lead[2]];
-	else if (trail?.[1] !== void 0 && trail[2] !== void 0) [keyText, labelText] = [trail[1], trail[2]];
-	else return null;
-	const key = keyOf(keyText);
-	const label = labelOf(labelText);
-	return key === null || label === null ? null : {
-		key,
-		label
-	};
-}
-function parseMenuOptions(text) {
-	const found = [];
-	for (const sentence of text.split(/(?<=[.!?])\s+/)) {
-		const body = sentence.trim().replace(/[.!?]+$/, "");
-		if (!BARE_PRESS.test(body)) continue;
-		for (const clause of body.split(CLAUSE_BREAK)) {
-			const option = clauseOption(clause);
-			if (option === null) return [];
-			const same = found.find((other) => other.key === option.key);
-			if (same === void 0) found.push(option);
-			else if (same.label !== option.label) return [];
-		}
-	}
-	return found;
-}
 // packages/menu-map/src/text/word-lists.ts
 function frozenTable(entries) {
 	return Object.freeze(Object.assign(Object.create(null), entries));
@@ -1853,6 +1676,197 @@ for (const fn of [
 	serializeTree,
 	treesEqual
 ]) Object.freeze(fn);
+// packages/protocol/src/voice-assistant.ts
+var VOICE_ASSISTANT_PROMPT = "Voice assistant";
+function isVoiceAssistantPrompt(text) {
+	return sameText(text, VOICE_ASSISTANT_PROMPT);
+}
+// packages/protocol/src/call-path.ts
+var ON_HOLD_CONFIDENCE = 1;
+function toCallPath(events) {
+	let companyId = null;
+	let startedAt = 0;
+	let goalLabels = [];
+	const steps = [];
+	let pending = null;
+	let outcome = null;
+	function inVoiceAssistant() {
+		const last = steps[steps.length - 1];
+		return last !== void 0 && last.heard.kind === "prompt" && isVoiceAssistantPrompt(last.heard.text);
+	}
+	function close(heard, at) {
+		steps.push({
+			action: pending?.action ?? { kind: "wait" },
+			at: pending?.at ?? at,
+			heard
+		});
+		pending = null;
+	}
+	for (const event of events) {
+		if (event.type === "user_took_over" && companyId !== null) break;
+		if (event.type === "call_started") {
+			if (companyId !== null) continue;
+			companyId = event.companyId;
+			startedAt = event.at;
+			goalLabels = [event.goalLabel];
+			continue;
+		}
+		if (companyId === null || outcome !== null && event.type !== "person_detected") continue;
+		switch (event.type) {
+			case "menu_heard": {
+				if (isVoiceAssistantPrompt(event.text) && inVoiceAssistant()) break;
+				const heard = {
+					kind: "prompt",
+					text: event.text,
+					heardAt: event.at,
+					confidence: event.confidence,
+					goalLabels: []
+				};
+				if (steps.length === 0) steps.push({
+					action: { kind: "connect" },
+					at: startedAt,
+					heard
+				});
+				else close(heard, event.at);
+				break;
+			}
+			case "key_pressed":
+				if (steps.length > 0) pending = {
+					action: {
+						kind: "key",
+						keys: event.keys
+					},
+					at: event.at
+				};
+				break;
+			case "speech_said":
+				if (inVoiceAssistant()) pending = {
+					action: { kind: "wait" },
+					at: event.at
+				};
+				else if (steps.length > 0) pending = {
+					action: {
+						kind: "speech",
+						phrase: event.text
+					},
+					at: event.at
+				};
+				break;
+			case "on_hold":
+				if (steps.length === 0) break;
+				close({
+					kind: "outcome",
+					outcome: "queue",
+					heardAt: event.at,
+					confidence: ON_HOLD_CONFIDENCE,
+					goalLabels
+				}, event.at);
+				outcome = "queue";
+				break;
+			case "person_detected": {
+				if (steps.length === 0 || outcome === "person") break;
+				const heard = {
+					kind: "outcome",
+					outcome: "person",
+					heardAt: event.at,
+					confidence: event.confidence,
+					goalLabels
+				};
+				const last = steps[steps.length - 1];
+				if (outcome === "queue" && last !== void 0) steps[steps.length - 1] = {
+					...last,
+					heard
+				};
+				else close(heard, event.at);
+				outcome = "person";
+				break;
+			}
+		}
+	}
+	if (companyId === null || steps.length === 0) return null;
+	return {
+		companyId,
+		steps
+	};
+}
+Object.freeze([
+	"call_started",
+	"call_answered",
+	"menu_heard",
+	"key_pressed",
+	"speech_said",
+	"transcript_line",
+	"on_hold",
+	"person_detected",
+	"user_joined",
+	"user_took_over",
+	"handed_back",
+	"call_ended",
+	"summary"
+]);
+// packages/protocol/src/menu-options.ts
+var KEY_WORDS = {
+	zero: "0",
+	one: "1",
+	two: "2",
+	three: "3",
+	four: "4",
+	five: "5",
+	six: "6",
+	seven: "7",
+	eight: "8",
+	nine: "9",
+	star: "*",
+	asterisk: "*",
+	hash: "#",
+	pound: "#"
+};
+var KEY = "((?:the\\s+)?(?:\\d|[a-z]+)(?:\\s+(?:key|button))?)";
+var LEAD_FORM = new RegExp(`^(?:for|to|if)\\s+(.+?),?\\s+(?:then\\s+)?(?:please\\s+)?press\\s+${KEY}$`, "i");
+var TRAIL_FORM = new RegExp(`^(?:please\\s+)?press\\s+${KEY}\\s+(?:for|to)\\s+(.+)$`, "i");
+var BARE_PRESS = /\bpress\b/i;
+var CLAUSE_BREAK = /,?\s+(?:or|and)\s+(?=(?:for|to|if|press)\b)/i;
+function keyOf(raw) {
+	const word = raw.toLowerCase().replace(/^the\s+/, "").replace(/\s+(?:key|button)$/, "");
+	if (/^\d$/.test(word)) return word;
+	return KEY_WORDS[word] ?? null;
+}
+function labelOf(raw) {
+	const text = raw.trim().replace(/[\s.,;:!?]+$/, "").replace(/\s+/g, " ");
+	if (text === "" || /\d|\bpress\b/i.test(text)) return null;
+	return text.charAt(0).toUpperCase() + text.slice(1);
+}
+function clauseOption(clause) {
+	const text = clause.trim().replace(/^(?:or|and)\s+/i, "");
+	let keyText;
+	let labelText;
+	const lead = LEAD_FORM.exec(text);
+	const trail = TRAIL_FORM.exec(text);
+	if (lead?.[1] !== void 0 && lead[2] !== void 0) [labelText, keyText] = [lead[1], lead[2]];
+	else if (trail?.[1] !== void 0 && trail[2] !== void 0) [keyText, labelText] = [trail[1], trail[2]];
+	else return null;
+	const key = keyOf(keyText);
+	const label = labelOf(labelText);
+	return key === null || label === null ? null : {
+		key,
+		label
+	};
+}
+function parseMenuOptions(text) {
+	const found = [];
+	for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+		const body = sentence.trim().replace(/[.!?]+$/, "");
+		if (!BARE_PRESS.test(body)) continue;
+		for (const clause of body.split(CLAUSE_BREAK)) {
+			const option = clauseOption(clause);
+			if (option === null) return [];
+			const same = found.find((other) => other.key === option.key);
+			if (same === void 0) found.push(option);
+			else if (same.label !== option.label) return [];
+		}
+	}
+	return found;
+}
 // packages/protocol/src/parse.ts
 function stringMatching(test) {
 	return (value) => {

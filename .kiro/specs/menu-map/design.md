@@ -171,6 +171,8 @@ sequenceDiagram
 
 Merging the path so far after each step ends where merging once ends (Req 4.11), so the live map and the stored tree agree.
 
+**A voice assistant is one Prompt_Node (1 Dec 2026, from the real Apple and Marriott calls).** A line that asks questions out loud changes its wording, and On Hold's spoken answers change, from call to call, so recording each question as a Prompt_Node reached by a Speech_Action gave every call its own branch (the owner saw "two main menus" after the second call to Apple). The callers of this package now record the whole spoken exchange as one Prompt_Node whose text is the reserved `VOICE_ASSISTANT_PROMPT` ("Voice assistant", in `@on-hold/protocol`), reached by whatever Action led there, with the next stage (a queue, a person, a keyed menu, a cut-off) as its child by a Wait_Action; the assistant's words stay in the transcript. This package needs no change for it: the node's Node_Id depends only on its parent, the Action and the Normal_Form of its text, so every call through the same assistant merges into the same node (Req 4), and `findRoute` reaches it like any prompt. The call engine hands a Saved_Route over to the live engine at that node (call-engine Req 5.8 note).
+
 ### Workspace set-up
 
 Root `package.json` (shape):

@@ -36,7 +36,7 @@ Menu_Tree, Call_Path, Path_Step, Active_Path, Action, Key_Action, Speech_Action,
 - **Send_Digits**: the `SendDigits` parameter of Twilio's create-call request.
 - **Clip**: an MP3 file made by ElevenLabs text-to-speech in the Voice, stored by the Server and served over HTTPS.
 - **Clip_Update**: a Twilio call update whose TwiML plays a Clip with `<Play>` and leaves the Listen_Stream running.
-- **Voice**: the one ElevenLabs voice named by the `ELEVENLABS_VOICE_ID` Config value; the Design_Document chooses it.
+- **Voice**: the ElevenLabs voice of whoever speaks a Clip: the company's phone menu, the assistant or the Simulated_Agent, each chosen in `voices.ts` and overridable in Config. (1 Dec 2026, the owner's call: three voices replace one voice for every Clip, so the person who picks up sounds like someone else; `ELEVENLABS_VOICE_ID` is no longer read.)
 - **Hold_Track**: the Demo_Helpline's hold audio, made of generated music with one recorded announcement in it.
 - **STT**: ElevenLabs realtime speech-to-text with model `scribe_v3_live`, input format `ulaw_8000` and manual commit.
 - **Fast_Model**: Claude Haiku 5.5 (`claude-haiku-5-5`), as named in `tech.md`.
@@ -95,7 +95,7 @@ Menu_Tree, Call_Path, Path_Step, Active_Path, Action, Key_Action, Speech_Action,
 5. THE `tech.md` steering file SHALL describe the Silence_Gate in place of the silence, music and speech check, SHALL drop Web Push (VAPID), and SHALL state that Cap counters are held in memory and that a Server restart resets them.
 6. THE `tech.md` steering file SHALL be at most 50 lines long, SHALL have no "Open decisions" section, and SHALL keep the reference link for every outside fact it still states.
 7. THE Protocol_Package SHALL define `DEMO_NOTICE` as "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer joins, and no audio is kept. The customer will join in a moment. Is that OK?", and every Recording that quotes the Notice SHALL use that constant.
-8. THE `.env.example` file SHALL list `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` and `ELEVENLABS_VOICE_ID` with empty values, and SHALL drop the three `WEB_PUSH_` entries.
+8. THE `.env.example` file SHALL list `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` and `ELEVENLABS_VOICE_ID` with empty values, and SHALL drop the three `WEB_PUSH_` entries. (1 Dec 2026: `ELEVENLABS_VOICE_ID` is replaced by the three optional voice IDs; see Voice.)
 9. THE `tech.md` steering file SHALL state, in its voice line, that one ElevenLabs voice is chosen by its ID in Config, naming the Design_Document's choice and its reason with the reference link, that Clips are stored as MP3 and played with `<Play>`, and that `ulaw_8000` is used only for the inbound STT feed and fixtures.
 10. THE `tech.md` steering file SHALL state, in one line, that until deploy Menu_Trees are JSON files on the Server and Cap counters and Call_Records are held in memory, and that they move to DynamoDB at deploy.
 
@@ -142,7 +142,7 @@ Menu_Tree, Call_Path, Path_Step, Active_Path, Action, Key_Action, Speech_Action,
 
 1. THE Server SHALL run as one Node.js 24 process that serves HTTP, Twilio webhooks, Twilio Media Stream WebSockets and the App_Socket.
 2. THE Config SHALL be the only Server module that reads environment variables.
-3. IF a variable the Server needs, including `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` and `ELEVENLABS_VOICE_ID`, is missing or malformed at startup, THEN THE Server SHALL refuse to start and print the variable's name and not its value.
+3. IF a variable the Server needs, including `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` and `ELEVENLABS_VOICE_ID`, is missing or malformed at startup, THEN THE Server SHALL refuse to start and print the variable's name and not its value. (1 Dec 2026: `ELEVENLABS_VOICE_ID` is no longer needed; the voice IDs are optional and checked only when set.)
 4. WHEN a Twilio webhook request or a Twilio Media Stream WebSocket connection arrives, THE Server SHALL validate its `X-Twilio-Signature` header against the `TWILIO_AUTH_TOKEN` Config value and the public URL of the request.
 5. IF the `X-Twilio-Signature` check fails or the header is missing, THEN THE Server SHALL answer with HTTP status 403, or close the WebSocket, and SHALL act on nothing in the request.
 6. THE Server SHALL send over the App_Socket only Call_Events that the Event_Parser accepts, each with the Live_Call's call identifier and a sequence number that starts at 0 and rises by 1.

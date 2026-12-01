@@ -1,6 +1,7 @@
 // The demo helpline's clips (call-engine Req 2.7–2.9, 3.2). Every line it says
-// is an MP3 in the Voice, stored once under a name made from a hash of its
-// text and the voice ID. A stored clip is served as it is, with no ElevenLabs
+// is an MP3 in the voice of whoever says it (voices.ts: the phone menu, the
+// assistant or Morgan), stored once under a name made from a hash of its text,
+// that voice's ID and its settings. A stored clip is served as it is, with no ElevenLabs
 // request. The fixed lines are made by the hand-run scripts/generate-clips.ts;
 // the simulated agent's own replies are made at call time and stored the same
 // way, in a git-ignored cache folder.
@@ -26,6 +27,7 @@ import {
 import { AUTOMATED_ANSWER_TEXT, CONFIRMATION_TEXT, type FixedClip } from '../calls/state.ts';
 import { SERVER_ROOT } from '../config.ts';
 import { DEMO_MENUS, type MenuName } from './menus.ts';
+import type { ClipVoice, VoiceChoice, VoiceSet } from './voices.ts';
 
 // Where the clips live. The fixed ones are committed; agent replies are not.
 export const FIXED_CLIP_DIR = join(SERVER_ROOT, 'src/demo-helpline/clips');
@@ -48,8 +50,9 @@ export const TOTAL_BUDGET_BYTES = 3 * 1024 * 1024;
 
 const CLIP_NAME = /^[0-9a-f]{24}\.mp3$/;
 
-export function clipFileName(text: string, voiceId: string): string {
-  return `${createHash('sha256').update(`${voiceId}\n${text}`).digest('hex').slice(0, 24)}.mp3`;
+export function clipFileName(text: string, voice: VoiceChoice): string {
+  const key = `${voice.id}\n${JSON.stringify(voice.settings)}\n${text}`;
+  return `${createHash('sha256').update(key).digest('hex').slice(0, 24)}.mp3`;
 }
 
 export function isServableClipName(name: string): boolean {
@@ -87,6 +90,14 @@ export const FIXED_CLIPS: Readonly<Record<string, string>> = {
   'engine-apology': DEMO_APOLOGY,
 };
 
+// Who says each fixed clip: Morgan's lines, the Call_Engine's lines and the
+// phone ring's prompt are the assistant's; the rest is the company's phone menu.
+export function fixedClipVoice(name: string): ClipVoice {
+  if (name.startsWith('agent-')) return 'agent';
+  if (name.startsWith('engine-') || name === 'join-prompt') return 'assistant';
+  return 'menu';
+}
+
 // The phone ring's "press 1 to join" (task 15), said to the user on their own
 // phone. Made only when sign-in is set up:
 //   node apps/server/scripts/generate-clips.ts --phone-join
@@ -101,15 +112,15 @@ export const ENGINE_CLIP_TEXT: Readonly<Record<FixedClip, string>> = {
   apology: DEMO_APOLOGY,
 };
 
-// Spoken in the Voice and mixed into the hold music partway through (Req 3.2).
+// Spoken in the phone menu's voice and mixed into the hold music partway through (Req 3.2).
 export const HOLD_ANNOUNCEMENT = DEMO_HOLD_MESSAGES[0] ?? '';
 
 // Written by generate-clips.ts next to the clips: what was made, how long it
 // plays and how big it is. call-demo.ts reads the durations to time its keys.
 export interface ClipManifest {
-  readonly voiceId: string;
+  readonly voices: Readonly<Record<ClipVoice, VoiceChoice>>;
   readonly ttsModelId: string;
-  readonly clips: Readonly<Record<string, { file: string; text: string; seconds: number; bytes: number }>>;
+  readonly clips: Readonly<Record<string, { file: string; text: string; voice: ClipVoice; seconds: number; bytes: number }>>;
   readonly hold: {
     readonly file: string;
     readonly seconds: number;
@@ -137,25 +148,25 @@ export function agentGreetingDelayMs(manifest: ClipManifest): number | null {
 }
 
 export interface SpeechMaker {
-  speak(text: string): Promise<Uint8Array>;
+  speak(text: string, voice: VoiceChoice): Promise<Uint8Array>;
 }
 
 // Stored clips in one or more folders. `ensure` makes a missing clip in the
 // first folder; a clip found in any folder is used with no request.
 export class ClipStore {
   readonly #dirs: readonly string[];
-  readonly #voiceId: string;
+  readonly #voices: VoiceSet;
   readonly #maker: SpeechMaker | null;
   #holdVersion: { key: string; version: string } | null = null;
 
-  constructor(opts: { dirs: readonly string[]; voiceId: string; maker: SpeechMaker | null }) {
+  constructor(opts: { dirs: readonly string[]; voices: VoiceSet; maker: SpeechMaker | null }) {
     this.#dirs = opts.dirs;
-    this.#voiceId = opts.voiceId;
+    this.#voices = opts.voices;
     this.#maker = opts.maker;
   }
 
-  fileName(text: string): string {
-    return clipFileName(text, this.#voiceId);
+  fileName(text: string, voice: ClipVoice): string {
+    return clipFileName(text, this.#voices[voice]);
   }
 
   // The stored file for a servable name, or null.
@@ -168,8 +179,8 @@ export class ClipStore {
     return null;
   }
 
-  has(text: string): boolean {
-    return this.pathOf(this.fileName(text)) !== null;
+  has(text: string, voice: ClipVoice): boolean {
+    return this.pathOf(this.fileName(text, voice)) !== null;
   }
 
   // The first 12 hex digits of the stored hold track's SHA-256, or null if
@@ -186,12 +197,12 @@ export class ClipStore {
   }
 
   // The clip's file name, making and storing the clip first if it is missing.
-  async ensure(text: string): Promise<string> {
-    const name = this.fileName(text);
+  async ensure(text: string, voice: ClipVoice): Promise<string> {
+    const name = this.fileName(text, voice);
     if (this.pathOf(name) !== null) return name;
     const dir = this.#dirs[0];
     if (this.#maker === null || dir === undefined) throw new Error(`no stored clip for "${text.slice(0, 40)}"`);
-    const audio = await this.#maker.speak(text);
+    const audio = await this.#maker.speak(text, this.#voices[voice]);
     mkdirSync(dir, { recursive: true });
     const path = join(dir, name);
     writeFileSync(`${path}.part`, audio);
@@ -202,7 +213,7 @@ export class ClipStore {
   // Fixed clips (by name) with no stored file, plus the hold track if missing.
   missingFixed(): string[] {
     const missing = Object.entries(FIXED_CLIPS)
-      .filter(([, text]) => !this.has(text))
+      .filter(([name, text]) => !this.has(text, fixedClipVoice(name)))
       .map(([name]) => name);
     if (this.pathOf(HOLD_FILE) === null) missing.push('hold');
     return missing;

@@ -6,6 +6,7 @@
 // once. https://www.twilio.com/docs/voice/twiml/gather
 import twilio from 'twilio';
 import { FIXED_CLIPS, HOLD_FILE } from './clips.ts';
+import type { ClipVoice } from './voices.ts';
 import { DEMO_MENUS, type MenuName } from './menus.ts';
 
 const { VoiceResponse } = twilio.twiml;
@@ -21,8 +22,8 @@ export const AGENT_GATHER_TIMEOUT_S = 5;
 export interface HelplineContext {
   // The public URL of a stored clip, from its file name.
   readonly clipUrl: (file: string) => string;
-  // The stored file name for a line of text.
-  readonly clipFile: (text: string) => string;
+  // The stored file name for a line of text, in the voice of whoever says it.
+  readonly clipFile: (text: string, voice: ClipVoice) => string;
   // The absolute URL of a helpline route, with its query.
   readonly routeUrl: (path: string, query?: Readonly<Record<string, string | number>>) => string;
 }
@@ -49,7 +50,7 @@ function menuGather(
     method: 'POST',
     action: ctx.routeUrl('/demo/menu', { menu, attempt, misses }),
   });
-  for (const text of [...preface, DEMO_MENUS[menu].menu.prompt]) gather.play(ctx.clipUrl(ctx.clipFile(text)));
+  for (const text of [...preface, DEMO_MENUS[menu].menu.prompt]) gather.play(ctx.clipUrl(ctx.clipFile(text, 'menu')));
 }
 
 // The call is answered: the fictional-company line, the greeting, then the
@@ -110,7 +111,7 @@ export function menuChoiceTwiml(ctx: HelplineContext, choice: MenuChoice): strin
     case 'queue':
       return queueTwiml(ctx);
     case 'goodbye':
-      return playThenHangUp(ctx, [ctx.clipFile(fixed('goodbye'))]);
+      return playThenHangUp(ctx, [ctx.clipFile(fixed('goodbye'), 'menu')]);
   }
 }
 
@@ -120,9 +121,9 @@ export function menuChoiceTwiml(ctx: HelplineContext, choice: MenuChoice): strin
 // the hold and the greeting. The route starts the agent's clock (agent.ts).
 export function queueTwiml(ctx: HelplineContext): string {
   const response = new VoiceResponse();
-  response.play(ctx.clipUrl(ctx.clipFile(fixed('queue-intro'))));
+  response.play(ctx.clipUrl(ctx.clipFile(fixed('queue-intro'), 'menu')));
   response.play(ctx.clipUrl(HOLD_FILE));
-  addAgentListen(ctx, response, [ctx.clipFile(fixed('agent-greeting'))]);
+  addAgentListen(ctx, response, [ctx.clipFile(fixed('agent-greeting'), 'agent')]);
   return response.toString();
 }
 

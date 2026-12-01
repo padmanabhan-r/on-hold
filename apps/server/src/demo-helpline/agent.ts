@@ -16,6 +16,7 @@ import {
   DEMO_COMPANY_NAME,
 } from '@on-hold/protocol';
 import type { ChatTurn, FastModel } from '../providers/anthropic.ts';
+import type { ClipVoice } from './voices.ts';
 
 export const AGENT_TALK_LIMIT_MS = 120_000;
 export const AGENT_GATHER_LIMIT = 6; // Agent_Gather_Limit (design: Chosen values)
@@ -81,8 +82,8 @@ export function usableReply(raw: string): string | null {
 }
 
 export interface ClipMaker {
-  // The stored file for a line, making it first if it is missing.
-  ensure(text: string): Promise<string>;
+  // The stored file for a line in a voice, making it first if it is missing.
+  ensure(text: string, voice: ClipVoice): Promise<string>;
 }
 
 export interface AgentStep {
@@ -120,7 +121,7 @@ export class SimulatedAgent {
   async start(callSid: string, greetingInMs = 0): Promise<AgentStep> {
     this.#forgetOld();
     this.#calls.set(callSid, { startedAtMs: this.#now() + greetingInMs, gathers: 0, emptyInRow: 0, turns: [] });
-    return { clips: [await this.#clips.ensure(DEMO_AGENT_GREETING)], hangUp: false, why: 'greeting' };
+    return { clips: [await this.#clips.ensure(DEMO_AGENT_GREETING, 'agent')], hangUp: false, why: 'greeting' };
   }
 
   // One speech Gather has returned, with what the caller said ('' for nothing).
@@ -144,19 +145,19 @@ export class SimulatedAgent {
     if (call.gathers >= AGENT_GATHER_LIMIT) return this.#goodbye(callSid, 'gather-limit');
     if (asksIfPerson(said)) {
       call.turns.push({ role: 'user', content: said }, { role: 'assistant', content: DEMO_AGENT_SIMULATED });
-      return { clips: [await this.#clips.ensure(DEMO_AGENT_SIMULATED)], hangUp: false, why: 'simulated' };
+      return { clips: [await this.#clips.ensure(DEMO_AGENT_SIMULATED, 'agent')], hangUp: false, why: 'simulated' };
     }
     const reply = await this.#reply([...call.turns, { role: 'user', content: said }]);
     if (reply !== null) {
       try {
-        const file = await this.#clips.ensure(reply);
+        const file = await this.#clips.ensure(reply, 'agent');
         call.turns.push({ role: 'user', content: said }, { role: 'assistant', content: reply });
         return { clips: [file], hangUp: false, why: 'reply' };
       } catch {
         // The reply couldn't be spoken in time; ask again instead (Req 3.9).
       }
     }
-    return { clips: [await this.#clips.ensure(DEMO_AGENT_SAY_AGAIN)], hangUp: false, why: 'say-again' };
+    return { clips: [await this.#clips.ensure(DEMO_AGENT_SAY_AGAIN, 'agent')], hangUp: false, why: 'say-again' };
   }
 
   end(callSid: string): void {
@@ -178,7 +179,7 @@ export class SimulatedAgent {
 
   async #goodbye(callSid: string, why: AgentStep['why']): Promise<AgentStep> {
     this.#calls.delete(callSid);
-    return { clips: [await this.#clips.ensure(DEMO_AGENT_GOODBYE)], hangUp: true, why };
+    return { clips: [await this.#clips.ensure(DEMO_AGENT_GOODBYE, 'agent')], hangUp: true, why };
   }
 
   #forgetOld(): void {

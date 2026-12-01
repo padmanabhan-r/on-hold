@@ -170,7 +170,7 @@ written by `pnpm measure` from the recorded calls and `docs/runs.md`.
 | Pressing keys | TwiML `<Play digits>` call updates; `SendDigits` for a saved route | Presses keys mid-call without a gap in listening | same |
 | Hearing | ElevenLabs realtime speech-to-text (`scribe_v3_live`) | Transcribes the menu prompts and the person who answers | [`apps/server/src/providers/elevenlabs-stt.ts`](apps/server/src/providers/elevenlabs-stt.ts) |
 | Deciding | Claude Haiku 5.5 (`claude-haiku-5-5`) and Claude Sonnet 5.5 (`claude-sonnet-5-5`), Anthropic API | Haiku chooses the key from the menu and your reason, and tells a recording from a person; Sonnet reads your reason before the call and writes the summary after it | [`apps/server/src/providers/anthropic.ts`](apps/server/src/providers/anthropic.ts) |
-| Demo helpline | Twilio `<Gather>`, ElevenLabs text-to-speech and Eleven Music, Claude Haiku 5.5 | A fictional company with a two-level spooky menu, hold music with a recorded announcement, and a simulated agent | [`apps/server/src/demo-helpline`](apps/server/src/demo-helpline) |
+| Demo helpline | Twilio `<Gather>`, ElevenLabs text-to-speech and Eleven Music, Claude Haiku 5.5 | A fictional company with a two-level spooky menu in an automated phone-system voice, hold music with a recorded announcement, and Morgan, a simulated agent with a natural human voice of its own | [`apps/server/src/demo-helpline`](apps/server/src/demo-helpline) |
 | Joining | Twilio Voice JavaScript SDK; a call to your phone | Brings you into the call in the browser, or on your phone | [`apps/web/src/calls/voice-join.ts`](apps/web/src/calls/voice-join.ts) |
 | Listen in | The call's audio stream, relayed over the app's WebSocket, played with Web Audio | Lets you hear the call on the page while it waits, with your microphone off | [`apps/web/src/calls/listen-player.ts`](apps/web/src/calls/listen-player.ts) |
 | Menu map | TypeScript with no I/O; fast-check | Merges each call's path into the company's menu tree and finds the saved route | [`packages/menu-map`](packages/menu-map) |
@@ -206,7 +206,7 @@ Live calls need these in `.env` (copy `.env.example`):
 | `PUBLIC_BASE_URL` | The HTTPS address Twilio and browsers reach (a tunnel in development) |
 | `AWS_REGION` | Where the server and its tables run |
 | `TEST_USER_PHONE_NUMBER` | Optional: a phone rung during manual tests |
-| `ELEVENLABS_VOICE_ID` | The one voice for every clip: `6WwXjDDEMyNmFG95zycZ` (see `.kiro/steering/tech.md`) |
+| `ELEVENLABS_MENU_VOICE_ID`, `ELEVENLABS_ASSISTANT_VOICE_ID`, `ELEVENLABS_AGENT_VOICE_ID` | Optional: another voice for the phone menu, the assistant or Morgan. Unset uses the three chosen voices the clips are made in |
 
 ### The server and a recorded demo call
 
@@ -237,7 +237,7 @@ only if the run's Twilio cost so far plus the worst case for this call stays wit
 go to `apps/server/.recordings/`, which git ignores.
 
 The clips live in `apps/server/src/demo-helpline/clips/` and are made by `node apps/server/scripts/generate-clips.ts`
-(with `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID`). It calls only ElevenLabs and skips every clip already stored, so
+(with `ELEVENLABS_API_KEY`), each line in the voice of whoever says it. It calls only ElevenLabs and skips every clip already stored, so
 run it again only for a new line or another voice.
 
 ## Status and limits

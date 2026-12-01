@@ -2,9 +2,8 @@
 import { DEMO_AGENT_GOODBYE, DEMO_AGENT_GREETING, DEMO_AGENT_SAY_AGAIN, DEMO_AGENT_SIMULATED } from '@on-hold/protocol';
 import { describe, expect, it } from 'vitest';
 import { AGENT_GATHER_LIMIT, AGENT_SYSTEM_PROMPT, AGENT_TALK_LIMIT_MS, SimulatedAgent, usableReply } from '../src/demo-helpline/agent.ts';
-import { clipFileName } from '../src/demo-helpline/clips.ts';
 import type { ChatTurn, FastModel } from '../src/providers/anthropic.ts';
-import { clipStore, CountingSpeechMaker, storedClipDir, TEST_VOICE_ID } from './support/helpline.ts';
+import { clipStore, CountingSpeechMaker, storedClipDir, testClipFile } from './support/helpline.ts';
 
 class FakeModel implements FastModel {
   calls: { system: string; turns: readonly ChatTurn[] }[] = [];
@@ -18,7 +17,7 @@ class FakeModel implements FastModel {
   }
 }
 
-const file = (text: string): string => clipFileName(text, TEST_VOICE_ID);
+const file = (text: string): string => testClipFile(text, 'agent');
 
 function setUp(answer: (turns: readonly ChatTurn[]) => Promise<string> = async () => 'Of course. I can see the refund request on your account.') {
   let now = 1_000_000;

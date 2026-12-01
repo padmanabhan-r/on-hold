@@ -34,6 +34,8 @@ function characterCost(res: Response): number | null {
 export async function textToSpeech(opts: {
   apiKey: string;
   voiceId: string;
+  // Stability, similarity and speaker boost for this voice (voices.ts).
+  voiceSettings?: Readonly<Record<string, number | boolean>>;
   text: string;
   modelId: string;
   outputFormat: string;
@@ -43,7 +45,7 @@ export async function textToSpeech(opts: {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'xi-api-key': opts.apiKey, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-    body: JSON.stringify({ text: opts.text, model_id: opts.modelId }),
+    body: JSON.stringify({ text: opts.text, model_id: opts.modelId, ...(opts.voiceSettings === undefined ? {} : { voice_settings: opts.voiceSettings }) }),
     ...(opts.signal === undefined ? {} : { signal: opts.signal }),
   });
   if (!res.ok) return fail('text-to-speech', res);

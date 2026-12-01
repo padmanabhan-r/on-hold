@@ -97,7 +97,7 @@ cp .env.example .env
 | `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` | Twilio Console → Account → API keys & tokens → Create API key (Standard). The page uses it to take the call in the browser |
 | `ASSISTANT_PHONE_NUMBER`, `DEMO_HELPLINE_PHONE_NUMBER` | Twilio Console → Phone Numbers → Buy a number: two US numbers with voice, one for the assistant and one for the demo helpline (a number can't call itself). E.164, like `+1…` |
 | `ELEVENLABS_API_KEY` | [ElevenLabs](https://elevenlabs.io/app/settings/api-keys) → Settings → API keys |
-| `ELEVENLABS_VOICE_ID` | The voice the demo helpline speaks in. The clips in the repository are made in `6WwXjDDEMyNmFG95zycZ`; another voice needs `node apps/server/scripts/generate-clips.ts` first (a plan with Eleven Music) |
+| `ELEVENLABS_MENU_VOICE_ID`, `ELEVENLABS_ASSISTANT_VOICE_ID`, `ELEVENLABS_AGENT_VOICE_ID` | Optional. Leave them empty: the demo speaks in three chosen voices, the phone menu, On Hold's assistant and Morgan the agent, and the clips in the repository are made in them. Another voice needs `node apps/server/scripts/generate-clips.ts` first (a plan with Eleven Music) |
 | `ANTHROPIC_API_KEY` | [Claude Console](https://platform.claude.com/settings/keys) → API keys |
 | `PUBLIC_BASE_URL` | The HTTPS address Twilio and your phone reach: the tunnel address below, with no trailing slash |
 | `ON_HOLD_OFF` | Optional. `on` refuses every new call |

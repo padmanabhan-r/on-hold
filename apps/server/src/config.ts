@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { parseCompanyList, type CompanyEntry } from './calls/company-list.ts';
 import { checkDialNumber } from './calls/dial-rules.ts';
+import { voiceSet, type VoiceSet } from './demo-helpline/voices.ts';
 import { DAILY_TWILIO_LIMIT_USD, SERVICE_MINUTES_PER_DAY } from './limits/caps.ts';
 import { fileURLToPath } from 'node:url';
 
@@ -26,7 +27,10 @@ const rules = {
   // The demo helpline is dialled like any company, so it must pass the dial rules too.
   DEMO_HELPLINE_PHONE_NUMBER: (v: string) => NANP.test(v) && checkDialNumber(v).ok,
   ELEVENLABS_API_KEY: (v: string) => /^\S{20,}$/.test(v),
-  ELEVENLABS_VOICE_ID: (v: string) => /^[A-Za-z0-9]{20}$/.test(v),
+  // The three voices (demo-helpline/voices.ts): each optional, the chosen voice when unset.
+  ELEVENLABS_MENU_VOICE_ID: (v: string) => /^[A-Za-z0-9]{20}$/.test(v),
+  ELEVENLABS_ASSISTANT_VOICE_ID: (v: string) => /^[A-Za-z0-9]{20}$/.test(v),
+  ELEVENLABS_AGENT_VOICE_ID: (v: string) => /^[A-Za-z0-9]{20}$/.test(v),
   ANTHROPIC_API_KEY: (v: string) => /^sk-ant-\S{20,}$/.test(v),
   PUBLIC_BASE_URL: isHttpsOrigin,
   PORT: (v: string) => /^\d{2,5}$/.test(v) && Number(v) >= 1024 && Number(v) <= 65535,
@@ -159,7 +163,7 @@ export interface ServerConfig {
   readonly assistantNumber: string;
   readonly demoNumber: string;
   readonly elevenLabsApiKey: string;
-  readonly voiceId: string;
+  readonly voices: VoiceSet;
   readonly anthropicApiKey: string;
   readonly publicBaseUrl: string;
   readonly port: number;
@@ -199,11 +203,13 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
       'ASSISTANT_PHONE_NUMBER',
       'DEMO_HELPLINE_PHONE_NUMBER',
       'ELEVENLABS_API_KEY',
-      'ELEVENLABS_VOICE_ID',
       'ANTHROPIC_API_KEY',
       'PUBLIC_BASE_URL',
     ],
     [
+      'ELEVENLABS_MENU_VOICE_ID',
+      'ELEVENLABS_ASSISTANT_VOICE_ID',
+      'ELEVENLABS_AGENT_VOICE_ID',
       'PORT',
       'LISTEN_HOST',
       'ON_HOLD_OFF',
@@ -237,7 +243,7 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
     assistantNumber: v.ASSISTANT_PHONE_NUMBER,
     demoNumber: v.DEMO_HELPLINE_PHONE_NUMBER,
     elevenLabsApiKey: v.ELEVENLABS_API_KEY,
-    voiceId: v.ELEVENLABS_VOICE_ID,
+    voices: voicesFrom(v),
     anthropicApiKey: v.ANTHROPIC_API_KEY,
     publicBaseUrl: v.PUBLIC_BASE_URL,
     port: v.PORT === undefined ? DEFAULT_PORT : Number(v.PORT),
@@ -265,13 +271,22 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
 
 export interface ClipConfig {
   readonly elevenLabsApiKey: string;
-  readonly voiceId: string;
+  readonly voices: VoiceSet;
+}
+
+// The three voices, each from config when set, else the chosen one.
+function voicesFrom(v: Partial<Record<VarName, string | undefined>>): VoiceSet {
+  return voiceSet({
+    ...(v.ELEVENLABS_MENU_VOICE_ID === undefined ? {} : { menu: v.ELEVENLABS_MENU_VOICE_ID }),
+    ...(v.ELEVENLABS_ASSISTANT_VOICE_ID === undefined ? {} : { assistant: v.ELEVENLABS_ASSISTANT_VOICE_ID }),
+    ...(v.ELEVENLABS_AGENT_VOICE_ID === undefined ? {} : { agent: v.ELEVENLABS_AGENT_VOICE_ID }),
+  });
 }
 
 // The hand-run clip generator: ElevenLabs only.
 export function loadClipConfig(env: Env = processEnv()): ClipConfig {
-  const v = read(env, ['ELEVENLABS_API_KEY', 'ELEVENLABS_VOICE_ID']);
-  return { elevenLabsApiKey: v.ELEVENLABS_API_KEY, voiceId: v.ELEVENLABS_VOICE_ID };
+  const v = read(env, ['ELEVENLABS_API_KEY'], ['ELEVENLABS_MENU_VOICE_ID', 'ELEVENLABS_ASSISTANT_VOICE_ID', 'ELEVENLABS_AGENT_VOICE_ID']);
+  return { elevenLabsApiKey: v.ELEVENLABS_API_KEY, voices: voicesFrom(v) };
 }
 
 export interface CallScriptConfig {

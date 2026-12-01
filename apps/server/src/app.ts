@@ -96,7 +96,7 @@ export function helplineContext(publicBaseUrl: string, clips: ClipStore): Helpli
       const version = file === HOLD_FILE ? clips.holdVersion() : null;
       return `${publicBaseUrl}/clips/${file}${version === null ? '' : `?v=${version}`}`;
     },
-    clipFile: (text) => clips.fileName(text),
+    clipFile: (text, voice) => clips.fileName(text, voice),
     routeUrl: (path, query) => {
       const search = query === undefined ? '' : `?${new URLSearchParams(Object.entries(query).map(([k, v]): [string, string] => [k, String(v)]))}`;
       return `${publicBaseUrl}${path}${search}`;

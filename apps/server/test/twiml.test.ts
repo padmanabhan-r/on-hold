@@ -53,7 +53,7 @@ describe('demo helpline menu', () => {
     expect(playedUrls(twiml)).toEqual([
       clipUrlFor(DEMO_QUEUE_INTRO),
       `${TEST_BASE_URL}/clips/hold.mp3?v=${holdVersion}`,
-      clipUrlFor(DEMO_AGENT_GREETING),
+      clipUrlFor(DEMO_AGENT_GREETING, 'agent'),
     ]);
     expect(twiml).not.toContain('<Redirect');
     expect(twiml.indexOf('<Gather')).toBeGreaterThan(twiml.lastIndexOf('<Play>'));

@@ -162,7 +162,7 @@ test('every variable the server requires is either a key in Parameter Store or a
   const source = readFileSync(new URL('../../apps/server/src/config.ts', import.meta.url), 'utf8');
   const body = source.slice(source.indexOf('export function loadServerConfig'));
   const required = [...(body.slice(0, body.indexOf('],')).matchAll(/'([A-Z_]+)'/g))].map((m) => m[1]);
-  assert.ok(required.length >= 10, 'the required list was not found');
+  assert.ok(required.length >= 9, 'the required list was not found');
   const config = configParams();
   for (const name of required) assert.ok((REQUIRED_KEYS as readonly string[]).includes(name ?? '') || name! in config, `${name} is never set`);
 });

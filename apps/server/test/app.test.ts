@@ -9,9 +9,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { createApp, RECORDER_PATH } from '../src/app.ts';
 import { SimulatedAgent } from '../src/demo-helpline/agent.ts';
-import { clipFileName } from '../src/demo-helpline/clips.ts';
 import { createLogger } from '../src/log.ts';
-import { clipStore, CountingSpeechMaker, FAKE_MP3, playedUrls, storedClipDir, TEST_BASE_URL, TEST_VOICE_ID } from './support/helpline.ts';
+import { clipStore, CountingSpeechMaker, FAKE_MP3, playedUrls, storedClipDir, TEST_BASE_URL, testClipFile } from './support/helpline.ts';
 
 const AUTH = 'a'.repeat(32);
 let server: Server | null = null;
@@ -95,7 +94,7 @@ describe('signature checks', () => {
     const res = await post(origin, '/demo/voice', params, sign('/demo/voice', params));
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toMatch(/^text\/xml/);
-    expect(playedUrls(await res.text())[0]).toBe(`${TEST_BASE_URL}/clips/${clipFileName(DEMO_FICTIONAL_LINE, TEST_VOICE_ID)}`);
+    expect(playedUrls(await res.text())[0]).toBe(`${TEST_BASE_URL}/clips/${testClipFile(DEMO_FICTIONAL_LINE, 'menu')}`);
     expect(answered).toEqual([params.CallSid]);
   });
 
@@ -121,7 +120,7 @@ describe('signature checks', () => {
 describe('stored clips', () => {
   it('serves a stored clip with no ElevenLabs request', async () => {
     const { origin, maker } = await start();
-    const res = await fetch(`${origin}/clips/${clipFileName(DEMO_AGENT_GREETING, TEST_VOICE_ID)}`);
+    const res = await fetch(`${origin}/clips/${testClipFile(DEMO_AGENT_GREETING, 'agent')}`);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('audio/mpeg');
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(FAKE_MP3);
@@ -131,8 +130,8 @@ describe('stored clips', () => {
   it('makes a missing clip once, then uses the stored one', async () => {
     const maker = new CountingSpeechMaker();
     const store = clipStore([storedClipDir([])], maker);
-    expect(await store.ensure('A new line.')).toBe(clipFileName('A new line.', TEST_VOICE_ID));
-    expect(await store.ensure('A new line.')).toBe(clipFileName('A new line.', TEST_VOICE_ID));
+    expect(await store.ensure('A new line.', 'agent')).toBe(testClipFile('A new line.', 'agent'));
+    expect(await store.ensure('A new line.', 'agent')).toBe(testClipFile('A new line.', 'agent'));
     expect(maker.requests).toEqual(['A new line.']);
   });
 
@@ -158,7 +157,7 @@ describe('the agent after the hold', () => {
   it('starts its 120 s clock when the greeting is due, not when the queue TwiML is made', async () => {
     const { origin, advance } = await start();
     const queue = await signedPost(origin, '/demo/menu?menu=billing&attempt=0&misses=0', { CallSid: sid, Digits: '1' });
-    expect(playedUrls(await queue.text()).at(-1)).toBe(`${TEST_BASE_URL}/clips/${clipFileName(DEMO_AGENT_GREETING, TEST_VOICE_ID)}`);
+    expect(playedUrls(await queue.text()).at(-1)).toBe(`${TEST_BASE_URL}/clips/${testClipFile(DEMO_AGENT_GREETING, 'agent')}`);
     advance(GREETING_DELAY_MS + 119_999);
     expect(await (await signedPost(origin, '/demo/agent/turn', { CallSid: sid, SpeechResult: 'One more thing' })).text()).not.toContain(
       '<Hangup/>',

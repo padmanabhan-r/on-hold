@@ -112,14 +112,16 @@ async function start(): Promise<void> {
 
   const clips = new ClipStore({
     dirs: [LIVE_CLIP_DIR, FIXED_CLIP_DIR],
-    voiceId: config.voiceId,
+    voices: config.voices,
     maker: {
-      // Only the agent's live replies are ever made here; every fixed line is stored.
-      speak: async (text) =>
+      // Only the agent's live replies and the assistant's spoken menu answers
+      // are ever made here; every fixed line is stored.
+      speak: async (text, voice) =>
         (
           await textToSpeech({
             apiKey: config.elevenLabsApiKey,
-            voiceId: config.voiceId,
+            voiceId: voice.id,
+            voiceSettings: { ...voice.settings },
             text,
             modelId: TTS_MODEL_ID,
             outputFormat: TTS_OUTPUT_FORMAT,
@@ -131,7 +133,7 @@ async function start(): Promise<void> {
   const missing = clips.missingFixed();
   if (missing.length > 0) {
     console.error(
-      `Refusing to start: no stored clip for ${missing.join(', ')} in this voice. ` +
+      `Refusing to start: no stored clip for ${missing.join(', ')} in its voice. ` +
         'Run `node apps/server/scripts/generate-clips.ts` first.',
     );
     process.exit(1);
@@ -150,7 +152,7 @@ async function start(): Promise<void> {
 
   // Sign-in and the phone ring (task 15), when SESSION_SECRET is set. The
   // phone ring says its "press 1" in the Voice, so that clip must be stored.
-  if (config.accounts !== null && !clips.has(JOIN_PROMPT_TEXT)) {
+  if (config.accounts !== null && !clips.has(JOIN_PROMPT_TEXT, 'assistant')) {
     console.error('Refusing to start: sign-in is set up but the phone ring\'s clip is not stored. Run `node apps/server/scripts/generate-clips.ts --phone-join` first.');
     process.exit(1);
   }
@@ -180,8 +182,8 @@ async function start(): Promise<void> {
     callerId: config.assistantNumber,
     clipUrl: (clip) =>
       clip.name === 'phrase'
-        ? clips.ensure(clip.text).then((file) => `${config.publicBaseUrl}/clips/${file}`)
-        : `${config.publicBaseUrl}/clips/${clips.fileName(ENGINE_CLIP_TEXT[clip.name])}`,
+        ? clips.ensure(clip.text, 'assistant').then((file) => `${config.publicBaseUrl}/clips/${file}`)
+        : `${config.publicBaseUrl}/clips/${clips.fileName(ENGINE_CLIP_TEXT[clip.name], 'assistant')}`,
   });
   // The Allow_List: the demo helpline and the company list (task 12).
   const listSource = { demoNumber: config.demoNumber, companies };
@@ -288,7 +290,7 @@ async function start(): Promise<void> {
       events,
       allowedOrigins: [config.publicBaseUrl],
       companies: { byNumber: companyByNumber(listSource), listed: () => listedCompanies(listSource) },
-      phoneJoin: accounts === null ? null : { callerId: config.assistantNumber, promptUrl: `${config.publicBaseUrl}/clips/${clips.fileName(JOIN_PROMPT_TEXT)}` },
+      phoneJoin: accounts === null ? null : { callerId: config.assistantNumber, promptUrl: `${config.publicBaseUrl}/clips/${clips.fileName(JOIN_PROMPT_TEXT, 'assistant')}` },
       accounts:
         accounts === null
           ? null

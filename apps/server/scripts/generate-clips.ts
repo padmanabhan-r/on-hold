@@ -3,10 +3,12 @@
 //   node apps/server/scripts/generate-clips.ts
 //   node apps/server/scripts/generate-clips.ts --phone-join   also the phone ring's "press 1 to join"
 //
-// Needs ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID (from .env or the shell).
-// Calls only ElevenLabs. Each line is spoken in the Voice as MP3
-// (text-to-speech convert, https://elevenlabs.io/docs/api-reference/text-to-speech/convert)
-// and stored under a hash of its text and the voice ID; a clip already stored
+// Needs ELEVENLABS_API_KEY (from .env or the shell); the three voices are the
+// chosen ones in src/demo-helpline/voices.ts unless ELEVENLABS_MENU_VOICE_ID,
+// ELEVENLABS_ASSISTANT_VOICE_ID or ELEVENLABS_AGENT_VOICE_ID is set.
+// Calls only ElevenLabs. Each line is spoken as MP3 in the voice of whoever
+// says it (text-to-speech convert, https://elevenlabs.io/docs/api-reference/text-to-speech/convert)
+// and stored under a hash of its text, voice ID and settings; a clip already stored
 // is skipped, so a second run makes no request. The hold track is Eleven Music
 // (compose, https://elevenlabs.io/docs/api-reference/music/compose) with the
 // first hold message mixed in partway through by ffmpeg, stored as hold.mp3.
@@ -21,6 +23,7 @@ import {
   ClipStore,
   FIXED_CLIP_DIR,
   FIXED_CLIPS,
+  fixedClipVoice,
   HOLD_ANNOUNCEMENT,
   PHONE_JOIN_CLIPS,
   HOLD_BUDGET_BYTES,
@@ -78,13 +81,14 @@ async function main(): Promise<number> {
 
   const store = new ClipStore({
     dirs: [FIXED_CLIP_DIR],
-    voiceId: config.voiceId,
+    voices: config.voices,
     maker: {
-      speak: async (text) => {
+      speak: async (text, voice) => {
         requests++;
         const result = await textToSpeech({
           apiKey: config.elevenLabsApiKey,
-          voiceId: config.voiceId,
+          voiceId: voice.id,
+          voiceSettings: { ...voice.settings },
           text,
           modelId: TTS_MODEL_ID,
           outputFormat: TTS_OUTPUT_FORMAT,
@@ -96,14 +100,16 @@ async function main(): Promise<number> {
     },
   });
 
-  console.log(`Speech clips (voice ${config.voiceId}, ${TTS_MODEL_ID}, ${TTS_OUTPUT_FORMAT}):`);
+  const { menu, assistant, agent } = config.voices;
+  console.log(`Speech clips (menu ${menu.id}, assistant ${assistant.id}, agent ${agent.id}; ${TTS_MODEL_ID}, ${TTS_OUTPUT_FORMAT}):`);
   const clips: Record<string, ClipManifest['clips'][string]> = {};
   const phoneJoin = process.argv.includes('--phone-join') ? Object.entries(PHONE_JOIN_CLIPS) : [];
   for (const [name, text] of [...Object.entries(FIXED_CLIPS), ['hold-announcement', HOLD_ANNOUNCEMENT] as const, ...phoneJoin]) {
-    const had = store.has(text);
-    const file = await store.ensure(text);
+    const voice = fixedClipVoice(name);
+    const had = store.has(text, voice);
+    const file = await store.ensure(text, voice);
     const path = join(FIXED_CLIP_DIR, file);
-    clips[name] = { file, text, seconds: seconds(path), bytes: statSync(path).size };
+    clips[name] = { file, text, voice, seconds: seconds(path), bytes: statSync(path).size };
     if (had) console.log(`  stored already: ${name}`);
   }
 
@@ -123,7 +129,7 @@ async function main(): Promise<number> {
   const holdIsCurrent =
     existsSync(holdPath) &&
     previous !== null &&
-    previous.voiceId === config.voiceId &&
+    JSON.stringify(previous.voices?.menu) === JSON.stringify(config.voices.menu) &&
     previous.hold.prompt === MUSIC_PROMPT &&
     previous.hold.musicModelId === MUSIC_MODEL_ID &&
     previous.hold.musicLengthMs === musicLengthMs &&
@@ -179,7 +185,7 @@ async function main(): Promise<number> {
   }
 
   const manifest: ClipManifest = {
-    voiceId: config.voiceId,
+    voices: config.voices,
     ttsModelId: TTS_MODEL_ID,
     clips,
     hold: {

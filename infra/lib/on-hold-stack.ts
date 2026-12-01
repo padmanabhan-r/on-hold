@@ -34,7 +34,6 @@ import * as ssm from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 
 export const SERVER_PORT = 8787;
-export const VOICE_ID = '6WwXjDDEMyNmFG95zycZ';
 export const INSTANCE_TYPE = 't4g.micro';
 
 // Parameter Store paths. The keys are SecureStrings the owner puts; the rest this stack writes.
@@ -256,7 +255,6 @@ export class OnHoldStack extends Stack {
       LISTEN_HOST: '0.0.0.0',
       PUBLIC_BASE_URL: `https://${props.domain}`,
       TRUSTED_PROXY: 'proxy',
-      ELEVENLABS_VOICE_ID: VOICE_ID,
       AWS_REGION: this.region,
       COUNTERS_TABLE: counters.tableName,
       ACCOUNTS_TABLE: accounts.tableName,

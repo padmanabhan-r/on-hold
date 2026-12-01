@@ -1,114 +1,164 @@
 {
-  "voiceId": "6WwXjDDEMyNmFG95zycZ",
+  "voices": {
+    "menu": {
+      "id": "pgGZD0CfzFUtOSy9yJef",
+      "settings": {
+        "stability": 0.9,
+        "similarity_boost": 0.75,
+        "use_speaker_boost": false
+      }
+    },
+    "assistant": {
+      "id": "HdI8DDQNjJGf1UOh1gG0",
+      "settings": {
+        "stability": 0.6,
+        "similarity_boost": 0.8,
+        "use_speaker_boost": true
+      }
+    },
+    "agent": {
+      "id": "DODLEQrClDo8wCz460ld",
+      "settings": {
+        "stability": 0.35,
+        "similarity_boost": 0.8,
+        "use_speaker_boost": true
+      }
+    }
+  },
   "ttsModelId": "eleven_flash_v2_5",
   "clips": {
     "fictional": {
-      "file": "4ad579f3bab38fe050669bf3.mp3",
+      "file": "ff81799b94b1c9d9d2aa0808.mp3",
       "text": "Cobweb Lane Power and Light is a fictional company, and this line is a demo.",
-      "seconds": 4.97,
-      "bytes": 80709
+      "voice": "menu",
+      "seconds": 3.95,
+      "bytes": 64408
     },
     "greeting": {
-      "file": "655063db12b31deb2a1b095d.mp3",
+      "file": "c1e2a8165344528719768a4d.mp3",
       "text": "Thank you for calling Cobweb Lane Power and Light. We keep the lights on, even after midnight.",
-      "seconds": 5.71,
-      "bytes": 92412
+      "voice": "menu",
+      "seconds": 4.46,
+      "bytes": 72350
     },
     "menu-main": {
-      "file": "981d668233d6dff86aec189a.mp3",
+      "file": "e658802ae4e2fe495586b896.mp3",
       "text": "To report a power cut or flickering lights, press 1. For billing and refunds, press 2. If your meter is moving on its own, press 3.",
-      "seconds": 10.59,
-      "bytes": 170570
+      "voice": "menu",
+      "seconds": 7.29,
+      "bytes": 117907
     },
     "menu-billing": {
-      "file": "7c2efcbf17dda25f5a1626da.mp3",
+      "file": "42453ea7e53590149baadf6a.mp3",
       "text": "Billing and refunds. For a refund, press 1. To pay a bill, press 2. For a bill sent to a former resident who still haunts the house, press 3.",
-      "seconds": 11.15,
-      "bytes": 179347
+      "voice": "menu",
+      "seconds": 7.76,
+      "bytes": 125012
     },
     "closed-main-1": {
-      "file": "8b55d394dca07f6b5bd2afb1.mp3",
+      "file": "1ab18ec841d101f855012d6a.mp3",
       "text": "The line for power cuts and flickering lights is closed in this demo.",
-      "seconds": 4.41,
-      "bytes": 71514
-    },
-    "closed-main-3": {
-      "file": "f5d6249a105276f81d4ba803.mp3",
-      "text": "The line for a meter moving on its own is closed in this demo.",
-      "seconds": 3.81,
-      "bytes": 61901
-    },
-    "closed-billing-2": {
-      "file": "c035f1d0060d4db3a99f6871.mp3",
-      "text": "The line for paying a bill is closed in this demo.",
+      "voice": "menu",
       "seconds": 3.2,
       "bytes": 52287
     },
-    "closed-billing-3": {
-      "file": "40e095020d395874d327c46c.mp3",
-      "text": "The line for a bill for a former resident who still haunts the house is closed in this demo.",
-      "seconds": 5.71,
-      "bytes": 92412
-    },
-    "queue-intro": {
-      "file": "779d2ba477ec7bd6bae8ebd7.mp3",
-      "text": "Thank you. Please hold for the refunds team.",
-      "seconds": 2.46,
-      "bytes": 40585
-    },
-    "agent-greeting": {
-      "file": "0fb95daa95e63eb43d451d67.mp3",
-      "text": "Hello, refunds team, this is Morgan. How can I help you tonight?",
-      "seconds": 3.72,
-      "bytes": 60647
-    },
-    "agent-simulated": {
-      "file": "c3d92040ab2cbcb05dfdf8b9.mp3",
-      "text": "I'm a simulated agent of a fictional company, made for this demo.",
-      "seconds": 4.18,
-      "bytes": 67752
-    },
-    "agent-say-again": {
-      "file": "efbfa93806c340baee2b73fb.mp3",
-      "text": "Sorry, I didn't catch that. Could you say that again?",
-      "seconds": 3.39,
-      "bytes": 55213
-    },
-    "goodbye": {
-      "file": "d7cf08502293f91bd1860b6e.mp3",
-      "text": "Thank you for calling Cobweb Lane Power and Light. Goodbye.",
-      "seconds": 3.9,
-      "bytes": 63572
-    },
-    "engine-confirmation": {
-      "file": "6bb5ae677efd35d3e0da1da0.mp3",
-      "text": "Hello, one moment please.",
-      "seconds": 1.58,
-      "bytes": 26374
-    },
-    "engine-notice": {
-      "file": "543f0128628cef422ff83af5.mp3",
-      "text": "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer joins, and the customer may be listening. The customer will join in a moment. Is that OK?",
-      "seconds": 10.96,
-      "bytes": 176421
-    },
-    "engine-automated-answer": {
-      "file": "b1af5926826ec17c1627c512.mp3",
-      "text": "I'm an automated assistant calling for a customer.",
+    "closed-main-3": {
+      "file": "615cddd8cf645be4598abbde.mp3",
+      "text": "The line for a meter moving on its own is closed in this demo.",
+      "voice": "menu",
       "seconds": 2.88,
       "bytes": 47272
     },
+    "closed-billing-2": {
+      "file": "7f5187c0f2451be2f63b226b.mp3",
+      "text": "The line for paying a bill is closed in this demo.",
+      "voice": "menu",
+      "seconds": 2.46,
+      "bytes": 40585
+    },
+    "closed-billing-3": {
+      "file": "c1679cfb38daea6458b6a428.mp3",
+      "text": "The line for a bill for a former resident who still haunts the house is closed in this demo.",
+      "voice": "menu",
+      "seconds": 4.23,
+      "bytes": 68588
+    },
+    "queue-intro": {
+      "file": "0220e485805bfb1bdf5f2765.mp3",
+      "text": "Thank you. Please hold for the refunds team.",
+      "voice": "menu",
+      "seconds": 2,
+      "bytes": 33061
+    },
+    "agent-greeting": {
+      "file": "3642a6c1b1bd2d6f783a6fbe.mp3",
+      "text": "Hello, refunds team, this is Morgan. How can I help you tonight?",
+      "voice": "agent",
+      "seconds": 6.27,
+      "bytes": 101189
+    },
+    "agent-simulated": {
+      "file": "be3771c8b0e0fa7ece580282.mp3",
+      "text": "Fair question. I'm a simulated agent of a fictional company, made for this demo, but I'm happy to keep helping.",
+      "voice": "agent",
+      "seconds": 7.34,
+      "bytes": 118325
+    },
+    "agent-say-again": {
+      "file": "6a34bde25e64f7c544da70da.mp3",
+      "text": "Sorry, I didn't catch that. Could you say that again?",
+      "voice": "agent",
+      "seconds": 3.02,
+      "bytes": 49362
+    },
+    "agent-goodbye": {
+      "file": "c2f9a99588856bb32110b041.mp3",
+      "text": "You're all set, thanks for calling Cobweb Lane, and have a good night.",
+      "voice": "agent",
+      "seconds": 4.23,
+      "bytes": 68588
+    },
+    "goodbye": {
+      "file": "a445df33f08d76e9498de86c.mp3",
+      "text": "Thank you for calling Cobweb Lane Power and Light. Goodbye.",
+      "voice": "menu",
+      "seconds": 3.02,
+      "bytes": 49362
+    },
+    "engine-confirmation": {
+      "file": "293dca2295e27c38bfa4814d.mp3",
+      "text": "Hello, one moment please.",
+      "voice": "assistant",
+      "seconds": 1.63,
+      "bytes": 27210
+    },
+    "engine-notice": {
+      "file": "2e31f50c533449da60fa9ccc.mp3",
+      "text": "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer joins, and the customer may be listening. The customer will join in a moment. Is that OK?",
+      "voice": "assistant",
+      "seconds": 12.35,
+      "bytes": 198573
+    },
+    "engine-automated-answer": {
+      "file": "4d58453215356d1bc1356951.mp3",
+      "text": "I'm an automated assistant calling for a customer.",
+      "voice": "assistant",
+      "seconds": 2.65,
+      "bytes": 43510
+    },
     "engine-apology": {
-      "file": "c052a95793078020d723eec5.mp3",
+      "file": "13b264c373431411709fa47b.mp3",
       "text": "I'm sorry, the customer couldn't join in time, so I'll end the call now. Thank you for waiting, and goodbye.",
-      "seconds": 6.55,
-      "bytes": 105786
+      "voice": "assistant",
+      "seconds": 7.43,
+      "bytes": 119997
     },
     "hold-announcement": {
-      "file": "2e11f3493163c096a93ad68e.mp3",
+      "file": "fc5ded3cecaecad340b4517d.mp3",
       "text": "All our agents are out checking the street lanterns. Please stay on the line.",
-      "seconds": 4.46,
-      "bytes": 72350
+      "voice": "menu",
+      "seconds": 3.62,
+      "bytes": 58975
     }
   },
   "hold": {
@@ -116,9 +166,9 @@
     "seconds": 31,
     "bytes": 372759,
     "musicModelId": "music_v2_5",
-    "musicLengthMs": 34000,
+    "musicLengthMs": 40000,
     "prompt": "Gentle, lightly spooky instrumental hold music for a telephone line: a soft music-box and celesta melody over warm strings and pizzicato, a slow waltz feel, calm and friendly with a playful Halloween mood, a clean simple mix that stays clear on a phone line, no vocals.",
     "announcement": "All our agents are out checking the street lanterns. Please stay on the line.",
-    "announcementAtSeconds": 13.6
+    "announcementAtSeconds": 16
   }
 }

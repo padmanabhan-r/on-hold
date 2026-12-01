@@ -5,6 +5,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ConfigError, loadCallScriptConfig, loadClipConfig, loadCompanyList, loadServerConfig, type Env } from '../src/config.ts';
+import { DEFAULT_VOICE_IDS } from '../src/demo-helpline/voices.ts';
 
 const number = (lastDigit: string): string => `+1${'2'}${'0'.repeat(2)}${'5'}${'5'.repeat(5)}${lastDigit}`;
 
@@ -17,7 +18,6 @@ function validEnv(): Record<string, string> {
     ASSISTANT_PHONE_NUMBER: number('1'),
     DEMO_HELPLINE_PHONE_NUMBER: number('2'),
     ELEVENLABS_API_KEY: 'k'.repeat(40),
-    ELEVENLABS_VOICE_ID: 'V'.repeat(20),
     ANTHROPIC_API_KEY: `sk-ant-${'x'.repeat(30)}`,
     PUBLIC_BASE_URL: 'https://demo.example.test',
   };
@@ -41,6 +41,13 @@ describe('config', () => {
     expect(config.offSwitch).toBe(false);
   });
 
+  it('speaks in the three chosen voices unless config names another', () => {
+    const voices = loadServerConfig(validEnv()).voices;
+    expect([voices.menu.id, voices.assistant.id, voices.agent.id]).toEqual([DEFAULT_VOICE_IDS.menu, DEFAULT_VOICE_IDS.assistant, DEFAULT_VOICE_IDS.agent]);
+    expect(loadServerConfig({ ...validEnv(), ELEVENLABS_MENU_VOICE_ID: 'M'.repeat(20) }).voices.menu.id).toBe('M'.repeat(20));
+    expect(loadClipConfig({ ELEVENLABS_API_KEY: 'k'.repeat(40), ELEVENLABS_AGENT_VOICE_ID: 'A'.repeat(20) }).voices.agent.id).toBe('A'.repeat(20));
+  });
+
   it('reads the Off_Switch and refuses a value it does not know', () => {
     expect(loadServerConfig({ ...validEnv(), ON_HOLD_OFF: 'on' }).offSwitch).toBe(true);
     expect(loadServerConfig({ ...validEnv(), ON_HOLD_OFF: '0' }).offSwitch).toBe(false);
@@ -56,22 +63,21 @@ describe('config', () => {
       'ASSISTANT_PHONE_NUMBER missing',
       'DEMO_HELPLINE_PHONE_NUMBER missing',
       'ELEVENLABS_API_KEY missing',
-      'ELEVENLABS_VOICE_ID missing',
       'ANTHROPIC_API_KEY missing',
       'PUBLIC_BASE_URL missing',
     ]);
-    expect(problemsOf(loadClipConfig, {})).toEqual(['ELEVENLABS_API_KEY missing', 'ELEVENLABS_VOICE_ID missing']);
+    expect(problemsOf(loadClipConfig, {})).toEqual(['ELEVENLABS_API_KEY missing']);
   });
 
   it('names a malformed variable and never prints its value', () => {
-    const env = { ...validEnv(), PUBLIC_BASE_URL: 'http://plain-http.example.test/path', ELEVENLABS_VOICE_ID: 'short-voice-value' };
+    const env = { ...validEnv(), PUBLIC_BASE_URL: 'http://plain-http.example.test/path', ELEVENLABS_AGENT_VOICE_ID: 'short-voice-value' };
     let message = '';
     try {
       loadServerConfig(env);
     } catch (error) {
       message = (error as Error).message;
     }
-    expect(message).toContain('ELEVENLABS_VOICE_ID is malformed');
+    expect(message).toContain('ELEVENLABS_AGENT_VOICE_ID is malformed');
     expect(message).toContain('PUBLIC_BASE_URL is malformed');
     expect(message).not.toContain('plain-http');
     expect(message).not.toContain('short-voice-value');

@@ -1,6 +1,9 @@
-// New call, the app's first page (Req 7, 2.6, 10.4): today's demo card,
-// glowing, as the main action, then your own call with the company list.
-// While a call is live, Back to your call takes the demo card's place.
+// New call, the app's first page (Req 7, 2.6, 10.4). Two clear ways in, one
+// at a time: "Call a company", for a real customer-service line (sign in,
+// pick or type who to call, one line about it, how to join), and "Try a
+// sample call", the Cobweb Lane demo that needs no sign-in. On a laptop a
+// short "how a call goes" sits beside the form. While a call is live, the
+// page leads back to it instead.
 import {
   ACCOUNT_NUMBER_MAX_CHARS,
   ACCOUNT_NUMBER_PROBLEM_TEXT,
@@ -11,35 +14,45 @@ import {
   type StartRefusal,
   type StartRequest,
 } from '@on-hold/protocol';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useCall } from '../calls/CallProvider.tsx';
-import { DEMO_COMPANY, REASON_MAX, REASON_MIN, reasonIsValid } from '../companies.ts';
+import { DEMO_COMPANY, REASON_MAX, REASON_MIN, reasonIsValid, type Company } from '../companies.ts';
 import type { StartProblem } from '../calls/event-source.ts';
 import { Banner } from '../components/Banner.tsx';
-import { SignIn } from '../components/SignIn.tsx';
+import { JoinChoice, REVIEWER_TEXT, SignedInBar, SignInForm } from '../components/SignIn.tsx';
 import { useAccount } from '../calls/AccountProvider.tsx';
 import { formatTime } from '../format.ts';
 import { readTarget } from '../own-call.ts';
 import { navigate } from '../router.ts';
 
 export const NEW_CALL_TITLE = 'New call';
-export const DEMO_BUTTON = 'Call Cobweb Lane';
-export const DEMO_FACTS = 'Recorded demo · Fictional company · Simulated agent · About a minute · No sign-up';
+export const COMPANY_TAB = 'Call a company';
+export const SAMPLE_TAB = 'Try a sample call';
+export const DEMO_BUTTON = 'Start the sample call';
+export const REASON_LABEL = 'What the call is about';
+export const TARGET_LABEL = 'Who should On Hold call?';
+export const ACCOUNT_LABEL = 'Your account number with them';
+export const ADD_ACCOUNT_BUTTON = 'Add your account number with them (optional)';
+export const SAMPLE_LIVE_TEXT =
+  'A made-up power company with a spooky phone menu. On Hold calls it for real: it presses the keys, waits on hold, and rings this page when Morgan, a simulated agent, picks up. About two minutes. No sign-in.';
+export const SAMPLE_RECORDED_TEXT =
+  'A made-up power company with a spooky phone menu. Watch a recorded call: On Hold presses the keys, waits on hold, and rings this page when Morgan, a simulated agent, picks up. About a minute. No sign-in.';
+export const COMPANY_INTRO_TEXT = 'On Hold calls customer-service lines in the US and Canada, waits on hold for you, and rings you when a person picks up. Sign in first. Your first call is free.';
+export const PREVIEW_TEXT = 'Calls to real companies run in the full app. This preview plays a recorded sample call.';
 export const INSECURE_TEXT = "Install and notifications aren't available on this connection.";
 export const REASON_ERROR = `The reason must be ${String(REASON_MIN)} to ${String(REASON_MAX)} characters.`;
 export const START_FAILED_TEXT = "The call couldn't start. Try again.";
-export const COVERAGE_TEXT = 'Customer-service lines in the US and Canada';
-export const OWN_EMPTY_TEXT = 'Pick a company from the list or type its customer-service number.';
+export const COVERAGE_TEXT = 'Pick a company, or type their customer-service number. US and Canada only.';
+export const OWN_EMPTY_TEXT = 'Pick a company, or type their customer-service number.';
 export const OWN_REASON_TEXT = 'Say in a line what the call is about, up to 200 characters.';
-export const OWN_BAD_NUMBER_TEXT = 'Type a 10-digit US or Canadian number, or pick a company from the list.';
+export const OWN_BAD_NUMBER_TEXT = 'Type a 10-digit US or Canadian number, or pick a company.';
 export const OWN_UNKNOWN_TEXT = "That company isn't on the list yet. Type its customer-service number instead.";
-export const SIGN_IN_REQUIRED_TEXT = 'Real helplines need you signed in first. The demo needs no sign-in.';
-export const DEMO_ONLY_TEXT = 'This account can place demo calls only.';
-export const SIGN_IN_FIRST_TEXT = 'Real helplines need sign-in first, above. The demo never does.';
-export const ACCOUNT_HINT_TEXT = 'Entered only if the company’s phone menu asks for it, on this call only. Never saved or shown.';
-export const NUMBER_WAY_OUT_TEXT = 'Pick a company from the list, or try the Cobweb Lane demo.';
-export const OWN_NUMBER_TEXT =
-  'Calls to a number you type open with sign-up, which isn’t ready yet. Before it dials, On Hold checks every number against its list of customer-service lines. Until then, try the Cobweb Lane demo.';
+export const SIGN_IN_REQUIRED_TEXT = 'Calls to real companies need you signed in first. The sample call needs no sign-in.';
+export const DEMO_ONLY_TEXT = REVIEWER_TEXT;
+export const ACCOUNT_HINT_TEXT = 'Only if their phone menu asks for it. On Hold types it in on this call, and never saves it.';
+export const NUMBER_WAY_OUT_TEXT = 'Pick a company from the list, or try the sample call.';
+export const BUSY_TEXT = 'Your call is still going. One call at a time.';
+export const BACK_BUTTON = 'Back to your call';
 
 // Names the cap and the reset time the refusal gives, in the words every
 // screen uses (Req 2.6; call-engine Req 10.3 to 10.5).
@@ -53,7 +66,7 @@ export function problemText(problem: StartProblem): string {
   switch (problem.kind) {
     case 'cap': {
       const text = startRefusalText(problem.cap, problem.resetsAt === null ? null : formatTime(problem.resetsAt));
-      return problem.cap === 'free_call_used' ? `${text} The demo still works, free.` : text;
+      return problem.cap === 'free_call_used' ? `${text} The sample call still works, free.` : text;
     }
     case 'dial_rule':
       return DIAL_RULE_TEXT[problem.rule];
@@ -66,7 +79,11 @@ export function problemText(problem: StartProblem): string {
   }
 }
 
-type Outcome = { readonly refusal: StartRefusal | null; readonly problem: StartProblem | null; readonly failed: boolean };
+type Outcome = {
+  readonly refusal: StartRefusal | null;
+  readonly problem: StartProblem | null;
+  readonly failed: boolean;
+};
 const NO_OUTCOME: Outcome = { refusal: null, problem: null, failed: false };
 
 export function OutcomeBanners({ outcome }: { readonly outcome: Outcome }) {
@@ -93,7 +110,7 @@ export function OutcomeBanners({ outcome }: { readonly outcome: Outcome }) {
   );
 }
 
-// The arrow on the demo button: the signal heading down the line.
+// The arrow on the call buttons: the signal heading down the line.
 export function CallArrow() {
   return (
     <svg className="demo-card__arrow" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
@@ -114,73 +131,70 @@ export function useStarter() {
     const result = await start(request);
     setStarting(false);
     if (result.ok) navigate('/app/call');
-    else setOutcome({ refusal: result.refusal, problem: result.problem ?? null, failed: result.refusal === null && result.problem === undefined });
+    else
+      setOutcome({
+        refusal: result.refusal,
+        problem: result.problem ?? null,
+        failed: result.refusal === null && result.problem === undefined,
+      });
   }
   // The Account_Number goes only when one was typed (safety.md).
   const withAccount = (accountNumber: string | undefined) => (accountNumber !== undefined && accountNumber.trim() !== '' ? { accountNumber: accountNumber.trim() } : {});
   const run = (companyId: string, reason: string, accountNumber?: string) => begin({ companyId, reason: reason.trim(), ...withAccount(accountNumber) });
   const runNumber = (number: string, reason: string, accountNumber?: string) =>
-    begin({ number: number.trim(), reason: reason.trim(), ...withAccount(accountNumber) });
+    begin({
+      number: number.trim(),
+      reason: reason.trim(),
+      ...withAccount(accountNumber),
+    });
   return { starting, outcome, run, runNumber };
 }
 
-function DemoCard() {
-  const { live } = useCall();
+// The sample call: Cobweb Lane, one tap, no sign-in.
+function SamplePanel() {
+  const { dialsNumbers } = useCall();
   const { starting, outcome, run } = useStarter();
   const [reason, setReason] = useState(DEMO_COMPANY.defaultReason);
-  const ids = { title: useId(), facts: useId(), reason: useId(), error: useId() };
+  const ids = {
+    title: useId(),
+    about: useId(),
+    reason: useId(),
+    error: useId(),
+  };
   const valid = reasonIsValid(reason);
   return (
-    <section className="demo-card" aria-labelledby={ids.title} data-live={live ? 'yes' : 'no'}>
-      {live ? (
-        <button type="button" className="demo-card__call" onClick={() => navigate('/app/call')}>
-          <span className="demo-card__light" aria-hidden="true" />
-          Back to your call
-          <CallArrow />
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="demo-card__call"
-          disabled={!valid}
-          aria-busy={starting}
-          aria-describedby={valid ? ids.facts : `${ids.facts} ${ids.error}`}
-          onClick={() => void run(DEMO_COMPANY.id, reason)}
-        >
-          <span className="demo-card__light" aria-hidden="true" />
-          {DEMO_BUTTON}
-          <CallArrow />
-        </button>
-      )}
-      <h2 className="demo-card__company" id={ids.title}>
+    <section className="sample" aria-labelledby={ids.title}>
+      <h2 className="panel-head" id={ids.title}>
         {DEMO_COMPANY.name} <span className="tag">Fictional</span>
       </h2>
-      <p className="demo-card__facts" id={ids.facts}>
-        {DEMO_FACTS.split(' · ').map((fact, i) => (
-          <span key={fact}>
-            {i > 0 && ' · '}
-            <span className="demo-card__fact">{fact}</span>
-          </span>
-        ))}
+      <p className="panel-lede" id={ids.about}>
+        {dialsNumbers ? SAMPLE_LIVE_TEXT : SAMPLE_RECORDED_TEXT}
       </p>
-      <label className="field-label" htmlFor={ids.reason}>
-        Why you’re calling
-      </label>
-      <input
-        id={ids.reason}
-        className="field"
-        type="text"
-        value={reason}
-        autoComplete="off"
-        aria-invalid={!valid}
-        aria-describedby={valid ? undefined : ids.error}
-        onChange={(event) => setReason(event.target.value)}
-      />
-      {!valid && (
-        <p className="field-error" id={ids.error}>
-          {REASON_ERROR}
-        </p>
-      )}
+      <div className="form-field">
+        <label className="field-label" htmlFor={ids.reason}>
+          {REASON_LABEL}
+        </label>
+        <input
+          id={ids.reason}
+          className="field"
+          type="text"
+          value={reason}
+          autoComplete="off"
+          aria-invalid={!valid}
+          aria-describedby={valid ? undefined : ids.error}
+          onChange={(event) => setReason(event.target.value)}
+        />
+        {!valid && (
+          <p className="field-error" id={ids.error}>
+            {REASON_ERROR}
+          </p>
+        )}
+      </div>
+      <button type="button" className="demo-card__call" disabled={!valid} aria-busy={starting} aria-describedby={ids.about} onClick={() => void run(DEMO_COMPANY.id, reason)}>
+        <span className="demo-card__light" aria-hidden="true" />
+        {DEMO_BUTTON}
+        <CallArrow />
+      </button>
       <OutcomeBanners outcome={outcome} />
     </section>
   );
@@ -191,30 +205,41 @@ function numberProblem(problem: StartProblem | null): boolean {
   return problem?.kind === 'dial_rule' || problem?.kind === 'not_listed';
 }
 
-function OwnCall() {
-  const { live, companies, dialsNumbers } = useCall();
-  const signedOut = useAccount().state.status === 'signed-out';
+// The call button names who it calls once that's clear.
+function callLabel(target: string, companies: readonly Company[]): string {
+  const read = readTarget(target, companies);
+  return read.kind === 'company' ? `Call ${read.company.name}` : 'Start the call';
+}
+
+// Who to call, what it's about, an optional account number, how to join, and the one button.
+function CompanyForm({ onSample }: { readonly onSample: () => void }) {
+  const { companies } = useCall();
   const { starting, outcome, run, runNumber } = useStarter();
   const [target, setTarget] = useState('');
   const [reason, setReason] = useState('');
   const [account, setAccount] = useState('');
+  const [showAccount, setShowAccount] = useState(false);
   // A message about the form, tied to the field it is about.
   const [note, setNote] = useState<{
     readonly tone: 'info' | 'error';
     readonly text: string;
     readonly field: 'target' | 'reason' | 'account';
   } | null>(null);
-  const fields = { target: useRef<HTMLInputElement>(null), reason: useRef<HTMLInputElement>(null), account: useRef<HTMLInputElement>(null) };
+  const fields = {
+    target: useRef<HTMLInputElement>(null),
+    reason: useRef<HTMLInputElement>(null),
+    account: useRef<HTMLInputElement>(null),
+  };
   const ids = {
-    title: useId(),
     target: useId(),
     coverage: useId(),
     reason: useId(),
     account: useId(),
     accountHint: useId(),
-    companies: useId(),
     note: useId(),
   };
+  // The sample is its own tab; this list holds real companies only.
+  const real = companies.filter((company) => !company.fictional);
   function refuse(field: 'target' | 'reason' | 'account', text: string) {
     setNote({ tone: 'error', text, field });
     fields[field].current?.focus();
@@ -223,12 +248,28 @@ function OwnCall() {
   const targetField = fields.target;
   useEffect(() => {
     if (outcome.problem === null || !numberProblem(outcome.problem)) return;
-    setNote({ tone: 'error', text: `${problemText(outcome.problem)} ${NUMBER_WAY_OUT_TEXT}`, field: 'target' });
+    setNote({
+      tone: 'error',
+      text: `${problemText(outcome.problem)} ${NUMBER_WAY_OUT_TEXT}`,
+      field: 'target',
+    });
     targetField.current?.focus();
   }, [outcome, targetField]);
+  // An empty field is fine: the number is optional.
+  const accountField = fields.account;
+  useEffect(() => {
+    if (showAccount) accountField.current?.focus();
+  }, [showAccount, accountField]);
+  function accountIsValid(): boolean {
+    if (account.trim() === '') return true;
+    const checked = checkAccountNumber(account);
+    if (checked.ok) return true;
+    refuse('account', ACCOUNT_NUMBER_PROBLEM_TEXT[checked.problem]);
+    return false;
+  }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (live || starting) return;
+    if (starting) return;
     const read = readTarget(target, companies);
     switch (read.kind) {
       case 'empty':
@@ -241,12 +282,7 @@ function OwnCall() {
         refuse('target', OWN_UNKNOWN_TEXT);
         return;
       case 'number':
-        // The recorded demo sends a typed number nowhere. A live build sends
-        // it as typed; the server checks it and dials its own list's number.
-        if (!dialsNumbers) {
-          setNote({ tone: 'info', text: OWN_NUMBER_TEXT, field: 'target' });
-          return;
-        }
+        // Sent as typed; the server checks it and dials its own list's number (safety.md).
         if (!reasonIsValid(reason)) {
           refuse('reason', OWN_REASON_TEXT);
           return;
@@ -256,6 +292,10 @@ function OwnCall() {
         void runNumber(target, reason, account);
         return;
       case 'company':
+        if (read.company.fictional) {
+          onSample();
+          return;
+        }
         if (!reasonIsValid(reason)) {
           refuse('reason', OWN_REASON_TEXT);
           return;
@@ -265,105 +305,95 @@ function OwnCall() {
         void run(read.company.id, reason, account);
     }
   }
-  // An empty field is fine: the number is optional.
-  function accountIsValid(): boolean {
-    if (account.trim() === '') return true;
-    const checked = checkAccountNumber(account);
-    if (checked.ok) return true;
-    refuse('account', ACCOUNT_NUMBER_PROBLEM_TEXT[checked.problem]);
-    return false;
-  }
+  const noteFor = (field: 'target' | 'reason' | 'account') =>
+    note !== null && note.field === field ? (
+      <div className="form-field__note" id={ids.note}>
+        <Banner tone={note.tone}>{note.text}</Banner>
+      </div>
+    ) : null;
   return (
-    <section className="own-call" aria-labelledby={ids.title}>
-      <h2 className="section-head" id={ids.title}>
-        Your own call
-      </h2>
-      <form className="own-call__form" noValidate onSubmit={submit}>
-        <div className="own-call__field">
-          <label className="field-label" htmlFor={ids.target}>
-            Company or customer-service number
-          </label>
-          <p className="field-hint" id={ids.coverage}>
-            <span className="field-hint__mark" aria-hidden="true" />
-            {COVERAGE_TEXT}
-          </p>
-          <input
-            ref={fields.target}
-            id={ids.target}
-            className="field"
-            type="text"
-            inputMode="text"
-            autoComplete="off"
-            placeholder={dialsNumbers ? 'Cobweb Lane, or a toll-free number' : 'Cobweb Lane, or a +1 number'}
-            value={target}
-            aria-invalid={note?.tone === 'error' && note.field === 'target'}
-            aria-describedby={note?.field === 'target' ? `${ids.coverage} ${ids.note}` : ids.coverage}
-            onChange={(event) => {
-              setTarget(event.target.value);
-              setNote(null);
-            }}
-          />
-          <div className="own-call__pick">
-            <span className="own-call__pick-label" id={ids.companies}>
-              On the list
-            </span>
-            <ul className="company-list" aria-labelledby={ids.companies}>
-              {companies.map((company) => (
-                <li key={company.id} className="company-list__item">
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-pressed={target === company.name}
-                    onClick={() => {
-                      setTarget(company.name);
-                      setNote(null);
-                    }}
-                  >
-                    {company.name}
-                    {company.fictional && (
-                      <>
-                        {' '}
-                        <span className="tag">Fictional</span>
-                      </>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <div className="own-call__field">
-          <label className="field-label" htmlFor={ids.reason}>
-            What it’s about, in one line
-          </label>
-          <input
-            ref={fields.reason}
-            id={ids.reason}
-            className="field"
-            type="text"
-            autoComplete="off"
-            placeholder="I was charged twice and need a refund"
-            value={reason}
-            aria-invalid={note?.tone === 'error' && note.field === 'reason'}
-            aria-describedby={note?.field === 'reason' ? ids.note : undefined}
-            onChange={(event) => {
-              setReason(event.target.value);
-              setNote(null);
-            }}
-          />
-        </div>
-        <div className="own-call__field">
+    <form className="company-form" noValidate onSubmit={submit}>
+      <div className="form-field">
+        <label className="field-label" htmlFor={ids.target}>
+          {TARGET_LABEL}
+        </label>
+        <p className="field-hint" id={ids.coverage}>
+          {COVERAGE_TEXT}
+        </p>
+        {real.length > 0 && (
+          <ul className="company-list" aria-label="Companies">
+            {real.map((company) => (
+              <li key={company.id} className="company-list__item">
+                <button
+                  type="button"
+                  className="chip"
+                  aria-pressed={target === company.name}
+                  onClick={() => {
+                    setTarget(company.name);
+                    setNote(null);
+                  }}
+                >
+                  {company.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <input
+          ref={fields.target}
+          id={ids.target}
+          className="field"
+          type="text"
+          inputMode="text"
+          autoComplete="off"
+          placeholder="Company name, or a 1-800 number"
+          value={target}
+          aria-invalid={note?.tone === 'error' && note.field === 'target'}
+          aria-describedby={note?.field === 'target' ? `${ids.coverage} ${ids.note}` : ids.coverage}
+          onChange={(event) => {
+            setTarget(event.target.value);
+            setNote(null);
+          }}
+        />
+        {noteFor('target')}
+      </div>
+      <div className="form-field">
+        <label className="field-label" htmlFor={ids.reason}>
+          {REASON_LABEL}
+        </label>
+        <input
+          ref={fields.reason}
+          id={ids.reason}
+          className="field"
+          type="text"
+          autoComplete="off"
+          placeholder="I was charged twice and need a refund"
+          value={reason}
+          aria-invalid={note?.tone === 'error' && note.field === 'reason'}
+          aria-describedby={note?.field === 'reason' ? ids.note : undefined}
+          onChange={(event) => {
+            setReason(event.target.value);
+            setNote(null);
+          }}
+        />
+        {noteFor('reason')}
+      </div>
+      {!showAccount ? (
+        <button type="button" className="text-button company-form__more" aria-expanded="false" onClick={() => setShowAccount(true)}>
+          {ADD_ACCOUNT_BUTTON}
+        </button>
+      ) : (
+        <div className="form-field">
           <label className="field-label" htmlFor={ids.account}>
-            Account or reference number <span className="field-label__optional">optional</span>
+            {ACCOUNT_LABEL} <span className="field-label__optional">optional</span>
           </label>
           <p className="field-hint" id={ids.accountHint}>
-            <span className="field-hint__mark" aria-hidden="true" />
             {ACCOUNT_HINT_TEXT}
           </p>
           <input
             ref={fields.account}
             id={ids.account}
-            className="field"
+            className="field field--short"
             type="text"
             inputMode="text"
             autoComplete="off"
@@ -379,27 +409,112 @@ function OwnCall() {
               setNote(null);
             }}
           />
+          {noteFor('account')}
         </div>
-        {note !== null && (
-          <div className="own-call__note" id={ids.note}>
-            <Banner tone={note.tone}>{note.text}</Banner>
-          </div>
-        )}
-        <OutcomeBanners outcome={numberProblem(outcome.problem) ? { ...outcome, problem: null } : outcome} />
-        {signedOut && !live && (
-          <p className="field-hint">
-            <span className="field-hint__mark" aria-hidden="true" />
-            {SIGN_IN_FIRST_TEXT}
-          </p>
-        )}
-        <div className="own-call__go">
-          <button type="submit" className="button button--primary" disabled={live} aria-busy={starting}>
-            Start my call
+      )}
+      <JoinChoice />
+      <OutcomeBanners outcome={numberProblem(outcome.problem) ? { ...outcome, problem: null } : outcome} />
+      <button type="submit" className="demo-card__call company-form__call" aria-busy={starting}>
+        <span className="demo-card__light" aria-hidden="true" />
+        {callLabel(target, companies)}
+        <CallArrow />
+      </button>
+    </form>
+  );
+}
+
+// Calls to real companies: sign in, then the form. A recorded preview says where they run.
+function CompanyPanel({ onSample }: { readonly onSample: () => void }) {
+  const { dialsNumbers } = useCall();
+  const { state } = useAccount();
+  const [justSignedIn, setJustSignedIn] = useState(false);
+  return (
+    <div className="company">
+      {!dialsNumbers ? (
+        <>
+          <p className="panel-lede">{PREVIEW_TEXT}</p>
+          <button type="button" className="button button--quiet" onClick={onSample}>
+            {SAMPLE_TAB}
           </button>
-          {live && <p className="own-call__busy">One call at a time. Your call is still under way.</p>}
-        </div>
-      </form>
-    </section>
+        </>
+      ) : state.status === 'checking' ? null : state.status === 'signed-out' ? (
+        <>
+          <p className="panel-lede">{COMPANY_INTRO_TEXT}</p>
+          <SignInForm onSignedIn={() => setJustSignedIn(true)} />
+        </>
+      ) : (
+        <>
+          <SignedInBar takeFocus={justSignedIn} />
+          {state.status === 'signed-in' && state.view.reviewer ? <p className="panel-lede">{REVIEWER_TEXT}</p> : <CompanyForm onSample={onSample} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+// How a call goes, beside the form on a laptop.
+function HowItGoes() {
+  const titleId = useId();
+  return (
+    <aside className="how-it-goes" aria-labelledby={titleId}>
+      <h2 className="how-it-goes__title" id={titleId}>
+        How a call goes
+      </h2>
+      <ol className="how-it-goes__steps">
+        <li>On Hold calls from its own number and presses the menu keys for you.</li>
+        <li>It waits through the hold music. Tap Listen in to hear it, or put the phone down.</li>
+        <li>When a person picks up, it tells them an automated assistant is connecting you.</li>
+        <li>Your page or phone rings. Tap Join and talk.</li>
+      </ol>
+    </aside>
+  );
+}
+
+type Mode = 'company' | 'sample';
+
+function modeFromHash(): Mode | null {
+  if (typeof window === 'undefined') return null;
+  if (window.location.hash === '#sample') return 'sample';
+  if (window.location.hash === '#company') return 'company';
+  return null;
+}
+
+// The two ways in, as tabs: one panel shows at a time.
+function ModeTabs({ mode, onChange, panelId }: { readonly mode: Mode; readonly onChange: (mode: Mode) => void; readonly panelId: string }) {
+  const tabs: readonly { readonly mode: Mode; readonly label: string }[] = [
+    { mode: 'company', label: COMPANY_TAB },
+    { mode: 'sample', label: SAMPLE_TAB },
+  ];
+  const refs = {
+    company: useRef<HTMLButtonElement>(null),
+    sample: useRef<HTMLButtonElement>(null),
+  };
+  function onKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
+    event.preventDefault();
+    const next: Mode = event.key === 'Home' ? 'company' : event.key === 'End' ? 'sample' : mode === 'company' ? 'sample' : 'company';
+    onChange(next);
+    refs[next].current?.focus();
+  }
+  return (
+    <div className="mode-tabs" role="tablist" aria-label="Choose a call" onKeyDown={onKey}>
+      {tabs.map((tab) => (
+        <button
+          key={tab.mode}
+          ref={refs[tab.mode]}
+          type="button"
+          role="tab"
+          id={`${panelId}-${tab.mode}`}
+          className="mode-tabs__tab"
+          aria-selected={mode === tab.mode}
+          aria-controls={panelId}
+          tabIndex={mode === tab.mode ? 0 : -1}
+          onClick={() => onChange(tab.mode)}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -408,17 +523,39 @@ export interface NewCallScreenProps {
 }
 
 export function NewCallScreen({ secureContext }: NewCallScreenProps) {
+  const { live } = useCall();
+  const { state } = useAccount();
+  const [chosen, setChosen] = useState<Mode | null>(modeFromHash);
+  const panelId = useId();
+  // First visit: the sample, one tap away. Signed in: your own call.
+  const mode: Mode = chosen ?? (state.status === 'signed-in' ? 'company' : 'sample');
+  function choose(next: Mode) {
+    setChosen(next);
+    window.history.replaceState(null, '', `${window.location.pathname}#${next}`);
+  }
   return (
     <main className="page new-call" id="main">
       <h1 className="page-title">{NEW_CALL_TITLE}</h1>
-      <p className="lede">
-        The demo calls Cobweb Lane, a fictional company, in one tap. Or name a company and say what the call is about.
-      </p>
-      <div className="new-call__demo">
-        <DemoCard />
-      </div>
-      <SignIn />
-      <OwnCall />
+      {live ? (
+        <section className="new-call__busy" aria-live="polite">
+          <p>{BUSY_TEXT}</p>
+          <button type="button" className="demo-card__call" onClick={() => navigate('/app/call')}>
+            <span className="demo-card__light" aria-hidden="true" />
+            {BACK_BUTTON}
+            <CallArrow />
+          </button>
+        </section>
+      ) : (
+        <div className="new-call__layout">
+          <div className="new-call__main">
+            <ModeTabs mode={mode} onChange={choose} panelId={panelId} />
+            <div className="new-call__panel" role="tabpanel" id={panelId} aria-labelledby={`${panelId}-${mode}`}>
+              {mode === 'sample' ? <SamplePanel /> : <CompanyPanel onSample={() => choose('sample')} />}
+            </div>
+          </div>
+          <HowItGoes />
+        </div>
+      )}
       {!secureContext && <Banner tone="info">{INSECURE_TEXT}</Banner>}
     </main>
   );

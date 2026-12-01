@@ -58,7 +58,7 @@ pnpm --filter @on-hold/web dev --port 5173 --strictPort
 You should see `VITE … ready` and `Local: http://localhost:5173/`. Open that address: the landing page, with the
 recorded demo drawing its map beside the headline.
 
-**Try it:** tap **Try the demo call**. The app opens at `/app/call` and the call starts: the map draws the main menu,
+**Try it:** tap **Try a sample call**. The app opens at `/app/call` and the call starts: the map draws the main menu,
 then the billing menu after the key 2, then the refund queue after the key 1, and the hold timer runs. After about 50
 seconds a person answers: the map's last node turns green and **Join** appears. Then open **Past calls** to see the
 call, its summary and the path it took, or **Saved menus** to see the saved map. The app itself lives under `/app`.
@@ -173,7 +173,7 @@ file), or in `COMPANY_LIST` as one line of JSON, or point `COMPANY_LIST_FILE` at
    node apps/server/scripts/point-voice-url.ts point
    ```
 
-4. Open the tunnel address on your phone or laptop and tap **Try the demo call**. Tap **Listen in** to hear the call
+4. Open the tunnel address on your phone or laptop and tap **Try a sample call**. Tap **Listen in** to hear the call
    as it goes (your microphone stays off). While the call waits on hold, tap **Notify me** and **Allow the
    microphone**. When the simulated agent answers, the page turns green and rings, and a
    notification with a **Join** button appears if you allowed one: tap **Join** and talk. Keep the page open until

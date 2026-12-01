@@ -61,7 +61,7 @@ async function onHold(options: { live: boolean; context?: () => PlayerContext | 
     source.offerListen();
   }
   renderApp({ source, ...(options.context === undefined ? {} : { playerContext: options.context }) });
-  await user.click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
+  await user.click(screen.getByRole('button', { name: 'Start the sample call' }));
   act(() => {
     source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' });
     source.emit({ type: 'on_hold' });

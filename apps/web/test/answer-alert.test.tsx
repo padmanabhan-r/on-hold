@@ -30,7 +30,7 @@ describe('Answer alert', () => {
     const source = new FakeEventSource();
     renderApp({ source });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Start the sample call' }));
       await Promise.resolve();
     });
     for (const body of [

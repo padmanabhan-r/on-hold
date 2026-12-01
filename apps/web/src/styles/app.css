@@ -412,34 +412,7 @@ li {
   background: var(--seam) repeat-x left top;
 }
 
-/* The demo card: the main action, glowing like a live line */
-.demo-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  max-width: 560px;
-  padding: var(--space-4);
-  border: 1.5px solid var(--green-edge);
-  border-radius: 20px;
-  background: var(--panel);
-  box-shadow: 0 22px 48px -22px color-mix(in srgb, var(--green) 45%, transparent);
-}
-.demo-card::before {
-  content: '';
-  position: absolute;
-  inset: -1.5px;
-  border-radius: inherit;
-  box-shadow: 0 18px 40px -16px color-mix(in srgb, var(--green) 42%, transparent);
-  opacity: 0.55;
-  pointer-events: none;
-  animation: card-glow 4.8s ease-in-out 4 alternate;
-}
-@keyframes card-glow {
-  to {
-    opacity: 1;
-  }
-}
+/* The big green call button: the line goes live */
 .demo-card__call {
   display: flex;
   align-items: center;
@@ -521,26 +494,6 @@ li {
 .demo-card__call:disabled .demo-card__arrow {
   stroke: var(--text-3);
 }
-.demo-card__company {
-  font-size: 18px;
-  font-weight: 750;
-  letter-spacing: -0.015em;
-}
-.demo-card__company .tag {
-  color: var(--amber);
-}
-.demo-card__fact {
-  white-space: nowrap;
-}
-.demo-card__facts {
-  color: var(--text-2);
-  font-size: 14px;
-  font-weight: 600;
-}
-.demo-card .field-label {
-  margin-top: var(--space-2);
-}
-
 /* The landing's live preview: the recorded demo call drawing its map in a
    framed panel, its status and hold time along the bottom edge */
 .preview {
@@ -667,50 +620,6 @@ li {
 .preview__pause:hover {
   color: var(--text);
   border-color: var(--text-3);
-}
-
-/* Your own call */
-.own-call {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.own-call__form {
-  display: grid;
-  gap: var(--space-4);
-}
-.own-call__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.own-call__pick {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  margin-top: var(--space-1);
-}
-.own-call__pick-label {
-  color: var(--text-3);
-  font-size: 13px;
-  font-weight: 650;
-}
-.company-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.own-call__go {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-.own-call__busy {
-  color: var(--text-2);
-  font-size: 14px;
 }
 
 /* Privacy: a Read page on the bench, seams between sections */
@@ -2784,20 +2693,6 @@ li {
   gap: var(--space-2);
 }
 
-/* New call */
-.new-call {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-.new-call .lede {
-  margin-top: calc(-1 * var(--space-4));
-}
-.new-call .own-call {
-  padding-top: var(--space-6);
-  background: var(--seam) repeat-x left top;
-}
-
 /* Listen in: a toggle at the end of the call's note line, from dialling until the join */
 .listen-in {
   display: flex;
@@ -3071,114 +2966,12 @@ li {
   pointer-events: none;
 }
 
-/* Sign-in for real calls, on New call */
-.sign-in {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-top: var(--space-6);
-  background: var(--seam) repeat-x left top;
-  scroll-margin-top: 76px;
-}
-.sign-in__lede {
-  max-width: 58ch;
-  color: var(--text-2);
-}
-.sign-in__form,
-.sign-in__in {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  max-width: 420px;
-}
-.sign-in__code {
-  max-width: 12em;
-  letter-spacing: 0.2em;
-  font-variant-numeric: tabular-nums;
-}
-.sign-in__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  margin-top: var(--space-2);
-}
-.sign-in__note {
-  color: var(--text-2);
-  font-weight: 600;
-}
-.sign-in__who {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 16px;
-  font-weight: 700;
-}
-.sign-in__mark {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--text-3);
-}
-.sign-in__who:focus-visible {
-  outline-offset: 4px;
-}
 /* A request in flight: the button says so without moving. */
 .button[aria-busy='true'],
 .demo-card__call[aria-busy='true'],
 .try__call[aria-busy='true'] {
   cursor: progress;
   opacity: 0.72;
-}
-.sign-in__in > .button {
-  align-self: flex-start;
-  margin-top: var(--space-2);
-}
-.join-by {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-  padding: 0;
-  border: 0;
-}
-.join-by__choice {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  min-height: var(--target);
-  padding: var(--space-3);
-  border: 1.5px solid var(--line-3);
-  border-radius: var(--radius-card);
-  background: var(--panel);
-  cursor: pointer;
-  transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
-}
-.join-by__choice:hover {
-  border-color: var(--text-3);
-}
-.join-by__choice:has(input:checked) {
-  border-color: var(--green);
-  background: var(--green-soft);
-}
-.join-by__choice input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 1px 0 0;
-  accent-color: var(--green);
-}
-.join-by__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.join-by__title {
-  font-weight: 750;
-}
-.join-by__note {
-  color: var(--text-2);
-  font-size: 14px;
 }
 /* A real call that rings your phone: the phone is the Join. */
 .join-phone {
@@ -3487,17 +3280,329 @@ dd.call-detail__hold {
   }
 }
 
+/* New call: two ways in, as tabs, one panel at a time; how a call goes beside it on a laptop */
+.new-call {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.new-call__layout {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+}
+.new-call__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: 640px;
+}
+.new-call__busy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 560px;
+  color: var(--text-2);
+  font-size: 17px;
+}
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: var(--hairline) solid var(--line-2);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.mode-tabs__tab {
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font: 750 15px/1.15 var(--font);
+  cursor: pointer;
+  transition: background 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+.mode-tabs__tab:hover {
+  color: var(--text);
+  background: var(--panel-2);
+}
+.mode-tabs__tab[aria-selected='true'] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.mode-tabs__tab:focus-visible {
+  outline-offset: 2px;
+}
+.new-call__panel {
+  padding: var(--space-4);
+  border: var(--hairline) solid var(--line-2);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: 0 24px 48px -32px rgb(0 0 0 / 0.7);
+}
+.sample,
+.company,
+.company-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.panel-head {
+  font-size: 22px;
+  font-weight: 850;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.sample .panel-head .tag {
+  color: var(--amber);
+}
+.panel-lede {
+  max-width: 60ch;
+  margin-top: calc(-1 * var(--space-2));
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.form-field .field-hint {
+  margin-top: -4px;
+}
+.field--short {
+  max-width: 16em;
+}
+.company-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.company-form__call {
+  margin-top: var(--space-1);
+}
+.company-form__more {
+  align-self: flex-start;
+  margin: calc(-1 * var(--space-2)) 0;
+}
+.new-call__panel .demo-card__call,
+.new-call__busy .demo-card__call {
+  min-height: 60px;
+  margin-bottom: 0;
+  font-size: clamp(19px, 0.9rem + 0.8vw, 23px);
+}
+.join-by legend {
+  padding: 0;
+}
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 650 15px/1.2 var(--font);
+  text-decoration: underline;
+  text-decoration-color: var(--text-3);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.text-button:hover {
+  text-decoration-color: var(--green);
+}
+.signed-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  padding: 2px 14px;
+  border: var(--hairline) solid var(--line-2);
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+.signed-in__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.signed-in__who:focus-visible {
+  outline-offset: 4px;
+}
+.signed-in__mark {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.sign-in {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  scroll-margin-top: 76px;
+}
+.sign-in__title {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.sign-in__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.sign-in__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.sign-in__row .field {
+  flex: 1 1 13em;
+  width: auto;
+}
+.sign-in__row .button {
+  flex: none;
+  min-height: 50px;
+}
+.sign-in__code {
+  max-width: 12em;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+.sign-in__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+.sign-in__note {
+  color: var(--text-2);
+  font-weight: 600;
+}
+.join-by {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.join-by__choices {
+  display: grid;
+  gap: var(--space-2);
+}
+@media (min-width: 480px) {
+  .join-by__choices {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.join-by__choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line-3);
+  border-radius: 12px;
+  background: var(--canvas);
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
+}
+.join-by__choice:hover {
+  border-color: var(--text-3);
+}
+.join-by__choice:has(input:checked) {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+.join-by__choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--green);
+}
+.join-by__title {
+  font-weight: 750;
+}
+.how-it-goes {
+  display: none;
+}
+.how-it-goes__title {
+  font-size: 17px;
+  font-weight: 800;
+}
+.how-it-goes__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.how-it-goes__steps li {
+  position: relative;
+  padding-left: 40px;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.45;
+  counter-increment: step;
+}
+.how-it-goes__steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: -2px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--line-3);
+  border-radius: 50%;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.how-it-goes__steps li:last-child::before {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--ink);
+}
+@media (min-width: 520px) {
+  .new-call__panel {
+    padding: var(--space-5);
+  }
+}
+@media (min-width: 960px) {
+  .new-call__layout {
+    grid-template-columns: minmax(0, 640px) minmax(0, 300px);
+    justify-content: start;
+    column-gap: var(--space-7);
+  }
+  .how-it-goes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-top: calc(var(--target) + 8px + var(--space-4));
+  }
+}
+
 /* Wider than a phone */
 @media (min-width: 720px) {
-  .own-call__form {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-  }
-  .own-call__go,
-  .own-call__note,
-  .own-call__form > .banner {
-    grid-column: 1 / -1;
-  }
   .saved__companies {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3514,10 +3619,6 @@ dd.call-detail__hold {
 /* Laptop: the start screen in two columns; the live map in the main column,
    status, timer and transcript beside it */
 @media (min-width: 960px) {
-  .demo-card {
-    margin-top: var(--space-2);
-    padding: 20px;
-  }
   .screen.live {
     overflow: hidden;
   }
@@ -3735,9 +3836,6 @@ dd.call-detail__hold {
     animation-iteration-count: 1 !important;
     animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
-  }
-  .demo-card::before {
-    opacity: 0.8;
   }
   .demo-card__light::after,
   .alert-frame::after {

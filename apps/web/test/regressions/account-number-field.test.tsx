@@ -1,4 +1,4 @@
-// The optional Account_Number on the own-call form (safety.md, "The account or
+// The optional Account_Number on the Call a company form (safety.md, "The account or
 // reference number"): sent only when typed, refused at its own field when it
 // looks like a card, phone or Social Security number, and never sent then.
 import { ACCOUNT_NUMBER_PROBLEM_TEXT, DEMO_COMPANY_ID, type ListedCompany } from '@on-hold/protocol';
@@ -6,7 +6,7 @@ import { screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEMO_COMPANY } from '../../src/companies.ts';
-import { ACCOUNT_HINT_TEXT } from '../../src/routes/NewCallScreen.tsx';
+import { ACCOUNT_HINT_TEXT, ADD_ACCOUNT_BUTTON } from '../../src/routes/NewCallScreen.tsx';
 import { FakeEventSource } from '../support/fake-source.ts';
 import { renderApp } from '../support/render-app.tsx';
 
@@ -23,13 +23,17 @@ async function fill(account: string) {
   const user = userEvent.setup();
   const source = new FakeEventSource();
   source.offerLive(LISTED);
-  renderApp({ source });
+  renderApp({ source, path: '/app#company' });
   await user.click(await screen.findByRole('button', { name: 'Example Airline' }));
-  await user.type(screen.getByRole('textbox', { name: 'What it’s about, in one line' }), 'A refund');
-  const field = screen.getByRole('textbox', { name: /Account or reference number/ });
+  await user.type(screen.getByRole('textbox', { name: 'What the call is about' }), 'A refund');
+  // Optional, so it waits behind a link until wanted.
+  expect(screen.queryByRole('textbox', { name: /Your account number with them/ })).toBeNull();
+  await user.click(screen.getByRole('button', { name: ADD_ACCOUNT_BUTTON }));
+  const field = screen.getByRole('textbox', { name: /Your account number with them/ });
+  expect(document.activeElement).toBe(field);
   const hint = document.getElementById(field.getAttribute('aria-describedby') ?? '')?.textContent;
   if (account !== '') await user.type(field, account);
-  await user.click(screen.getByRole('button', { name: 'Start my call' }));
+  await user.click(screen.getByRole('button', { name: 'Call Example Airline' }));
   return { source, field, hint };
 }
 

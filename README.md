@@ -68,7 +68,7 @@ pressed 2 for billing and 1 for refunds, waited out the hold and knew the agent 
 the last call, it rang the phone that started it, and the phone was in the call a second later.
 
 **For the judges:** open [onhold.hammerlimbo.site](https://onhold.hammerlimbo.site) on a phone or laptop and tap
-**Try it**. It runs a whole call to Cobweb Lane Power and Light, our
+**Try a sample call**. It runs a whole call to Cobweb Lane Power and Light, our
 fictional helpline with a spooky phone menu, with no sign-up and no phone number.
 
 ## The problem
@@ -194,7 +194,7 @@ pnpm install
 pnpm --filter @on-hold/web dev --port 5173 --strictPort
 ```
 
-Open `http://localhost:5173` and tap **Try it**. The recorded demo call needs no keys and no server.
+Open `http://localhost:5173` and tap **Try a sample call**. The recorded demo call needs no keys and no server.
 
 Live calls need these in `.env` (copy `.env.example`):
 

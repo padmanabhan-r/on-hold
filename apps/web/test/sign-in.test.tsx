@@ -8,9 +8,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { httpAccountApi, type AccountApi, type AccountView, type CodeProblem, type JoinBy } from '../src/calls/account.ts';
 import { DEMO_COMPANY, rememberCompanies } from '../src/companies.ts';
 import { JOIN_PHONE_TEXT } from '../src/components/JoinPanel.tsx';
-import { codeProblemText, endingIn, RESEND_BUTTON, SEND_CODE_BUTTON, SIGN_IN_BUTTON, SIGN_IN_TITLE, WRONG_CODE_TEXT } from '../src/components/SignIn.tsx';
+import { codeProblemText, endingIn, REVIEWER_TEXT, RESEND_BUTTON, SEND_CODE_BUTTON, shortNumber, SIGN_IN_BUTTON, SIGN_IN_TITLE, WRONG_CODE_TEXT } from '../src/components/SignIn.tsx';
 import { MIC_BUTTON, PHONE_RINGS_TEXT } from '../src/routes/LiveCallScreen.tsx';
-import { SIGN_IN_FIRST_TEXT } from '../src/routes/NewCallScreen.tsx';
+import { COMPANY_INTRO_TEXT } from '../src/routes/NewCallScreen.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
 import { renderApp } from './support/render-app.tsx';
 
@@ -55,13 +55,27 @@ class FakeAccounts implements AccountApi {
 
 const section = () => screen.findByRole('region', { name: SIGN_IN_TITLE });
 
+// Sign-in lives under "Call a company", on a build that places real calls.
+const REAL: ListedCompany[] = [
+  { id: DEMO_COMPANY_ID, name: DEMO_COMPANY.name, fictional: true, signInRequired: false },
+  { id: 'example-airline', name: 'Example Airline', fictional: false, signInRequired: true },
+];
+function liveSource(): FakeEventSource {
+  const source = new FakeEventSource();
+  source.offerLive(REAL);
+  return source;
+}
+function renderLive(accounts: FakeAccounts, source: FakeEventSource = liveSource()) {
+  return renderApp({ source, account: accounts, path: '/app#company' });
+}
+
 describe('Sign-in for real calls', () => {
   it('shows no sign-in on the recorded demo, or where the server offers none', async () => {
-    renderApp();
+    renderApp({ path: '/app#company' });
     expect(screen.queryByRole('region', { name: SIGN_IN_TITLE })).toBeNull();
     const accounts = new FakeAccounts();
     accounts.offered = false;
-    renderApp({ account: accounts });
+    renderLive(accounts);
     await act(async () => {
       await Promise.resolve();
     });
@@ -71,7 +85,7 @@ describe('Sign-in for real calls', () => {
   it('texts a code to the number, signs in with it, and refuses a wrong one', async () => {
     const user = userEvent.setup();
     const accounts = new FakeAccounts();
-    renderApp({ account: accounts });
+    renderLive(accounts);
     const region = within(await section());
     await user.type(region.getByRole('textbox', { name: 'Your mobile number' }), MOBILE);
     await user.click(region.getByRole('button', { name: SEND_CODE_BUTTON }));
@@ -88,33 +102,35 @@ describe('Sign-in for real calls', () => {
     await user.clear(code);
     await user.type(code, '123456');
     await user.click(region.getByRole('button', { name: SIGN_IN_BUTTON }));
-    const who = await region.findByText(/Signed in with the number ending in 42/);
+    const who = await screen.findByText(/Signed in as/);
+    expect(who.textContent).toContain('the number ending in 42');
     // The Sign in button is gone; focus lands on what replaced it.
     expect(document.activeElement).toBe(who);
-    expect(region.getByRole('radio', { name: /Ring my phone/ })).toHaveProperty('checked', true);
+    // Then the call form, with how a person picking up reaches you.
+    expect(screen.getByRole('textbox', { name: 'Who should On Hold call?' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Ring my phone/ })).toHaveProperty('checked', true);
   });
 
   it('shows a number by its last two digits only', () => {
     expect(endingIn(MASKED)).toBe('the number ending in 42');
     expect(endingIn(MOBILE)).toBe('the number ending in 42');
     expect(endingIn('')).toBe('your number');
+    expect(shortNumber(MASKED)).toBe('••••42');
   });
 
-  it('says before Start my call that real helplines need sign-in, while signed out', async () => {
-    renderApp({ account: new FakeAccounts() });
+  it('signed out, says what calling a company takes and shows only the sign-in, not the call form', async () => {
+    renderLive(new FakeAccounts());
     await section();
-    expect(screen.getByText(SIGN_IN_FIRST_TEXT)).toBeTruthy();
-    // Sign-in comes before the form it gates.
-    const signIn = document.getElementById('sign-in') as HTMLElement;
-    const start = screen.getByRole('button', { name: 'Start my call' });
-    expect(signIn.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(COMPANY_INTRO_TEXT)).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Who should On Hold call?' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Try a sample call' })).toBeTruthy();
   });
 
   it('names why a code could not be sent', async () => {
     const user = userEvent.setup();
     const accounts = new FakeAccounts();
     accounts.codeProblem = 'unsupported_country';
-    renderApp({ account: accounts });
+    renderLive(accounts);
     const region = within(await section());
     await user.type(region.getByRole('textbox', { name: 'Your mobile number' }), MOBILE);
     await user.click(region.getByRole('button', { name: SEND_CODE_BUTTON }));
@@ -126,22 +142,21 @@ describe('Sign-in for real calls', () => {
     const user = userEvent.setup();
     const accounts = new FakeAccounts();
     accounts.view = { phone: MASKED, joinBy: 'phone', reviewer: false };
-    renderApp({ account: accounts });
-    const region = within(await section());
-    await user.click(region.getByRole('radio', { name: /Ring this page/ }));
+    renderLive(accounts);
+    await user.click(await screen.findByRole('radio', { name: /Ring this page/ }));
     expect(accounts.joinChoices).toEqual(['browser']);
-    expect(region.getByRole('radio', { name: /Ring this page/ })).toHaveProperty('checked', true);
-    await user.click(region.getByRole('button', { name: 'Sign out' }));
-    expect(await region.findByRole('textbox', { name: 'Your mobile number' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Ring this page/ })).toHaveProperty('checked', true);
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(within(await section()).getByRole('textbox', { name: 'Your mobile number' })).toBeTruthy();
   });
 
-  it('says a reviewer’s account places demo calls only, with no join choice', async () => {
+  it('says a reviewer’s account places sample calls only, with no call form or join choice', async () => {
     const accounts = new FakeAccounts();
     accounts.view = { phone: MASKED, joinBy: 'browser', reviewer: true };
-    renderApp({ account: accounts });
-    const region = within(await section());
-    expect(region.getByText('This account can place demo calls only.')).toBeTruthy();
-    expect(region.queryByRole('radio')).toBeNull();
+    renderLive(accounts);
+    expect(await screen.findByText(REVIEWER_TEXT)).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Who should On Hold call?' })).toBeNull();
   });
 
   it('links a sign-in refusal to the sign-in form', async () => {
@@ -153,12 +168,14 @@ describe('Sign-in for real calls', () => {
     ];
     source.offerLive(listed);
     source.result = { ok: false, problem: { kind: 'sign_in_required' } };
-    renderApp({ source, account: new FakeAccounts() });
+    // Signed in when the form was filled, but the session ran out at the server.
+    const accounts = new FakeAccounts();
+    accounts.view = { phone: MASKED, joinBy: 'browser', reviewer: false };
+    renderLive(accounts, source);
     await user.click(await screen.findByRole('button', { name: 'Example Airline' }));
-    await user.type(screen.getByRole('textbox', { name: 'What it’s about, in one line' }), 'A refund');
-    await user.click(screen.getByRole('button', { name: 'Start my call' }));
+    await user.type(screen.getByRole('textbox', { name: 'What the call is about' }), 'A refund');
+    await user.click(screen.getByRole('button', { name: 'Call Example Airline' }));
     expect(within(screen.getByRole('alert')).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('#sign-in');
-    expect(document.getElementById('sign-in')).toBeTruthy();
   });
 });
 
@@ -169,11 +186,10 @@ describe('A real call that rings your phone', () => {
     source.offerLive([{ id: 'example-airline', name: 'Example Airline', fictional: false, signInRequired: true }]);
     const accounts = new FakeAccounts();
     accounts.view = { phone: MASKED, joinBy: 'phone', reviewer: false };
-    renderApp({ source, account: accounts });
-    await section();
+    renderLive(accounts, source);
     await user.click(await screen.findByRole('button', { name: 'Example Airline' }));
-    await user.type(screen.getByRole('textbox', { name: 'What it’s about, in one line' }), 'A refund');
-    await user.click(screen.getByRole('button', { name: 'Start my call' }));
+    await user.type(screen.getByRole('textbox', { name: 'What the call is about' }), 'A refund');
+    await user.click(screen.getByRole('button', { name: 'Call Example Airline' }));
     act(() => {
       source.emit({ type: 'call_started', companyId: 'example-airline', goalLabel: 'refunds' });
       source.emit({ type: 'on_hold' });
@@ -191,9 +207,8 @@ describe('A real call that rings your phone', () => {
     source.joinsInBrowser = true;
     const accounts = new FakeAccounts();
     accounts.view = { phone: MASKED, joinBy: 'phone', reviewer: false };
-    renderApp({ source, account: accounts });
-    await section();
-    await user.click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
+    renderApp({ source, account: accounts, path: '/app#sample' });
+    await user.click(await screen.findByRole('button', { name: 'Start the sample call' }));
     act(() => void source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' }));
     act(() => void source.emit({ type: 'person_detected', confidence: 0.97 }));
     expect(screen.getByRole('button', { name: 'Join' })).toBeTruthy();

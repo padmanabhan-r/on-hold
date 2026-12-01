@@ -46,7 +46,7 @@ describe('Opening splash', () => {
     expect(splash()?.getAttribute('data-motion')).toBe('on');
     expect(screen.getByText(SPLASH_TEXT)).toBeTruthy();
     // The landing page and its demo button are rendered behind it.
-    expect(screen.getAllByRole('button', { name: 'Try the demo call' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Try a sample call' }).length).toBeGreaterThan(0);
     expect(SPLASH_MS).toBeLessThanOrEqual(3000);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SPLASH_MS);

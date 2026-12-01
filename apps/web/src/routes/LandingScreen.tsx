@@ -16,8 +16,9 @@ import { PLANS } from './PlansScreen.tsx';
 
 export const HEADLINE_LEAD = 'Companies put a robot between you and their people.';
 export const HEADLINE_TURN = 'On Hold hands you the person.';
-export const TRY_BUTTON = 'Try the demo call';
-export const TRY_FACTS = `${DEMO_COMPANY.name} · fictional · about a minute · no sign-up`;
+export const TRY_BUTTON = 'Try a sample call';
+export const REAL_CALL_LINK = 'Call a real company';
+export const TRY_FACTS = 'Cobweb Lane, a made-up company · a minute or two · no sign-in';
 
 // One tap: the app opens on the demo call, with today's reason for it.
 function TryDemo() {
@@ -52,6 +53,9 @@ function TryDemo() {
         ))}
       </p>
       <OutcomeBanners outcome={outcome} />
+      <a className="text-link try__real" href="/app#company" onClick={followLink('/app#company')}>
+        {REAL_CALL_LINK}
+      </a>
     </div>
   );
 }

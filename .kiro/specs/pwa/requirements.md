@@ -152,6 +152,8 @@ Who's talking (added 1 Dec 2026, the owner's request after the first real helpli
 5. THE Start screen SHALL show every company on the Web_App's company list, which holds only the Demo_Company, as its name in plain text with no logo or image.
 6. WHILE a call's Call_Status is `dialling`, `in_menu`, `on_hold`, `person_answered` or `joined`, THE Start screen SHALL show a control that returns to the Live call screen in place of Try it, and SHALL offer no control that starts another call.
 
+Note (1 Dec 2026, owner's request): the Start screen (New call) has two tabs, "Call a company" and "Try a sample call", one panel at a time. With no hash in the address and nobody signed in, the sample tab is chosen, so a first-time visitor's first control is that tab and the sample call's button is the largest control; 7.1 holds in intent with the tab before it. The reason line sits above the button that sends it. The sample tab names the demo fictional and its agent simulated; a live call takes about two minutes, the recorded one about a minute. Real companies appear only under "Call a company", which signs in first and then asks who to call, what it's about, an optional account number behind a link, and how to join. Past calls show the call's length, and time on hold only when there was a hold.
+
 ### Requirement 8: Saved menus, past calls and calling again
 
 **User Story:** As a returning caller, I want the app to remember the company's menu and my past calls, so that the next call goes straight to the right department.

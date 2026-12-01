@@ -30,7 +30,7 @@ function laptop() {
 const appNav = () => within(screen.getByRole('navigation', { name: 'App' }));
 
 async function onHold(source: FakeEventSource) {
-  await userEvent.click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Start the sample call' }));
   act(() => {
     source.emit({ type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'refunds' });
     source.emit({ type: 'on_hold' });

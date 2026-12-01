@@ -19,14 +19,14 @@ afterEach(() => {
 const tryButtons = () => screen.getAllByRole('button', { name: TRY_BUTTON });
 
 describe('Landing page', () => {
-  it('leads with the promise, then Try the demo call and its facts, before any other control in the page', () => {
+  it('leads with the promise, then Try a sample call and its facts, before any other control in the page', () => {
     renderApp({ path: '/' });
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`${HEADLINE_LEAD} ${HEADLINE_TURN}`);
     const first = document.querySelector<HTMLElement>('main button, main a[href]');
     expect(first).toBe(tryButtons()[0]);
     const facts = document.getElementById(first?.getAttribute('aria-describedby') ?? '');
     expect(facts?.textContent).toBe(TRY_FACTS);
-    expect(TRY_FACTS).toBe('Cobweb Lane Power and Light · fictional · about a minute · no sign-up');
+    expect(TRY_FACTS).toBe('Cobweb Lane, a made-up company · a minute or two · no sign-in');
   });
 
   it('starts the demo call in one tap, with today’s reason, and opens it in the app', async () => {

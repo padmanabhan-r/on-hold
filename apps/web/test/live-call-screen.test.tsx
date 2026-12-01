@@ -69,7 +69,7 @@ function emit(source: FakeEventSource, body: Parameters<FakeEventSource['emit']>
 // with fireEvent under fake timers.
 async function startCall(options: RenderAppOptions = {}) {
   const rendered = renderApp(options);
-  await click(screen.getByRole('button', { name: 'Call Cobweb Lane' }));
+  await click(screen.getByRole('button', { name: 'Start the sample call' }));
   expect(window.location.pathname).toBe('/app/call');
   return rendered;
 }
@@ -331,6 +331,27 @@ describe('End call', () => {
     if (confirm === undefined) throw new Error('no confirm button');
     await click(confirm);
     expect(source.ends).toBe(1);
+  });
+
+  it('keeps the call’s length and that you ended it on the past call', async () => {
+    const source = new FakeEventSource();
+    const storage = new FakeStorage();
+    await startCall({ source, storage });
+    await playMain(source, 'on_hold');
+    const endButton = screen.getByRole('button', { name: 'End call' });
+    await click(endButton);
+    const confirm = screen.getAllByRole('button', { name: 'End call' }).find((button) => button !== endButton);
+    if (confirm === undefined) throw new Error('no confirm button');
+    await click(confirm);
+    const started = new LocalStore(storage).readPastCalls().calls;
+    expect(started).toHaveLength(0);
+    act(() => {
+      source.emit({ type: 'call_ended', status: 'ended' }, Date.now() + 120_000);
+    });
+    const [kept] = new LocalStore(storage).readPastCalls().calls;
+    expect(kept?.endedByYou).toBe(true);
+    expect(kept?.lengthSeconds).toBeGreaterThanOrEqual(120);
+    expect(kept?.answered).toBe(false);
   });
 });
 

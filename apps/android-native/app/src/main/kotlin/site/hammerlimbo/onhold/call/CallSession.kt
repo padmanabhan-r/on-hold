@@ -43,7 +43,7 @@ class CallSession(
     override val state: StateFlow<CallScreenState> = engine.state
 
     /** Each event as it is delivered. */
-    val events: SharedFlow<DeliveredEvent> = engine.events
+    override val events: SharedFlow<DeliveredEvent> = engine.events
 
     /** Every event delivered on the current (or last) call, in order. Changes only when [state] does. */
     override val delivered: List<DeliveredEvent> get() = engine.delivered

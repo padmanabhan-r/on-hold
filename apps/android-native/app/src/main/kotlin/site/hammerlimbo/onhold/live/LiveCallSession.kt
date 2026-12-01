@@ -73,7 +73,7 @@ class LiveCallSession(
 
     private val _events = MutableSharedFlow<DeliveredEvent>(extraBufferCapacity = 64)
     /** Each event as it is delivered. */
-    val events: SharedFlow<DeliveredEvent> = _events.asSharedFlow()
+    override val events: SharedFlow<DeliveredEvent> = _events.asSharedFlow()
 
     private val _delivered = mutableListOf<DeliveredEvent>()
     override val delivered: List<DeliveredEvent> get() = _delivered.toList()
@@ -211,6 +211,11 @@ class LiveCallSession(
         lastSeq = seq
         _delivered += event
         progress = progress.after(event, pathView.after(event))
+        if ((body == CallEventBody.UserJoined || body == CallEventBody.UserTookOver) && _listening.value) {
+            // The user is on the line themselves: Listen in stops (safety.md), here and on the server.
+            _listening.value = false
+            send(buildJsonObject { put("type", "listen"); put("callId", id); put("on", false) })
+        }
         if (body is CallEventBody.CallEnded) {
             ended = true
             _listening.value = false

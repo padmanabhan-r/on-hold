@@ -8,6 +8,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Rule
+import site.hammerlimbo.onhold.core.CallStatus
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithTag
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -90,5 +96,41 @@ class RealCallScreenTest {
         rule.mainClock.advanceTimeBy(1_000)
         rule.onNodeWithText("Your phone is ringing. Answer it and press 1 to join.").assertExists()
         rule.onNodeWithContentDescription("60", substring = true).assertExists()
+    }
+
+    @Test
+    fun `Listen in, Take over and Hand back show only when they can be used`() {
+        val scope = TestScope()
+        val socket = Socket()
+        val live = LiveCallSession(null, socket, scope, Clock { scope.testScheduler.currentTime }, tickMs = null)
+        live.begin("call-1", "Apple Support")
+        socket.events!!.opened()
+        say(socket, 0, 1_000, """"type":"call_started","companyId":"apple-support","goalLabel":"applecare"""")
+        say(socket, 1, 2_000, """"type":"on_hold"""")
+        scope.runCurrent()
+        show(scope, live)
+        rule.onNodeWithTag("listen-button").performClick()
+        rule.mainClock.advanceTimeBy(600)
+        assertTrue(live.listening.value)
+        rule.onNodeWithText("Stop listening").assertExists()
+        rule.onNodeWithText("Hear a person? Tap Take over to talk now.").assertExists()
+        rule.onNodeWithContentDescription("On Hold is speaking").assertExists()
+        rule.onNodeWithTag("hand-back-button").assertDoesNotExist()
+
+        say(socket, 2, 3_000, """"type":"user_took_over"""")
+        scope.runCurrent()
+        rule.mainClock.advanceTimeBy(600)
+        assertFalse("listening stops when the user takes over", live.listening.value)
+        rule.onNodeWithTag("hand-back-button").assertExists()
+        rule.onNodeWithTag("take-over-button").assertDoesNotExist()
+        rule.onNodeWithTag("listen-button").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the controls each status allows`() {
+        assertEquals(RealControls(listen = true, takeOver = true, handBack = false), realControlsFor(CallStatus.InMenu))
+        assertEquals(RealControls(listen = false, takeOver = false, handBack = true), realControlsFor(CallStatus.TakenOver))
+        assertEquals(RealControls(listen = false, takeOver = false, handBack = false), realControlsFor(CallStatus.PersonAnswered))
+        assertEquals(RealControls(listen = false, takeOver = false, handBack = false), realControlsFor(CallStatus.Joined))
     }
 }

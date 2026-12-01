@@ -54,6 +54,10 @@
     <string name="channel_person_description">Sounds when the simulated agent answers the demo call and On Hold isn’t on screen.</string>
     <string name="notify_ongoing_title">Demo call in progress</string>
     <string name="notify_ongoing_text">Recorded demo with Cobweb Lane, a fictional company. No phone call is placed.</string>
+    <string name="notify_real_title">On Hold is waiting for you</string>
+    <string name="notify_real_text">On the line with %1$s. Your phone rings when a person answers.</string>
+    <string name="notify_real_company">the company</string>
+    <string name="notify_ring_text">Your phone will ring. Answer it and press 1 to join.</string>
     <string name="notify_person_title">A person answered</string>
     <string name="notify_person_join">Join (simulated)</string>
     <string name="notify_person_text">The simulated agent at Cobweb Lane (fictional) answered the recorded demo. Open On Hold to join before the time runs out.</string>
@@ -140,6 +144,16 @@
     <string name="past_call_no_summary">No summary: the call ended before one was written.</string>
     <string name="start_real_call">Call a real company  →</string>
     <string name="real_reconnecting">Reconnecting… On Hold is still on the call.</string>
+    <string name="real_listen">Listen in</string>
+    <string name="real_listen_stop">Stop listening</string>
+    <string name="real_take_over">Take over</string>
+    <string name="real_hand_back">Hand back</string>
+    <string name="real_take_over_hint">Hear a person? Tap Take over to talk now.</string>
+    <string name="real_taken_over">You took over. Your phone rings: answer it to talk to them. Hand back to let On Hold carry on.</string>
+    <string name="real_speaking_assistant">On Hold is speaking</string>
+    <string name="real_speaking_company">The company is speaking</string>
+    <string name="real_speaking_now">speaking</string>
+    <string name="real_speaking_quiet">quiet</string>
     <string name="real_call_note">A real call. On Hold is on the line for you.</string>
     <string name="real_map_label">Menu map of this call to %1$s. The same path is listed under The path so far.</string>
     <string name="real_join_note">They’ve been told an assistant is calling for you.</string>

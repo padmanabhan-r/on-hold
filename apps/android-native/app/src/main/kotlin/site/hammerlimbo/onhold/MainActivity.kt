@@ -1,6 +1,7 @@
 package site.hammerlimbo.onhold
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -87,8 +88,22 @@ class MainActivity : ComponentActivity() {
      */
     private fun handleNotification(intent: Intent?) {
         if (!CallNotifications.opensLiveCall(intent)) return
-        if (CallNotifications.joinsLiveCall(intent)) (application as OnHoldApplication).callSession.join()
+        if (CallNotifications.joinsLiveCall(intent)) (application as OnHoldApplication).activeCall.host.value.join()
+        // A real call's full-screen alert: show the live call over the lock screen and wake it.
+        if (CallNotifications.isFullScreen(intent) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        }
         openLiveCall.value = true
+    }
+
+    // Over the lock screen only for the alert that asked for it: once the app leaves, it asks for the unlock again.
+    override fun onStop() {
+        super.onStop()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(false)
+            setTurnScreenOn(false)
+        }
     }
 
     private companion object {

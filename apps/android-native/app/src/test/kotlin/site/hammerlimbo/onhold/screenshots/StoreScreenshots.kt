@@ -10,6 +10,13 @@
 // hold, the green race to the person) come out the same every time.
 package site.hammerlimbo.onhold.screenshots
 
+import androidx.compose.runtime.CompositionLocalProvider
+import site.hammerlimbo.onhold.call.ActiveCall
+import site.hammerlimbo.onhold.live.LiveCallSession
+import site.hammerlimbo.onhold.live.SocketEvents
+import site.hammerlimbo.onhold.live.SocketLink
+import site.hammerlimbo.onhold.ui.live.LocalCallCopy
+import site.hammerlimbo.onhold.ui.live.realCopy
 import okhttp3.OkHttpClient
 import site.hammerlimbo.onhold.net.Account
 import site.hammerlimbo.onhold.net.Company
@@ -35,6 +42,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -103,7 +112,7 @@ abstract class StoreScreenshots(private val device: String) {
 
     /** Renders [content] in the app's theme, with a phone's status and gesture bars, [settleMs] in, and writes it. */
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
-    private fun shoot(name: String, settleMs: Long = 1_200, content: @Composable (AppWindow) -> Unit) {
+    private fun shoot(name: String, settleMs: Long = 1_200, folder: String = "store", content: @Composable (AppWindow) -> Unit) {
         val activity = rule.activity
         rule.setContent {
             val size = calculateWindowSizeClass(activity)
@@ -116,7 +125,7 @@ abstract class StoreScreenshots(private val device: String) {
             .build()
         rule.runOnIdle { ViewCompat.dispatchApplyWindowInsets(activity.window.decorView, insets) }
         rule.mainClock.advanceTimeBy(settleMs)
-        rule.onRoot().captureRoboImage("../store/$device/$name.png")
+        rule.onRoot().captureRoboImage("../$folder/$device/$name.png")
     }
 
     /** A tab inside the app's own navigation bar or rail. */
@@ -209,6 +218,53 @@ abstract class StoreScreenshots(private val device: String) {
             )
         }
     }
+
+    /**
+     * A real call on hold with Listen in on, and a person answering, written to
+     * `screenshots/<device>/` (not the store: the store shows the sample).
+     */
+    private fun real(name: String, events: List<String>, listen: Boolean) {
+        val scope = TestScope()
+        var link: SocketEvents? = null
+        val live = LiveCallSession(null, { e -> link = e; object : SocketLink {
+            override fun send(text: String) = true
+            override fun close() = Unit
+        } }, scope, Clock { scope.testScheduler.currentTime })
+        live.begin("call-1", "WestJet")
+        link!!.opened()
+        events.forEachIndexed { seq, body -> link!!.message("""{"callId":"call-1","seq":$seq,"at":${(seq + 1) * 4_000L},$body}""") }
+        if (listen) live.listen(true)
+        // Four and a half minutes on hold, then the ticker's next beat.
+        scope.advanceTimeBy(if (listen) 270_000 else 290_000)
+        scope.runCurrent()
+        val sample = CallSession(assets, scope, Clock { scope.testScheduler.currentTime })
+        val viewModel = CallViewModel(sample, ActiveCall(sample).apply { show(live) })
+        shoot(name, folder = "screenshots") { window ->
+            AppShell(window = window, selected = null, showNavigation = false, onOpen = {}) { modifier ->
+                CompositionLocalProvider(LocalCallCopy provides realCopy("WestJet")) {
+                    LiveCallScreen(viewModel = viewModel, layout = window.live, onBackToStart = {}, modifier = modifier)
+                }
+            }
+        }
+    }
+
+    private val realMenu = listOf(
+        """"type":"call_started","companyId":"westjet","goalLabel":"change a flight"""",
+        """"type":"call_answered"""",
+        """"type":"menu_heard","text":"For changes to an existing booking, press 2.","confidence":0.92""",
+        """"type":"key_pressed","keys":"2","reason":"Changes to an existing booking"""",
+        """"type":"on_hold"""",
+    )
+
+    @Test
+    fun r1_realOnHoldListening() = real("real-1-on-hold-listening", realMenu, listen = true)
+
+    @Test
+    fun r2_realPersonAnswered() = real(
+        "real-2-person-answered",
+        realMenu + """"type":"person_detected","confidence":0.94""" + """"type":"join_window_opened","seconds":60""",
+        listen = false,
+    )
 
     private companion object {
         /** 1 Dec 2026, 16:21 UTC. */

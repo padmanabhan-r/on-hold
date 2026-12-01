@@ -176,6 +176,25 @@ class LiveCallSessionTest {
         runCurrent()
         assertEquals(listOf(NodeKind.Start, NodeKind.Prompt), live.state.value.mapView.nodes.map { it.kind })
     }
+
+    @Test
+    fun `stops Listen in the moment the user joins or takes over`() = runTest {
+        val socket = FakeSocket()
+        val live = session(socket)
+        live.begin("call-1", "Apple Support")
+        socket.events!!.opened()
+        runCurrent()
+        socket.events!!.message(event(0, 1_000, """"type":"call_started","companyId":"apple-support","goalLabel":"applecare""""))
+        runCurrent()
+        live.listen(true)
+        assertTrue(live.listening.value)
+        socket.events!!.message(event(1, 2_000, """"type":"user_took_over""""))
+        runCurrent()
+        assertFalse(live.listening.value)
+        val last = Json.parseToJsonElement(socket.sent.last()).jsonObject
+        assertEquals("listen", last["type"]!!.jsonPrimitive.content)
+        assertEquals("false", last["on"]!!.jsonPrimitive.content)
+    }
 }
 
 class LivePathViewTest {

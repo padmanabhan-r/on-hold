@@ -10,6 +10,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- A partial wake lock, held only while the demo call is live and for at most 3 minutes. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- A real call keeps its socket to the server open while waiting on hold: a dataSync
+         foreground service (Android 14+ asks for the type's own permission). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- "A person answered, your phone will ring" over the lock screen, where the user allows it. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <!-- Predictive Back: on by default when targeting API 36, and opted in here so Android 14 and 15
          show the back preview too. Navigation Compose plays it on the destination transitions. -->
@@ -37,6 +42,6 @@
         <service
             android:name=".call.CallService"
             android:exported="false"
-            android:foregroundServiceType="shortService" />
+            android:foregroundServiceType="shortService|dataSync" />
     </application>
 </manifest>

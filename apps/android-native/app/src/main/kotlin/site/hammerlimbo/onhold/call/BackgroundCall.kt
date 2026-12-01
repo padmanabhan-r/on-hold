@@ -31,7 +31,31 @@ fun personAlertFor(event: CallEventBody): PersonAlert = when (event) {
     else -> PersonAlert.Keep
 }
 
+/**
+ * The service's type for each kind of call: the sample is a few minutes long,
+ * a `shortService`; a real call can wait on hold far longer and keeps the
+ * App_Socket open to the server, a `dataSync`
+ * (https://developer.android.com/develop/background-work/services/fgs/service-types#data-sync).
+ * Below Android 14 no type is passed.
+ */
+fun serviceTypeFor(kind: CallKind, sdkInt: Int): Int = when {
+    sdkInt < 34 -> 0
+    kind == CallKind.Real -> FGS_TYPE_DATA_SYNC
+    else -> FGS_TYPE_SHORT_SERVICE
+}
+
+/** ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC and _SHORT_SERVICE, kept here so the rule stays plain JVM. */
+const val FGS_TYPE_DATA_SYNC = 1
+const val FGS_TYPE_SHORT_SERVICE = 2048
+
 object BackgroundCallLimits {
+    /**
+     * A real call's wake lock: longer than any call the server allows, so the
+     * socket and the hold timer keep going with the screen off; released the
+     * moment the call ends.
+     */
+    const val REAL_WAKE_LOCK_MS = 90 * 60_000L
+
     /**
      * A `shortService` runs for about 3 minutes from `startForeground()`, then
      * gets `onTimeout` (https://developer.android.com/develop/background-work/services/fgs/service-types#short-service).

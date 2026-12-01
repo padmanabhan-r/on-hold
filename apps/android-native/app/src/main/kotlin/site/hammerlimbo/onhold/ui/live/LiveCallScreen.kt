@@ -519,16 +519,22 @@ private fun LiveBand(
             reducedMotion = reducedMotion,
             short = short,
         )
-        !ended -> LiveFooter(
-            joined = state.status == CallStatus.Joined,
-            canNotify = rememberCanNotify(),
-            onEnd = onEnd,
-            stacked = stacked,
-            modifier = Modifier
+        !ended -> Column(
+            Modifier
                 .fillMaxWidth()
                 .stitchedSeam(SeamEdge.Top)
                 .windowInsetsPadding(insets),
-        )
+        ) {
+            // A real call: Listen in, Take over and Hand back, above End call.
+            viewModel.real?.let { RealCallBar(it, state.status, reducedMotion) }
+            LiveFooter(
+                joined = state.status == CallStatus.Joined,
+                canNotify = rememberCanNotify(),
+                onEnd = onEnd,
+                stacked = stacked,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         else -> Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.safeDrawing))
     }
 }

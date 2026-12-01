@@ -85,6 +85,65 @@ object CallNotifications {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
 
+    /** A real call's ongoing notification: On Hold is on the line and waiting for a person. */
+    fun ongoingReal(context: Context, company: String?): Notification {
+        val text = context.getString(R.string.notify_real_text, company ?: context.getString(R.string.notify_real_company))
+        return NotificationCompat.Builder(context, ONGOING_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notify_real_title))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openLiveCall(context))
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setUsesChronometer(true)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
+    }
+
+    /**
+     * A real call's person alert: a person answered, and the server is about
+     * to ring this phone, so answering it and pressing 1 joins. High
+     * importance with sound and vibration; full screen over the lock screen
+     * where the system lets this app use full-screen intents (Android 14+
+     * asks the user; earlier versions allow it), else a heads-up alert. It
+     * names no number and stays up until the user joins or the call ends.
+     */
+    fun postPhoneWillRing(context: Context) {
+        if (!canPost(context)) return
+        val text = context.getString(R.string.notify_ring_text)
+        val builder = NotificationCompat.Builder(context, PERSON_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notify_person_title))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openLiveCall(context))
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setColor(ContextCompat.getColor(context, R.color.green))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND)
+            .setVibrate(VIBRATION)
+            .setTimeoutAfter(REAL_ALERT_MS)
+        if (canUseFullScreen(context)) builder.setFullScreenIntent(fullScreenLiveCall(context), true)
+        try {
+            NotificationManagerCompat.from(context).notify(PERSON_ID, builder.build())
+        } catch (_: SecurityException) {
+            // The permission was revoked between the check and the post: the in-app moment still shows.
+        }
+    }
+
+    /** Whether a full-screen intent will be shown: always below Android 14, the user's grant from 14. */
+    fun canUseFullScreen(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+            context.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
+
+    /** Whether [intent] is the real call's full-screen alert, which may show over the lock screen. */
+    fun isFullScreen(intent: Intent?): Boolean = intent?.getBooleanExtra(EXTRA_FULL_SCREEN, false) == true
+
     /**
      * Posts "A person answered": a heads-up alert on its high-importance
      * channel, with sound and vibration, shown in full on the lock screen
@@ -148,11 +207,15 @@ object CallNotifications {
 
     private fun joinLiveCall(context: Context): PendingIntent = activityIntent(context, ACTION_JOIN_LIVE_CALL, REQUEST_JOIN)
 
-    private fun activityIntent(context: Context, action: String, request: Int): PendingIntent {
+    private fun fullScreenLiveCall(context: Context): PendingIntent =
+        activityIntent(context, ACTION_OPEN_LIVE_CALL, REQUEST_FULL_SCREEN) { putExtra(EXTRA_FULL_SCREEN, true) }
+
+    private fun activityIntent(context: Context, action: String, request: Int, extras: Intent.() -> Unit = {}): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
             .setAction(action)
             // Reuse the running activity (onNewIntent) instead of stacking a second one.
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .apply(extras)
         return PendingIntent.getActivity(
             context,
             request,
@@ -163,4 +226,9 @@ object CallNotifications {
 
     private const val REQUEST_OPEN = 0
     private const val REQUEST_JOIN = 1
+    private const val REQUEST_FULL_SCREEN = 2
+    private const val EXTRA_FULL_SCREEN = "site.hammerlimbo.onhold.extra.FULL_SCREEN"
+
+    /** The real call's alert stays up at most this long; the join window is at most 5 minutes. */
+    private const val REAL_ALERT_MS = 6 * 60_000L
 }

@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import site.hammerlimbo.onhold.call.ActiveCall
 import site.hammerlimbo.onhold.call.CallSession
+import site.hammerlimbo.onhold.live.ListenPlayer
 import site.hammerlimbo.onhold.live.LiveCallSession
+import site.hammerlimbo.onhold.live.playListenIn
 import site.hammerlimbo.onhold.live.OkHttpSocketConnector
 import site.hammerlimbo.onhold.net.CookieStore
 import site.hammerlimbo.onhold.net.ServerApi
@@ -68,6 +70,8 @@ class OnHoldApplication : Application() {
         val scope = MainScope()
         LiveCallSession(server, OkHttpSocketConnector(http), scope, Clock { SystemClock.uptimeMillis() }).also { session ->
             CallSaver(session.events, { session.state.value }, savedStore, System::currentTimeMillis, real = { session.companyName }).start(scope)
+            // Listen in plays here, not on a screen, so it carries on with the screen off.
+            scope.playListenIn(session.listening, session.audio, ListenPlayer(ListenPlayer::audioTrack))
         }
     }
 

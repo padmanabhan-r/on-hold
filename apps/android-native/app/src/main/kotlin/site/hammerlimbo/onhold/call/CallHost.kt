@@ -5,6 +5,7 @@
 package site.hammerlimbo.onhold.call
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import site.hammerlimbo.onhold.core.CallScreenState
@@ -21,6 +22,9 @@ interface CallHost {
 
     /** The live call's ID, or null when none is live. */
     val liveCallId: StateFlow<String?>
+
+    /** Each event as it is delivered. */
+    val events: SharedFlow<DeliveredEvent>
 
     /** Every event delivered on the current (or last) call, in order. */
     val delivered: List<DeliveredEvent>

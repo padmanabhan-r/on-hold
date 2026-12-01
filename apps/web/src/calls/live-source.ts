@@ -39,7 +39,10 @@ export interface SocketLike {
 
 // The Browser_Leg (voice-join.ts wraps Twilio's Voice JavaScript SDK).
 export interface VoiceJoin {
-  // Gets an Access_Token and registers, so the Browser_Leg can ring here.
+  // Gets this browser's Access_Token. On a first visit its request is the one
+  // that gives the browser its Anonymous_Id, so a call starts after it.
+  identify(): Promise<void>;
+  // Registers with that token (or a new one), so the Browser_Leg can ring here.
   prepare(): Promise<void>;
   // Calls `ringing` once the Browser_Leg rings.
   onRinging(ringing: () => void): void;
@@ -184,15 +187,23 @@ export class LiveSource implements EventSource {
 
   async #start(payload: Record<string, string>): Promise<SourceStartResult> {
     if (this.#callId !== null && !this.#ended) throw new Error('A call is already live; end it before starting another.');
-    this.#connect();
-    // Registering takes a moment; the person answers a minute or more later.
-    this.#prepare();
+    // One Anonymous_Id for the call, the Browser_Leg and the App_Socket. A
+    // first visit has none yet, and the server gives each request that comes
+    // without one a new id: sent together, the call would belong to one id and
+    // ring another. So the token request goes first and the rest carry its id.
+    // If it fails, the start request gives the id, and the rest follow it.
+    const identified = await this.#options.voice.identify().then(
+      () => true,
+      () => false,
+    );
+    if (identified) this.#follow();
     const res = await this.#options.fetch(`${this.#options.baseUrl}/api/calls`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
+    if (!identified) this.#follow();
     const body: unknown = await res.json().catch(() => null);
     if (res.status === 201) {
       const callId = (body as { callId?: unknown } | null)?.callId;
@@ -240,6 +251,13 @@ export class LiveSource implements EventSource {
     // Registering failed earlier: try again now, and answer once it rings.
     if (this.#ring === 'failed') this.#prepare();
     this.#accept();
+  }
+
+  // The App_Socket, and the registration for the Browser_Leg: registering
+  // takes a moment, and the person answers a minute or more later.
+  #follow(): void {
+    this.#connect();
+    this.#prepare();
   }
 
   #prepare(): void {

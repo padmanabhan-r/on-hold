@@ -24,6 +24,8 @@ type DeviceConstructor = new (token: string, options: { closeProtection: boolean
 export function twilioVoiceJoin(baseUrl: string, fetcher: (url: string, init: RequestInit) => Promise<Response>): VoiceJoin {
   let device: SdkDevice | null = null;
   let preparing: Promise<void> | null = null;
+  // The token identify() got, kept for prepare() to register with.
+  let identified: Promise<string> | null = null;
   let ringing: SdkCall | null = null;
   let joined: SdkCall | null = null;
   const listeners: (() => void)[] = [];
@@ -37,10 +39,21 @@ export function twilioVoiceJoin(baseUrl: string, fetcher: (url: string, init: Re
   };
 
   return {
+    identify() {
+      // Registered already: the cookie exists, since that token's request carried or gave it.
+      if (device !== null) return Promise.resolve();
+      identified ??= token().catch((error: unknown) => {
+        identified = null;
+        throw error;
+      });
+      return identified.then(() => undefined);
+    },
     prepare() {
       preparing ??= (async () => {
         const { Device } = (await import('@twilio/voice-sdk')) as unknown as { Device: DeviceConstructor };
-        const made = new Device(await token(), { closeProtection: true });
+        const kept = identified;
+        identified = null;
+        const made = new Device(await (kept ?? token()), { closeProtection: true });
         made.on('tokenWillExpire', () => {
           token()
             .then((t) => made.updateToken(t))

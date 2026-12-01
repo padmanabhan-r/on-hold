@@ -180,3 +180,14 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
 - **After:** the demo number's voice URL was restored to its earlier, empty value.
 - **Cost:** $0.0795 for the Twilio legs the run counts, priced by Twilio: outbound $0.0420 and the helpline's inbound $0.0255, 147 s each, with the stream estimated at $0.0120. Outside Twilio: STT of the Segments, one Planning_Model goal ask, the Fast_Model menu and hold asks, one summary.
 - **Real_Call_Run so far:** 6 of 10 calls, $0.2915 of the $1.00 cap.
+## 1 Dec 2026: the phone checkpoint, first call (`call-engine` task 11)
+- **Target:** the demo helpline (Cobweb Lane Power and Light, fictional), started from the app on a phone, on its first visit to the server's address. No real helpline was called.
+- **Spend gate before placing:** $0.2915 priced over 6 calls, plus $0.57 worst case for this call: $0.8615 of $1.00.
+- **Result:** the engine worked the call: it pressed 2 (51.4 s), then 1 (67.1 s), was on hold at 72.8 s, and took the agent's greeting for a person at 0.93 (108.1 s). The phone never showed any of it: the page stayed on "Connecting", nothing rang, and the call ended `missed` at 120.9 s, 0.3 s after the Browser_Leg was rung. 48 s on hold.
+- **The defect:**
+  - *Current behaviour:* a first visit has no Anonymous_Id cookie. Starting a call sent the token request and the start request at once, with the App_Socket beside them, and the server gave each cookie-less request its own new id. The call belonged to one id, the page registered for the Browser_Leg under another, and the App_Socket (refused once for having no cookie) came back with whichever cookie arrived last. So the page got none of the call's events, and the Browser_Leg rang an identity no page had registered, which Twilio ended at once.
+  - *Expected behaviour:* the call, the Browser_Leg registration and the App_Socket share one id, so the page follows the call and rings when a person answers.
+  - *Unchanged behaviour:* a browser that already has its id starts as before; a call is still started with only the Company_Id (or the typed number) and the reason.
+  - *Fix:* the page asks for its Access_Token first, which gives a first visit its id, then opens the App_Socket, registers with that same token and sends the start request. If the token request fails, the start request gives the id and the rest follow it. `apps/web/test/regressions/first-visit-one-identity.test.ts` answers the way the server does, with a new id for every request without a cookie: it failed with two ids before the fix and passes with one after.
+- **Cost:** $0.0795 for the Twilio legs the run counts, priced by Twilio: outbound $0.0420 and the helpline's inbound $0.0255, 122 s each, with the stream estimated at $0.0120.
+- **Real_Call_Run so far:** 7 of 10 calls, $0.3710 of the $1.00 cap.

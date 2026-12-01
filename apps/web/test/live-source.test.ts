@@ -32,11 +32,16 @@ class FakeSocket implements SocketLike {
 }
 
 class FakeVoice implements VoiceJoin {
+  identified = 0;
   prepared = 0;
   ringingNow = false;
   accepted = 0;
   left = 0;
   #ringing: (() => void) | null = null;
+  identify(): Promise<void> {
+    this.identified += 1;
+    return Promise.resolve();
+  }
   prepare(): Promise<void> {
     this.prepared += 1;
     return Promise.resolve();
@@ -58,6 +63,10 @@ class FakeVoice implements VoiceJoin {
     this.left += 1;
   }
 }
+
+// Lets a started call reach the point where its App_Socket opens: the
+// browser's id comes first (see regressions/first-visit-one-identity.test.ts).
+const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 const event = (seq: number, body: Record<string, unknown>, callId = 'call-1'): CallEvent =>
   ({ callId, at: 1_800_000_000_000 + seq, seq, ...body }) as CallEvent;
@@ -94,18 +103,21 @@ function setup(reply: { status: number; body: unknown }) {
 describe('LiveSource', () => {
   it('starts a call with only the Company_Id and reason, then asks for its events', async () => {
     const t = setup({ status: 201, body: { ok: true, callId: 'call-1' } });
-    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });
+    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });    
+    await settled();
     t.sockets[0]?.open();
     expect(await started).toEqual({ ok: true, callId: 'call-1' });
     expect(t.requests[0]?.url).toBe('/api/calls');
     expect(JSON.parse(String(t.requests[0]?.init.body))).toEqual({ companyId: 'demo-helpline', reason: 'refund' });
+    expect(t.voice.identified).toBe(1);
     expect(t.voice.prepared).toBe(1);
     expect(t.sockets[0]?.sent.at(-1)).toEqual({ type: 'resume', callId: 'call-1', afterSeq: -1 });
   });
 
   it('delivers checked events in order, once each, and drops anything else', async () => {
     const t = setup({ status: 201, body: { ok: true, callId: 'call-1' } });
-    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });
+    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });    
+    await settled();
     const socket = t.sockets[0];
     socket?.open();
     await started;
@@ -122,7 +134,8 @@ describe('LiveSource', () => {
 
   it('asks again from the last event after a gap, and after a lost connection', async () => {
     const t = setup({ status: 201, body: { ok: true, callId: 'call-1' } });
-    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });
+    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });    
+    await settled();
     t.sockets[0]?.open();
     await started;
     t.sockets[0]?.deliver(event(0, { type: 'on_hold' }));
@@ -156,7 +169,8 @@ describe('LiveSource', () => {
     const t = setup({ status: 201, body: { ok: true, callId: 'call-1' } });
     // Digits built at run time, so no phone number sits in the source.
     const typed = ['8', '0', '0'].join('') + ' 555 01' + '23';
-    const started = t.source.startByNumber({ number: typed, reason: 'refund' });
+    const started = t.source.startByNumber({ number: typed, reason: 'refund' });    
+    await settled();
     t.sockets[0]?.open();
     expect(await started).toEqual({ ok: true, callId: 'call-1' });
     expect(JSON.parse(String(t.requests[0]?.init.body))).toEqual({ number: typed, reason: 'refund' });
@@ -205,7 +219,8 @@ describe('LiveSource', () => {
     const t = setup({ status: 201, body: { ok: true, callId: 'call-1' } });
     t.source.listen(true);
     expect(t.sockets).toHaveLength(0);
-    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });
+    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });    
+    await settled();
     const socket = t.sockets[0];
     socket?.open();
     await started;
@@ -225,7 +240,8 @@ describe('LiveSource', () => {
 
   it('joins the Browser_Leg at once when it rings, or the moment it rings after Join', async () => {
     const t = setup({ status: 201, body: { ok: true, callId: 'call-1' } });
-    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });
+    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });    
+    await settled();
     t.sockets[0]?.open();
     await started;
     t.source.join();
@@ -245,7 +261,8 @@ describe('LiveSource', () => {
     };
     const states: string[] = [];
     t.source.onRingState((s) => states.push(s));
-    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });
+    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });    
+    await settled();
     t.sockets[0]?.open();
     await started;
     await Promise.resolve();
@@ -260,7 +277,8 @@ describe('LiveSource', () => {
 
   it('ends the call over the App_Socket and leaves the Browser_Leg', async () => {
     const t = setup({ status: 201, body: { ok: true, callId: 'call-1' } });
-    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });
+    const started = t.source.start({ companyId: 'demo-helpline', reason: 'refund' });    
+    await settled();
     t.sockets[0]?.open();
     await started;
     t.source.end();

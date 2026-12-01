@@ -65,6 +65,20 @@ describe('spend gate', () => {
     expect(callCost({ id: 'a', refused: false, outbound: leg(0, 'no-answer', 0), inbound: [] })).toMatchObject({ usd: 0, priced: true });
   });
 
+  it("counts a never-connected call at the owner's settled price, and nothing else that way", () => {
+    const settled = { usd: 0, reason: 'busy, never connected' };
+    const busy: RunCallFacts = { id: 'b', refused: false, outbound: leg(null, 'busy', 0), inbound: [], settled };
+    expect(callCost(busy)).toMatchObject({ usd: 0, priced: true });
+    // A settled price never stands in for a call that connected or is still running.
+    const answered: RunCallFacts = { id: 'c', refused: false, outbound: leg(null, 'completed', 60), inbound: [], settled };
+    expect(callCost(answered)).toMatchObject({ usd: WORST_CASE_COST_USD, priced: false });
+    const ringing: RunCallFacts = { id: 'd', refused: false, outbound: leg(null, 'ringing', 0), inbound: [], settled };
+    expect(callCost(ringing)).toMatchObject({ usd: WORST_CASE_COST_USD, priced: false });
+    // Without the owner's settlement the busy call still counts at its worst case.
+    const { settled: _owner, ...unsettled } = busy;
+    expect(callCost(unsettled)).toMatchObject({ usd: WORST_CASE_COST_USD, priced: false });
+  });
+
   it('stops at the script limit and at the run limit of 10 calls', () => {
     expect(gate([], 3)).toMatchObject({ allowed: false, reason: 'this script has placed 3 of its 3 calls' });
     const ten = Array.from({ length: 10 }, (_, i) => ({ id: String(i), refused: false, outbound: leg(0, 'no-answer', 0), inbound: [] }));

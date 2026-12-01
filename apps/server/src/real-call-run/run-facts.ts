@@ -22,7 +22,13 @@ export async function runFacts(api: CallApi, calls: readonly LedgerCall[], inbou
       const found = await legFacts(api, sid);
       if (found !== null) legs.push(found);
     }
-    facts.push({ id: call.id, refused: call.refused, outbound: call.sid === null ? null : await legFacts(api, call.sid), inbound: legs });
+    facts.push({
+      id: call.id,
+      refused: call.refused,
+      outbound: call.sid === null ? null : await legFacts(api, call.sid),
+      inbound: legs,
+      ...(call.settled === undefined ? {} : { settled: call.settled }),
+    });
   }
   return facts;
 }

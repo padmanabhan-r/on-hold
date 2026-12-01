@@ -7,9 +7,13 @@
 import {
   buildMapView,
   merge,
+  normalForm,
+  type Action,
   type CallPath,
   type MapView,
+  type MapViewAction,
   type MenuTree,
+  type OutcomeKind,
   type TimeValue,
 } from '@on-hold/menu-map';
 import {
@@ -182,13 +186,54 @@ function reduceEvent(state: CallState, event: CallEvent): CallState {
   return next;
 }
 
+// A person who answers after the hold is the same ending as the hold, one
+// stage on: toCallPath already puts the person in place of the call's own
+// queue step. The start tree can hold the ending of this call's route from an
+// earlier call at the other stage: a person while this call is on hold, or a
+// queue once a person answers. Merged as it is, menu-map keeps it as a second
+// Branch for the same Action, superseded, beside this call's ending. So that
+// earlier stage is set aside first, and the route keeps one ending, in the
+// same grid cell. Any other ending on the same Action is a changed menu and stays.
+const STAGES: ReadonlySet<OutcomeKind> = new Set<OutcomeKind>(['queue', 'person']);
+
+function sameAction(a: Action, b: MapViewAction): boolean {
+  if (a.kind === 'key' && b.kind === 'key') return a.keys === b.keys;
+  if (a.kind === 'speech' && b.kind === 'speech') return normalForm(a.phrase) === normalForm(b.phrase);
+  return a.kind === b.kind;
+}
+
+function withoutEarlierStage(tree: MenuTree, path: CallPath): MenuTree {
+  const last = path.steps.at(-1);
+  if (last === undefined || last.heard.kind !== 'outcome' || !STAGES.has(last.heard.outcome)) return tree;
+  const reached = path.steps.length > 1 ? buildMapView(tree, { ...path, steps: path.steps.slice(0, -1) }) : null;
+  if (reached === null || !reached.ok) return tree; // the route is new to the tree: nothing to set aside
+  const parent = reached.value.nodes.find((node) => node.here)?.id;
+  const ending = last.heard.outcome;
+  const other = new Set(
+    reached.value.edges
+      .filter((edge) => edge.parentId === parent && sameAction(last.action, edge.action))
+      .map((edge) => edge.childId)
+      .filter((id) => {
+        const node = reached.value.nodes.find((n) => n.id === id);
+        return node?.kind === 'outcome' && node.outcome !== null && STAGES.has(node.outcome) && node.outcome !== ending;
+      }),
+  );
+  if (other.size === 0) return tree;
+  // Outcome_Nodes are leaves, so the rest of the tree keeps its canonical order.
+  return Object.freeze({
+    companyId: tree.companyId,
+    nodes: Object.freeze(tree.nodes.filter((node) => !other.has(node.id))),
+    edges: Object.freeze(tree.edges.filter((edge) => !other.has(edge.child))),
+  });
+}
+
 // Merges the Call_Path so far into the start tree and rebuilds the view. On a
 // Path_Error the last tree, path and view stay, and mapError is set until the
 // next good update (Req 4.6). Limit and collision reports don't change the drawing.
 function updateMap(state: CallState): CallState {
   const path = toCallPath(state.events);
   if (path === null) return state;
-  const merged = merge(state.startTree, path);
+  const merged = merge(withoutEarlierStage(state.startTree, path), path);
   if (!merged.ok) return { ...state, mapError: true };
   const view = buildMapView(merged.value.tree, path);
   if (!view.ok) return { ...state, mapError: true };

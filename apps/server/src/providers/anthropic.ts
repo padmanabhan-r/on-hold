@@ -1,8 +1,17 @@
 // Thin wrapper over the Anthropic Messages API: the Fast_Model and the
 // Planning_Model.
 // Model IDs: https://platform.claude.com/docs/en/about-claude/models/overview
-// Haiku 5.5 thinks adaptively; effort `low` keeps a phone reply quick.
-// https://platform.claude.com/docs/en/build-with-claude/effort
+//
+// Thinking is off for every ask made during a call. Both models think
+// adaptively by default, and thinking counts toward max_tokens: on a real
+// demo call the Fast_Model spent all 200 tokens of the menu ask on thinking
+// and wrote no answer, so the engine never pressed a key (docs/runs.md,
+// 1 Dec 2026). Measured on the same menu: thinking off answered 3 of 3 in
+// 1.1 to 2.5 s; adaptive thinking at effort `low` took 4.4 s on the full
+// menu, past Model_Timeout. Haiku 5.5 turns thinking off with
+// `{type: "disabled"}` (accepted at effort high or below); Sonnet 5.5
+// rejects that and uses `{type: "between_tools"}`, which with no tools means
+// no thinking. https://platform.claude.com/docs/en/build-with-claude/effort
 import Anthropic from '@anthropic-ai/sdk';
 import type { CallPath } from '@on-hold/menu-map';
 import { MODEL_TIMEOUT_MS, type ModelAnswer, type ModelAsk } from '../calls/state.ts';
@@ -10,6 +19,41 @@ import type { ModelReply, Models } from './ports.ts';
 
 export const FAST_MODEL_ID = 'claude-haiku-5-5';
 export const PLANNING_MODEL_ID = 'claude-sonnet-5-5';
+
+// The request fields that turn thinking off, per model (see above).
+export const THINKING_OFF = {
+  [FAST_MODEL_ID]: { type: 'disabled' },
+  [PLANNING_MODEL_ID]: { type: 'between_tools' },
+} as const;
+
+// The one Messages call this module makes, so a test can stand in for the API.
+export interface MessageRequest {
+  readonly model: string;
+  readonly max_tokens: number;
+  readonly system: string;
+  readonly messages: readonly { readonly role: 'user' | 'assistant'; readonly content: string }[];
+  readonly thinking: { readonly type: string };
+  readonly output_config: { readonly effort: 'low' };
+}
+export interface MessageResult {
+  readonly content: readonly { readonly type: string; readonly text?: string }[];
+  readonly stop_reason: string | null;
+  readonly usage: { readonly input_tokens: number; readonly output_tokens: number };
+}
+export type CreateMessage = (request: MessageRequest, signal: AbortSignal) => Promise<MessageResult>;
+
+export function anthropicCreate(apiKey: string): CreateMessage {
+  const client = new Anthropic({ apiKey, maxRetries: 0 });
+  // The SDK's request type predates `between_tools`; the API is the authority here.
+  return async (request, signal) => (await client.messages.create(request as never, { signal })) as unknown as MessageResult;
+}
+
+function textOf(message: MessageResult): string {
+  return message.content
+    .flatMap((block) => (block.type === 'text' && typeof block.text === 'string' ? [block.text] : []))
+    .join(' ')
+    .trim();
+}
 
 export interface ChatTurn {
   readonly role: 'user' | 'assistant';
@@ -20,24 +64,21 @@ export interface FastModel {
   complete(system: string, turns: readonly ChatTurn[], signal: AbortSignal): Promise<string>;
 }
 
-export function anthropicFastModel(apiKey: string): FastModel {
-  const client = new Anthropic({ apiKey, maxRetries: 0 });
+export function anthropicFastModel(apiKey: string, create: CreateMessage = anthropicCreate(apiKey)): FastModel {
   return {
     async complete(system, turns, signal) {
-      const message = await client.messages.create(
+      const message = await create(
         {
           model: FAST_MODEL_ID,
-          max_tokens: 200,
+          max_tokens: 300,
           system,
           messages: turns.map((t) => ({ role: t.role, content: t.content })),
+          thinking: THINKING_OFF[FAST_MODEL_ID],
           output_config: { effort: 'low' },
         },
-        { signal },
+        signal,
       );
-      return message.content
-        .flatMap((block) => (block.type === 'text' ? [block.text] : []))
-        .join(' ')
-        .trim();
+      return textOf(message);
     },
   };
 }
@@ -187,7 +228,7 @@ function promptFor(ask: ModelAsk): Prompt | null {
         user:
           `Reason for the call: ${JSON.stringify(ask.reason)}` +
           (ask.knownLabels.length === 0 ? '' : `\nDepartments already known for this company; use one exactly if it fits: ${JSON.stringify(ask.knownLabels)}`),
-        maxTokens: 60,
+        maxTokens: 120,
         parse: parseGoal,
       };
     case 'menu':
@@ -197,7 +238,7 @@ function promptFor(ask: ModelAsk): Prompt | null {
         user:
           `Reason for the call: ${JSON.stringify(ask.reason)}\nDepartment: ${JSON.stringify(ask.goalLabel)}\n` +
           `Steps so far:\n${pathLines(ask.path)}\nHeard since the last action: ${JSON.stringify(ask.heard)}`,
-        maxTokens: 200,
+        maxTokens: 300,
         parse: parseMenu,
       };
     case 'hold':
@@ -205,11 +246,11 @@ function promptFor(ask: ModelAsk): Prompt | null {
         model: FAST_MODEL_ID,
         system: HOLD_SYSTEM,
         user: `Heard: ${JSON.stringify(ask.text)}\nRecordings heard before: ${JSON.stringify(ask.announcements)}`,
-        maxTokens: 120,
+        maxTokens: 200,
         parse: parseHold,
       };
     case 'handover':
-      return { model: FAST_MODEL_ID, system: HANDOVER_SYSTEM, user: `They said: ${JSON.stringify(ask.text)}`, maxTokens: 40, parse: parseHandover };
+      return { model: FAST_MODEL_ID, system: HANDOVER_SYSTEM, user: `They said: ${JSON.stringify(ask.text)}`, maxTokens: 100, parse: parseHandover };
     case 'summary': {
       // The latest lines, up to about 4,000 characters, already masked by the engine.
       const lines: string[] = [];
@@ -224,36 +265,35 @@ function promptFor(ask: ModelAsk): Prompt | null {
         model: PLANNING_MODEL_ID,
         system: SUMMARY_SYSTEM,
         user: `How the call ended: ${ENDINGS[ask.status]}\nMenu steps:\n${pathLines(ask.path)}\nTranscript:\n${lines.join('\n') || '(none)'}`,
-        maxTokens: 200,
+        maxTokens: 400,
         parse: parseSummary,
       };
     }
   }
 }
 
-export function anthropicModels(apiKey: string): Models {
-  const client = new Anthropic({ apiKey, maxRetries: 0 });
+export function anthropicModels(apiKey: string, create: CreateMessage = anthropicCreate(apiKey)): Models {
   return {
     async ask(model, ask): Promise<ModelReply> {
       const prompt = promptFor(ask);
       if (prompt === null) return { answer: null, usage: null };
-      const message = await client.messages.create(
+      const message = await create(
         {
           model: prompt.model,
           max_tokens: prompt.maxTokens,
           system: prompt.system,
           messages: [{ role: 'user', content: prompt.user }],
+          thinking: prompt.model === FAST_MODEL_ID ? THINKING_OFF[FAST_MODEL_ID] : THINKING_OFF[PLANNING_MODEL_ID],
           output_config: { effort: 'low' },
         },
-        { signal: AbortSignal.timeout(MODEL_TIMEOUT_MS) },
+        AbortSignal.timeout(MODEL_TIMEOUT_MS),
       );
-      const text = message.content
-        .flatMap((block) => (block.type === 'text' ? [block.text] : []))
-        .join(' ')
-        .trim();
+      const answer = prompt.parse(textOf(message));
       return {
-        answer: prompt.parse(text),
+        answer,
         usage: { model, inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens },
+        // A reply the engine can't use is said out loud, never taken silently as "wait".
+        ...(answer === null ? { problem: `no usable answer (stop reason ${message.stop_reason ?? 'none'})` } : {}),
       };
     },
   };

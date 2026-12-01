@@ -146,3 +146,21 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
 - **After:** the demo number's voice URL was restored (to its earlier, empty value), since it pointed at the dead tunnel.
 - **Cost:** not priced by Twilio at the time of writing (a busy call has no talk time).
 - **Real_Call_Run so far:** 4 of 10 calls.
+- **Later:** Twilio never priced the busy call (still empty 15 hours on; it never connected). With the owner's yes, the run's ledger counts it at $0.00, a settlement the spend gate accepts only for a call that ended unanswered with 0 s of talk.
+## 1 Dec 2026: working the menu, attempt 2 (`call-engine` task 8)
+- **Target:** the demo helpline (Cobweb Lane Power and Light, fictional), from the assistant's line, through the engine with realtime STT and the Fast_Model, from a new browser id with no saved tree. A headless browser was registered to take the call if a person answered. No real helpline was called.
+- **Spend gate before placing:** $0.159 priced, the busy call at $0.00, plus $0.57 worst case for this call: $0.729 of $1.00.
+- **Result:** 0 of 1 reached the agent. No key was pressed.
+- **What happened** (seconds after the start request):
+  - Goal label from the Planning_Model before dialling: `billing`, at 0.98 s.
+  - STT heard every line: the fictional-company line, the greeting and the start of the main menu as one 15 s Segment (21.0 s), then the rest of the menu (27.7 s), then the main menu three more times (46.4 s, 64.6 s, 81.7 s) as the helpline repeated it for want of a key.
+  - The helpline hung up at 91.7 s; the engine ended the call `cut_off` and the Planning_Model wrote the summary (93.9 s). The stream carried 4,341 media messages with no gap; every webhook passed its signature check.
+- **The defect (task 24):**
+  - *Current behaviour:* the Fast_Model thinks before it answers, and thinking counts toward `max_tokens`. On the menu asks it spent the whole 200-token cap on thinking and wrote no answer (`stop_reason: max_tokens`, one empty thinking block), so each ask was read as "wait" and nothing was logged.
+  - *Expected behaviour:* each menu ask returns an Action within Model_Timeout (4 s), so the engine presses 2 for billing and refunds, then 1 for a refund, and reaches the queue.
+  - *Unchanged behaviour:* a reply that really is invalid, or a timeout, still means "wait" for the menu, "unsure" on hold and a summary built from the Call_Path at the end.
+  - *Measured on the same menu text, with the real models:* thinking off answered 3 of 3 in 1.1 to 2.5 s, pressing 2 once the whole menu was heard; adaptive thinking at effort `low` with room to finish took 4.4 s on the whole menu, past Model_Timeout. The Planning_Model answered the goal ask in 0.75 s with thinking off.
+  - *Fix:* every ask made during a call runs with thinking off (Haiku 5.5 `disabled`, Sonnet 5.5 `between_tools`), with more room in `max_tokens`, and the simulated agent's replies the same; a reply with no usable answer is now logged with its stop reason. `apps/server/test/regressions/thinking-used-up-the-menu-answer.test.ts` answers the way the API did on this call: 3 of its 4 tests fail with thinking on, and all 4 pass with the fix. The replay fixtures can't hold this defect, since they replace the model at the providers boundary.
+- **After:** the demo number's voice URL was restored to its earlier, empty value.
+- **Cost:** not priced by Twilio at the time of writing. Outside Twilio: STT of the Segments, one Planning_Model goal ask, five Fast_Model menu asks, one summary.
+- **Real_Call_Run so far:** 5 of 10 calls; $0.159 priced, one busy call settled at $0.00, this call unpriced.

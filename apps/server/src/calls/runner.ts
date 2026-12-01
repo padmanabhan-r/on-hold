@@ -202,7 +202,12 @@ export class CallRunner {
       case 'askModel':
         this.deps.models
           .ask(e.model, e.ask)
-          .then((reply) => this.dispatch({ kind: 'modelAnswer', callId: e.callId, askId: e.askId, answer: reply.answer, usage: reply.usage }))
+          .then((reply) => {
+            if (reply.answer === null && reply.problem !== undefined) {
+              logger.warn('model gave no usable answer', { callId: e.callId, purpose: e.ask.purpose, problem: reply.problem });
+            }
+            this.dispatch({ kind: 'modelAnswer', callId: e.callId, askId: e.askId, answer: reply.answer, usage: reply.usage });
+          })
           .catch((error: unknown) => {
             this.warn('model ask failed', error, e.callId);
             this.dispatch({ kind: 'modelAnswer', callId: e.callId, askId: e.askId, answer: null, usage: null });

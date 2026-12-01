@@ -194,9 +194,10 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - Log it in `docs/runs.md` (company, reason, time on hold, whether a person was reached; no numbers). Save its transcript, with every number removed, as a replay fixture.
   - _Requirements: 12.9_
 
-- [ ] 24. The first real defect gets a Bug Fix write-up, not a quick edit.
+- [x] 24. The first real defect gets a Bug Fix write-up, not a quick edit.
   - Whatever broke first on a live or real call (a missed option, a wrong key, a false alarm) is written up with its current, expected and unchanged behaviour. Its replay fixture fails before the fix and passes after.
   - _Requirements: 11.11, 11.12_
+  - Note: the first defect came on the demo call of 1 Dec 2026: the models' thinking used up `max_tokens`, so no menu ask ever returned a key. The write-up is in `docs/runs.md` ("working the menu, attempt 2"), as directed, rather than a new spec. The replay fixtures replace the models at the providers boundary and can't hold this defect, so its regression test is `apps/server/test/regressions/thinking-used-up-the-menu-answer.test.ts`, which answers the way the API did on that call: 3 of 4 fail with thinking on, 4 of 4 pass with the fix.
 
 - [x] 25. Measured results, with N.
   - `scripts/measure.ts` reads the replay fixtures and `docs/runs.md` and writes `docs/results.md`: calls made; menu options heard and mapped; keys pressed, and whether each was right; people detected, and false alarms; seconds saved on the saved route against the first call; time on hold; cost per call.

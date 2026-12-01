@@ -43,6 +43,7 @@ export interface SpeechToText {
 export interface ModelReply {
   readonly answer: ModelAnswer | null; // null when the reply was not valid
   readonly usage: ModelUsage | null;
+  readonly problem?: string; // why the reply gave no usable answer, for the log
 }
 
 // Anthropic: the Fast_Model and the Planning_Model.

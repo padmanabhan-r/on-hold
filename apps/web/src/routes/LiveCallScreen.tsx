@@ -4,7 +4,9 @@
 // sidebar. On a phone it is the whole screen, with a way back to the app.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { MapView } from '@on-hold/menu-map';
+import { joinsByPhone, useAccount } from '../calls/AccountProvider.tsx';
 import { hasEnded, useCall } from '../calls/CallProvider.tsx';
+import { DEMO_COMPANY_ID } from '@on-hold/protocol';
 import { holdSeconds, joinSecondsLeft, type CallStatus } from '../calls/call-state.ts';
 import { companyName, findCompany } from '../companies.ts';
 import type { LightTone } from '../components/AppShell.tsx';
@@ -168,17 +170,17 @@ function EndedPanel({ summary, takeFocus, companyId, saved }: EndedPanelProps) {
 interface FooterProps {
   readonly status: CallStatus | null;
   readonly inBrowser: boolean;
+  readonly byPhone?: boolean; // a real call that rings your phone
   readonly mic: MicState;
   readonly onMic: () => void;
 }
 
-function Footer({ status, inBrowser, mic, onMic }: FooterProps) {
-  const text =
-    status === 'joined'
-      ? 'You joined. The assistant handed the call over to you.'
-      : inBrowser
-        ? null
-        : 'You can put your phone down.';
+export const PHONE_RINGS_TEXT = 'Your phone rings when a person answers. Press 1 to join.';
+
+function Footer({ status, inBrowser, byPhone = false, mic, onMic }: FooterProps) {
+  let text: string | null = inBrowser ? null : 'You can put your phone down.';
+  if (byPhone) text = PHONE_RINGS_TEXT;
+  if (status === 'joined') text = 'You joined. The assistant handed the call over to you.';
   // On a live call the microphone is asked for now, on hold, never under the
   // Join countdown; beside it, Notify me. Each asks only when tapped.
   const askMic = inBrowser && mic === 'prompt';
@@ -216,7 +218,11 @@ export function LiveCallScreen() {
   const view = call?.view ?? null;
   // One layout per view: the 1 s tick re-renders the screen but never rebuilds the map.
   const layout = useMemo<Layout | null>(() => (view === null ? null : layoutFor(view)), [view, layoutFor]);
-  const waiting = joinsInBrowser && call !== null && !hasEnded(call) && call.status !== 'joined';
+  const account = useAccount();
+  // A real call rings your phone when you chose that; the page then needs no microphone.
+  const byPhone = joinsByPhone(account.state, session !== null && session.companyId !== DEMO_COMPANY_ID);
+  const ringsHere = joinsInBrowser && !byPhone;
+  const waiting = ringsHere && call !== null && !hasEnded(call) && call.status !== 'joined';
   const [mic, askMic] = useMicrophone(waiting);
   // A phone left face up must not lock while the call can still ring here.
   useWakeLock(waiting);
@@ -305,12 +311,13 @@ export function LiveCallScreen() {
         <JoinPanel
           secondsLeft={joinSecondsLeft(call) ?? 0}
           requested={call.joinRequested}
-          inBrowser={joinsInBrowser}
+          inBrowser={ringsHere}
+          byPhone={byPhone}
           needsMic={mic === 'prompt'}
           onJoin={join}
         />
       )}
-      {!answered && !ended && <Footer status={status} inBrowser={joinsInBrowser} mic={mic} onMic={() => void askMic()} />}
+      {!answered && !ended && <Footer status={status} inBrowser={ringsHere} byPhone={byPhone} mic={mic} onMic={() => void askMic()} />}
     </div>
   );
 }

@@ -11,6 +11,7 @@ export interface JoinPanelProps {
   readonly requested: boolean; // join was accepted; further taps do nothing
   readonly inBrowser: boolean; // a live call: Join brings it to this page
   readonly needsMic?: boolean; // live: the page has no microphone permission yet
+  readonly byPhone?: boolean; // a real call that rings your verified phone instead
   readonly onJoin: () => void;
 }
 
@@ -20,6 +21,7 @@ export const JOIN_HOW_LIVE_TEXT = "They've been told an assistant is calling for
 export const JOIN_HERE_TEXT = 'It rings here: tap Join.';
 export const JOIN_HOW_MIC_TEXT = 'It rings on this page.';
 export const JOIN_MIC_TEXT = 'Tap Join, then allow the microphone.';
+export const JOIN_PHONE_TEXT = 'Your phone is ringing. Answer it and press 1 to join.';
 
 // Asks the Join button, if one is showing, to take focus: a tap on the
 // person-answered notification brings you here with Join ready.
@@ -28,7 +30,7 @@ export function focusJoin(): void {
   window.dispatchEvent(new Event(FOCUS_JOIN_EVENT));
 }
 
-export function JoinPanel({ secondsLeft, requested, inBrowser, needsMic = false, onJoin }: JoinPanelProps) {
+export function JoinPanel({ secondsLeft, requested, inBrowser, needsMic = false, byPhone = false, onJoin }: JoinPanelProps) {
   const button = useRef<HTMLButtonElement>(null);
   const id = useId();
   // The alert takes focus, so Enter or Space joins at once.
@@ -39,6 +41,27 @@ export function JoinPanel({ secondsLeft, requested, inBrowser, needsMic = false,
     return () => window.removeEventListener(FOCUS_JOIN_EVENT, focus);
   }, []);
   const closed = requested || secondsLeft <= 0;
+  if (byPhone) {
+    // The engine rings the verified phone; joining happens there, on the key 1.
+    return (
+      <section className="join-panel" aria-labelledby="join-title">
+        <div className="join-panel__head">
+          <h2 className="join-panel__title" id="join-title">
+            A person answered
+          </h2>
+          <p className="join-panel__left" id={`${id}-left`}>
+            Join within <span className="join-panel__count">{secondsLeft}</span> s
+          </p>
+        </div>
+        <p className="join-panel__note join-panel__note--plain">
+          <span className="join-panel__how">{JOIN_HOW_LIVE_TEXT}</span>
+        </p>
+        <p className="join-phone" role="status" aria-describedby={`${id}-left`}>
+          {JOIN_PHONE_TEXT}
+        </p>
+      </section>
+    );
+  }
   return (
     <section className="join-panel" aria-labelledby="join-title">
       <div className="join-panel__head">

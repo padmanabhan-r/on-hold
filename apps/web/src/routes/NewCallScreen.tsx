@@ -7,6 +7,8 @@ import { useCall } from '../calls/CallProvider.tsx';
 import { DEMO_COMPANY, REASON_MAX, REASON_MIN, reasonIsValid } from '../companies.ts';
 import type { StartProblem } from '../calls/event-source.ts';
 import { Banner } from '../components/Banner.tsx';
+import { SignIn } from '../components/SignIn.tsx';
+import { useAccount } from '../calls/AccountProvider.tsx';
 import { formatTime } from '../format.ts';
 import { readTarget } from '../own-call.ts';
 import { navigate } from '../router.ts';
@@ -54,10 +56,24 @@ type Outcome = { readonly refusal: StartRefusal | null; readonly problem: StartP
 const NO_OUTCOME: Outcome = { refusal: null, problem: null, failed: false };
 
 export function OutcomeBanners({ outcome }: { readonly outcome: Outcome }) {
+  // The link only where this page offers sign-in.
+  const signIn = useAccount().state.status !== 'none';
   return (
     <>
       {outcome.refusal !== null && <Banner tone="error">{refusalText(outcome.refusal)}</Banner>}
-      {outcome.problem !== null && <Banner tone="error">{problemText(outcome.problem)}</Banner>}
+      {outcome.problem !== null && (
+        <Banner tone="error">
+          {problemText(outcome.problem)}
+          {outcome.problem.kind === 'sign_in_required' && signIn && (
+            <>
+              {' '}
+              <a className="text-link" href="#sign-in">
+                Sign in
+              </a>
+            </>
+          )}
+        </Banner>
+      )}
       {outcome.failed && <Banner tone="error">{START_FAILED_TEXT}</Banner>}
     </>
   );
@@ -325,6 +341,7 @@ export function NewCallScreen({ secureContext }: NewCallScreenProps) {
         <DemoCard />
       </div>
       <OwnCall />
+      <SignIn />
       {!secureContext && <Banner tone="info">{INSECURE_TEXT}</Banner>}
     </main>
   );

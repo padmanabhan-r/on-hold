@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import type { EventSource } from './calls/event-source.ts';
+import { httpAccountApi } from './calls/account.ts';
 import { browserSocket, LiveSource } from './calls/live-source.ts';
 import { ReplaySource } from './calls/replay-source.ts';
 import { twilioVoiceJoin } from './calls/voice-join.ts';
@@ -42,6 +43,7 @@ createRoot(root).render(
       store={new LocalStore(browserStorage())}
       notifyEnv={browserNotifyEnv()}
       secureContext={window.isSecureContext}
+      account={import.meta.env.MODE === 'live' ? httpAccountApi('', fetcher) : null}
     />
   </StrictMode>,
 );

@@ -1,4 +1,6 @@
 import { useLayoutEffect, type ReactNode } from 'react';
+import type { AccountApi } from './calls/account.ts';
+import { AccountProvider } from './calls/AccountProvider.tsx';
 import { CallProvider, useCall } from './calls/CallProvider.tsx';
 import { AnswerAlert } from './components/AnswerAlert.tsx';
 import { AppShell } from './components/AppShell.tsx';
@@ -22,6 +24,7 @@ export interface AppProps {
   readonly notifyEnv: NotifyEnv;
   readonly secureContext: boolean;
   readonly clock?: (() => number) | undefined;
+  readonly account?: AccountApi | null; // sign-in for real calls; live builds only
 }
 
 // An old link: the address is swapped for the page's new one.
@@ -95,13 +98,15 @@ function AnswerFrame() {
   return <div className="alert-frame" aria-hidden="true" data-testid="alert-frame" />;
 }
 
-export function App({ source, store, notifyEnv, secureContext, clock }: AppProps) {
+export function App({ source, store, notifyEnv, secureContext, clock, account = null }: AppProps) {
   return (
-    <CallProvider source={source} store={store} notifyEnv={notifyEnv} clock={clock}>
-      <AnswerAlert />
-      <Splash />
-      <Screen secureContext={secureContext} />
-      <AnswerFrame />
-    </CallProvider>
+    <AccountProvider api={account}>
+      <CallProvider source={source} store={store} notifyEnv={notifyEnv} clock={clock}>
+        <AnswerAlert />
+        <Splash />
+        <Screen secureContext={secureContext} />
+        <AnswerFrame />
+      </CallProvider>
+    </AccountProvider>
   );
 }

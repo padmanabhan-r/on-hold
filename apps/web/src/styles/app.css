@@ -2790,6 +2790,127 @@ li {
   background: var(--seam) repeat-x left top;
 }
 
+/* Sign-in for real calls, on New call */
+.sign-in {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-6);
+  background: var(--seam) repeat-x left top;
+  scroll-margin-top: 76px;
+}
+.sign-in__lede {
+  max-width: 58ch;
+  color: var(--text-2);
+}
+.sign-in__form,
+.sign-in__in {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 420px;
+}
+.sign-in__code {
+  max-width: 12em;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+.sign-in__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+}
+.sign-in__note {
+  color: var(--text-2);
+  font-weight: 600;
+}
+.sign-in__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 16px;
+  font-weight: 700;
+}
+.sign-in__mark {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.sign-in__in > .button {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}
+.join-by {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+}
+.join-by__choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--target);
+  padding: var(--space-3);
+  border: 1.5px solid var(--line-3);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
+}
+.join-by__choice:hover {
+  border-color: var(--text-3);
+}
+.join-by__choice:has(input:checked) {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+.join-by__choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--green);
+}
+.join-by__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.join-by__title {
+  font-weight: 750;
+}
+.join-by__note {
+  color: var(--text-2);
+  font-size: 14px;
+}
+/* A real call that rings your phone: the phone is the Join. */
+.join-phone {
+  display: grid;
+  place-items: center;
+  min-height: 88px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 18px;
+  background: var(--ink);
+  color: var(--green);
+  font-size: clamp(20px, 1rem + 1vw, 28px);
+  font-weight: 850;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+@media (min-width: 960px) {
+  .join-phone {
+    grid-area: button;
+    min-height: 104px;
+  }
+}
+
 /* Lists and their details */
 .back-link {
   display: inline-flex;

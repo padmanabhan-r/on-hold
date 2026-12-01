@@ -161,6 +161,9 @@ const MENU_SYSTEM =
   'the caller\'s reason only: "What are you calling about?" gets the reason in a few words; an offer such as a text message, a ' +
   'link or the app gets "No, thank you."; a yes-or-no question the reason does not answer gets "I\'m not sure."; a question for ' +
   'details the reason does not hold, such as a model, a date, a name, a serial or order number, gets "I\'m not sure." Never guess. ' +
+  'Say only what the reason states in so many words; never infer. "My iPhone" does not say whether it is new or one already ' +
+  'owned, when it was bought, its model or its condition. A question offering a choice the reason does not settle, such as ' +
+  '"Are you looking to add coverage to a new iPhone or one you already own?", gets "I\'m not sure.", never one of the options. ' +
   'Explain the problem first: your first spoken answer explains the caller\'s problem in one natural sentence from the reason, ' +
   'such as "I have a question about AppleCare+ coverage for my iPhone.", and never asks for a person. Ask to speak with a person ' +
   'only at the right time: when the line offers a transfer or an agent, says it cannot help, or offers self-service the caller ' +

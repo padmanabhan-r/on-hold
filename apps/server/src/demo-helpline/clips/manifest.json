@@ -173,6 +173,13 @@
       "voice": "menu",
       "seconds": 3.62,
       "bytes": 58975
+    },
+    "join-prompt": {
+      "file": "cb6fd36ee9105c23006bfa15.mp3",
+      "text": "This is On Hold. A person has answered your call. Press 1 to join.",
+      "voice": "assistant",
+      "seconds": 5.06,
+      "bytes": 81963
     }
   },
   "hold": {

@@ -35,6 +35,9 @@ import {
   MAX_REASON_CHARS,
   MODEL_TIMEOUT_MS,
   QUESTION_SILENCE_MS,
+  QUIET_BEFORE_SPEAKING_MS,
+  SPEAK_PLAY_CAP_MS,
+  SPEAK_WAIT_CAP_MS,
   RECORDING_PHRASES,
   RETENTION_MS,
   UNKNOWN_GOAL,
@@ -253,6 +256,41 @@ function playClip(c: CallState, clip: ClipRef, then: AfterClip, fx: Fx): [CallSt
   return [{ ...c1, usage: { ...c1.usage, ttsChars: c1.usage.ttsChars + chars } }, clipId];
 }
 
+// ---- On Hold's turn to speak (1 Dec 2026, Apple call 2a76eb21) -----------
+
+// The line is quiet: no sound for a moment, no Segment open, and nothing it
+// said still being transcribed.
+function lineQuiet(c: CallState, now: number): boolean {
+  if (c.segmenter.open || c.segmentStarts.length > 0) return false;
+  return c.lastSoundMs === null || now - c.lastSoundMs >= QUIET_BEFORE_SPEAKING_MS;
+}
+
+// Plays a waiting spoken answer once the line is quiet, or once it has
+// waited long enough. Only now is it said, and counted.
+function trySpeak(c: CallState, now: number, fx: Fx): CallState {
+  const s = c.speaking;
+  if (s?.stage !== 'waiting') return c;
+  if (c.phase !== 'menu' || !c.listening) return { ...c, speaking: null };
+  if (!lineQuiet(c, now) && now < s.capMs) return c;
+  const [c1, clipId] = playClip(c, { name: 'phrase', text: s.phrase }, LISTEN, fx);
+  let next = emit(c1, { type: 'speech_said', text: s.phrase }, now, fx);
+  next = { ...next, spokenAnswers: next.spokenAnswers + 1, saidPhrases: [...next.saidPhrases, normalForm(s.phrase)].slice(-10) };
+  return { ...next, speaking: { stage: 'playing', clipId, capMs: now + SPEAK_PLAY_CAP_MS } };
+}
+
+// What the line said that began before On Hold's answer finished playing:
+// a re-prompt the answer already covers, or words On Hold talked over.
+// A Segment's start includes its pre-roll, and the clip-done webhook arrives
+// a little after the clip ends, hence the grace.
+const SPOKEN_OVER_GRACE_MS = 250;
+
+function spokenOver(c: CallState, heardAtMs: number): boolean {
+  const began = heardAtMs + SPOKEN_OVER_GRACE_MS;
+  if (c.speaking?.stage === 'playing') return true;
+  if (c.speaking?.stage === 'waiting') return began < c.speaking.sinceMs;
+  return c.spokeUntilMs !== null && began < c.spokeUntilMs;
+}
+
 function stopListening(c: CallState, fx: Fx): CallState {
   if (c.streamLive) fx.push({ kind: 'stopStream', callId: c.callId });
   if (c.listening) fx.push({ kind: 'sttClose', callId: c.callId });
@@ -426,6 +464,8 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     heardPieces: [],
     spokenAnswers: 0,
     saidPhrases: [],
+    speaking: null,
+    spokeUntilMs: null,
     heardConfidence: 1,
     heardStartMs: null,
     segmentStarts: [],
@@ -631,10 +671,19 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
       // A voice assistant that asks again gets something new: an answer
       // already said once becomes a request for a person.
       const phrase = next.saidPhrases.includes(normalForm(choice.phrase)) ? ADVISOR_PHRASE : choice.phrase;
-      const [c1] = playClip(next, { name: 'phrase', text: phrase }, LISTEN, fx);
-      next = emit(c1, { type: 'speech_said', text: phrase }, now, fx);
-      next = { ...next, spokenAnswers: next.spokenAnswers + 1, saidPhrases: [...next.saidPhrases, normalForm(phrase)].slice(-10) };
-      return { ...next, pendingAction: { action: { kind: 'speech', phrase: mask(phrase) }, at: now } };
+      // It waits its turn: played once the line falls quiet (call 2a76eb21).
+      const speaking = {
+        stage: 'waiting' as const,
+        phrase,
+        sinceMs: now,
+        capMs: now + SPEAK_WAIT_CAP_MS,
+        heard: c.heard,
+        pieces: c.heardPieces,
+        heardConfidence: c.heardConfidence,
+        heardStartMs: c.heardStartMs,
+      };
+      next = { ...next, speaking, pendingAction: { action: { kind: 'speech', phrase: mask(phrase) }, at: now } };
+      return trySpeak(next, now, fx);
     }
     case 'account': {
       // The number itself never enters the engine: the runner keys or says the
@@ -992,8 +1041,30 @@ function segmentText(c: CallState, raw: string, confidence: number, now: number,
 
 function handleText(c: CallState, q: QueuedText, now: number, fx: Fx): CallState {
   switch (c.phase) {
-    case 'menu':
-      return menuSegment(line(c, 'menu', q.text, now, fx), q.text, q.confidence, q.heardAtMs, q.serial, now, fx);
+    case 'menu': {
+      const heardLine = line(c, 'menu', q.text, now, fx);
+      if (spokenOver(c, q.heardAtMs)) {
+        log(fx, 'info', 'heard while On Hold was answering; not answered again', { callId: c.callId });
+        return heardLine;
+      }
+      const s = c.speaking;
+      if (s?.stage === 'waiting') {
+        // The line moved on before the answer was played: drop it, and ask
+        // again with everything heard since the last Action.
+        log(fx, 'info', 'spoken answer dropped: the line said more first', { callId: c.callId });
+        const restored: CallState = {
+          ...heardLine,
+          speaking: null,
+          pendingAction: null,
+          heard: s.heard,
+          heardPieces: s.pieces,
+          heardConfidence: s.heardConfidence,
+          heardStartMs: s.heardStartMs,
+        };
+        return menuSegment(restored, q.text, q.confidence, q.heardAtMs, q.serial, now, fx);
+      }
+      return menuSegment(heardLine, q.text, q.confidence, q.heardAtMs, q.serial, now, fx);
+    }
     case 'hold':
       return holdSegment(c, q.text, q.confidence, normalForm(q.text), q.seenBefore, q.serial, now, fx);
     case 'notice':
@@ -1089,6 +1160,8 @@ function expire(ctx: EngineContext, calls: Record<string, CallState>, c: CallSta
     log(fx, 'info', 'join window passed', { callId: c.callId });
     return missed(next, now, fx);
   }
+  if (next.speaking?.stage === 'waiting') next = trySpeak(next, now, fx);
+  else if (next.speaking?.stage === 'playing' && now >= next.speaking.capMs) next = { ...next, speaking: null, spokeUntilMs: now };
   const confirming = next.confirming;
   if (confirming?.by === 'question' && now >= confirming.deadlineMs) next = personFound(next, confirming.confidence, now, fx);
   else if (confirming?.by === 'clip_heard' && now >= confirming.deadlineMs) next = drain(unsure(next, now, fx), now, fx);
@@ -1164,6 +1237,7 @@ function callStatus(c: CallState, status: CallLegStatus, now: number, fx: Fx): C
 }
 
 function clipFinished(ctx: EngineContext, c: CallState, clipId: number, now: number, fx: Fx): CallState {
+  if (c.speaking?.stage === 'playing' && c.speaking.clipId === clipId) return { ...c, speaking: null, spokeUntilMs: now };
   if (c.phase === 'notice' && clipId === c.noticeClipId && !c.noticeDone) {
     // Only now may the user be rung, in the browser or on their phone (Req 8.2).
     const done: CallState = { ...c, noticeDone: true };

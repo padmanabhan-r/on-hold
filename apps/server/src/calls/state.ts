@@ -19,6 +19,13 @@ export const HOLD_CAP_MS = 1_800_000; // 30 minutes on hold, for any company but
 export const COMPANY_CONCURRENCY_CAP = 2;
 export const MODEL_TIMEOUT_MS = 4_000;
 export const QUESTION_SILENCE_MS = 1_000;
+// A spoken answer waits for the line to fall quiet for this long before it is
+// played, and is played anyway once it has waited SPEAK_WAIT_CAP_MS (call
+// 2a76eb21: On Hold spoke over Apple's voice assistant). A clip that never
+// reports it has finished is taken as finished after SPEAK_PLAY_CAP_MS.
+export const QUIET_BEFORE_SPEAKING_MS = 700;
+export const SPEAK_WAIT_CAP_MS = 6_000;
+export const SPEAK_PLAY_CAP_MS = 20_000;
 export const CONFIRMATION_WAIT_MS = 3_000;
 export const CONFIRMATION_LIMIT = 2;
 export const JOIN_WINDOW_MS = 30_000;
@@ -242,6 +249,22 @@ export type Phase =
   | 'ended'; // over; waiting only for the summary
 
 // One line of what happened on a call, for the summary: who said or did it.
+// On Hold's turn to speak (1 Dec 2026, Apple call 2a76eb21). `waiting` keeps
+// what was heard before the answer was chosen, so a dropped answer can be
+// asked about again with all of it.
+export type Speaking =
+  | {
+      readonly stage: 'waiting';
+      readonly phrase: string;
+      readonly sinceMs: TimeValue;
+      readonly capMs: TimeValue;
+      readonly heard: string;
+      readonly pieces: readonly string[];
+      readonly heardConfidence: number;
+      readonly heardStartMs: TimeValue | null;
+    }
+  | { readonly stage: 'playing'; readonly clipId: number; readonly capMs: TimeValue };
+
 export type SummaryWho = 'company_system' | 'company_person' | 'on_hold' | 'on_hold_said' | 'on_hold_pressed' | 'event';
 export interface SummaryLine {
   readonly who: SummaryWho;
@@ -368,6 +391,11 @@ export interface CallState {
   readonly heardPieces: readonly string[]; // the same Segments, one by one
   readonly spokenAnswers: number; // speech Actions said to the line so far
   readonly saidPhrases: readonly string[]; // their Normal_Forms, so the same answer is never said twice
+  // A spoken answer chosen but not yet played (waiting for the line to fall
+  // quiet), or playing now. What the line began saying before the answer
+  // finished playing is kept in the transcript but never answered again.
+  readonly speaking: Speaking | null;
+  readonly spokeUntilMs: TimeValue | null; // when the last spoken answer finished playing
   readonly heardConfidence: number;
   readonly heardStartMs: TimeValue | null;
   readonly segmentStarts: readonly SegmentStart[]; // Segments committed, text not back yet

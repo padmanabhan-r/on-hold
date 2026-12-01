@@ -22,8 +22,7 @@ import {
   PREVIEW_TEXT,
   refusalText,
   NUMBER_WAY_OUT_TEXT,
-  SIGN_IN_REQUIRED_TEXT,
-} from '../src/routes/NewCallScreen.tsx';
+  SIGN_IN_REQUIRED_TEXT, CHOOSE_TEXT, NUMBER_CHOICE, NUMBER_LABEL } from '../src/routes/NewCallScreen.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
 import { renderApp } from './support/render-app.tsx';
 
@@ -34,7 +33,9 @@ afterEach(() => {
 
 const sticker = () => screen.getByRole('button', { name: SAMPLE_BUTTON });
 const reasonField = () => screen.getByRole('textbox', { name: 'What the call is about' });
-const targetField = () => screen.getByRole('textbox', { name: 'Who should On Hold call?' });
+const chooser = () => screen.getByRole('combobox', { name: 'Who should On Hold call?' });
+const targetField = () => screen.getByRole('textbox', { name: NUMBER_LABEL });
+const choose = async (user: ReturnType<typeof userEvent.setup>, name: string) => user.selectOptions(await screen.findByRole('combobox', { name: 'Who should On Hold call?' }), name);
 
 describe('New call', () => {
   it('has no tabs: on the recorded build New call offers the sample card, and every other page the sticker', () => {
@@ -73,7 +74,7 @@ describe('New call', () => {
     renderApp();
     expect(screen.getByText(PREVIEW_TEXT)).toBeTruthy();
     expect(screen.getByRole('link', { name: LIVE_APP_BUTTON }).getAttribute('href')).toBe(LIVE_APP_URL);
-    expect(screen.queryByRole('textbox', { name: 'Who should On Hold call?' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Who should On Hold call?' })).toBeNull();
   });
 
   it('keeps the sample’s refusal beside the sticker and stays on New call when a cap is reached', async () => {
@@ -141,12 +142,13 @@ describe('New call on a live build', () => {
     return source;
   }
 
-  it('lists only real companies under Call a company, by name, with the coverage beside the field', async () => {
+  it('lists only real companies in a dropdown, A to Z, with typing a number as the last choice', async () => {
     renderApp({ source: liveSource(), path: '/app' });
-    const list = await screen.findByRole('list', { name: 'Companies' });
-    expect(await within(list).findByRole('button', { name: 'Example Airline' })).toBeTruthy();
-    expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Example Airline']);
-    expect(document.getElementById(targetField().getAttribute('aria-describedby') ?? '')?.textContent).toBe(COVERAGE_TEXT);
+    const select = await screen.findByRole('combobox', { name: 'Who should On Hold call?' });
+    await within(select).findByRole('option', { name: 'Example Airline' });
+    expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual([CHOOSE_TEXT, 'Example Airline', NUMBER_CHOICE]);
+    expect(document.getElementById(select.getAttribute('aria-describedby') ?? '')?.textContent).toBe(COVERAGE_TEXT);
+    expect(screen.queryByRole('textbox', { name: NUMBER_LABEL })).toBeNull();
     expect(document.querySelector('img')).toBeNull();
   });
 
@@ -154,23 +156,22 @@ describe('New call on a live build', () => {
     const user = userEvent.setup();
     renderApp({ source: liveSource(), path: '/app' });
     expect(screen.getByRole('button', { name: 'Start the call' })).toBeTruthy();
-    await user.click(await screen.findByRole('button', { name: 'Example Airline' }));
+    await choose(user, 'Example Airline');
     expect(screen.getByRole('button', { name: 'Call Example Airline' })).toBeTruthy();
   });
 
-  it('starts the sample call when Cobweb Lane is typed as the company', async () => {
+  it('opens the number field, focused, when typing a number is chosen', async () => {
     const user = userEvent.setup();
-    const source = liveSource();
-    renderApp({ source, path: '/app' });
-    await user.type(targetField(), 'Cobweb Lane');
-    await user.click(screen.getByRole('button', { name: `Call ${DEMO_COMPANY.name}` }));
-    expect(source.requests).toEqual([{ companyId: DEMO_COMPANY_ID, reason: DEMO_COMPANY.defaultReason }]);
+    renderApp({ source: liveSource(), path: '/app' });
+    await choose(user, NUMBER_CHOICE);
+    expect(document.activeElement).toBe(targetField());
   });
 
   it('sends a typed number as {number, reason}, says it is starting, then shows the company the server named', async () => {
     const user = userEvent.setup();
     const source = liveSource();
     renderApp({ source, path: '/app' });
+    await choose(user, NUMBER_CHOICE);
     await user.type(targetField(), tollFree());
     await user.type(reasonField(), 'A refund');
     await user.click(screen.getByRole('button', { name: 'Start the call' }));
@@ -188,6 +189,7 @@ describe('New call on a live build', () => {
     const user = userEvent.setup();
     const source = liveSource();
     renderApp({ source, path: '/app' });
+    await choose(user, NUMBER_CHOICE);
     await user.type(targetField(), '9' + '11');
     await user.click(screen.getByRole('button', { name: 'Start the call' }));
     expect(screen.getByText(OWN_BAD_NUMBER_TEXT)).toBeTruthy();
@@ -199,13 +201,13 @@ describe('New call on a live build', () => {
   it('ties each error to its field, says it above the call button, and moves focus there', async () => {
     const user = userEvent.setup();
     renderApp({ source: liveSource(), path: '/app' });
-    const field = targetField();
+    const field = await screen.findByRole('combobox', { name: 'Who should On Hold call?' });
     await user.click(screen.getByRole('button', { name: 'Start the call' }));
     expect(document.activeElement).toBe(field);
     expect(field.getAttribute('aria-invalid')).toBe('true');
     const described = (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent);
     expect(described).toContain(OWN_EMPTY_TEXT);
-    await user.click(await screen.findByRole('button', { name: 'Example Airline' }));
+    await choose(user, 'Example Airline');
     await user.click(screen.getByRole('button', { name: 'Call Example Airline' }));
     const reason = reasonField();
     expect(document.activeElement).toBe(reason);
@@ -220,6 +222,7 @@ describe('New call on a live build', () => {
     const source = liveSource();
     source.result = { ok: false, problem: { kind: 'dial_rule', rule: 'not_on_list' } };
     renderApp({ source, path: '/app' });
+    await choose(user, NUMBER_CHOICE);
     await user.type(targetField(), tollFree());
     await user.type(reasonField(), 'A refund');
     await user.click(screen.getByRole('button', { name: 'Start the call' }));
@@ -236,7 +239,7 @@ describe('New call on a live build', () => {
     const source = liveSource();
     source.result = { ok: false, problem: { kind: 'sign_in_required' } };
     renderApp({ source, path: '/app' });
-    await user.click(await screen.findByRole('button', { name: 'Example Airline' }));
+    await choose(user, 'Example Airline');
     await user.type(reasonField(), 'A refund');
     await user.click(screen.getByRole('button', { name: 'Call Example Airline' }));
     expect(source.requests).toEqual([{ companyId: 'example-airline', reason: 'A refund' }]);

@@ -24,7 +24,7 @@ async function fill(account: string) {
   const source = new FakeEventSource();
   source.offerLive(LISTED);
   renderApp({ source, path: '/app#company' });
-  await user.click(await screen.findByRole('button', { name: 'Example Airline' }));
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Who should On Hold call?' }), 'Example Airline');
   await user.type(screen.getByRole('textbox', { name: 'What the call is about' }), 'A refund');
   // Optional, so it waits behind a link until wanted.
   expect(screen.queryByRole('textbox', { name: /Your account number with them/ })).toBeNull();

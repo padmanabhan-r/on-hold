@@ -158,6 +158,8 @@ Note (1 Dec 2026, later, owner's decision after the design review): the tabs are
 
 Note (1 Dec 2026, second review, owner's words): the sticker carries no word for judges ("anybody can use this app"); its facts read "No sign-in · about a minute" on the recorded build and "about 2 minutes" on the live one. It heads each app page on a phone instead of sitting in the bar's corner, and steps aside where a page shows the sample card.
 
+Note (1 Dec 2026, owner's decisions after the WestJet call): "Do not show the old map on a new call. Every call must have a new map." The live call screen draws only this call's path (the start and each step this call took), never an earlier call's branches, faded or not; the Saved menus screen still shows the company's whole saved tree. And: "do not show the four customer care details ... as bubbles. Show them in a drop-down list box as available customer cares": New call's "Who should On Hold call?" is a dropdown (Choose a company, the listed companies A to Z, then "Type their number instead…", which opens the number field); the call button still names the chosen company.
+
 ### Requirement 8: Saved menus, past calls and calling again
 
 **User Story:** As a returning caller, I want the app to remember the company's menu and my past calls, so that the next call goes straight to the right department.

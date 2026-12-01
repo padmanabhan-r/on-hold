@@ -26,7 +26,7 @@ import { TranscriptLine } from '../components/TranscriptLine.tsx';
 import { useStarter } from '../components/Starter.tsx';
 import { sampleSummary } from '../calls/sample.ts';
 import { useMedia } from '../components/use-media.ts';
-import { focusOnCall, hasEarlierBranches } from '../map/focus.ts';
+import { thisCallOnly } from '../map/focus.ts';
 import type { Layout } from '../map/grid-layout.ts';
 import { nodeNames } from '../map/node-names.ts';
 import { pendingKey, ringFor, signalFor } from '../map/signal.ts';
@@ -291,9 +291,9 @@ export function LiveCallScreen() {
   const endButton = useRef<HTMLButtonElement>(null);
   const { run: again } = useStarter();
   const phone = !useMedia(WIDE_QUERY);
-  // This call's path first: superseded branches from earlier calls are left out (map/focus.ts).
+  // Every call draws its own map: only this call's path, never an earlier call's (map/focus.ts).
   const callView = call?.view ?? null;
-  const view = useMemo(() => (callView === null ? null : focusOnCall(callView)), [callView]);
+  const view = useMemo(() => (callView === null ? null : thisCallOnly(callView)), [callView]);
   // One layout per view: the 1 s tick re-renders the screen but never rebuilds the map.
   const layout = useMemo<Layout | null>(() => (view === null ? null : layoutFor(view)), [view, layoutFor]);
   const account = useAccount();
@@ -387,12 +387,6 @@ export function LiveCallScreen() {
         <section className="map-pane" aria-label="Menu map">
           {showHead && <HeadLine view={call.view} />}
           {call.mapError && <Banner tone="error">{MAP_ERROR_TEXT}</Banner>}
-          {view !== null && hasEarlierBranches(view) && (
-            <p className="map-pane__legend">
-              <span className="map-pane__swatch" aria-hidden="true" />
-              Faded: from earlier calls
-            </p>
-          )}
           <LiveMap
             view={view ?? call.view}
             layout={layout}

@@ -382,30 +382,6 @@ li {
   font-size: 14px;
   font-weight: 650;
 }
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--target);
-  padding: 0 14px;
-  border: 1.5px solid var(--line-2);
-  border-radius: 999px;
-  background: var(--panel-2);
-  color: var(--text);
-  font: 650 14px/1 var(--font);
-  cursor: pointer;
-}
-.chip .tag {
-  vertical-align: 0;
-  color: var(--text-2);
-}
-.chip:hover {
-  border-color: var(--text-3);
-}
-.chip[aria-pressed='true'] {
-  border-color: var(--green);
-  background: var(--green-soft);
-}
 
 /* A seam: a dashed line crossed by short diagonal sutures */
 .seam-top {
@@ -849,29 +825,6 @@ li {
   flex-direction: column;
   gap: var(--space-2);
   padding: 0 var(--space-3);
-}
-/* Branches from earlier calls sit behind this call's path (map/focus.ts). */
-.map-pane .mnode[data-state='known']:not([data-kind='start']),
-.map-pane .react-flow__edge-path.kedge[data-state='known'],
-.map-pane .kedge__label[data-state='known'] {
-  opacity: 0.45;
-}
-.map-pane__legend {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0 var(--space-1);
-  color: var(--text-2);
-  font-size: 12px;
-}
-.map-pane__swatch {
-  width: 14px;
-  height: 10px;
-  border: 1.5px solid var(--line-2);
-  border-radius: 4px;
-  background: var(--panel-2);
-  opacity: 0.45;
 }
 .head-line {
   min-width: 0;
@@ -3404,10 +3357,43 @@ dd.call-detail__hold {
 .field--short {
   max-width: 16em;
 }
-.company-list {
+/* Who to call: a native select (the phone's own picker sheet), with a chevron of ours. */
+.select {
+  position: relative;
+}
+.select__field {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 44px;
+  cursor: pointer;
+}
+.select__field[data-empty='true'] {
+  color: var(--text-3);
+}
+.select__field option {
+  background: var(--panel);
+  color: var(--text);
+}
+.select__chevron {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--text-2);
+  border-bottom: 2px solid var(--text-2);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.form-field__sub {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.field-label--sub {
+  font-size: 14px;
+  color: var(--text-2);
 }
 .company-form__call {
   margin-top: var(--space-1);

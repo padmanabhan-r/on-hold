@@ -379,6 +379,8 @@ The product proves itself with itself. The landing page puts the recorded demo c
 - Three signal colours with fixed meanings: green live and answered, amber working and holding, red ending and errors.
 - One heavy, tight sans with tabular figures.
 - The signature move: the signal on the wire, from the live map down to the landing page's three stations.
+- Every call draws its own map (owner's decision, 1 Dec 2026): the live call screen shows only this call's path, never an earlier call's branches; the Saved menus screen keeps the company's whole map.
+- Who to call is a dropdown (owner's decision, 1 Dec 2026), not chips: a native select on the field's style, with a 10 px chevron of ours, listing the companies A to Z and ending with "Type their number instead…", which opens the number field below it.
 - "A person answered" is visible from every page, not only the call.
 - Every moving part has a designed still frame under reduced motion.
 

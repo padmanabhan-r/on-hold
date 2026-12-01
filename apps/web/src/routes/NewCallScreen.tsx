@@ -44,8 +44,12 @@ export const PREVIEW_TEXT = 'Here the sample call plays as a recording. Calls to
 export const LIVE_APP_BUTTON = 'Call a real company';
 export const INSECURE_TEXT = "Install and notifications aren't available on this connection.";
 export const REASON_ERROR = `The reason must be ${String(REASON_MIN)} to ${String(REASON_MAX)} characters.`;
-export const COVERAGE_TEXT = 'Pick a company, or type their customer-service number. US and Canada only.';
-export const OWN_EMPTY_TEXT = 'Pick a company, or type their customer-service number.';
+export const COVERAGE_TEXT = 'Choose a company, or type their customer-service number. US and Canada only.';
+export const CHOOSE_TEXT = 'Choose a company';
+export const NUMBER_CHOICE = 'Type their number instead…';
+export const NUMBER_LABEL = 'Their customer-service number';
+const NUMBER_VALUE = '__number__';
+export const OWN_EMPTY_TEXT = 'Choose a company, or type their customer-service number.';
 export const OWN_REASON_TEXT = 'Say in a line what the call is about, up to 200 characters.';
 export const OWN_BAD_NUMBER_TEXT = 'Type a 10-digit US or Canadian number, or pick a company.';
 export const OWN_UNKNOWN_TEXT = "That company isn't on the list yet. Type its customer-service number instead.";
@@ -72,6 +76,8 @@ function CompanyForm() {
   const { companies } = useCall();
   const { starting, outcome, run, runNumber } = useStarter();
   const [target, setTarget] = useState('');
+  // The dropdown's choice: a company's id, the typed-number option, or nothing yet.
+  const [choice, setChoice] = useState('');
   const [reason, setReason] = useState('');
   const [account, setAccount] = useState('');
   const [showAccount, setShowAccount] = useState(false);
@@ -81,6 +87,7 @@ function CompanyForm() {
     readonly text: string;
     readonly field: 'target' | 'reason' | 'account';
   } | null>(null);
+  const choiceField = useRef<HTMLSelectElement>(null);
   const fields = {
     target: useRef<HTMLInputElement>(null),
     reason: useRef<HTMLInputElement>(null),
@@ -88,17 +95,21 @@ function CompanyForm() {
   };
   const ids = {
     target: useId(),
+    choice: useId(),
     coverage: useId(),
     reason: useId(),
     account: useId(),
     accountHint: useId(),
     note: useId(),
   };
-  // The sample is the sticker; this list holds real companies only.
-  const real = companies.filter((company) => !company.fictional);
+  // The sample is the sticker; the dropdown holds real companies only, A to Z.
+  const real = companies.filter((company) => !company.fictional).sort((a, b) => a.name.localeCompare(b.name));
+  // With no companies listed, the number field is the only way, so it shows at once.
+  const typing = choice === NUMBER_VALUE || real.length === 0;
   function refuse(field: 'target' | 'reason' | 'account', text: string) {
     setNote({ tone: 'error', text, field });
-    fields[field].current?.focus();
+    if (field === 'target' && !typing) choiceField.current?.focus();
+    else fields[field].current?.focus();
   }
   // The server refused the typed number: say why at the field, and how to go on.
   const targetField = fields.target;
@@ -111,6 +122,11 @@ function CompanyForm() {
     });
     targetField.current?.focus();
   }, [outcome, targetField]);
+  // Choosing "Type their number instead" moves to the number field.
+  const numberField = fields.target;
+  useEffect(() => {
+    if (choice === NUMBER_VALUE) numberField.current?.focus();
+  }, [choice, numberField]);
   // An empty field is fine: the number is optional.
   const accountField = fields.account;
   useEffect(() => {
@@ -171,47 +187,68 @@ function CompanyForm() {
   return (
     <form className="company-form" noValidate onSubmit={submit}>
       <div className="form-field">
-        <label className="field-label" htmlFor={ids.target}>
+        <label className="field-label" htmlFor={real.length > 0 ? ids.choice : ids.target}>
           {TARGET_LABEL}
         </label>
         <p className="field-hint" id={ids.coverage}>
           {COVERAGE_TEXT}
         </p>
         {real.length > 0 && (
-          <ul className="company-list" aria-label="Companies">
-            {real.map((company) => (
-              <li key={company.id} className="company-list__item">
-                <button
-                  type="button"
-                  className="chip"
-                  aria-pressed={target === company.name}
-                  onClick={() => {
-                    setTarget(company.name);
-                    setNote(null);
-                  }}
-                >
+          <div className="select">
+            <select
+              ref={choiceField}
+              id={ids.choice}
+              className="field select__field"
+              value={choice}
+              data-empty={choice === ''}
+              aria-invalid={note?.tone === 'error' && note.field === 'target' && !typing}
+              aria-describedby={note?.field === 'target' && !typing ? `${ids.coverage} ${ids.note}` : ids.coverage}
+              onChange={(event) => {
+                const next = event.target.value;
+                setChoice(next);
+                setNote(null);
+                const company = real.find((c) => c.id === next);
+                setTarget(company === undefined ? '' : company.name);
+              }}
+            >
+              <option value="" disabled>
+                {CHOOSE_TEXT}
+              </option>
+              {real.map((company) => (
+                <option key={company.id} value={company.id}>
                   {company.name}
-                </button>
-              </li>
-            ))}
-          </ul>
+                </option>
+              ))}
+              <option value={NUMBER_VALUE}>{NUMBER_CHOICE}</option>
+            </select>
+            <span className="select__chevron" aria-hidden="true" />
+          </div>
         )}
-        <input
-          ref={fields.target}
-          id={ids.target}
-          className="field"
-          type="text"
-          inputMode="text"
-          autoComplete="off"
-          placeholder="Company name, or a 1-800 number"
-          value={target}
-          aria-invalid={note?.tone === 'error' && note.field === 'target'}
-          aria-describedby={note?.field === 'target' ? `${ids.coverage} ${ids.note}` : ids.coverage}
-          onChange={(event) => {
-            setTarget(event.target.value);
-            setNote(null);
-          }}
-        />
+        {typing && (
+          <div className="form-field__sub">
+            {real.length > 0 && (
+              <label className="field-label field-label--sub" htmlFor={ids.target}>
+                {NUMBER_LABEL}
+              </label>
+            )}
+            <input
+              ref={fields.target}
+              id={ids.target}
+              className="field"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              placeholder="1-800 number"
+              value={target}
+              aria-invalid={note?.tone === 'error' && note.field === 'target'}
+              aria-describedby={note?.field === 'target' ? `${ids.coverage} ${ids.note}` : ids.coverage}
+              onChange={(event) => {
+                setTarget(event.target.value);
+                setNote(null);
+              }}
+            />
+          </div>
+        )}
         {noteFor('target')}
       </div>
       <div className="form-field">

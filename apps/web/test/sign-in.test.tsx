@@ -107,7 +107,7 @@ describe('Sign-in for real calls', () => {
     // The Sign in button is gone; focus lands on what replaced it.
     expect(document.activeElement).toBe(who);
     // Then the call form, with how a person picking up reaches you.
-    expect(screen.getByRole('textbox', { name: 'Who should On Hold call?' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Who should On Hold call?' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /Ring my phone/ })).toHaveProperty('checked', true);
   });
 
@@ -122,7 +122,7 @@ describe('Sign-in for real calls', () => {
     renderLive(new FakeAccounts());
     await section();
     expect(screen.getByText(COMPANY_INTRO_TEXT)).toBeTruthy();
-    expect(screen.queryByRole('textbox', { name: 'Who should On Hold call?' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Who should On Hold call?' })).toBeNull();
     // The sample call stays one tap away, on the sticker.
     expect(screen.getByRole('button', { name: 'Try a sample call' })).toBeTruthy();
   });
@@ -157,7 +157,7 @@ describe('Sign-in for real calls', () => {
     renderLive(accounts);
     expect(await screen.findByText(REVIEWER_TEXT)).toBeTruthy();
     expect(screen.queryByRole('radio')).toBeNull();
-    expect(screen.queryByRole('textbox', { name: 'Who should On Hold call?' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Who should On Hold call?' })).toBeNull();
   });
 
   it('links a sign-in refusal to the sign-in form', async () => {
@@ -173,7 +173,7 @@ describe('Sign-in for real calls', () => {
     const accounts = new FakeAccounts();
     accounts.view = { phone: MASKED, joinBy: 'browser', reviewer: false };
     renderLive(accounts, source);
-    await user.click(await screen.findByRole('button', { name: 'Example Airline' }));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Who should On Hold call?' }), 'Example Airline');
     await user.type(screen.getByRole('textbox', { name: 'What the call is about' }), 'A refund');
     await user.click(screen.getByRole('button', { name: 'Call Example Airline' }));
     expect(within(screen.getByRole('alert')).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('#sign-in');
@@ -188,7 +188,7 @@ describe('A real call that rings your phone', () => {
     const accounts = new FakeAccounts();
     accounts.view = { phone: MASKED, joinBy: 'phone', reviewer: false };
     renderLive(accounts, source);
-    await user.click(await screen.findByRole('button', { name: 'Example Airline' }));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Who should On Hold call?' }), 'Example Airline');
     await user.type(screen.getByRole('textbox', { name: 'What the call is about' }), 'A refund');
     await user.click(screen.getByRole('button', { name: 'Call Example Airline' }));
     act(() => {

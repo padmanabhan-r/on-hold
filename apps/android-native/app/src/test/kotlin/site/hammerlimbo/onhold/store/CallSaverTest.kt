@@ -74,6 +74,44 @@ class CallSaverTest {
     }
 
     @Test
+    fun aRealCallIsSavedUnderItsCompanyWithItsLengthAndOwnPath() = runTest {
+        var link: site.hammerlimbo.onhold.live.SocketEvents? = null
+        val live = site.hammerlimbo.onhold.live.LiveCallSession(
+            null,
+            { events -> link = events; object : site.hammerlimbo.onhold.live.SocketLink {
+                override fun send(text: String) = true
+                override fun close() = Unit
+            } },
+            backgroundScope,
+            Clock { testScheduler.currentTime },
+            tickMs = null,
+        )
+        CallSaver(live.events, { live.state.value }, store, wallClock = { WALL + testScheduler.currentTime }, real = { live.companyName }).start(backgroundScope)
+        live.begin("call-1", "WestJet")
+        link!!.opened()
+        fun say(seq: Int, at: Long, body: String) = link!!.message("""{"callId":"call-1","seq":$seq,"at":$at,$body}""")
+        say(0, 0, """"type":"call_started","companyId":"westjet","goalLabel":"change a flight"""")
+        advanceTo(4_000)
+        say(1, 4_000, """"type":"menu_heard","text":"For bookings, press 2.","confidence":0.9""")
+        say(2, 5_000, """"type":"key_pressed","keys":"2","reason":"Bookings"""")
+        advanceTo(95_000)
+        say(3, 95_000, """"type":"call_ended","status":"ended"""")
+        advanceTo(96_000)
+        val saved = awaitStore { it.calls.isNotEmpty() && it.menus.isNotEmpty() }
+        val record = saved.calls.single()
+        assertEquals(true, record.real)
+        assertEquals("WestJet", record.companyName)
+        assertEquals("westjet", record.companyId)
+        assertEquals(95, record.lengthSeconds)
+        assertEquals(0, record.holdSeconds)
+        val menu = saved.menus.single()
+        assertEquals("westjet", menu.companyId)
+        assertEquals("WestJet", menu.companyName)
+        // Its own path only: the call start and the menu it heard (the key's node comes with what followed it).
+        assertEquals(listOf("start", "n1"), menu.mapView.nodes.map { it.id })
+    }
+
+    @Test
     fun aMissedCallIsSavedAsMissed() = runTest {
         val session = session()
         session.start()

@@ -44,10 +44,12 @@ import site.hammerlimbo.onhold.ui.components.ForgetSavedData
 import site.hammerlimbo.onhold.ui.components.HonestTag
 import site.hammerlimbo.onhold.ui.components.LazyPage
 import site.hammerlimbo.onhold.ui.components.RecordDates
-import site.hammerlimbo.onhold.ui.components.companyName
 import site.hammerlimbo.onhold.ui.components.outcomeShort
 import site.hammerlimbo.onhold.ui.components.reachedPerson
 import site.hammerlimbo.onhold.ui.components.isFictional
+import site.hammerlimbo.onhold.ui.components.TimingKind
+import site.hammerlimbo.onhold.ui.components.timings
+import site.hammerlimbo.onhold.ui.components.shownName
 import site.hammerlimbo.onhold.ui.live.LiveWords
 import site.hammerlimbo.onhold.ui.motion.pressFeedback
 import site.hammerlimbo.onhold.ui.saved.EmptyState
@@ -103,18 +105,20 @@ fun PastCallsScreen(
  */
 @Composable
 private fun PastCallCard(call: CallRecord, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val name = companyName(call.companyId)
-    val fictional = isFictional(call.companyId)
+    val name = call.shownName()
+    val fictional = !call.real && isFictional(call.companyId)
     val fictionalWord = stringResource(R.string.tag_fictional)
     val outcome = call.outcomeShort()
-    val hold = LiveWords.formatDuration(call.holdSeconds)
+    // The sample's hold; a real call's hold when there was one, else how long it ran.
+    val timing = call.timings().last()
+    val hold = LiveWords.formatDuration(timing.seconds)
     val whenText = RecordDates.dateTime(call.startedAt)
     val spoken = stringResource(
-        R.string.past_call_spoken,
+        if (timing.kind == TimingKind.Hold) R.string.past_call_spoken else R.string.past_call_spoken_length,
         outcome,
         if (fictional) "$name, ${fictionalWord.lowercase()}" else name,
         whenText,
-        LiveWords.spokenDuration(call.holdSeconds),
+        LiveWords.spokenDuration(timing.seconds),
     ) + (call.summary?.let { " $it" } ?: "")
     val openLabel = stringResource(R.string.past_call_open)
     val press = remember { MutableInteractionSource() }
@@ -161,7 +165,7 @@ private fun PastCallCard(call: CallRecord, onOpen: () -> Unit, modifier: Modifie
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(hold, style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp), color = OnHoldColors.Paper)
             Text(
-                text = stringResource(R.string.past_call_held).uppercase(),
+                text = stringResource(if (timing.kind == TimingKind.Hold) R.string.past_call_held else R.string.past_call_length_short).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = OnHoldColors.Text2,
             )

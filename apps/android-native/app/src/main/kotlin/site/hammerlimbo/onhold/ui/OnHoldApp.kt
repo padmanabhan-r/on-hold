@@ -93,7 +93,9 @@ import site.hammerlimbo.onhold.ui.live.LiveCallScreen
 import site.hammerlimbo.onhold.ui.live.LocalCallCopy
 import site.hammerlimbo.onhold.ui.live.realCopy
 import site.hammerlimbo.onhold.ui.live.sampleCopy
+import site.hammerlimbo.onhold.ui.newcall.CallForm
 import site.hammerlimbo.onhold.ui.newcall.NewCallModel
+import androidx.navigation.toRoute
 import site.hammerlimbo.onhold.ui.newcall.NewCallScreen
 import androidx.compose.runtime.CompositionLocalProvider
 import site.hammerlimbo.onhold.ui.motion.rememberReducedMotion
@@ -115,7 +117,7 @@ data object StartRoute
 
 /** The real-call page of the Call tab: sign in, choose a company, call. */
 @Serializable
-data object NewCallRoute
+data class NewCallRoute(val companyId: String? = null)
 
 /** The live call, full screen, above the destinations. */
 @Serializable
@@ -330,15 +332,17 @@ private fun AppNavHost(
                     }
                 },
                 onTurnOnNotifications = { openNotificationSettings(context) },
-                onRealCall = { nav.navigate(NewCallRoute) { launchSingleTop = true } },
+                onRealCall = { nav.navigate(NewCallRoute()) { launchSingleTop = true } },
             )
         }
-        composable<NewCallRoute> {
+        composable<NewCallRoute> { entry ->
+            val route = entry.toRoute<NewCallRoute>()
             val context = LocalContext.current
             val liveCallId by callViewModel.liveCallId.collectAsStateWithLifecycle()
             NewCallScreen(
                 model = newCallModel,
                 wide = window.wide,
+                initialForm = CallForm(companyId = route.companyId),
                 callLive = liveCallId != null,
                 onSample = {
                     if (callViewModel.liveCallId.value == null && callViewModel.start() != null) CallService.start(context)
@@ -373,6 +377,7 @@ private fun AppNavHost(
                 wide = window.wide,
                 onTryDemo = { nav.openDestination(StartRoute) },
                 onForget = forget,
+                onCallAgain = { id -> nav.navigate(NewCallRoute(id)) },
             )
         }
         composable<PastCallsRoute> {

@@ -140,6 +140,10 @@
     <string name="past_call_keys">Keys pressed</string>
     <string name="past_call_no_keys">None</string>
     <string name="past_call_simulated">The agent is simulated.</string>
+    <string name="saved_call_again">Call %1$s again</string>
+    <string name="past_call_length">Call length</string>
+    <string name="past_call_length_short">Call</string>
+    <string name="past_call_spoken_length">%1$s. %2$s. %3$s. The call ran %4$s.</string>
     <string name="past_call_spoken">%1$s. %2$s. %3$s. On hold %4$s.</string>
     <string name="past_call_no_summary">No summary: the call ended before one was written.</string>
     <string name="start_real_call">Call a real company  →</string>

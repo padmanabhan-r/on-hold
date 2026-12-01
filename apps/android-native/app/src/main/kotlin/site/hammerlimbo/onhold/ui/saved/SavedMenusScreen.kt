@@ -8,6 +8,9 @@
 // tests render it from fixed data; null is the moment before the first read.
 package site.hammerlimbo.onhold.ui.saved
 
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -67,6 +70,8 @@ fun SavedMenusScreen(
     onTryDemo: () -> Unit,
     onForget: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Calls a real company again, from its saved menu. */
+    onCallAgain: ((String) -> Unit)? = null,
 ) {
     val menus = saved?.menus?.asReversed().orEmpty()
     LazyPage(
@@ -90,7 +95,7 @@ fun SavedMenusScreen(
                 // Most recently saved first. A lone card on a wide window takes the whole width, its map beside its words.
                 val lone = wide && menus.size == 1
                 items(menus, key = { "menu:${it.companyId}" }, span = { GridItemSpan(if (lone) maxLineSpan else 1) }) { menu ->
-                    CompanyCard(menu, sideBySide = lone, modifier = Modifier.animateItem())
+                    CompanyCard(menu, sideBySide = lone, modifier = Modifier.animateItem(), onCallAgain = onCallAgain)
                 }
                 item(key = "forget", span = { GridItemSpan(maxLineSpan) }) {
                     ForgetSavedData(onForget, Modifier.animateItem().padding(top = 16.dp))
@@ -125,8 +130,8 @@ fun EmptyState(title: String, next: String, action: String, onAction: () -> Unit
  * [sideBySide] puts the map beside the words (a lone card on a wide window).
  */
 @Composable
-private fun CompanyCard(menu: SavedMenu, sideBySide: Boolean, modifier: Modifier = Modifier) {
-    val name = companyName(menu.companyId)
+private fun CompanyCard(menu: SavedMenu, sideBySide: Boolean, modifier: Modifier = Modifier, onCallAgain: ((String) -> Unit)? = null) {
+    val name = menu.companyName ?: companyName(menu.companyId)
     val fictional = isFictional(menu.companyId)
     val spokenName = if (fictional) "$name, ${stringResource(R.string.tag_fictional).lowercase()}" else name
     val view = menu.mapView
@@ -163,6 +168,19 @@ private fun CompanyCard(menu: SavedMenu, sideBySide: Boolean, modifier: Modifier
                     StillMap(view, Modifier.fillMaxWidth().height(240.dp))
                     Branches(menu)
                 }
+            }
+        }
+        if (menu.companyName != null && onCallAgain != null) {
+            // A real company: call it again, with the company already chosen.
+            val press = remember { MutableInteractionSource() }
+            OutlinedButton(
+                onClick = { onCallAgain(menu.companyId) },
+                interactionSource = press,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, OnHoldColors.Line3),
+                modifier = Modifier.pressFeedback(press).heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.saved_call_again, name), color = OnHoldColors.Text, style = MaterialTheme.typography.labelLarge)
             }
         }
     }

@@ -58,7 +58,7 @@ class CallSaver(
                         lengthSeconds = if (real != null) ((wallClock() - startedAt) / 1000L).toInt().coerceAtLeast(0) else null,
                     )
                     saved = record
-                    store.saveMenu(SavedMenu(companyId, mapView, wallClock()))
+                    store.saveMenu(SavedMenu(companyId, mapView, wallClock(), companyName = real?.invoke()))
                     store.saveCall(record)
                 }
                 is CallEventBody.Summary -> {

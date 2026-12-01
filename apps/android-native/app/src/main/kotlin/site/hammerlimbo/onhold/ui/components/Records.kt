@@ -23,6 +23,29 @@ fun isFictional(companyId: String): Boolean = companyId == DEMO_COMPANY_ID
 fun companyName(companyId: String): String =
     if (companyId == DEMO_COMPANY_ID) stringResource(R.string.demo_company) else companyId
 
+/** The name a past call shows: a real call's company as the server listed it, else by its ID. */
+@Composable
+fun CallRecord.shownName(): String = companyName ?: companyName(companyId)
+
+/** One of a past call's times. */
+enum class TimingKind { Length, Hold }
+
+data class Timing(val kind: TimingKind, val seconds: Int)
+
+/**
+ * The times a past call shows, as the web says them: the sample shows its
+ * hold; a real call shows how long it ran, and its time on hold only when
+ * there was a hold. The last one is the card's.
+ */
+fun CallRecord.timings(): List<Timing> = if (!real) {
+    listOf(Timing(TimingKind.Hold, holdSeconds))
+} else {
+    listOfNotNull(
+        Timing(TimingKind.Length, lengthSeconds ?: 0),
+        Timing(TimingKind.Hold, holdSeconds).takeIf { holdSeconds > 0 },
+    )
+}
+
 /** Dates and times in the phone's own locale and time zone, read when called, as format.ts does. */
 object RecordDates {
     /** "1 Dec 2026" */

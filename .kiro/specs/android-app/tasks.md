@@ -235,11 +235,12 @@ Kotlin and Jetpack Compose in `apps/android-native`, plus one TypeScript exporte
   - _Requirements: 14.1, 14.2, 14.3, 15.1, 15.2_
   - Done: `core/Mulaw.kt` (every byte against the protocol's formula); `live/ListenPlayer.kt` (one 8 kHz AudioTrack started after half a second, non-blocking writes, released when Listen in goes off) played app-wide by `playListenIn`, so it carries on with the screen off; `SpeakerLights` holding a side lit 400 ms; `ui/live/RealCallBar.kt` above End call (Listen in, the two pills, Take over, Hand back, the hint, spring press and haptics, still with animations off); Listen in stops, here and on the server, when the user joins or takes over; `CallService` as `dataSync` for a real call with "On Hold is waiting for you" naming the company and a 90-minute wake lock, `shortService` for the sample, and Android 15's `onTimeout(startId, fgsType)`; the person alert "Your phone will ring. Answer it and press 1 to join." full screen where `canUseFullScreenIntent()` allows, showing over the lock screen. Tests: `MulawTest`, `ListenPlayerTest` (3), `PlayListenInTest`, `RealCallBackgroundTest` (3), `RealCallScreenTest` (3 in all), a ninth `LiveCallSessionTest`; `screenshots/<device>/real-1-on-hold-listening.png` and `real-2-person-answered.png`; lint and all 216 unit tests green.
 
-- [ ] 12. Save real calls, and the release bundle
+- [x] 12. Save real calls, and the release bundle
   - `CallSaver` for real calls (length, hold only when there was one, how it ended, a real-call mark), Past calls and its details.
   - `versionCode` 3, `versionName` "0.3.0"; `lint test bundleRelease`; the three signature checks of task 7.
   - Commit step: "Save real calls on Android and ready the 0.3.0 bundle".
   - _Requirements: 15.3, 1.2_
+  - Done: a real call is saved with its company's name, how long it ran and its own path, its menu under the company with the name; Past calls shows a real call's length, its hold only when there was one, how it ended, and no Fictional tag or "simulated" note (`timings()` in `ui/components/Records.kt`); a real company's saved menu has "Call {Company} again", which opens the Call tab's form with the company chosen (`NewCallRoute(companyId)`). Tests: `RealPastCallTest` (3), a fifth `CallSaverTest`. `versionCode` 3, `versionName` "0.3.0". Result: `lint test bundleRelease` green (220 unit tests); `jarsigner` verified the bundle; `apksigner` verified the universal APK (v2 and v3) with the same upload certificate (SHA-256 3a2a3f8f…780507); `aapt2` shows `versionCode` 3, `versionName` "0.3.0", target SDK 36, `CallService` typed `shortService|dataSync`, with `INTERNET`, `FOREGROUND_SERVICE_DATA_SYNC` and `USE_FULL_SCREEN_INTENT`. Not uploaded.
 
 ## Notes
 

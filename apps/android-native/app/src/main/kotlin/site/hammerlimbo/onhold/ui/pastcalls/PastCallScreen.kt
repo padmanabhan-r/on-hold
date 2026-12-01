@@ -49,9 +49,11 @@ import site.hammerlimbo.onhold.ui.AppIcons
 import site.hammerlimbo.onhold.ui.components.CardColumnMin
 import site.hammerlimbo.onhold.ui.components.HonestTag
 import site.hammerlimbo.onhold.ui.components.RecordDates
-import site.hammerlimbo.onhold.ui.components.companyName
 import site.hammerlimbo.onhold.ui.components.keysPressed
 import site.hammerlimbo.onhold.ui.components.isFictional
+import site.hammerlimbo.onhold.ui.components.TimingKind
+import site.hammerlimbo.onhold.ui.components.timings
+import site.hammerlimbo.onhold.ui.components.shownName
 import site.hammerlimbo.onhold.ui.components.outcomeTitle
 import site.hammerlimbo.onhold.ui.live.LiveWords
 import site.hammerlimbo.onhold.ui.live.PathSoFar
@@ -128,8 +130,8 @@ private fun BackRow(onBack: () -> Unit) {
 /** How it ended, who and when, the hold time and the summary. */
 @Composable
 private fun Facts(call: CallRecord) {
-    val name = companyName(call.companyId)
-    val fictional = isFictional(call.companyId)
+    val name = call.shownName()
+    val fictional = !call.real && isFictional(call.companyId)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = call.outcomeTitle(),
@@ -148,15 +150,16 @@ private fun Facts(call: CallRecord) {
         Text(RecordDates.dateTime(call.startedAt), style = MaterialTheme.typography.bodyMedium, color = OnHoldColors.Text2)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.Bottom) {
-        Stat(
-            label = stringResource(R.string.past_call_hold),
-            spoken = stringResource(R.string.live_hold_spoken, stringResource(R.string.past_call_hold), LiveWords.spokenDuration(call.holdSeconds)),
-        ) {
-            Text(
-                text = LiveWords.formatDuration(call.holdSeconds),
-                style = OnHoldTheme.type.timerShort.copy(fontSize = 48.sp),
-                color = OnHoldColors.Paper,
-            )
+        // The sample's hold; a real call's length, and its hold only when there was one.
+        for (timing in call.timings()) {
+            val label = stringResource(if (timing.kind == TimingKind.Hold) R.string.past_call_hold else R.string.past_call_length)
+            Stat(label = label, spoken = stringResource(R.string.live_hold_spoken, label, LiveWords.spokenDuration(timing.seconds))) {
+                Text(
+                    text = LiveWords.formatDuration(timing.seconds),
+                    style = OnHoldTheme.type.timerShort.copy(fontSize = 48.sp),
+                    color = OnHoldColors.Paper,
+                )
+            }
         }
         // What the headline doesn't say: the keys On Hold pressed to get through the menu.
         val keys = call.keysPressed().ifEmpty { stringResource(R.string.past_call_no_keys) }
@@ -194,7 +197,7 @@ private fun Facts(call: CallRecord) {
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
             color = OnHoldColors.Text,
         )
-        if (isFictional(call.companyId)) {
+        if (!call.real && isFictional(call.companyId)) {
             // The tag beside the company already says it is fictional.
             Text(
                 text = stringResource(R.string.past_call_simulated),

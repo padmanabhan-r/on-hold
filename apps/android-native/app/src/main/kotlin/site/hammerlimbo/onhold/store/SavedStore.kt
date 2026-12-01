@@ -26,7 +26,13 @@ import java.io.OutputStream
 
 /** The last menu a call to [companyId] worked through. [savedAt] is wall-clock ms. */
 @Serializable
-data class SavedMenu(val companyId: String, val mapView: MapView, val savedAt: Long)
+data class SavedMenu(
+    val companyId: String,
+    val mapView: MapView,
+    val savedAt: Long,
+    /** A real company's name, as the server listed it; null for the sample's fictional company. */
+    val companyName: String? = null,
+)
 
 /**
  * One finished call. [id] is unique per call, [startedAt] wall-clock ms,

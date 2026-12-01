@@ -4,6 +4,7 @@ import { render, type RenderResult } from '@testing-library/react';
 import { vi } from 'vitest';
 import { App } from '../../src/App.tsx';
 import type { AccountApi } from '../../src/calls/account.ts';
+import type { PlayerContext } from '../../src/calls/listen-player.ts';
 import type { EventSource } from '../../src/calls/event-source.ts';
 import type { NotifyEnv } from '../../src/pwa/notify.ts';
 import { LocalStore } from '../../src/store/local-store.ts';
@@ -56,6 +57,7 @@ export interface RenderAppOptions {
   readonly notify?: FakeNotify;
   readonly secure?: boolean;
   readonly account?: AccountApi;
+  readonly playerContext?: () => PlayerContext | null;
 }
 
 export interface RenderedApp extends RenderResult {
@@ -76,6 +78,7 @@ export function renderApp(options: RenderAppOptions = {}): RenderedApp {
       notifyEnv={notify.env}
       secureContext={options.secure ?? true}
       account={options.account ?? null}
+      {...(options.playerContext === undefined ? {} : { playerContext: options.playerContext })}
     />,
   );
   return { ...result, source, storage, notify };

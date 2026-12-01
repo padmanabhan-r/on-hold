@@ -2790,6 +2790,51 @@ li {
   background: var(--seam) repeat-x left top;
 }
 
+/* Listen in: a toggle at the end of the call's note line, from dialling until the join */
+.listen-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+.listen-in .call-head__demo {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+.listen-in__button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--target);
+  padding: 0 14px 0 10px;
+  border: 1.5px solid var(--line-3);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: 650 14px/1 var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
+}
+.listen-in__button:hover {
+  border-color: var(--text-3);
+  background: var(--panel-2);
+}
+.listen-in__button[aria-pressed='true'] {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+.listen-in__button[aria-pressed='true'] .listen-in__mark {
+  color: var(--amber);
+}
+.listen-in__mark {
+  flex: none;
+  color: var(--text-2);
+}
+
 /* Sign-in for real calls, on New call */
 .sign-in {
   display: flex;

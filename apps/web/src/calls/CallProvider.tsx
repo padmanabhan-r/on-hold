@@ -4,7 +4,7 @@
 // person answers, and lets join reach the source at most once per call.
 // Screens see only useCall(); they never touch the source (Req 2.2).
 import type { MapView, TimeValue } from '@on-hold/menu-map';
-import type { CallEvent, StartByNumberRequest, StartRefusal, StartRequest } from '@on-hold/protocol';
+import type { CallEvent, ListenAudio, StartByNumberRequest, StartRefusal, StartRequest } from '@on-hold/protocol';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { COMPANIES, companyName, findCompany, fromListed, knownCompanies, rememberCompanies, type Company } from '../companies.ts';
 import { placeNew, type Layout } from '../map/grid-layout.ts';
@@ -19,6 +19,7 @@ import type { LocalStore } from '../store/local-store.ts';
 import type { PastCall } from '../store/past-calls.ts';
 import { createCallState, holdSeconds, reduceCall, type CallInput, type CallState, type CallStatus } from './call-state.ts';
 import type { ConnectionState, EventSource, RingState, StartProblem } from './event-source.ts';
+import { browserPlayerContext, type PlayerContext } from './listen-player.ts';
 
 // What the screens know about the call besides its Call_Events.
 export interface CallSession {
@@ -47,6 +48,11 @@ export interface CallContextValue {
   readonly notify: NotifyState | 'checking';
   readonly joinsInBrowser: boolean; // a live call: Join brings it to this page
   readonly ringState: RingState | null; // live calls: whether this page can ring
+  // Listen in (live calls): ask for the call's audio, and hear it. Receive-only.
+  readonly canListen: boolean;
+  listen(on: boolean): void;
+  onListenAudio(listener: (audio: ListenAudio) => void): () => void;
+  newPlayerContext(): PlayerContext | null;
   start(request: StartRequest | StartByNumberRequest): Promise<StartOutcome>;
   join(): void;
   end(): void;
@@ -78,6 +84,7 @@ export interface CallProviderProps {
   readonly store: LocalStore;
   readonly notifyEnv: NotifyEnv;
   readonly clock?: (() => number) | undefined;
+  readonly playerContext?: (() => PlayerContext | null) | undefined; // tests pass their own
   readonly children: ReactNode;
 }
 
@@ -105,7 +112,7 @@ function pastCallOf(state: CallState, session: CallSession): PastCall | null {
   };
 }
 
-export function CallProvider({ source, store, notifyEnv, clock = Date.now, children }: CallProviderProps) {
+export function CallProvider({ source, store, notifyEnv, clock = Date.now, playerContext = browserPlayerContext, children }: CallProviderProps) {
   const [call, setCall] = useState<CallState | null>(null);
   const [session, setSession] = useState<CallSession | null>(null);
   const [connection, setConnection] = useState<ConnectionState>('connected');
@@ -329,6 +336,17 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
     setNotify(await requestNotifications(notifyEnv));
   }, [notifyEnv]);
 
+  const listen = useCallback(
+    (on: boolean) => {
+      source.listen?.(on);
+    },
+    [source],
+  );
+  const onListenAudio = useCallback(
+    (listener: (audio: ListenAudio) => void) => source.onListenAudio?.(listener) ?? (() => undefined),
+    [source],
+  );
+
   const layoutFor = useCallback((view: MapView): Layout => {
     const layouts = layoutsRef.current;
     const next = placeNew(layouts.get(view.companyId) ?? new Map(), view);
@@ -350,6 +368,10 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
       notify,
       joinsInBrowser: source.joinsInBrowser,
       ringState,
+      canListen: source.listen !== undefined && source.onListenAudio !== undefined,
+      listen,
+      onListenAudio,
+      newPlayerContext: playerContext,
       start,
       join,
       end,
@@ -358,7 +380,7 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, child
       store,
       clock,
     }),
-    [call, session, live, connecting, companies, connection, treeCleared, saveFailed, notify, source, ringState, start, join, end, requestNotify, layoutFor, store, clock],
+    [call, session, live, connecting, companies, connection, treeCleared, saveFailed, notify, source, ringState, listen, onListenAudio, playerContext, start, join, end, requestNotify, layoutFor, store, clock],
   );
 
   return <CallContext value={value}>{children}</CallContext>;

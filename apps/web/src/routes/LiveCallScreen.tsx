@@ -14,6 +14,7 @@ import { WIDE_QUERY } from '../components/AppShell.tsx';
 import { Banner } from '../components/Banner.tsx';
 import { EndCallButton, EndCallConfirm } from '../components/EndCall.tsx';
 import { JoinPanel } from '../components/JoinPanel.tsx';
+import { ListenIn } from '../components/ListenIn.tsx';
 import { LiveMap } from '../components/LiveMap.tsx';
 import { MapList } from '../components/MapList.tsx';
 import { BackMark } from '../components/NavIcons.tsx';
@@ -271,7 +272,7 @@ export function LiveCallScreen() {
           <p className="call-head__reason">
             <q>{session.reason}</q>
           </p>
-          <p className="call-head__demo">{joinsInBrowser ? liveNote(company?.fictional === true) : DEMO_NOTE}</p>
+          <ListenIn active={!ended && status !== 'joined'} note={joinsInBrowser ? liveNote(company?.fictional === true) : DEMO_NOTE} />
         </header>
         <div className="live__banners">
           {connection === 'lost' && <Banner tone="error">{CONNECTION_LOST_TEXT}</Banner>}

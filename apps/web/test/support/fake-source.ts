@@ -1,7 +1,7 @@
 // A real Event_Source the test drives by hand: it is an implementation of the
 // interface, not a mock of the code under test. Events are stamped with the
 // call identifier, the next sequence number and the (fake) clock.
-import type { CallEvent, CallEventBody, ListedCompany, StartByNumberRequest, StartRequest } from '@on-hold/protocol';
+import type { CallEvent, CallEventBody, ListedCompany, ListenAudio, StartByNumberRequest, StartRequest } from '@on-hold/protocol';
 import type { ConnectionState, EventSource, RingState, SourceStartResult } from '../../src/calls/event-source.ts';
 
 export class FakeEventSource implements EventSource {
@@ -12,6 +12,26 @@ export class FakeEventSource implements EventSource {
   companies?: () => Promise<readonly ListedCompany[]>;
   startByNumber?: (request: StartByNumberRequest) => Promise<SourceStartResult>;
   readonly numberRequests: StartByNumberRequest[] = [];
+  // Set by offerListen(): Listen in, as the live server offers it.
+  listen?: (on: boolean) => void;
+  onListenAudio?: (listener: (audio: ListenAudio) => void) => () => void;
+  readonly listenRequests: boolean[] = [];
+  readonly #audio = new Set<(audio: ListenAudio) => void>();
+
+  offerListen(): void {
+    this.listen = (on) => {
+      this.listenRequests.push(on);
+    };
+    this.onListenAudio = (listener) => {
+      this.#audio.add(listener);
+      return () => this.#audio.delete(listener);
+    };
+  }
+
+  // Delivers 100 ms of the call's audio to whoever listens.
+  emitAudio(audio: ListenAudio): void {
+    for (const listener of [...this.#audio]) listener(audio);
+  }
   failStart = false;
   readonly requests: StartRequest[] = [];
   joins = 0;

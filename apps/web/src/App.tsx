@@ -7,6 +7,7 @@ import { AppShell } from './components/AppShell.tsx';
 import { LandingFrame } from './components/LandingFrame.tsx';
 import { Splash } from './components/Splash.tsx';
 import type { EventSource } from './calls/event-source.ts';
+import type { PlayerContext } from './calls/listen-player.ts';
 import type { NotifyEnv } from './pwa/notify.ts';
 import { followLink, redirect, useRoute, type Route } from './router.ts';
 import { LandingScreen } from './routes/LandingScreen.tsx';
@@ -25,6 +26,7 @@ export interface AppProps {
   readonly secureContext: boolean;
   readonly clock?: (() => number) | undefined;
   readonly account?: AccountApi | null; // sign-in for real calls; live builds only
+  readonly playerContext?: () => PlayerContext | null; // Listen in's audio output; tests pass their own
 }
 
 // An old link: the address is swapped for the page's new one.
@@ -98,10 +100,10 @@ function AnswerFrame() {
   return <div className="alert-frame" aria-hidden="true" data-testid="alert-frame" />;
 }
 
-export function App({ source, store, notifyEnv, secureContext, clock, account = null }: AppProps) {
+export function App({ source, store, notifyEnv, secureContext, clock, account = null, playerContext }: AppProps) {
   return (
     <AccountProvider api={account}>
-      <CallProvider source={source} store={store} notifyEnv={notifyEnv} clock={clock}>
+      <CallProvider source={source} store={store} notifyEnv={notifyEnv} clock={clock} playerContext={playerContext}>
         <AnswerAlert />
         <Splash />
         <Screen secureContext={secureContext} />

@@ -8,6 +8,8 @@ import { heardAudio, QUIET, saidPhrase, talkingText, whoIsTalking, type Talking,
 import { useReducedMotion } from './use-reduced-motion.ts';
 
 const TICK_MS = 100;
+// A screen reader hears who started talking, not every flicker: the same speaker again is said at most this often.
+export const ANNOUNCE_GAP_MS = 4000;
 export const ASSISTANT_NAME = 'On Hold';
 export const SPEAKING_WORD = 'speaking';
 
@@ -46,6 +48,18 @@ export function TalkingNow({ companyName, listening }: { readonly companyName: s
     return () => clearInterval(timer);
   }, [clock]);
 
+  // Announced when someone new starts talking; the same speaker after a pause only once ANNOUNCE_GAP_MS has passed.
+  const [announced, setAnnounced] = useState('');
+  const lastAnnounce = useRef<{ text: string; at: number }>({ text: '', at: -Infinity });
+  useEffect(() => {
+    if (!who.assistant && !who.company) return;
+    const text = talkingText(who, companyName);
+    const now = clock();
+    if (text === lastAnnounce.current.text && now - lastAnnounce.current.at < ANNOUNCE_GAP_MS) return;
+    lastAnnounce.current = { text, at: now };
+    setAnnounced(text);
+  }, [who, companyName, clock]);
+
   // Shown while you listen in, or for as long as On Hold is heard saying something.
   if (!listening && !who.assistant) return null;
   return (
@@ -63,7 +77,7 @@ export function TalkingNow({ companyName, listening }: { readonly companyName: s
         </span>
       )}
       <span className="sr-only" aria-live="polite">
-        {talkingText(who, companyName)}
+        {announced}
       </span>
     </div>
   );

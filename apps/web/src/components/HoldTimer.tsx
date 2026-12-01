@@ -14,16 +14,17 @@ export interface HoldTimerProps {
   readonly label: string;
   readonly playing?: boolean; // the hold music is playing
   readonly idle?: boolean; // not on hold yet: the timer waits small, so the map leads
+  readonly idleText?: string; // shown instead of 0:00 while idle
 }
 
-export function HoldTimer({ seconds, label, playing = false, idle = false }: HoldTimerProps) {
+export function HoldTimer({ seconds, label, playing = false, idle = false, idleText }: HoldTimerProps) {
   const reducedMotion = useReducedMotion();
   return (
     <div className="hold-timer" data-playing={playing ? 'yes' : 'no'} data-idle={idle ? 'yes' : 'no'}>
       <span className="hold-timer__label">{label}</span>
       <span className="hold-timer__row">
         <span className="hold-timer__time" data-testid="hold-time">
-          {formatDuration(seconds)}
+          {idle && idleText !== undefined ? idleText : formatDuration(seconds)}
         </span>
         <span className="wave" data-motion={playing && !reducedMotion ? 'on' : 'off'} aria-hidden="true">
           {BARS.map((height, i) => (

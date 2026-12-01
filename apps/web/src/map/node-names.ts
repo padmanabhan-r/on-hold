@@ -17,6 +17,8 @@ const ACTION = new Set([
   'renew', 'update', 'ask', 'request', 'find', 'start', 'stop', 'add', 'reset', 'close', 'open', 'return', 'schedule',
 ]);
 const LABEL_WORDS = 5;
+// A name fits one line of its box (map/grid-layout.ts): about 20 characters.
+export const NAME_CHARS = 20;
 const NOUN_PHRASE_WORDS = 3;
 const FALLBACK_WORDS = 4;
 // The first words of a text's first sentence, ended before a clause that
@@ -37,7 +39,7 @@ export function clip(text: string, maxWords: number): string {
 // The short label drawn on an option not taken: whole words, at most
 // `maxWords` and `maxChars`, never ending on a dangling word ("Report a power
 // cut", not "Report a power cut or flickerin…"). Drawing only.
-export function shortLabel(text: string, maxWords = 5, maxChars = 24): string {
+export function shortLabel(text: string, maxWords = 5, maxChars = NAME_CHARS): string {
   let label = clip(text, maxWords);
   while (label.length > maxChars && label.includes(' ')) {
     const words = label.split(' ');
@@ -46,6 +48,12 @@ export function shortLabel(text: string, maxWords = 5, maxChars = 24): string {
     label = words.join(' ');
   }
   return label;
+}
+
+// A name that fits one line: whole words, no dangling end. Drawing only; the
+// full text stays in the node's accessible name, its title and the Map_List.
+function oneLine(name: string): string {
+  return name.length <= NAME_CHARS ? name : shortLabel(name, LABEL_WORDS, NAME_CHARS) || name.slice(0, NAME_CHARS);
 }
 
 // "A refund" gives "Refund queue"; an action or a long label gives "Queue".
@@ -82,7 +90,7 @@ export function nodeNames(view: MapView): Map<string, string> {
       const own = clip(node.text ?? '', FALLBACK_WORDS);
       let fallback = own === '' ? 'Menu' : own;
       if (edge?.action.kind === 'key') fallback = `Menu after ${edge.action.keys}`;
-      names.set(node.id, label === null ? fallback : clip(label, LABEL_WORDS));
+      names.set(node.id, oneLine(label === null ? fallback : clip(label, LABEL_WORDS)));
     }
   }
   return names;

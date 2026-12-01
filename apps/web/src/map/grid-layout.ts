@@ -11,12 +11,13 @@ export interface Cell {
 }
 export type Layout = ReadonlyMap<NodeId, Cell>;
 
-// One grid cell, and the largest node drawn in it. Narrow, so three columns
-// fit a 390 px phone at a readable zoom.
-export const CELL_WIDTH = 108;
+// One grid cell, and the largest node drawn in it. A menu's name sits on one
+// line (map/node-names.ts keeps it to about 20 characters), so a box is wide
+// and short; three columns still fit a 390 px phone at a readable zoom.
+export const CELL_WIDTH = 132;
 export const CELL_HEIGHT = 84;
-export const NODE_WIDTH = 100;
-export const NODE_HEIGHT = 56;
+export const NODE_WIDTH = 124;
+export const NODE_HEIGHT = 42;
 
 export interface Size {
   readonly width: number;

@@ -37,7 +37,17 @@ function SpeakerMark({ on }: { readonly on: boolean }) {
 }
 
 // The call's note line, with the Listen in toggle at its end while it is offered.
-export function ListenIn({ active, note, companyName }: { readonly active: boolean; readonly note: string; readonly companyName: string }) {
+export function ListenIn({
+  active,
+  note,
+  companyName,
+  onListening,
+}: {
+  readonly active: boolean;
+  readonly note: string;
+  readonly companyName: string;
+  readonly onListening?: (on: boolean) => void; // the screen's hint beside Take over follows it
+}) {
   const { canListen, listen, onListenAudio, newPlayerContext } = useCall();
   const [on, setOn] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -57,6 +67,9 @@ export function ListenIn({ active, note, companyName }: { readonly active: boole
     [listen],
   );
 
+  useEffect(() => {
+    onListening?.(on);
+  }, [on, onListening]);
   // You joined, or the call ended: the server stops sending, and the page stops playing.
   useEffect(() => {
     if (!active && player.current !== null) stop(false);

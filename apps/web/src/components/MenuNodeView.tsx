@@ -2,8 +2,10 @@
 // outcome as a disc, the start as a small pill. Cards on the path taken are
 // lit; the node the call is at now wears the pager ring. A node lights up
 // once, when it is first heard. While dialling, rings pulse out from Call
-// start and a dotted line reaches toward the first menu.
+// start and a dotted line reaches toward the first menu. A menu's name is
+// one short line; a tap on the card shows what the menu said in full.
 import { Handle, Position, type NodeProps } from '@xyflow/react';
+import { useState } from 'react';
 import { formatDate } from '../format.ts';
 import { nodeSize } from '../map/grid-layout.ts';
 import { sourceFraction, sourceHandleId } from '../map/handles.ts';
@@ -22,6 +24,8 @@ export function MenuNodeView({ data }: NodeProps<MenuFlowNode>) {
   const state = node.here ? 'here' : node.active ? 'active' : 'known';
   const dialling = node.kind === 'start' && signal === 'dialling';
   const tone = signal === 'answered' || signal === 'joined' ? 'green' : signal === 'still' ? 'still' : 'amber';
+  const [open, setOpen] = useState(false);
+  const full = node.kind === 'prompt' && node.text !== null && node.text.trim() !== '' && node.text !== name ? node.text : null;
   const body = <span className={node.kind === 'prompt' ? 'mnode__text' : 'mnode__label'}>{name}</span>;
   return (
     <div
@@ -31,7 +35,10 @@ export function MenuNodeView({ data }: NodeProps<MenuFlowNode>) {
       data-tone={tone}
       data-motion={first && !reducedMotion ? 'on' : 'off'}
       data-node-id={node.id}
+      data-open={open && full !== null ? 'yes' : 'no'}
+      title={full ?? undefined}
       style={{ width: size.width, height: size.height }}
+      onClick={full === null ? undefined : () => setOpen((was) => !was)}
     >
       <Handle type="target" position={Position.Top} isConnectable={false} className="mnode__handle" />
       {dialling && (
@@ -53,6 +60,11 @@ export function MenuNodeView({ data }: NodeProps<MenuFlowNode>) {
       {flag !== null && (
         <span className="mnode__flag" aria-hidden="true">
           {flag}
+        </span>
+      )}
+      {open && full !== null && (
+        <span className="mnode__full" aria-hidden="true">
+          {full}
         </span>
       )}
       <span className="mnode__body">

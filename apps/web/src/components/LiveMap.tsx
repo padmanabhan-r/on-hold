@@ -51,11 +51,13 @@ const READ_ONLY_LABELS = {
 } as const;
 type ControlsSide = 'right' | 'bottom';
 const controlsSide = (width: number, height: number): ControlsSide => (height > width ? 'bottom' : 'right');
+// On a tall (phone) map the zoom buttons run along the top edge, out of the
+// thumb's way; on a wide one they stand down the right edge.
 function fitOptions(controls = true, side: ControlsSide = 'right') {
   const right = controls && side === 'right' ? CONTROLS_BAR : EDGE_PAD;
-  const bottom = controls && side === 'bottom' ? CONTROLS_BAR : EDGE_PAD;
+  const top = controls && side === 'bottom' ? CONTROLS_BAR : EDGE_PAD;
   return {
-    padding: { top: EDGE_PAD, left: EDGE_PAD, right, bottom },
+    padding: { top, left: EDGE_PAD, right, bottom: EDGE_PAD },
     maxZoom: FIT_MAX_ZOOM,
   };
 }

@@ -1,5 +1,6 @@
 // The Live call screen with a test Event_Source, and the same screen driven
 // by the ReplaySource (Req 2.2, 2.5, 3.7, 4, 5, 6.1 to 6.4, 8.1, 8.2, 8.5, 9.3 to 9.5).
+import { NOT_ON_HOLD_TEXT, TIMER_LABEL } from '../src/components/StatusPanel.tsx';
 import {
   DEMO_AGENT_GREETING,
   DEMO_APOLOGY,
@@ -69,7 +70,7 @@ function emit(source: FakeEventSource, body: Parameters<FakeEventSource['emit']>
 // with fireEvent under fake timers.
 async function startCall(options: RenderAppOptions = {}) {
   const rendered = renderApp(options);
-  await click(screen.getByRole('button', { name: 'Start the sample call' }));
+  await click(screen.getByRole('button', { name: 'Try a sample call' }));
   expect(window.location.pathname).toBe('/app/call');
   return rendered;
 }
@@ -106,10 +107,12 @@ async function playMain(source: FakeEventSource, until: CallEvent['type'] | null
 describe('Live call screen', () => {
   it('labels the company fictional and the call a recorded demo, and says Connecting before any event', async () => {
     await startCall();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(`${DEMO_COMPANY_NAME} Fictional`);
+    expect(screen.getByRole('heading', { level: 1, name: DEMO_COMPANY_NAME })).toBeTruthy();
+    expect(screen.getByText('A fictional company.')).toBeTruthy();
     expect(screen.getByText(DEMO_NOTE)).toBeTruthy();
     expect(statusText()).toBe('Connecting');
-    expect(holdTime()).toBe('0:00');
+    // No hold yet: the timer says so in words, not a stalled 0:00.
+    expect(holdTime()).toBe(NOT_ON_HOLD_TEXT);
   });
 
   it('draws the map step by step, with the head line, the Map_List and each status', async () => {
@@ -147,7 +150,7 @@ describe('Live call screen', () => {
     await advance(10);
     expect(statusText()).toBe(STATUS_TEXT.on_hold);
     expect(polite()).toBe(STATUS_TEXT.on_hold);
-    expect(screen.getByText('On hold')).toBeTruthy();
+    expect(screen.getByText(TIMER_LABEL)).toBeTruthy();
     expect(screen.getByTestId('head-line').textContent).toBe('Main menu › Billing and refunds › Refund queue');
     // The nodes show the short names; each one's accessible name keeps the full prompt.
     expect([...document.querySelectorAll('.mnode:not([data-kind="start"])')].map((node) => node.textContent)).toEqual([
@@ -277,7 +280,7 @@ describe('A person answers', () => {
     await advance(6000);
     emit(source, { type: 'call_ended', status: 'ended' });
     expect(statusText()).toBe(STATUS_TEXT.ended);
-    expect(screen.getByText('Total hold')).toBeTruthy();
+    expect(screen.getByText(TIMER_LABEL)).toBeTruthy();
     expect(holdTime()).toBe(holdBefore);
     expect(screen.queryByRole('button', { name: 'End call' })).toBeNull();
     emit(source, { type: 'summary', text: 'Reached Morgan in refunds.' });

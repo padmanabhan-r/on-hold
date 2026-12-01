@@ -22,11 +22,13 @@ export const KEYPAD_LABEL = 'Keypad';
 export const HAND_BACK_BUTTON = 'Hand back';
 export const HAND_BACK_HINT = 'On Hold keeps waiting and rings you when a person answers.';
 export const HANDING_BACK_TEXT = 'Handing back…';
+// While you listen in and no person has been detected: a person On Hold missed can still be taken.
+export const HEAR_A_PERSON_HINT = 'Hear a person? Tap Take over to talk now.';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'] as const;
 
 // The row under Listen in, while Take over is offered or under way.
-export function TakeOverControl({ byPhone }: { readonly byPhone: boolean }) {
+export function TakeOverControl({ byPhone, listening = false }: { readonly byPhone: boolean; readonly listening?: boolean }) {
   const { call, offersTakeOver, takeOver } = useCall();
   const hintId = useId();
   if (!offersTakeOver || call === null) return null;
@@ -42,7 +44,13 @@ export function TakeOverControl({ byPhone }: { readonly byPhone: boolean }) {
   if (!canTakeOver(call)) return null;
   return (
     <div className="take-over">
-      <p className="call-head__demo take-over__note">{TAKE_OVER_NOTE}</p>
+      {listening ? (
+        <p className="take-over__hint" role="status" data-testid="hear-a-person">
+          {HEAR_A_PERSON_HINT}
+        </p>
+      ) : (
+        <p className="call-head__demo take-over__note">{TAKE_OVER_NOTE}</p>
+      )}
       <span className="sr-only" id={hintId}>
         {byPhone ? TAKE_OVER_PHONE_HINT : TAKE_OVER_HINT}
       </span>

@@ -2,7 +2,7 @@
 // status, hold timer and transcript support it. On a laptop the map takes the
 // main column and the rest sits in a side column (Req 9.7), beside the app's
 // sidebar. On a phone it is the whole screen, with a way back to the app.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { MapView } from '@on-hold/menu-map';
 import { joinsByPhone, useAccount } from '../calls/AccountProvider.tsx';
 import { hasEnded, useCall } from '../calls/CallProvider.tsx';
@@ -28,6 +28,7 @@ import type { Layout } from '../map/grid-layout.ts';
 import { nodeNames } from '../map/node-names.ts';
 import { pendingKey, ringFor, signalFor } from '../map/signal.ts';
 import { followLink, navigate } from '../router.ts';
+import { LIVE_APP_URL } from './NewCallScreen.tsx';
 
 export const MAP_ERROR_TEXT = "The map couldn't be updated";
 export const CONNECTION_LOST_TEXT = 'Connection lost, reconnecting';
@@ -46,6 +47,16 @@ export const MIC_BUTTON = 'Allow the microphone';
 export const GET_READY_LABEL = 'Get ready for the person';
 // On the map, where the user took the line (take over, 1 Dec 2026).
 export const TOOK_OVER_FLAG = 'You took over here';
+// The recorded sample places no call: after Join, Morgan's one recorded line
+// plays and the end card says what a real call would do next.
+export const MORGAN_HELLO_SRC = '/audio/morgan-hello.mp3';
+export const THROUGH_TITLE = 'You’re through';
+export const THROUGH_TEXT = 'On a real call you’d be talking to Morgan now.';
+export const LIVE_SAMPLE_LINK = 'Try a live sample call';
+export const SUMMARY_TITLE = 'Summary';
+export const START_ANOTHER_BUTTON = 'Start another call';
+export const missedText = (agent: string | null, saved: boolean) =>
+  `You missed ${agent ?? 'them'}.${saved ? ' Call again — the saved menu goes straight to the queue.' : ' Call again when you’re ready.'}`;
 
 function lightTone(status: CallStatus | null, ended: boolean): LightTone {
   if (ended) return 'idle';
@@ -124,22 +135,32 @@ function NoCall({ phone, connecting }: { readonly phone: boolean; readonly conne
 
 interface EndedPanelProps {
   readonly summary: string | null;
-  readonly takeFocus: boolean;
   readonly companyId: string;
   readonly saved: boolean; // the menu worked through is kept on this device
+  readonly missed: boolean;
+  readonly through: boolean; // the recorded sample, joined: the green end card
 }
 
-function EndedPanel({ summary, takeFocus, companyId, saved }: EndedPanelProps) {
+// The end of a call leads with what happened and what to do next; the map gives way.
+function EndedPanel({ summary, companyId, saved, missed, through }: EndedPanelProps) {
   const company = findCompany(companyId);
   const heading = useRef<HTMLHeadingElement>(null);
+  // Whoever ended it, the summary takes focus, so a screen reader starts there.
   useEffect(() => {
-    if (takeFocus) heading.current?.focus();
-  }, [takeFocus]);
+    heading.current?.focus({ preventScroll: false });
+  }, []);
   return (
-    <section className="ended" aria-labelledby="ended-title">
+    <section className="ended" data-through={through ? 'yes' : 'no'} aria-labelledby="ended-title">
+      {through && (
+        <div className="ended__through">
+          <p className="ended__through-title">{THROUGH_TITLE}</p>
+          <p className="ended__through-text">{THROUGH_TEXT}</p>
+        </div>
+      )}
       <h2 className="section-title" id="ended-title" ref={heading} tabIndex={-1}>
-        Summary
+        {SUMMARY_TITLE}
       </h2>
+      {missed && <p className="ended__missed">{missedText(company?.fictional === true ? 'Morgan' : null, saved)}</p>}
       <p className="ended__summary" data-testid="summary">
         {summary ?? 'The summary arrives in a moment.'}
       </p>
@@ -148,27 +169,46 @@ function EndedPanel({ summary, takeFocus, companyId, saved }: EndedPanelProps) {
           {company.name} is a fictional company{company.agentSimulated ? ' and its agent is simulated' : ''}.
         </p>
       )}
+      <div className="ended__actions">
+        <button type="button" className="button button--primary" onClick={() => navigate('/app')}>
+          {START_ANOTHER_BUTTON}
+        </button>
+        {through && (
+          <a className="button button--quiet" href={LIVE_APP_URL}>
+            {LIVE_SAMPLE_LINK}
+          </a>
+        )}
+      </div>
       {saved && (
         <p className="ended__saved">
           <span className="ended__saved-mark" aria-hidden="true" />
-          <span>
-            The menu this call worked through is saved on this device.{' '}
-            <a className="text-link" href={`/app/saved/${companyId}`} onClick={followLink(`/app/saved/${companyId}`)}>
-              See the saved menu
-            </a>
-          </span>
+          <span>The menu this call worked through is saved on this device.</span>
+          <a className="button button--quiet ended__saved-link" href={`/app/saved/${companyId}`} onClick={followLink(`/app/saved/${companyId}`)}>
+            See the saved menu
+          </a>
         </p>
       )}
-      <div className="ended__actions">
-        <button type="button" className="button button--primary" onClick={() => navigate('/app')}>
-          Start another call
-        </button>
-        <a className="text-link" href="/app/calls" onClick={followLink('/app/calls')}>
-          Past calls
-        </a>
-      </div>
+      <a className="text-link ended__past" href="/app/calls" onClick={followLink('/app/calls')}>
+        Past calls
+      </a>
     </section>
   );
+}
+
+// The recorded sample's one line from Morgan, played once after Join.
+function useMorganHello(play: boolean) {
+  const played = useRef(false);
+  useEffect(() => {
+    if (!play || played.current || typeof Audio === 'undefined') return;
+    played.current = true;
+    try {
+      const audio = new Audio(MORGAN_HELLO_SRC);
+      // A browser that refuses to play just shows the end card.
+      void Promise.resolve(audio.play()).catch(() => undefined);
+    } catch {
+      // No audio here at all: the end card still says what happened.
+    }
+  }, [play]);
 }
 
 interface FooterProps {
@@ -216,7 +256,8 @@ function Footer({ status, inBrowser, byPhone = false, mic, onMic }: FooterProps)
 export function LiveCallScreen() {
   const { call, session, connection, connecting, treeCleared, saveFailed, joinsInBrowser, ringState, join, end, layoutFor } = useCall();
   const [confirming, setConfirming] = useState(false);
-  const [endedByUser, setEndedByUser] = useState(false);
+  const [listening, setListening] = useState(false);
+  const onListening = useCallback((on: boolean) => setListening(on), []);
   const endButton = useRef<HTMLButtonElement>(null);
   const phone = !useMedia(WIDE_QUERY);
   const view = call?.view ?? null;
@@ -230,6 +271,8 @@ export function LiveCallScreen() {
   const [mic, askMic] = useMicrophone(waiting);
   // A phone left face up must not lock while the call can still ring here.
   useWakeLock(waiting);
+  // The recorded sample places no call: Join plays Morgan's line instead.
+  useMorganHello(!joinsInBrowser && call !== null && call.userJoined);
 
   if (call === null || session === null || layout === null) return <NoCall phone={phone} connecting={connecting} />;
 
@@ -241,6 +284,15 @@ export function LiveCallScreen() {
   const onLine = !ended && (call.takeOver === 'on_line' || call.takeOver === 'handing_back');
   const showHead = status === 'in_menu' || status === 'on_hold' || status === 'person_answered' || status === 'taken_over';
   const endCall = ended ? null : <EndCallButton ref={endButton} expanded={confirming} onClick={() => setConfirming(true)} />;
+  const endedPanel = ended ? (
+    <EndedPanel
+      summary={call.summary}
+      companyId={session.companyId}
+      saved={call.path !== null && !saveFailed}
+      missed={status === 'missed'}
+      through={!joinsInBrowser && call.userJoined}
+    />
+  ) : null;
 
   return (
     <div
@@ -253,7 +305,6 @@ export function LiveCallScreen() {
         <EndCallConfirm
           onConfirm={() => {
             setConfirming(false);
-            setEndedByUser(true);
             end();
           }}
           onCancel={() => {
@@ -270,10 +321,13 @@ export function LiveCallScreen() {
             {company?.fictional === true && (
               <>
                 {' '}
-                <span className="tag">Fictional</span>
+                <span className="tag" aria-hidden="true">
+                  Fictional
+                </span>
               </>
             )}
           </h1>
+          {company?.fictional === true && <p className="sr-only">A fictional company.</p>}
           <p className="call-head__reason">
             <q>{session.reason}</q>
           </p>
@@ -282,8 +336,9 @@ export function LiveCallScreen() {
             active={!ended && status !== 'joined' && !call.joinRequested && call.takeOver === 'none' && status !== 'taken_over' && !(byPhone && answered)}
             note={joinsInBrowser ? liveNote(company?.fictional === true) : DEMO_NOTE}
             companyName={companyName(session.companyId)}
+            onListening={onListening}
           />
-          {!ended && <TakeOverControl byPhone={byPhone} />}
+          {!ended && <TakeOverControl byPhone={byPhone} listening={listening} />}
         </header>
         <div className="live__banners">
           {connection === 'lost' && <Banner tone="error">{CONNECTION_LOST_TEXT}</Banner>}
@@ -292,6 +347,7 @@ export function LiveCallScreen() {
           {treeCleared && <Banner tone="info">{TREE_CLEARED_TEXT}</Banner>}
           {saveFailed && <Banner tone="error">{SAVE_FAILED_TEXT}</Banner>}
         </div>
+        {ended && phone && endedPanel}
         <section className="map-pane" aria-label="Menu map">
           {showHead && <HeadLine view={call.view} />}
           {call.mapError && <Banner tone="error">{MAP_ERROR_TEXT}</Banner>}
@@ -307,18 +363,11 @@ export function LiveCallScreen() {
           />
         </section>
         <div className="side">
-          <StatusPanel status={status} holdSeconds={holdSeconds(call)} ended={ended} />
+          {ended && !phone && endedPanel}
+          <StatusPanel status={status} holdSeconds={holdSeconds(call)} ended={ended} compact={answered && phone} />
           {/* On a laptop the keypad sits beside the map; on a phone it takes the footer's place. */}
           {onLine && !answered && !phone && <OnLinePanel byPhone={byPhone} />}
           <TranscriptLine line={call.transcript} stopped={call.userJoined || onLine} />
-          {ended && (
-            <EndedPanel
-              summary={call.summary}
-              takeFocus={endedByUser}
-              companyId={session.companyId}
-              saved={call.path !== null && !saveFailed}
-            />
-          )}
           <MapList path={call.path} />
         </div>
       </main>

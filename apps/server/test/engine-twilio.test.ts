@@ -1,22 +1,19 @@
-// The Twilio side of a Live_Call (call-engine Req 5.6, 5.8, 6.1, 6.5, 12.7):
-// the TwiML of the call's own leg, Send_Digits for the demo's saved route,
-// the Menu_Store across a restart, the goal label's parsing, and the spend
-// gate on create-call. No keys, no network.
+// The Twilio side of a Live_Call (call-engine Req 5.6, 6.1, 6.5, 12.7): the
+// TwiML of the call's own leg, the goal label's parsing, and the spend gate
+// on create-call. No keys, no network.
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { engineUrls } from '../src/calls/http.ts';
-import { planRoute } from '../src/calls/route.ts';
 import { clipTwiml, dialTwiml, keysTwiml, listenTwiml } from '../src/calls/twiml.ts';
 import { createLogger } from '../src/log.ts';
 import { parseGoal } from '../src/providers/anthropic.ts';
 import type { CallControl } from '../src/providers/ports.ts';
-import { FileMenuStore } from '../src/providers/store.ts';
 import type { CallApi } from '../src/providers/twilio.ts';
 import { gatedCallControl } from '../src/real-call-run/gated-control.ts';
 import { readLedger } from '../src/real-call-run/ledger.ts';
-import { ASSISTANT, DEMO_NUMBER, savedDemoTree } from './support/engine-driver.ts';
+import { ASSISTANT, DEMO_NUMBER } from './support/engine-driver.ts';
 
 const urls = engineUrls('https://engine.example.test');
 
@@ -48,44 +45,6 @@ describe("the Live_Call's TwiML", () => {
     expect(twiml).toContain('statusCallbackEvent="initiated ringing answered completed"');
     expect(twiml).toContain('url="https://engine.example.test/twilio/calls/call-1/whisper?dial=3"');
     expect(twiml).toContain('>user_abc</Client>');
-  });
-});
-
-describe('Send_Digits for a saved route', () => {
-  it('pauses before each key from when its prompt was first heard, within 32 characters', () => {
-    const now = Date.UTC(2026, 10, 30);
-    const route = planRoute(savedDemoTree(now - 60_000), 'refunds', now);
-    expect(route?.sendDigits).toBe('WWW2WWW1');
-    expect(route?.prompts).toHaveLength(2);
-  });
-
-  it('trusts the demo route on every date to the end of judging, when it was confirmed the day before', () => {
-    for (let day = Date.UTC(2026, 10, 30); day <= Date.UTC(2027, 0, 30); day += 86_400_000) {
-      expect(planRoute(savedDemoTree(day - 86_400_000), 'refunds', day)?.sendDigits).toBe('WWW2WWW1');
-    }
-  });
-
-  it('gives no route for an unknown goal or an empty tree', () => {
-    const now = Date.UTC(2026, 10, 30);
-    expect(planRoute(savedDemoTree(now), 'billing', now)).toBeNull();
-    expect(planRoute(null, 'refunds', now)).toBeNull();
-  });
-});
-
-describe('the Menu_Store', () => {
-  it('keeps each tree across a restart', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'on-hold-store-'));
-    const tree = savedDemoTree(Date.UTC(2026, 10, 30));
-    new FileMenuStore(dir).set('demo-helpline#anon-a', tree);
-    const reloaded = new FileMenuStore(dir);
-    expect(reloaded.get('demo-helpline#anon-a')).toEqual(tree);
-    expect(reloaded.get('demo-helpline#anon-b')).toBeNull();
-  });
-
-  it('leaves out a file it cannot read, and says which', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'on-hold-store-'));
-    writeFileSync(join(dir, 'broken.tree.json'), '{');
-    expect(new FileMenuStore(dir).unreadable).toEqual(['broken.tree.json']);
   });
 });
 
@@ -121,7 +80,7 @@ describe("the Real_Call_Run's spend gate on create-call", () => {
     createCall: async () => '',
     fetchCall: async (sid) => ({ sid, status: 'completed', priceUsd: price, durationSeconds: 90 }),
   });
-  const request = { callId: 'c', to: DEMO_NUMBER, from: ASSISTANT, timeLimit: 240, sendDigits: null };
+  const request = { callId: 'c', to: DEMO_NUMBER, from: ASSISTANT, timeLimit: 240 };
 
   function files(calls: number): { ledger: string; inbound: string } {
     const dir = mkdtempSync(join(tmpdir(), 'on-hold-run-'));

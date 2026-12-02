@@ -1,11 +1,10 @@
-// Example runs of the Call_Engine reducer: a first demo call that works the
-// menu to a person and the join, a later one on the Saved_Route, and a
-// create-call Twilio refuses. The properties cover the rules; these pin the
+// Example runs of the Call_Engine reducer: a demo call that works the menu
+// to a person and the join, and a create-call Twilio refuses. The properties cover the rules; these pin the
 // order of what a call does.
 import { DEMO_AGENT_GREETING, DEMO_BILLING_MENU, DEMO_HOLD_MESSAGES, DEMO_MAIN_MENU, DEMO_NOTICE, DEMO_QUEUE_INTRO } from '@on-hold/protocol';
 import { describe, expect, it } from 'vitest';
 import type { Effect, ModelAnswer } from '../src/calls/state.ts';
-import { ASSISTANT, DEMO_NUMBER, EngineDriver, savedDemoTree } from './support/engine-driver.ts';
+import { ASSISTANT, DEMO_NUMBER, EngineDriver } from './support/engine-driver.ts';
 
 const LOUD = Buffer.alloc(160, 0x10).toString('base64');
 const QUIET = Buffer.alloc(160, 0xff).toString('base64');
@@ -26,8 +25,8 @@ class Call {
     return this.d.now;
   }
 
-  start(tree = null as ReturnType<typeof savedDemoTree> | null): void {
-    this.feed({ kind: 'start', nowMs: this.later(0), callId: this.id, anonId: 'anon-a', companyId: 'demo-helpline', reason: 'I need a refund', tree });
+  start(): void {
+    this.feed({ kind: 'start', nowMs: this.later(0), callId: this.id, anonId: 'anon-a', companyId: 'demo-helpline', reason: 'I need a refund' });
   }
 
   answer(answer: ModelAnswer): Effect[] {
@@ -60,7 +59,7 @@ describe('Call_Engine reducer', () => {
     call.start();
     call.answer({ purpose: 'goal', goalLabel: 'Refunds' });
     const [create] = call.of('createCall');
-    expect(create).toEqual({ kind: 'createCall', callId: 'call-1', to: DEMO_NUMBER, from: ASSISTANT, timeLimit: 240, sendDigits: null });
+    expect(create).toEqual({ kind: 'createCall', callId: 'call-1', to: DEMO_NUMBER, from: ASSISTANT, timeLimit: 240 });
 
     call.feed({ kind: 'created', nowMs: call.later(300), callId: call.id });
     call.feed({ kind: 'callStatus', nowMs: call.later(2_000), callId: call.id, status: 'in-progress' });
@@ -98,6 +97,11 @@ describe('Call_Engine reducer', () => {
     // The Listen_Stream is stopped before the user's audio is bridged.
     expect(joinFx.map((e) => (e.kind === 'emit' ? e.event.type : e.kind)).slice(0, 3)).toEqual(['stopStream', 'sttClose', 'user_joined']);
 
+    // The call's own path: two prompts, then a person with the goal label.
+    const steps = call.d.state.calls[call.id]?.steps ?? [];
+    expect(steps.map((s) => s.action)).toEqual([{ kind: 'connect' }, { kind: 'key', keys: '2' }, { kind: 'key', keys: '1' }]);
+    expect(steps.at(-1)?.heard).toMatchObject({ kind: 'outcome', outcome: 'person', goalLabels: ['refunds'] });
+
     // Frames after the join reach no one.
     const sent = call.of('sttSend').length;
     call.segment('anything at all');
@@ -130,33 +134,10 @@ describe('Call_Engine reducer', () => {
     expect(seqs).toEqual(seqs.map((_, i) => i));
     expect(call.of('emit').find((e) => e.event.type === 'transcript_line' && e.event.speaker === 'assistant')?.event).toMatchObject({ text: DEMO_NOTICE });
 
-    // The tree gets the whole path: two prompts, then a person with the goal label.
-    const lastMerge = call.of('merge').at(-1);
-    expect(lastMerge?.storeKey).toBe('demo-helpline#anon-a');
-    expect(lastMerge?.path.steps.map((s) => s.action)).toEqual([{ kind: 'connect' }, { kind: 'key', keys: '2' }, { kind: 'key', keys: '1' }]);
-    expect(lastMerge?.path.steps.at(-1)?.heard).toMatchObject({ kind: 'outcome', outcome: 'person', goalLabels: ['refunds'] });
-
     const [record] = call.of('writeRecord');
     expect(record?.record).toMatchObject({ companyId: 'demo-helpline', goalLabel: 'refunds', status: 'ended' });
     expect(record?.record.holdSeconds).toBeGreaterThan(20);
     expect(call.d.state.calls[call.id]).toBeUndefined();
-  });
-
-  it('dials a later demo call with Send_Digits from the saved route', () => {
-    const call = new Call();
-    call.start(savedDemoTree(call.d.now - 3_600_000));
-    call.answer({ purpose: 'goal', goalLabel: 'refunds' });
-    // Each prompt was first heard 1.1 s after the Action before it: 2 s, plus 1 s of margin.
-    expect(call.of('createCall')[0]?.sendDigits).toBe('WWW2WWW1');
-    call.feed({ kind: 'callStatus', nowMs: call.later(2_000), callId: call.id, status: 'in-progress' });
-    expect(call.events()).toEqual(['call_started', 'call_answered', 'menu_heard', 'key_pressed', 'menu_heard', 'key_pressed']);
-    expect(call.of('keyUpdate')).toEqual([]); // the keys went with the create-call request
-
-    call.segment(DEMO_QUEUE_INTRO);
-    call.answer({ purpose: 'menu', choice: { kind: 'queue' }, reason: 'The refunds queue.', prompt: null, goalLabel: null });
-    const merged = call.of('merge').at(-1)?.path;
-    expect(merged?.steps.map((s) => s.action)).toEqual([{ kind: 'connect' }, { kind: 'key', keys: '2' }, { kind: 'key', keys: '1' }]);
-    expect(merged?.steps.at(-1)?.heard).toMatchObject({ kind: 'outcome', outcome: 'queue' });
   });
 
   function onHold(): Call {

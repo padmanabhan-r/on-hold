@@ -16,7 +16,6 @@ import { agentTwiml, waitTwiml } from '../../src/calls/twiml.ts';
 import { voiceAgentBody, voiceAgentPrompt, voiceAgentVariables } from '../../src/calls/voice-agent.ts';
 import { bridgeTwiml, voiceAgentSignedUrl } from '../../src/calls/agent-bridge.ts';
 import { CallRunner } from '../../src/calls/runner.ts';
-import { emptyTree, merge } from '@on-hold/menu-map';
 import { VOICE_ASSISTANT_PROMPT } from '@on-hold/protocol';
 import type { CallControl, VoiceAgentRequest } from '../../src/providers/ports.ts';
 import { ASSISTANT, EngineDriver, OTHER_NUMBER } from '../support/engine-driver.ts';
@@ -73,7 +72,7 @@ class Call {
   }
 
   answered(companyId = 'company-a'): void {
-    this.feed({ kind: 'start', nowMs: this.later(0), callId: this.id, anonId: 'anon-a', companyId, reason: MARRIOTT.reason, tree: null });
+    this.feed({ kind: 'start', nowMs: this.later(0), callId: this.id, anonId: 'anon-a', companyId, reason: MARRIOTT.reason });
     this.answer({ purpose: 'goal', goalLabel: 'reservations' });
     this.feed({ kind: 'created', nowMs: this.later(300), callId: this.id });
     this.feed({ kind: 'callStatus', nowMs: this.later(2_000), callId: this.id, status: 'in-progress' });
@@ -309,7 +308,6 @@ describe('the runner', () => {
       control,
       stt: { open: () => ({ send() {}, commit() {}, close() {} }) },
       models: { ask: async () => ({ answer: null, usage: null }) },
-      store: { get: () => null, merge: () => ({ ok: false, error: { code: 'empty_path', stepIndex: 0 } }) as never },
       records: { write() {} },
       events: { deliver() {} },
       logger: { info() {}, warn() {} } as never,
@@ -412,58 +410,17 @@ describe('the hand-off: the agent joins at once and silent (Costco 4f9931c, Appl
   });
 });
 
-describe('a line known to open on a voice assistant: the agent joins as the line answers', () => {
-  // A saved tree whose first step is the voice assistant (merged from an earlier call).
-  function treeWithVoiceAssistant(companyId: string) {
-    const empty = emptyTree(companyId);
-    if (!empty.ok) throw new Error('tree');
-    const merged = merge(empty.value, {
-      companyId,
-      steps: [
-        { action: { kind: 'connect' }, at: 1_000, heard: { kind: 'prompt', text: VOICE_ASSISTANT_PROMPT, heardAt: 1_000, confidence: 1, goalLabels: [] } },
-        { action: { kind: 'wait' }, at: 30_000, heard: { kind: 'outcome', outcome: 'queue', heardAt: 30_000, confidence: 1, goalLabels: ['support'] } },
-      ],
-    });
-    if (!merged.ok) throw new Error('merge');
-    return merged.value.tree;
-  }
-
-  function answeredWith(tree: ReturnType<typeof treeWithVoiceAssistant> | null): Call {
+describe('a line that opened on a voice assistant on an earlier call', () => {
+  // Every call decides from what it hears (owner, 2 Dec 2026): the agent is
+  // never handed the line at the answer because of an earlier call.
+  it('connects no agent and draws no step until this call hears the line', () => {
     const call = new Call();
-    call.feed({ kind: 'start', nowMs: call.later(0), callId: call.id, anonId: 'anon-a', companyId: 'company-a', reason: MARRIOTT.reason, tree });
+    call.feed({ kind: 'start', nowMs: call.later(0), callId: call.id, anonId: 'anon-a', companyId: 'company-a', reason: MARRIOTT.reason });
     call.answer({ purpose: 'goal', goalLabel: 'unknown' });
     call.feed({ kind: 'created', nowMs: call.later(300), callId: call.id });
     call.feed({ kind: 'callStatus', nowMs: call.later(2_000), callId: call.id, status: 'in-progress' });
-    return call;
-  }
-
-  it('asks ElevenLabs for the agent at the answer, draws the voice-assistant step, and opens with nothing', () => {
-    const call = answeredWith(treeWithVoiceAssistant('company-a'));
-    const [connect] = call.of('connectAgent');
-    expect(connect).toMatchObject({ firstReply: '' });
-    const heard = call.fx.flatMap((e) => (e.kind === 'emit' && e.event.type === 'menu_heard' ? [e.event.text] : []));
-    expect(heard).toEqual([VOICE_ASSISTANT_PROMPT]);
-    call.feed({ kind: 'agentReady', nowMs: call.later(400), callId: call.id, connectId: connect?.connectId ?? -1, twiml: CONNECT });
-    expect(call.of('agentTwiml')).toHaveLength(1);
-    expect(call.said()).toEqual([]); // nothing claimed as said: the agent speaks when its turn comes
-    // The bot's greeting and question: the engine still listens, but leaves the talking to the agent.
-    call.segment("Welcome to Apple Support. What Apple product can I help you with today?", 3_000);
-    call.answer(say('My iPhone battery drains quickly.'));
-    expect(call.of('connectAgent')).toHaveLength(1);
-    expect(call.of('clipUpdate')).toEqual([]);
-  });
-
-  it('still finds a person and cuts the agent off', () => {
-    const call = answeredWith(treeWithVoiceAssistant('company-a'));
-    const [connect] = call.of('connectAgent');
-    call.feed({ kind: 'agentReady', nowMs: call.later(400), callId: call.id, connectId: connect?.connectId ?? -1, twiml: CONNECT });
-    call.segment(seg(18), 3_000);
-    call.answer(menu({ kind: 'person' }));
-    call.quiet(1_200);
-    expect(call.agent()?.mode).toBe('off');
-  });
-
-  it('waits for the first question as before when the saved tree starts with a keypad menu, or there is none', () => {
-    expect(answeredWith(null).of('connectAgent')).toEqual([]);
+    expect(call.of('connectAgent')).toEqual([]);
+    expect(call.fx.some((e) => e.kind === 'emit' && e.event.type === 'menu_heard')).toBe(false);
+    expect(call.d.state.calls[call.id]?.steps).toEqual([]);
   });
 });

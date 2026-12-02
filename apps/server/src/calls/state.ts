@@ -3,7 +3,7 @@
 // pure: it takes an EngineInput and returns the next EngineState and the
 // Effects for a runner to carry out. Every time it uses comes in on an input.
 import type { Speakers } from '../audio/mix.ts';
-import type { Action, CallPath, MenuTree, PathStep, TimeValue } from '@on-hold/menu-map';
+import type { Action, CallPath, PathStep, TimeValue } from '@on-hold/menu-map';
 import { JOIN_WINDOW_SECONDS, type CallEvent, type DialRule, type FinalCallStatus, type Speaker } from '@on-hold/protocol';
 import type { Segmenter } from '../audio/segment.ts';
 
@@ -35,10 +35,8 @@ export const JOIN_WINDOW_MS = JOIN_WINDOW_SECONDS * 1000;
 export const APOLOGY_CAP_MS = 15_000;
 // Take over (1 Dec 2026): how many times a call may be taken over and handed back.
 export { TAKE_OVER_LIMIT } from '@on-hold/protocol';
-export const ROUTE_TRUST_THRESHOLD = 0.5;
 export const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_REASON_CHARS = 120; // the Fast_Model's one-line reason
-export const SEND_DIGITS_MAX = 32;
 export const DEMO_COMPANY = 'demo-helpline';
 
 export function callLengthCapMs(companyId: string): number {
@@ -100,7 +98,7 @@ export type AfterClip =
   | { readonly kind: 'hang_up' };
 
 export type ModelAsk =
-  | { readonly purpose: 'goal'; readonly reason: string; readonly knownLabels: readonly string[] } // labels the saved tree carries
+  | { readonly purpose: 'goal'; readonly reason: string }
   | {
       readonly purpose: 'menu';
       readonly reason: string;
@@ -186,7 +184,6 @@ export type EngineInput =
       readonly anonId: string;
       readonly companyId: string;
       readonly reason: string;
-      readonly tree: MenuTree | null;
       readonly accountId?: string | null; // a signed-in account; one live call each
       readonly joinBy?: JoinBy; // 'phone' needs an account
       readonly accountKind?: AccountKind; // an Account_Number was given; the number stays with the runner
@@ -236,7 +233,7 @@ export type StartRefusalReason = 'not_on_allow_list' | 'dial_rule' | 'one_call_p
 export type Effect =
   | { readonly kind: 'startAccepted'; readonly callId: string }
   | { readonly kind: 'startRefused'; readonly callId: string; readonly reason: StartRefusalReason; readonly rule: DialRule | null }
-  | { readonly kind: 'createCall'; readonly callId: string; readonly to: string; readonly from: string; readonly timeLimit: number; readonly sendDigits: string | null }
+  | { readonly kind: 'createCall'; readonly callId: string; readonly to: string; readonly from: string; readonly timeLimit: number }
   | { readonly kind: 'hangUp'; readonly callId: string }
   | { readonly kind: 'keyUpdate'; readonly callId: string; readonly keys: string }
   // Key the caller's Account_Number, then `suffix`: the runner holds the digits.
@@ -275,7 +272,6 @@ export type Effect =
   | { readonly kind: 'emit'; readonly callId: string; readonly anonId: string; readonly event: CallEvent }
   // Listen in (task 16): one Frame of the call's inbound audio, for the page of the Anonymous_Id that started it.
   | { readonly kind: 'listenAudio'; readonly callId: string; readonly anonId: string; readonly ulaw: string; readonly speakers?: Speakers }
-  | { readonly kind: 'merge'; readonly callId: string; readonly storeKey: string; readonly path: CallPath }
   | { readonly kind: 'writeRecord'; readonly record: CallRecord }
   | { readonly kind: 'log'; readonly level: 'info' | 'warn'; readonly message: string; readonly fields: Readonly<Record<string, string | number | boolean | null>> };
 
@@ -384,17 +380,6 @@ export interface Usage {
   readonly planningOut: number;
 }
 
-// A Saved_Route ready to dial (route.ts). Times are from the answer (0).
-export interface SavedRouteRun {
-  readonly sendDigits: string;
-  readonly prompts: readonly string[]; // the prompts the route passes, in order
-  readonly steps: readonly PathStep[]; // up to the last prompt
-  readonly lastKey: { readonly action: Action; readonly at: TimeValue };
-  // The prompt where the route hands over to be answered live (a spoken
-  // step), or null when its keys reach the end of the route.
-  readonly continueAt: string | null;
-}
-
 // The voice-assistant agent's hold on the line (calls/voice-agent.ts).
 // `connecting`: ElevenLabs asked; `on`: the agent has the line; the engine
 // keeps listening throughout and takes the line back by any call update.
@@ -433,11 +418,8 @@ export interface CallState {
   readonly companyId: string;
   readonly reason: string; // as the user typed it; masked wherever it is written down
   readonly accountKind: AccountKind; // never the number itself
-  readonly storeKey: string; // the Menu_Store key: `demo-helpline#<anonId>` or the Company_Id
-  readonly tree: MenuTree | null; // the stored tree when the call started
   readonly phase: Phase;
   readonly goalLabel: string;
-  readonly route: SavedRouteRun | null; // dialled with Send_Digits
   readonly startedAtMs: TimeValue;
   readonly createdAtMs: TimeValue | null; // the create-call request
   readonly answeredAtMs: TimeValue | null;
@@ -507,7 +489,6 @@ export interface CallState {
   // The model listened on a menu of two or more options: once the line has
   // gone quiet after it, it is asked once more, told the line is waiting.
   readonly menuQuiet: 'none' | 'listened' | 'asked';
-  readonly pathBroken: boolean; // a saved route that didn't land: nothing more is merged
   readonly transcript: readonly TranscriptLine[];
   readonly timeline: readonly SummaryLine[]; // for the summary: the latest lines, in order
   readonly personAnswered: boolean; // a person was detected at some point
@@ -525,12 +506,6 @@ export const INITIAL_STATE: EngineState = { calls: {}, nowMs: 0 };
 export interface Step {
   readonly state: EngineState;
   readonly effects: readonly Effect[];
-}
-
-// The Menu_Store key: a demo tree per Anonymous_Id, a real company's by its
-// Company_Id (design.md, "Menu_Store").
-export function storeKeyFor(companyId: string, anonId: string): string {
-  return companyId === DEMO_COMPANY ? `${DEMO_COMPANY}#${anonId}` : companyId;
 }
 
 // A call is live from its start until it ends (Req 10.2, 11.6).

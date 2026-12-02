@@ -14,11 +14,11 @@
 //
 // It needs no key and no network, and runs far faster than real time.
 import { emptyTree, merge, normalForm, type MenuTree } from '@on-hold/menu-map';
-import { DEMO_AGENT_GREETING, DEMO_GOAL_LABEL, DEMO_QUEUE_INTRO, type CallEvent } from '@on-hold/protocol';
+import { DEMO_AGENT_GREETING, DEMO_GOAL_LABEL, DEMO_QUEUE_INTRO, toCallPath, type CallEvent } from '@on-hold/protocol';
 import { CallRunner } from '../../../src/calls/runner.ts';
 import type { AfterClip, CallRecord, ClipRef, ModelAnswer, ModelAsk } from '../../../src/calls/state.ts';
 import { createLogger } from '../../../src/log.ts';
-import type { CallControl, Clock, CreateCallResult, MenuStore, ModelReply, Models, SpeechToText, SttSession } from '../../../src/providers/ports.ts';
+import type { CallControl, Clock, CreateCallResult, ModelReply, Models, SpeechToText, SttSession } from '../../../src/providers/ports.ts';
 import type { Fixture, WordEvent } from './fixture.ts';
 
 const plusOne = (area: string, rest: string): string => `+1${area}${rest}`;
@@ -185,8 +185,8 @@ class FixtureTwilio implements CallControl {
   private note(kind: TwilioAction['kind'], detail: string): void {
     this.actions.push({ atMs: this.fixtureTime(), kind, detail });
   }
-  createCall(request: { sendDigits: string | null }): Promise<CreateCallResult> {
-    this.note('create', request.sendDigits ?? '');
+  createCall(): Promise<CreateCallResult> {
+    this.note('create', '');
     return new Promise((resolve) => this.clock.after(300, () => resolve({ ok: true, sid: 'CA-replay' })));
   }
   pressKeys(_callId: string, keys: string): Promise<void> {
@@ -238,21 +238,15 @@ class FixtureTwilio implements CallControl {
   }
 }
 
-class MemoryStore implements MenuStore {
-  readonly trees = new Map<string, MenuTree>();
-  readonly merges: number[] = [];
-  get(key: string): MenuTree | null {
-    return this.trees.get(key) ?? null;
-  }
-  merge(key: string, path: Parameters<MenuStore['merge']>[1]) {
-    const base = this.trees.get(key) ?? (emptyTree(path.companyId).ok ? (emptyTree(path.companyId) as { ok: true; value: MenuTree }).value : null);
-    if (base === null) return { ok: false as const, error: { code: 'company_mismatch' as const, stepIndex: null } };
-    const merged = merge(base, path);
-    if (!merged.ok) return merged;
-    this.trees.set(key, merged.value.tree);
-    this.merges.push(path.steps.length);
-    return { ok: true as const, value: merged.value.tree };
-  }
+// The call's own map, as the page draws it: its Call_Events' path merged into
+// an empty tree for the company.
+function callMap(events: readonly CallEvent[]): MenuTree | null {
+  const path = toCallPath(events);
+  if (path === null) return null;
+  const empty = emptyTree(path.companyId);
+  if (!empty.ok) return null;
+  const merged = merge(empty.value, path);
+  return merged.ok ? merged.value.tree : null;
 }
 
 export interface ReplayResult {
@@ -265,7 +259,7 @@ export interface ReplayResult {
   readonly sttFrames: number;
   readonly sttFramesAfterStop: number;
   readonly eventTimes: readonly number[]; // fixture time of each event
-  readonly tree: MenuTree | null;
+  readonly tree: MenuTree | null; // the call's own map
   readonly asks: readonly ModelAsk[];
 }
 
@@ -285,7 +279,6 @@ export async function replay(fixture: Fixture, opts: ReplayOptions = {}): Promis
     streamOn = false;
     stt.stopped = true;
   });
-  const store = new MemoryStore();
   const events: CallEvent[] = [];
   const eventTimes: number[] = [];
   const records: CallRecord[] = [];
@@ -295,7 +288,6 @@ export async function replay(fixture: Fixture, opts: ReplayOptions = {}): Promis
     control: twilio,
     stt,
     models,
-    store,
     records: { write: (r) => records.push(r) },
     events: {
       deliver: (_anon, event) => {
@@ -345,7 +337,7 @@ export async function replay(fixture: Fixture, opts: ReplayOptions = {}): Promis
     sttFrames: stt.sent,
     sttFramesAfterStop: stt.sentAfterStop,
     eventTimes,
-    tree: store.get('demo-helpline#anon-replay'),
+    tree: callMap(events),
     asks: models.asks,
   };
 }

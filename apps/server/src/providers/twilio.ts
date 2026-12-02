@@ -59,8 +59,6 @@ export interface CreateCallParams {
   readonly from: string;
   readonly twiml: string;
   readonly timeLimitSeconds: number;
-  // Only to replay a saved route; Twilio runs `twiml` after the last digit.
-  readonly sendDigits?: string;
 }
 
 export interface CallApi {
@@ -98,7 +96,6 @@ export function twilioApis(accountSid: string, authToken: string): NumberApi & C
         from: p.from,
         twiml: p.twiml,
         timeLimit: p.timeLimitSeconds,
-        ...(p.sendDigits === undefined ? {} : { sendDigits: p.sendDigits }),
       });
       return call.sid;
     },
@@ -220,7 +217,6 @@ export class TwilioCallControl implements CallControl {
         from: request.from,
         twiml: listenTwiml(this.deps.urls, request.callId),
         timeLimit: request.timeLimit,
-        ...(request.sendDigits === null ? {} : { sendDigits: request.sendDigits }),
         statusCallback: this.deps.statusCallback(request.callId),
         statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
         statusCallbackMethod: 'POST',

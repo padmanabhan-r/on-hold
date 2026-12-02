@@ -87,7 +87,7 @@ describe('Listen in', () => {
 
   it('Feature: call-engine, Property 8 example: a call listened in on from the start sends no audio once the user joins', () => {
     // The kept run of property-4-joined-call-is-off-hold, which reaches the join, listened in on throughout.
-    const join: Command[] = [{"k":"start","anon":0,"company":1,"reason":0,"saved":false},{"k":"listen","call":0,"on":true,"own":true},{"k":"advance","ms":181000},{"k":"auto","call":0,"variant":1},{"k":"auto","call":0,"variant":1},{"k":"auto","call":0,"variant":428},{"k":"frames","call":0,"n":1,"silent":false},{"k":"auto","call":0,"variant":0},{"k":"auto","call":0,"variant":0},{"k":"frames","call":0,"n":1,"silent":false},{"k":"clip","call":0,"which":0},{"k":"auto","call":0,"variant":181},{"k":"auto","call":0,"variant":0},{"k":"auto","call":0,"variant":0},{"k":"auto","call":0,"variant":0},{"k":"allow","company":0,"on":false},{"k":"auto","call":0,"variant":0},{"k":"frames","call":0,"n":1,"silent":false},{"k":"frames","call":0,"n":1,"silent":false},{"k":"auto","call":0,"variant":0},{"k":"start","anon":0,"company":0,"reason":0,"saved":false},{"k":"auto","call":0,"variant":0},{"k":"auto","call":0,"variant":0},{"k":"auto","call":0,"variant":0},{"k":"auto","call":0,"variant":3},{"k":"auto","call":0,"variant":297},{"k":"listen","call":0,"on":true,"own":true},{"k":"frames","call":0,"n":10,"silent":false}];
+    const join: Command[] = [{"k":"start","anon":0,"company":1,"reason":0},{"k":"listen","call":0,"on":true,"own":true},{"k":"advance","ms":181000},{"k":"auto","call":0,"variant":1},{"k":"auto","call":0,"variant":1},{"k":"auto","call":0,"variant":428},{"k":"frames","call":0,"n":1,"silent":false},{"k":"auto","call":0,"variant":0},{"k":"auto","call":0,"variant":0},{"k":"frames","call":0,"n":1,"silent":false},{"k":"clip","call":0,"which":0},{"k":"auto","call":0,"variant":181},{"k":"auto","call":0,"variant":0},{"k":"auto","call":0,"variant":0},{"k":"auto","call":0,"variant":0},{"k":"allow","company":0,"on":false},{"k":"auto","call":0,"variant":0},{"k":"frames","call":0,"n":1,"silent":false},{"k":"frames","call":0,"n":1,"silent":false},{"k":"auto","call":0,"variant":0},{"k":"start","anon":0,"company":0,"reason":0},{"k":"auto","call":0,"variant":0},{"k":"auto","call":0,"variant":0},{"k":"auto","call":0,"variant":0},{"k":"auto","call":0,"variant":3},{"k":"auto","call":0,"variant":297},{"k":"listen","call":0,"on":true,"own":true},{"k":"frames","call":0,"n":10,"silent":false}];
     const driver = new EngineDriver().run(join);
     const effects = driver.steps.flatMap((s) => s.effects);
     expect(effects.some((e) => e.kind === 'emit' && e.event.type === 'user_joined')).toBe(true);
@@ -106,7 +106,6 @@ describe('Listen in', () => {
           control: recordingControl(control),
           stt: { open: () => ({ send: () => undefined, commit: () => undefined, close: () => undefined }) },
           models: { ask: async (_m, ask) => ({ answer: ask.purpose === 'goal' ? { purpose: 'goal', goalLabel: 'refunds' } : null, usage: null }) },
-          store: { get: () => null, merge: () => ({ ok: false, error: { code: 'EMPTY_PATH', stepIndex: 0 } }) as never },
           records: { write: () => undefined },
           events,
           logger: log,
@@ -155,7 +154,6 @@ describe('Listen in', () => {
       control: recordingControl(control),
       stt: { open: () => ({ send: () => undefined, commit: () => undefined, close: () => undefined }) },
       models: { ask: async (_m, ask) => ({ answer: ask.purpose === 'goal' ? { purpose: 'goal', goalLabel: 'refunds' } : null, usage: null }) },
-      store: { get: () => null, merge: () => ({ ok: false, error: { code: 'EMPTY_PATH', stepIndex: 0 } }) as never },
       records: { write: () => undefined },
       events,
       logger: log,

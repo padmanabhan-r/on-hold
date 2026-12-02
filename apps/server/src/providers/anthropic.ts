@@ -383,8 +383,7 @@ function promptFor(ask: ModelAsk): Prompt | null {
         model: PLANNING_MODEL_ID,
         system: GOAL_SYSTEM,
         user:
-          `Reason for the call: ${JSON.stringify(ask.reason)}` +
-          (ask.knownLabels.length === 0 ? '' : `\nDepartments already known for this company; use one exactly if it fits: ${JSON.stringify(ask.knownLabels)}`),
+          `Reason for the call: ${JSON.stringify(ask.reason)}`,
         maxTokens: 120,
         parse: parseGoal,
       };

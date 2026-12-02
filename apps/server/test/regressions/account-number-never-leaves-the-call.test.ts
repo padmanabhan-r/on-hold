@@ -1,7 +1,7 @@
 // The caller's Account_Number (safety.md, "The account or reference number"):
 // keyed only when the menu asks for an account or reference number, and found
-// nowhere else: no Call_Event, log line, Call_Record, saved menu or model ask
-// carries it, a menu reading it back is masked, and the runner lets go of it
+// nowhere else: no Call_Event, log line, Call_Record, step on the call's map
+// or model ask carries it, a menu reading it back is masked, and the runner lets go of it
 // when the call ends. The real reducer and runner; Twilio, STT and the models
 // are fakes at the providers/ boundary.
 import { describe, expect, it } from 'vitest';
@@ -23,7 +23,6 @@ interface Run {
   readonly logs: string[];
   readonly events: unknown[];
   readonly records: unknown[];
-  readonly merges: unknown[];
   readonly asks: ModelAsk[];
   hear(text: string): Promise<void>;
 }
@@ -35,7 +34,6 @@ function run(choices: MenuChoice[], account: { value: string; kind: 'digits' | '
   const logs: string[] = [];
   const events: unknown[] = [];
   const records: unknown[] = [];
-  const merges: unknown[] = [];
   const asks: ModelAsk[] = [];
   let heard: ((text: string, confidence: number) => void) | null = null;
   const control: CallControl = {
@@ -76,13 +74,6 @@ function run(choices: MenuChoice[], account: { value: string; kind: 'digits' | '
         return { answer: null, usage: null };
       },
     },
-    store: {
-      get: () => null,
-      merge: (key, path) => {
-        merges.push({ key, path });
-        return { ok: true, tree: null } as never;
-      },
-    },
     records: { write: (record) => records.push(record) },
     events: { deliver: (_anon, event) => events.push(event) },
     logger,
@@ -95,7 +86,6 @@ function run(choices: MenuChoice[], account: { value: string; kind: 'digits' | '
     logs,
     events,
     records,
-    merges,
     asks,
     async hear(text: string) {
       heard?.(text, 0.9);
@@ -115,9 +105,10 @@ async function placed(r: Run, account: { value: string; kind: 'digits' | 'mixed'
   await tick();
 }
 
-// Everything the call wrote down, as one string.
+// Everything the call wrote down, as one string, with the steps of the map of every call still live.
 function written(r: Run): string {
-  return JSON.stringify([r.logs, r.events, r.records, r.merges, r.asks]);
+  const steps = Object.values(r.runner.engineState.calls).map((call) => call.steps);
+  return JSON.stringify([r.logs, r.events, r.records, steps, r.asks]);
 }
 
 const spacedOut = (value: string) => [value, [...value].join(' '), [...value].join('-'), [...value].join(', ')];

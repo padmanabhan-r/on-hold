@@ -236,7 +236,7 @@ class Call {
 describe('WestJet: a key, then the voice assistant', () => {
   it('presses 1 for English itself, hands the voice assistant to the agent, and shows what the agent says', () => {
     const call = new Call();
-    call.feed({ kind: 'start', nowMs: call.later(0), callId: call.id, anonId: 'anon-a', companyId: 'company-a', reason: 'A question about checked baggage.', tree: null });
+    call.feed({ kind: 'start', nowMs: call.later(0), callId: call.id, anonId: 'anon-a', companyId: 'company-a', reason: 'A question about checked baggage.' });
     call.answer({ purpose: 'goal', goalLabel: 'baggage' });
     call.feed({ kind: 'created', nowMs: call.later(300), callId: call.id });
     call.feed({ kind: 'callStatus', nowMs: call.later(2_000), callId: call.id, status: 'in-progress' });
@@ -256,7 +256,7 @@ describe('WestJet: a key, then the voice assistant', () => {
 
   it("says the reply itself when the bridge can't start the agent", () => {
     const call = new Call();
-    call.feed({ kind: 'start', nowMs: call.later(0), callId: call.id, anonId: 'anon-a', companyId: 'company-a', reason: 'A question about checked baggage.', tree: null });
+    call.feed({ kind: 'start', nowMs: call.later(0), callId: call.id, anonId: 'anon-a', companyId: 'company-a', reason: 'A question about checked baggage.' });
     call.answer({ purpose: 'goal', goalLabel: 'baggage' });
     call.feed({ kind: 'created', nowMs: call.later(300), callId: call.id });
     call.feed({ kind: 'callStatus', nowMs: call.later(2_000), callId: call.id, status: 'in-progress' });

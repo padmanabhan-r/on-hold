@@ -82,7 +82,7 @@ function play(model: (segment: number, ask: MenuAsk) => Choice, upTo: number): R
     fx.push(...d.feed(input));
   };
   const later = (ms: number): number => (d.now += ms);
-  feed({ kind: 'start', nowMs: later(0), callId: id, anonId: 'anon-a', companyId: 'company-a', reason: AIR_INDIA.reason, tree: null });
+  feed({ kind: 'start', nowMs: later(0), callId: id, anonId: 'anon-a', companyId: 'company-a', reason: AIR_INDIA.reason });
   const goal = d.state.calls[id]?.ask;
   if (goal === null || goal === undefined) throw new Error('no goal ask');
   feed({ kind: 'modelAnswer', nowMs: later(900), callId: id, askId: goal.askId, answer: { purpose: 'goal', goalLabel: AIR_INDIA.goalLabel }, usage: null });
@@ -214,7 +214,7 @@ describe('a quick phone menu, answered in time (Air India call, 2 Dec 2026)', ()
       for (let t = 0; t < 700; t += 20) feed({ kind: 'frame', nowMs: later(20), callId: id, ulaw: QUIET, silent: true });
       feed({ kind: 'sttCommitted', nowMs: later(300), callId: id, text: words, confidence: 0.9 });
     };
-    feed({ kind: 'start', nowMs: later(0), callId: id, anonId: 'anon-a', companyId: 'company-a', reason: AIR_INDIA.reason, tree: null });
+    feed({ kind: 'start', nowMs: later(0), callId: id, anonId: 'anon-a', companyId: 'company-a', reason: AIR_INDIA.reason });
     const goal = d.state.calls[id]?.ask;
     if (goal === null || goal === undefined) throw new Error('no goal ask');
     feed({ kind: 'modelAnswer', nowMs: later(900), callId: id, askId: goal.askId, answer: { purpose: 'goal', goalLabel: 'baggage' }, usage: null });
@@ -258,7 +258,7 @@ function earlyKey(line: 'takes' | 'ignores'): { pressed: { keys: string; atMs: n
     if (ask === null || ask === undefined) throw new Error('no ask');
     feed({ kind: 'modelAnswer', nowMs: d.now, callId: id, askId: ask.askId, answer: { purpose: 'menu', choice, reason: 'A turn.', prompt, goalLabel: null }, usage: null });
   };
-  feed({ kind: 'start', nowMs: later(0), callId: id, anonId: 'anon-a', companyId: 'company-a', reason: 'I want to book a flight to Delhi.', tree: null });
+  feed({ kind: 'start', nowMs: later(0), callId: id, anonId: 'anon-a', companyId: 'company-a', reason: 'I want to book a flight to Delhi.' });
   const goal = d.state.calls[id]?.ask;
   if (goal === null || goal === undefined) throw new Error('no goal ask');
   feed({ kind: 'modelAnswer', nowMs: later(900), callId: id, askId: goal.askId, answer: { purpose: 'goal', goalLabel: 'bookings' }, usage: null });

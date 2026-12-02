@@ -9,8 +9,8 @@
 // - Hand back drops the user's leg; once its Dial is over the call listens
 //   again from the hold, and a person who answers later gets the whole
 //   person-answered flow: the Notice, the ring, the Join_Window, the apology.
-// - The saved route stops where the user took over: their own keys are
-//   never sent to the engine, so nothing after that point is merged.
+// - Their own keys are never sent to the engine, so the call's map gets no
+//   step while they have the line.
 import { DEMO_AGENT_GREETING, DEMO_BILLING_MENU, DEMO_MAIN_MENU, DEMO_QUEUE_INTRO, parseCallEvent } from '@on-hold/protocol';
 import { describe, expect, it } from 'vitest';
 import { fallbackSummary } from '../../src/calls/reduce.ts';
@@ -66,7 +66,7 @@ class Call {
 
   // Started, answered, the main menu worked with 2, the billing menu heard.
   toMenu(): void {
-    this.feed({ kind: 'start', nowMs: this.later(0), callId: this.id, anonId: 'anon-a', companyId: 'demo-helpline', reason: 'I need a refund', tree: null });
+    this.feed({ kind: 'start', nowMs: this.later(0), callId: this.id, anonId: 'anon-a', companyId: 'demo-helpline', reason: 'I need a refund' });
     this.answer({ purpose: 'goal', goalLabel: 'refunds' });
     this.feed({ kind: 'created', nowMs: this.later(300), callId: this.id });
     this.feed({ kind: 'callStatus', nowMs: this.later(2_000), callId: this.id, status: 'in-progress' });
@@ -151,7 +151,7 @@ describe('Take over', () => {
 
   it('is taken once for a double tap, and never before the call is answered or once a person has answered', () => {
     const early = new Call();
-    early.feed({ kind: 'start', nowMs: early.later(0), callId: early.id, anonId: 'anon-a', companyId: 'demo-helpline', reason: 'refund', tree: null });
+    early.feed({ kind: 'start', nowMs: early.later(0), callId: early.id, anonId: 'anon-a', companyId: 'demo-helpline', reason: 'refund' });
     early.answer({ purpose: 'goal', goalLabel: 'refunds' });
     expect(kinds(early.message('take_over'))).toEqual([]);
 
@@ -292,18 +292,19 @@ describe('Hand back', () => {
   });
 });
 
-describe('the saved route and the summary', () => {
-  it('merges nothing after the take-over, even once the call is handed back and a person answers', () => {
+describe("the call's map and the summary", () => {
+  it('adds no step while the user has the line, and only what it hears after they hand it back', () => {
     const call = new Call();
     call.toMenu();
-    const merges = call.of('merge').length;
+    const before = call.call.steps.length;
     call.takeOver();
     call.message('hand_back');
+    expect(call.call.steps.length).toBe(before);
     call.leg('completed', 'action');
     call.feed({ kind: 'streamStart', nowMs: call.later(300), callId: call.id });
     call.segment(DEMO_AGENT_GREETING, 3_000, 1_100);
     call.answer({ purpose: 'hold', label: 'person', evidence: null, confidence: 0.92 });
-    expect(call.of('merge').length).toBe(merges);
+    expect(call.call.steps.at(-1)?.heard).toMatchObject({ kind: 'outcome', outcome: 'person' });
   });
 
   it('tells the summary the user took over, and every new Call_Event passes the Event_Parser', () => {

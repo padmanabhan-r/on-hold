@@ -1,14 +1,13 @@
 // Regression, from the second real Apple Support call (1 Dec 2026, call
 // 2a76eb21). The owner: "Right now it is showing two flows... two main menus...
 // It is kind of confusing." Each question Apple's voice assistant asked was
-// merged as its own Prompt_Node, reached by a Speech_Action whose phrase
-// changed from call to call, so the second call drew a second branch beside
-// the first call's. Now the engine records the whole exchange as one
+// drawn as its own Prompt_Node, reached by a Speech_Action whose phrase
+// changed from turn to turn. Now the engine records the whole exchange as one
 // Prompt_Node (VOICE_ASSISTANT_PROMPT), and the next stage hangs off it by a
-// Wait_Action, so the second call merges into the same node.
+// Wait_Action.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { emptyTree, merge, type CallPath, type MenuTree } from '@on-hold/menu-map';
+import type { CallPath } from '@on-hold/menu-map';
 import { VOICE_ASSISTANT_PROMPT } from '@on-hold/protocol';
 import { describe, expect, it } from 'vitest';
 import { SERVER_ROOT } from '../../src/config.ts';
@@ -20,7 +19,6 @@ const QUIET = Buffer.alloc(160, 0xff).toString('base64');
 const fixture = (name: string): { reason: string; segments: { text: string }[] } =>
   JSON.parse(readFileSync(join(SERVER_ROOT, `test/fixtures/transcripts/${name}.json`), 'utf8')) as { reason: string; segments: { text: string }[] };
 const APPLE_1 = fixture('apple-support-voice-assistant');
-const APPLE_2 = fixture('apple-support-talk-over');
 const MARRIOTT = fixture('marriott-voice-assistant');
 
 class Call {
@@ -60,7 +58,7 @@ class Call {
   }
 
   answered(): void {
-    this.feed({ kind: 'start', nowMs: this.later(0), callId: this.id, anonId: 'anon-a', companyId: 'demo-helpline', reason: this.reason, tree: null });
+    this.feed({ kind: 'start', nowMs: this.later(0), callId: this.id, anonId: 'anon-a', companyId: 'demo-helpline', reason: this.reason });
     this.answer({ purpose: 'goal', goalLabel: 'support' });
     this.feed({ kind: 'created', nowMs: this.later(300), callId: this.id });
     this.feed({ kind: 'callStatus', nowMs: this.later(2_000), callId: this.id, status: 'in-progress' });
@@ -68,9 +66,9 @@ class Call {
   }
 
   lastPath(): CallPath {
-    const m = [...this.fx].reverse().find((e): e is Extract<Effect, { kind: 'merge' }> => e.kind === 'merge');
-    if (m === undefined) throw new Error('no merge');
-    return m.path;
+    const call = this.d.state.calls[this.id];
+    if (call === undefined) throw new Error('no call');
+    return { companyId: call.companyId, steps: call.steps };
   }
 
   heardTexts(): string[] {
@@ -82,16 +80,6 @@ const menu = (choice: Extract<ModelAnswer, { purpose: 'menu' }>['choice']): Mode
 const say = (phrase: string): ModelAnswer => menu({ kind: 'speech', phrase });
 const steps = (p: CallPath): [string, string][] =>
   p.steps.map((s) => [s.action.kind, s.heard.kind === 'prompt' ? s.heard.text : s.heard.outcome]);
-
-function tree(...paths: CallPath[]): MenuTree {
-  const empty = emptyTree('demo-helpline');
-  if (!empty.ok) throw new Error('bad id');
-  return paths.reduce((t, p) => {
-    const merged = merge(t, p);
-    if (!merged.ok) throw new Error(merged.error.code);
-    return merged.value.tree;
-  }, empty.value);
-}
 
 describe('a voice assistant is one step on the map', () => {
   it('records every spoken turn of one assistant as one Prompt_Node, and the queue after it by a wait', () => {
@@ -118,19 +106,6 @@ describe('a voice assistant is one step on the map', () => {
       ['connect', VOICE_ASSISTANT_PROMPT],
       ['wait', 'queue'],
     ]);
-  });
-
-  it('merges the second Apple call into the first call’s node, not beside it', () => {
-    const first = new Call(APPLE_1.reason);
-    first.answered();
-    first.turn(APPLE_1.segments[1]?.text ?? '', say('A question about AppleCare+ for my iPhone.'));
-    first.turn(APPLE_1.segments[6]?.text ?? '', say("I'm not sure."));
-    const second = new Call(APPLE_2.reason);
-    second.answered();
-    second.turn(APPLE_2.segments[2]?.text ?? '', say('AppleCare+ coverage for my iPhone.'));
-    second.turn(APPLE_2.segments[4]?.text ?? '', say("I'd like to speak with an advisor, please."));
-    const t = tree(first.lastPath(), second.lastPath());
-    expect(t.nodes.filter((n) => n.kind === 'prompt')).toEqual([expect.objectContaining({ text: VOICE_ASSISTANT_PROMPT })]);
   });
 
   it('still draws a keyed menu as its own prompts', () => {

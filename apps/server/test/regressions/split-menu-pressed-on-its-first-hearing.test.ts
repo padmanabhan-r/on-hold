@@ -56,7 +56,7 @@ class Call {
   }
 
   answered(): void {
-    this.feed({ kind: 'start', nowMs: this.later(0), callId: this.id, anonId: 'anon-a', companyId: 'demo-helpline', reason: 'I was charged twice and need a refund', tree: null });
+    this.feed({ kind: 'start', nowMs: this.later(0), callId: this.id, anonId: 'anon-a', companyId: 'demo-helpline', reason: 'I was charged twice and need a refund' });
     this.answer({ purpose: 'goal', goalLabel: 'billing' });
     this.feed({ kind: 'created', nowMs: this.later(300), callId: this.id });
     this.feed({ kind: 'callStatus', nowMs: this.later(2_000), callId: this.id, status: 'in-progress' });

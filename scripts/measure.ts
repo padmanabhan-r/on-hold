@@ -22,7 +22,6 @@ export interface RunsFigures {
   readonly callsPlaced: number | null; // the Real_Call_Run's latest count
   readonly pricedCalls: number | null; // calls behind the latest priced total
   readonly pricedUsd: number | null;
-  readonly savedRouteQueueS: number | null; // a saved-route call's stream start after the answer
 }
 
 // The figures runs.md records, by the phrases its entries use.
@@ -30,12 +29,10 @@ export function readRuns(text: string): RunsFigures {
   const tallies = [...text.matchAll(/\*\*Real_Call_Run so far:\*\* (\d+) of \d+ calls(?:, \$(\d+(?:\.\d+)?) of the)?/g)];
   const last = tallies.at(-1);
   const priced = tallies.filter((m) => m[2] !== undefined).at(-1);
-  const saved = /SendDigits` `[W\d#*]+`\. The stream started (\d+(?:\.\d+)?) s after the answer/.exec(text);
   return {
     callsPlaced: last === undefined ? null : Number(last[1]),
     pricedCalls: priced === undefined ? null : Number(priced[1]),
     pricedUsd: priced?.[2] === undefined ? null : Number(priced[2]),
-    savedRouteQueueS: saved?.[1] === undefined ? null : Number(saved[1]),
   };
 }
 
@@ -77,7 +74,7 @@ export async function measure(runsText: string): Promise<string> {
     });
   }
 
-  // Menus: heard on the call, and kept on the saved map.
+  // Menus: heard on the call, and kept on the call's own map.
   const heardMenus = results.flatMap((r) => r.events.flatMap((e) => (e.type === 'menu_heard' ? [e.text] : [])));
   const optionsHeard = heardMenus.reduce((sum, text) => sum + parseMenuOptions(text).length, 0);
   const mappedPrompts = results.flatMap(promptTexts);
@@ -117,7 +114,7 @@ export async function measure(runsText: string): Promise<string> {
       source: 'replays',
     },
     {
-      measure: 'Menu options heard, and kept on the saved map',
+      measure: "Menu options heard, and kept on each call's map",
       value: `${String(optionsHeard)} heard, ${String(optionsMapped)} on the map`,
       n: `${plural(heardMenus.length, 'prompt')} heard, ${plural(mappedPrompts.length, 'prompt')} on the map`,
       source: 'replays',
@@ -141,22 +138,10 @@ export async function measure(runsText: string): Promise<string> {
       source: 'replays',
     },
     {
-      measure: 'Answer to the queue line, working the menu (a first call)',
+      measure: 'Answer to the queue line, working the menu',
       value: queueLine === null ? 'not measured yet' : seconds(queueLine),
       n: '1 call',
       source: `the recording of ${WHOLE_CALL}`,
-    },
-    {
-      measure: 'Answer to the queue line, on the saved route',
-      value: runs.savedRouteQueueS === null ? 'not measured yet' : `${runs.savedRouteQueueS.toFixed(1)} s`,
-      n: runs.savedRouteQueueS === null ? '-' : '1 call',
-      source: 'docs/runs.md, the saved-route call (its first sound was the queue line)',
-    },
-    {
-      measure: 'Seconds saved on the saved route',
-      value: queueLine === null || runs.savedRouteQueueS === null ? 'not measured yet' : `${(queueLine / 1000 - runs.savedRouteQueueS).toFixed(1)} s`,
-      n: queueLine === null || runs.savedRouteQueueS === null ? '-' : '1 call each way',
-      source: 'the two rows above',
     },
     {
       measure: 'Time on hold before the person, replayed',

@@ -53,7 +53,7 @@ describe('thinking never uses up an in-call answer', () => {
     for (const [kind, ask] of [
       ['hold', { purpose: 'hold', text: 'Please stay on the line.', announcements: [] }],
       ['handover', { purpose: 'handover', text: 'Sure, go ahead.' }],
-      ['goal', { purpose: 'goal', reason, knownLabels: [] }],
+      ['goal', { purpose: 'goal', reason }],
       ['summary', { purpose: 'summary', transcript: [], path: null, status: 'ended', holdSeconds: 0 }],
     ] as const) {
       const seen: MessageRequest[] = [];

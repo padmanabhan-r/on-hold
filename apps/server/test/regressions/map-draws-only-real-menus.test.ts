@@ -66,7 +66,7 @@ class Call {
   }
 
   answered(): void {
-    this.feed({ kind: 'start', nowMs: this.later(0), callId: this.id, anonId: 'anon-a', companyId: 'company-a', reason: MARRIOTT.reason, tree: null });
+    this.feed({ kind: 'start', nowMs: this.later(0), callId: this.id, anonId: 'anon-a', companyId: 'company-a', reason: MARRIOTT.reason });
     this.answer({ purpose: 'goal', goalLabel: 'reservations' });
     this.feed({ kind: 'created', nowMs: this.later(300), callId: this.id });
     this.feed({ kind: 'callStatus', nowMs: this.later(2_000), callId: this.id, status: 'in-progress' });

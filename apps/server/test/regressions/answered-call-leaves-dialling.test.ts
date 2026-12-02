@@ -14,7 +14,7 @@ function run(): { events: CallEvent[]; answeredAt: number } {
   const fx: Effect[] = [];
   const feed = (input: Parameters<EngineDriver['feed']>[0]): void => void fx.push(...d.feed(input));
   const later = (ms: number): number => (d.now += ms);
-  feed({ kind: 'start', nowMs: later(0), callId: 'call-1', anonId: 'anon-a', companyId: 'demo-helpline', reason: 'I need a refund', tree: null });
+  feed({ kind: 'start', nowMs: later(0), callId: 'call-1', anonId: 'anon-a', companyId: 'demo-helpline', reason: 'I need a refund' });
   const ask = d.state.calls['call-1']?.ask;
   feed({ kind: 'modelAnswer', nowMs: later(400), callId: 'call-1', askId: ask?.askId ?? -1, answer: { purpose: 'goal', goalLabel: 'refunds' }, usage: null });
   feed({ kind: 'created', nowMs: later(300), callId: 'call-1' });

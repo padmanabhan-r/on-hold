@@ -25,11 +25,10 @@ import type { AfterClip, ClipRef } from '../src/calls/state.ts';
 import { SimulatedAgent } from '../src/demo-helpline/agent.ts';
 import { createLogger } from '../src/log.ts';
 import type { CallControl, CreateCallRequest, CreateCallResult, SpeechToText } from '../src/providers/ports.ts';
-import { FileMenuStore } from '../src/providers/store.ts';
 import { Caps, DEFAULT_CAPS, type CapSubject } from '../src/limits/caps.ts';
 import { MemoryCounterStore } from '../src/limits/counters.ts';
 import { RateLimiter } from '../src/limits/rate-limit.ts';
-import { ASSISTANT, DEMO_NUMBER, savedDemoTree } from './support/engine-driver.ts';
+import { ASSISTANT, DEMO_NUMBER } from './support/engine-driver.ts';
 import { clipStore, storedClipDir, TEST_BASE_URL } from './support/helpline.ts';
 
 const AUTH = 'b'.repeat(32);
@@ -102,14 +101,12 @@ async function start(options: StartOptions = {}) {
   const log = createLogger((line) => logs.push(line));
   let ids = 0;
   const events = new EventLog({ log, now: Date.now });
-  const store = new FileMenuStore(mkdtempSync(join(tmpdir(), 'on-hold-store-')));
   const listSource = { demoNumber: DEMO_NUMBER, companies: options.companies ?? [] };
   const runner = new CallRunner({
     ctx: { assistantNumber: ASSISTANT, allowList: allowList(listSource), verifiedNumber: (id) => options.accounts?.verifiedNumber(id) ?? null },
     control: twilioFake,
     stt,
     models: { ask: async (model, ask) => ({ answer: ask.purpose === 'goal' ? { purpose: 'goal', goalLabel: 'refunds' } : null, usage: null }) },
-    store,
     records: { write: () => undefined },
     events,
     logger: log,
@@ -167,7 +164,7 @@ async function start(options: StartOptions = {}) {
   });
   await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
-  return { origin: `http://127.0.0.1:${port}`, port, runner, twilioFake, sent, logs, events, store };
+  return { origin: `http://127.0.0.1:${port}`, port, runner, twilioFake, sent, logs, events };
 }
 
 afterEach(async () => {
@@ -222,7 +219,7 @@ describe('the start request', () => {
     expect(cookie).toContain('Secure');
     expect(cookie).toContain('SameSite=Strict');
     await settle();
-    expect(twilioFake.creates).toEqual([{ callId: 'call-0', to: DEMO_NUMBER, from: ASSISTANT, timeLimit: 240, sendDigits: null }]);
+    expect(twilioFake.creates).toEqual([{ callId: 'call-0', to: DEMO_NUMBER, from: ASSISTANT, timeLimit: 240 }]);
   });
 
   it('refuses a company off the allow-list with 403, and a second live call from the same browser with 409', async () => {
@@ -340,7 +337,7 @@ describe('sign-in and real calls (task 15)', () => {
     const first = await startCall(origin, { companyId: 'example-airline', reason: 'refund for a cancelled flight' }, `${session}; onhold_anon=${anon}`);
     expect(first.status).toBe(201);
     await settle();
-    expect(twilioFake.creates).toEqual([{ callId: 'call-0', to: LISTED_TOLL_FREE, from: ASSISTANT, timeLimit: 2700, sendDigits: null }]);
+    expect(twilioFake.creates).toEqual([{ callId: 'call-0', to: LISTED_TOLL_FREE, from: ASSISTANT, timeLimit: 2700 }]);
     // One live call per account, even from another browser.
     const other = await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, `${session}; onhold_anon=${'9'.repeat(32)}`);
     expect(other.status).toBe(409);
@@ -544,18 +541,6 @@ describe('Caps, rate limits and the Off_Switch on the start request (Req 10.2 to
     await settle();
     expect((await postSigned(origin, '/twilio/calls/call-0/status', answered)).status).toBe(204);
     expect((await postSigned(origin, '/twilio/calls/call-0/status', answered)).status).toBe(429);
-  });
-});
-
-describe('Call again on the saved route (Req 9.3, 9.4, 9.6)', () => {
-  it("dials a browser's later demo call on its own saved route, and works the menu for every other browser", async () => {
-    const { origin, twilioFake, store } = await start();
-    const anonA = 'a'.repeat(32);
-    store.set(`demo-helpline#${anonA}`, savedDemoTree(Date.now() - 3_600_000));
-    await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, `onhold_anon=${anonA}`);
-    await startCall(origin, { companyId: 'demo-helpline', reason: 'refund' }, `onhold_anon=${'b'.repeat(32)}`);
-    await settle();
-    expect(twilioFake.creates.map((c) => c.sendDigits)).toEqual(['WWW2WWW1', null]);
   });
 });
 

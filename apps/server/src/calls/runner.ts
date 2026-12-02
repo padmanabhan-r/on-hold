@@ -10,11 +10,10 @@ import { FrameSplitter } from '../audio/frames.ts';
 import { TrackMixer } from '../audio/mix.ts';
 import { isSilentFrame } from '../audio/silence-gate.ts';
 import type { Logger } from '../log.ts';
-import type { CallControl, CallRecords, Clock, EventSink, MenuStore, Models, SpeechToText, SttSession, VoiceAgentLine } from '../providers/ports.ts';
+import type { CallControl, CallRecords, Clock, EventSink, Models, SpeechToText, SttSession, VoiceAgentLine } from '../providers/ports.ts';
 import { reduce } from './reduce.ts';
 import {
   INITIAL_STATE,
-  storeKeyFor,
   type CallLegStatus,
   type Effect,
   type EngineContext,
@@ -29,7 +28,6 @@ export interface RunnerDeps {
   readonly control: CallControl;
   readonly stt: SpeechToText;
   readonly models: Models;
-  readonly store: MenuStore;
   readonly records: CallRecords;
   readonly events: EventSink;
   readonly logger: Logger;
@@ -89,10 +87,9 @@ export class CallRunner {
 
   start(req: StartRequestFor): StartOutcome {
     const { accountNumber, ...rest } = req;
-    const tree = this.deps.store.get(storeKeyFor(rest.companyId, rest.anonId));
     this.lastStart = null;
     if (accountNumber !== undefined && accountNumber !== null && !this.accounts.has(rest.callId)) this.accounts.set(rest.callId, accountNumber.value);
-    this.dispatch({ kind: 'start', ...rest, tree, accountKind: accountNumber?.kind ?? 'none' });
+    this.dispatch({ kind: 'start', ...rest, accountKind: accountNumber?.kind ?? 'none' });
     const outcome: StartOutcome = this.lastStart ?? { ok: false, reason: 'duplicate_call_id', rule: null };
     if (!outcome.ok && outcome.reason !== 'duplicate_call_id') this.accounts.delete(rest.callId);
     return outcome;
@@ -236,7 +233,7 @@ export class CallRunner {
         return;
       case 'createCall':
         control
-          .createCall({ callId: e.callId, to: e.to, from: e.from, timeLimit: e.timeLimit, sendDigits: e.sendDigits })
+          .createCall({ callId: e.callId, to: e.to, from: e.from, timeLimit: e.timeLimit })
           .then((result) => {
             if (result.ok) {
               this.sids.set(e.callId, result.sid);
@@ -376,12 +373,6 @@ export class CallRunner {
       case 'listenAudio':
         this.deps.events.audio?.(e.anonId, e.callId, e.ulaw, e.speakers);
         return;
-      case 'merge': {
-        const merged = this.deps.store.merge(e.storeKey, e.path);
-        // A Path_Error is logged with its step index, and the call goes on (Req 6.11).
-        if (!merged.ok) logger.warn('merge refused the path', { callId: e.callId, code: merged.error.code, stepIndex: merged.error.stepIndex });
-        return;
-      }
       case 'writeRecord':
         this.deps.records.write(e.record);
         this.sids.delete(e.record.callId);

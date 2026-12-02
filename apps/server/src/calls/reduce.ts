@@ -15,7 +15,7 @@
 // 5. One live call per Anonymous_Id, at most Company_Concurrency_Cap per company.
 // 6. Every text in a log, Call_Event or Call_Record goes through the masker.
 import type { Speakers } from '../audio/mix.ts';
-import { normalForm, sameText, type Action, type CallPath, type HeardItem, type MenuTree, type PathStep } from '@on-hold/menu-map';
+import { normalForm, sameText, type Action, type CallPath, type HeardItem, type PathStep } from '@on-hold/menu-map';
 import {
   DEMO_APOLOGY,
   DEMO_NOTICE,
@@ -34,7 +34,6 @@ import { CLOSED, SEGMENT_GAP_MS, stepSegment } from '../audio/segment.ts';
 import { maskPhoneNumbers } from '../log.ts';
 import { costLines } from './cost.ts';
 import { checkDialNumber } from './dial-rules.ts';
-import { planRoute, shiftSteps } from './route.ts';
 import {
   AGENT_LINE_OFF,
   callLengthCapMs,
@@ -46,7 +45,6 @@ import {
   isLive,
   APOLOGY_CAP_MS,
   JOIN_WINDOW_MS,
-  storeKeyFor,
   MAX_REASON_CHARS,
   MODEL_TIMEOUT_MS,
   QUESTION_SILENCE_MS,
@@ -383,31 +381,24 @@ function goalLabels(c: CallState): string[] {
   return c.goalLabel === UNKNOWN_GOAL ? [] : [c.goalLabel];
 }
 
-function addStep(c: CallState, heard: HeardItem, now: number, fx: Fx): CallState {
+function addStep(c: CallState, heard: HeardItem, now: number): CallState {
   const first = c.steps.length === 0;
   const action: Action = first ? { kind: 'connect' } : (c.pendingAction?.action ?? { kind: 'wait' });
   const at = first ? (c.answeredAtMs ?? now) : (c.pendingAction?.at ?? now);
   const step: PathStep = { action, at: Math.min(at, heard.heardAt), heard };
-  const next = { ...c, steps: [...c.steps, step], pendingAction: null };
-  return mergeNow(next, fx);
-}
-
-function mergeNow(c: CallState, fx: Fx): CallState {
-  const p = path(c);
-  if (p !== null && !c.pathBroken) fx.push({ kind: 'merge', callId: c.callId, storeKey: c.storeKey, path: p });
-  return c;
+  return { ...c, steps: [...c.steps, step], pendingAction: null };
 }
 
 // The queue outcome, or a person in its place (menu-map Req 2.7: an outcome is last).
-function setOutcome(c: CallState, outcome: 'queue' | 'person', confidence: number, now: number, fx: Fx): CallState {
+function setOutcome(c: CallState, outcome: 'queue' | 'person', confidence: number, now: number): CallState {
   const heard: HeardItem = { kind: 'outcome', outcome, heardAt: now, confidence: clamp01(confidence), goalLabels: goalLabels(c) };
   const last = c.steps[c.steps.length - 1];
   if (outcome === 'person' && last !== undefined && last.heard.kind === 'outcome') {
     const steps = [...c.steps.slice(0, -1), { ...last, heard: { ...heard, heardAt: Math.max(now, last.heard.heardAt) } }];
-    return mergeNow({ ...c, steps }, fx);
+    return { ...c, steps };
   }
   if (c.steps.length === 0) return c; // nothing heard before it: no path to keep
-  return addStep(c, heard, now, fx);
+  return addStep(c, heard, now);
 }
 
 // ---- ending --------------------------------------------------------------
@@ -514,11 +505,8 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     companyId,
     reason: input.reason,
     accountKind: input.accountKind ?? 'none',
-    storeKey: storeKeyFor(companyId, anonId),
-    tree: input.tree,
     phase: 'planning',
     goalLabel: UNKNOWN_GOAL,
-    route: null,
     startedAtMs: nowMs,
     createdAtMs: null,
     answeredAtMs: null,
@@ -574,7 +562,6 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     pendingAction: null,
     keyResent: false,
     menuQuiet: 'none',
-    pathBroken: false,
     transcript: [],
     timeline: [],
     personAnswered: false,
@@ -582,9 +569,7 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     usage: { sttFrames: 0, ttsChars: 0, fastIn: 0, fastOut: 0, planningIn: 0, planningOut: 0 },
   };
   fx.push({ kind: 'startAccepted', callId });
-  // The labels the saved tree already carries, so the same department gets the same label.
-  const knownLabels = [...new Set((input.tree?.nodes ?? []).flatMap((n) => (n.kind === 'start' ? [] : n.labels)))].slice(0, 20);
-  calls[callId] = ask(c, 'planning', { purpose: 'goal', reason: input.reason, knownLabels }, nowMs, fx);
+  calls[callId] = ask(c, 'planning', { purpose: 'goal', reason: input.reason }, nowMs, fx);
 }
 
 const GOAL_LABEL = /^[a-z][a-z0-9 -]{0,39}$/;
@@ -596,8 +581,7 @@ function cleanGoal(label: string | null | undefined): string | null {
 
 function dial(ctx: EngineContext, c: CallState, goal: string | null, now: number, fx: Fx): CallState {
   const goalLabel = goal ?? UNKNOWN_GOAL;
-  const route = goal === null ? null : planRoute(c.tree, goal, now);
-  let next: CallState = { ...c, ask: null, goalLabel, route };
+  let next: CallState = { ...c, ask: null, goalLabel };
   next = emit(next, { type: 'call_started', companyId: c.companyId, goalLabel }, now, fx);
   // Looked up now, at the moment of the create-call request (Req 5.5).
   const to = ctx.allowList(c.companyId);
@@ -617,41 +601,19 @@ function dial(ctx: EngineContext, c: CallState, goal: string | null, now: number
     to,
     from: ctx.assistantNumber,
     timeLimit: callLengthCapMs(c.companyId) / 1000,
-    sendDigits: route?.sendDigits ?? null,
   });
-  log(fx, 'info', 'call placed', { callId: c.callId, companyId: c.companyId, savedRoute: route !== null });
+  log(fx, 'info', 'call placed', { callId: c.callId, companyId: c.companyId });
   return { ...next, phase: 'dialling', createdAtMs: now };
 }
 
 // ---- answered: the menu --------------------------------------------------
 
+// Nothing is pressed or said until the line is heard: every menu is decided
+// on this call, from what it says (owner, 2 Dec 2026).
 function answered(c: CallState, now: number, fx: Fx): CallState {
-  let next: CallState = { ...c, phase: 'menu', answeredAtMs: now, listening: true };
+  const next: CallState = { ...c, phase: 'menu', answeredAtMs: now, listening: true };
   // The page leaves Dialling now, not at the first words heard (1 Dec 2026).
-  next = emit(next, { type: 'call_answered' }, now, fx);
-  if (c.route !== null) {
-    // The route's keys go by Send_Digits; draw what it passes (Req 5.8).
-    const steps = shiftSteps(c.route.steps, now);
-    for (const step of steps) {
-      if (step.heard.kind !== 'prompt') continue;
-      next = emit(next, { type: 'menu_heard', text: step.heard.text, confidence: clamp01(step.heard.confidence) }, now, fx);
-      const keyStep = steps[steps.indexOf(step) + 1]?.action ?? c.route.lastKey.action;
-      if (keyStep.kind === 'key') {
-        next = emit(next, { type: 'key_pressed', keys: keyStep.keys, reason: 'The saved route from an earlier call.' }, now, fx);
-      }
-    }
-    next = { ...next, steps, pendingAction: { action: c.route.lastKey.action, at: now + c.route.lastKey.at } };
-  }
-  // A line known to open on a voice assistant, reached without keys: the
-  // agent joins now and hears the bot from its first word, so its first
-  // reply comes when the bot's first question ends, with no hand-off gap.
-  if ((c.route === null || c.route.sendDigits === '') && agentCanTake(next) && startsWithVoiceAssistant(c.tree)) {
-    const heardItem: HeardItem = { kind: 'prompt', text: VOICE_ASSISTANT_PROMPT, heardAt: now, confidence: 1, goalLabels: [] };
-    next = emit(next, { type: 'menu_heard', text: VOICE_ASSISTANT_PROMPT, confidence: 1 }, now, fx);
-    next = addStep({ ...next, route: null }, heardItem, now, fx);
-    next = handToAgent(next, '', '', now, fx);
-  }
-  return next;
+  return emit(next, { type: 'call_answered' }, now, fx);
 }
 
 function isSensitive(text: string): boolean {
@@ -857,7 +819,6 @@ function lastPieces(pieces: readonly string[], max: number): string[] {
 }
 
 function menuSegment(c: CallState, text: string, confidence: number, heardAtMs: number, endedAtMs: number, serial: number, now: number, fx: Fx): CallState {
-  if (c.route !== null && c.route.prompts.some((p) => sameText(p, text))) return c; // already keyed by the route
   const all = c.heard === '' ? text : `${c.heard} ${text}`;
   const menu = lastMenu(c);
   const again = menu !== null && sameMenu(menu, all);
@@ -948,7 +909,7 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     // A live person picked up during the menu or a voice assistant, or after
     // a hold that went back to the menu: the person check, never speech.
     const text = next.heardPieces.at(-1) ?? heard;
-    next = { ...next, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null, speaking: null, route: null };
+    next = { ...next, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null, speaking: null };
     return confirmPerson(next, text, PERSON_FROM_MENU_CONFIDENCE, next.segmentSerial, now, fx);
   }
   if (next.agent.mode !== 'off' && (choice.kind === 'speech' || choice.kind === 'wait' || choice.kind === 'key')) {
@@ -965,11 +926,7 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     if (!inVoiceAssistant(next)) {
       const heardItem: HeardItem = { kind: 'prompt', text: VOICE_ASSISTANT_PROMPT, heardAt: next.heardStartMs ?? now, confidence: clamp01(next.heardConfidence), goalLabels: [] };
       next = emit(next, { type: 'menu_heard', text: VOICE_ASSISTANT_PROMPT, confidence: clamp01(next.heardConfidence) }, now, fx);
-      if (next.route !== null) {
-        const handedOver = next.route.continueAt !== null && isVoiceAssistantPrompt(next.route.continueAt);
-        next = { ...next, route: null, pathBroken: next.pathBroken || !handedOver };
-      }
-      next = addStep(next, heardItem, now, fx);
+      next = addStep(next, heardItem, now);
     }
     next = next.botLine ? next : { ...next, botLine: true };
   } else if (choice.kind !== 'queue') {
@@ -986,13 +943,8 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     }
     const heardItem: HeardItem = { kind: 'prompt', text: mask(text), heardAt: next.heardStartMs ?? now, confidence: clamp01(next.heardConfidence), goalLabels: [] };
     next = emit(next, { type: 'menu_heard', text, confidence: clamp01(next.heardConfidence) }, now, fx);
-    if (next.route !== null) {
-      // The route didn't land (Req 5.10), unless this is the prompt it hands over at.
-      const handedOver = next.route.continueAt !== null && sameText(next.route.continueAt, text);
-      next = { ...next, route: null, pathBroken: next.pathBroken || !handedOver };
-    }
     const via = optionInto(next);
-    next = addStep(next, heardItem, now, fx);
+    next = addStep(next, heardItem, now);
     // Its name on the map comes from the Planning_Model, never waited on.
     fx.push({ kind: 'labelStep', callId: c.callId, text, via });
   }
@@ -1040,8 +992,8 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     }
     case 'account': {
       // The number itself never enters the engine: the runner keys or says the
-      // one it holds for this call. The map records a Wait_Action, so no saved
-      // route ever carries it (safety.md).
+      // one it holds for this call. The map records a Wait_Action, so the
+      // map never carries it (safety.md).
       if (choice.how === 'key') {
         fx.push({ kind: 'accountKeys', callId: c.callId, suffix: choice.suffix });
         next = emit(next, { type: 'transcript_line', speaker: 'assistant', text: 'Keyed in your account number.' }, now, fx);
@@ -1056,20 +1008,16 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     case 'queue':
       next = { ...next, transferHeard: true };
       next = emit(next, { type: 'on_hold' }, now, fx);
-      next = setOutcome({ ...next, route: null }, 'queue', 1, now, fx);
+      next = setOutcome(next, 'queue', 1, now);
       return { ...next, phase: 'hold', holdStartedAtMs: next.holdStartedAtMs ?? now };
   }
 }
 
 // ---- on hold: recording or person (Req 7) --------------------------------
 
-function holdMessages(c: CallState): string[] {
-  return (c.tree?.nodes ?? []).flatMap((n) => (n.kind === 'outcome' && n.outcome === 'message' ? [normalForm(n.text)] : []));
-}
-
 function holdSegment(c: CallState, text: string, confidence: number, form: string, seenBefore: boolean, serial: number, now: number, fx: Fx): CallState {
   // Step 1: the loop check. Step 2: a phrase only recordings say.
-  if (seenBefore || holdMessages(c).includes(form) || RECORDING_FORMS.some((p) => p !== '' && form.includes(p))) {
+  if (seenBefore || RECORDING_FORMS.some((p) => p !== '' && form.includes(p))) {
     return recording(c, text, now, fx);
   }
   // Step 3: the Fast_Model.
@@ -1143,7 +1091,7 @@ function personFound(c: CallState, confidence: number, now: number, fx: Fx): Cal
   if (c.pendingPersonText) next = line(next, 'agent', c.pendingPersonText, now, fx);
   next = { ...next, pendingPersonText: null };
   next = emit(next, { type: 'person_detected', confidence }, now, fx);
-  next = setOutcome(next, 'person', confidence, now, fx);
+  next = setOutcome(next, 'person', confidence, now);
   // The Hand_Over starts with the Notice (Req 8.1).
   const [c1, clipId] = playClip(next, { name: 'notice' }, LISTEN, fx);
   next = line(c1, 'assistant', DEMO_NOTICE, now, fx);
@@ -1263,8 +1211,7 @@ function browserLeg(c: CallState, status: CallLegStatus, dialId: number, via: 's
 // the engine presses no more keys and asks no model. Their leg is rung the
 // way a join is (the browser, or their verified phone), with no Notice, since
 // no person is on the line yet, and no Join_Window. Their own key presses go
-// straight down the line and are never seen here, so nothing after the
-// take-over is merged into the tree. Handing back drops their leg; once its
+// straight down the line and are never seen here. Handing back drops their leg; once its
 // Dial is over the call listens again, and a person who answers later gets
 // the whole hand-over: the Notice, the ring, the Join_Window, the apology.
 
@@ -1284,7 +1231,6 @@ function takeOver(ctx: EngineContext, c: CallState, now: number, fx: Fx): CallSt
     heardPieces: [],
     heardStartMs: null,
     pendingAction: null,
-    pathBroken: true,
     takeOvers: c.takeOvers + 1,
     resumePhase: c.phase,
   };
@@ -1599,15 +1545,6 @@ const AGENT_MAX_CONNECTS = 3;
 // just as the bot re-prompted (call eee1b729, 1 Dec 2026), and on Costco's a
 // quiet gap still let the agent open into the bot's next sentence (4f9931c).
 
-// A company whose saved tree begins with a voice assistant: the agent can be
-// connected as soon as the line answers, to hear the bot from its first word.
-function startsWithVoiceAssistant(tree: MenuTree | null): boolean {
-  if (tree === null) return false;
-  const start = tree.nodes.find((n) => n.kind === 'start');
-  if (start === undefined) return false;
-  const firstPrompts = new Set(tree.edges.filter((e) => e.parent === start.id).map((e) => e.child));
-  return tree.nodes.some((n) => firstPrompts.has(n.id) && n.kind === 'prompt' && isVoiceAssistantPrompt(n.text));
-}
 // Every Effect that replaces the call's TwiML, and so takes the line back.
 const TAKES_THE_LINE: readonly Effect['kind'][] = ['keyUpdate', 'accountKeys', 'clipUpdate', 'dialBrowser', 'dialPhone', 'listenAgain', 'waitAgain', 'hangUp'];
 

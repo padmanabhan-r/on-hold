@@ -93,7 +93,6 @@ describe('Listen in hears both sides of the call', () => {
       control: { ...control, hasCall: () => true } as CallControl,
       stt: { open: () => ({ send: (chunk: string) => void sttSent.push(chunk), commit: () => undefined, close: () => undefined }) },
       models: { ask: async (_m, ask) => ({ answer: ask.purpose === 'goal' ? { purpose: 'goal', goalLabel: 'refunds' } : null, usage: null }) },
-      store: { get: () => null, merge: () => ({ ok: false, error: { code: 'EMPTY_PATH', stepIndex: 0 } }) as never },
       records: { write: () => undefined },
       events,
       logger: createLogger(() => undefined),

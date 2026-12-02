@@ -140,14 +140,18 @@ describe('the deployed container (task 17)', () => {
     expect(loadServerConfig({ ...validEnv(), COUNTERS_TABLE: 'on-hold-counters', AWS_REGION: 'us-east-1' }).counters).toEqual({ table: 'on-hold-counters', region: 'us-east-1' });
   });
 
-  it('keeps menu trees in files and records in memory unless their DynamoDB tables are set', () => {
+  it('keeps records in memory unless their DynamoDB table is set', () => {
     const local = loadServerConfig(validEnv());
-    expect([local.menus, local.calls]).toEqual([null, null]);
-    expect(problemsOf(loadServerConfig, { ...validEnv(), MENUS_TABLE: 'on-hold-menus' })).toEqual(['AWS_REGION missing']);
+    expect(local.calls).toBeNull();
+    expect(problemsOf(loadServerConfig, { ...validEnv(), CALLS_TABLE: 'on-hold-calls' })).toEqual(['AWS_REGION missing']);
     expect(problemsOf(loadServerConfig, { ...validEnv(), CALLS_TABLE: 'bad table!', AWS_REGION: 'us-east-1' })).toEqual(['CALLS_TABLE malformed']);
-    const deployed = loadServerConfig({ ...validEnv(), MENUS_TABLE: 'on-hold-menus', CALLS_TABLE: 'on-hold-calls', AWS_REGION: 'us-east-1' });
-    expect(deployed.menus).toEqual({ table: 'on-hold-menus', region: 'us-east-1' });
+    const deployed = loadServerConfig({ ...validEnv(), CALLS_TABLE: 'on-hold-calls', AWS_REGION: 'us-east-1' });
     expect(deployed.calls).toEqual({ table: 'on-hold-calls', region: 'us-east-1' });
+  });
+
+  it('reads no menu table: each call keeps only its own map', () => {
+    const deployed = loadServerConfig({ ...validEnv(), MENUS_TABLE: 'on-hold-menus', AWS_REGION: 'us-east-1' });
+    expect('menus' in deployed).toBe(false);
   });
 });
 

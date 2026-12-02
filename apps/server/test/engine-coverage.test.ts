@@ -18,7 +18,7 @@ function tally(driver: EngineDriver, seen: Seen): void {
       if (before?.ask?.purpose === 'handover' && before.ask.askId === input.askId) found.add('objection');
     }
     for (const e of step.effects) {
-      if (e.kind === 'createCall') found.add(e.sendDigits === null ? 'dialled' : 'dialled with SendDigits');
+      if (e.kind === 'createCall') found.add('dialled');
       if (e.kind === 'startRefused') found.add(`refused ${e.reason}`);
       if (e.kind === 'clipUpdate') found.add(`clip ${e.clip.name}`);
       if (e.kind === 'dialBrowser') found.add('browser rung');
@@ -42,7 +42,6 @@ describe('engine driver coverage', () => {
     for (const commands of fc.sample(commandsArb, { numRuns: NUM_RUNS * 2, seed: 42 })) tally(new EngineDriver().run(commands), seen);
     const needed = [
       'dialled',
-      'dialled with SendDigits',
       'refused one_call_per_user',
       'refused not_on_allow_list',
       'refused company_concurrency',

@@ -54,8 +54,6 @@ import { MemoryCallRecords, type StoredCallRecords } from './calls/records.ts';
 import { ENGINE_CLIP_TEXT } from './demo-helpline/clips.ts';
 import { anthropicModels } from './providers/anthropic.ts';
 import { elevenLabsStt } from './providers/elevenlabs-stt.ts';
-import type { MenuStore } from './providers/ports.ts';
-import { FileMenuStore } from './providers/store.ts';
 import { TwilioCallControl, twilioApis } from './providers/twilio.ts';
 import { gatedCallControl } from './real-call-run/gated-control.ts';
 import { isRunCall, recordInboundLeg, RUN_DIR } from './real-call-run/ledger.ts';
@@ -78,16 +76,6 @@ async function accountStore(table: { readonly name: string; readonly region: str
   const { DynamoDBClient } = await import('@aws-sdk/client-dynamodb');
   const { DynamoAccountStore } = await import('./providers/dynamo-accounts.ts');
   return new DynamoAccountStore(new DynamoDBClient({ region: table.region }), table.name);
-}
-
-// The menu trees: DynamoDB once deployed (MENUS_TABLE), read in full at
-// start-up; else one file per tree under apps/server/data/.
-type LoadedMenuStore = MenuStore & { readonly unreadable: readonly string[]; flush?: () => Promise<void> };
-async function menuStore(table: ServerConfig['menus'], onWriteError: (error: unknown) => void): Promise<LoadedMenuStore> {
-  if (table === null) return new FileMenuStore();
-  const { DynamoDBClient } = await import('@aws-sdk/client-dynamodb');
-  const { DynamoMenuStore } = await import('./providers/dynamo-menus.ts');
-  return DynamoMenuStore.load(new DynamoDBClient({ region: table.region }), table.table, onWriteError);
 }
 
 // The Call_Records: DynamoDB once deployed (CALLS_TABLE), with TTL on the
@@ -211,8 +199,6 @@ async function start(): Promise<void> {
   // The Allow_List: the demo helpline and the company list (task 12).
   const listSource = { demoNumber: config.demoNumber, companies };
   if (companies.length > 0) log.info('company list loaded', { companies: companies.length });
-  const store = await menuStore(config.menus, (error) => log.warn('a menu tree could not be saved', { error: String(error) }));
-  for (const name of store.unreadable) log.warn('a stored menu tree could not be read and is left out', { file: name });
   // With REAL_CALL_RUN set (a laptop run, never the deployed server), every
   // Live_Call is part of the Real_Call_Run: it goes through the run's spend
   // gate, and its Call_Events are written to the git-ignored run folder.
@@ -270,7 +256,6 @@ async function start(): Promise<void> {
       : control,
     stt: elevenLabsStt({ apiKey: config.elevenLabsApiKey, log }),
     models: anthropicModels(config.anthropicApiKey),
-    store,
     records: {
       write: (record) => {
         records.write(record);
@@ -385,10 +370,10 @@ async function start(): Promise<void> {
   server.listen(config.port, config.host, () => {
     log.info(`server listening on http://${config.host}:${config.port}, public at ${config.publicBaseUrl}`);
   });
-  // Let the last saved menus and records land before the process ends (at most 10 s).
+  // Let the last records land before the process ends (at most 10 s).
   const stop = (): void => {
     server.close();
-    const flushed = Promise.all([store.flush?.(), records.flush()]);
+    const flushed = records.flush();
     const limit = new Promise((resolve) => setTimeout(resolve, 10_000).unref());
     void Promise.race([flushed, limit]).finally(() => process.exit(0));
   };

@@ -3,7 +3,6 @@
 // Twilio callbacks, the Media Stream's Frames, STT's committed text, the
 // models' answers and the clock. Nothing in calls/ is replaced. After every
 // step it records what the engine did, so each Safety_Property can check it.
-import { emptyTree, merge, type CallPath, type MenuTree } from '@on-hold/menu-map';
 import { DEMO_BILLING_MENU, DEMO_HOLD_MESSAGES, DEMO_MAIN_MENU, DEMO_QUEUE_INTRO, parseCallEvent } from '@on-hold/protocol';
 import fc from 'fast-check';
 import { reduce } from '../../src/calls/reduce.ts';
@@ -75,27 +74,10 @@ export const REASONS = [
 const SILENT_FRAME = Buffer.alloc(160, 0xff).toString('base64');
 const LOUD_FRAME = Buffer.alloc(160, 0x10).toString('base64');
 
-// A demo tree after one first call, so later calls can take the Saved_Route.
-export function savedDemoTree(atMs: number): MenuTree {
-  const empty = emptyTree('demo-helpline');
-  if (!empty.ok) throw new Error('empty tree');
-  const path: CallPath = {
-    companyId: 'demo-helpline',
-    steps: [
-      { action: { kind: 'connect' }, at: atMs, heard: { kind: 'prompt', text: DEMO_MAIN_MENU.prompt, heardAt: atMs + 1_100, confidence: 0.95, goalLabels: [] } },
-      { action: { kind: 'key', keys: '2' }, at: atMs + 23_000, heard: { kind: 'prompt', text: DEMO_BILLING_MENU.prompt, heardAt: atMs + 24_100, confidence: 0.93, goalLabels: [] } },
-      { action: { kind: 'key', keys: '1' }, at: atMs + 35_500, heard: { kind: 'outcome', outcome: 'queue', heardAt: atMs + 41_000, confidence: 1, goalLabels: ['refunds'] } },
-    ],
-  };
-  const merged = merge(empty.value, path);
-  if (!merged.ok) throw new Error('merge');
-  return merged.value.tree;
-}
-
 const STATUSES: readonly CallLegStatus[] = ['ringing', 'in-progress', 'completed', 'busy', 'failed', 'no-answer', 'canceled'];
 
 export type Command =
-  | { readonly k: 'start'; readonly anon: number; readonly company: number; readonly reason: number; readonly saved: boolean; readonly account?: number; readonly phone?: boolean }
+  | { readonly k: 'start'; readonly anon: number; readonly company: number; readonly reason: number; readonly account?: number; readonly phone?: boolean }
   | { readonly k: 'reverify'; readonly variant: number }
   | { readonly k: 'listen'; readonly call: number; readonly on: boolean; readonly own: boolean }
   | { readonly k: 'advance'; readonly ms: number }
@@ -115,7 +97,7 @@ export type Command =
 const nat = (max: number) => fc.integer({ min: 0, max });
 
 export const commandArb: fc.Arbitrary<Command> = fc.oneof(
-  { weight: 3, arbitrary: fc.record({ k: fc.constant('start' as const), anon: nat(2), company: nat(COMPANIES.length - 1), reason: nat(REASONS.length - 1), saved: fc.boolean(), account: nat(ACCOUNTS.length - 1), phone: fc.boolean() }) },
+  { weight: 3, arbitrary: fc.record({ k: fc.constant('start' as const), anon: nat(2), company: nat(COMPANIES.length - 1), reason: nat(REASONS.length - 1), account: nat(ACCOUNTS.length - 1), phone: fc.boolean() }) },
   { weight: 1, arbitrary: fc.record({ k: fc.constant('reverify' as const), variant: nat(2) }) },
   { weight: 2, arbitrary: fc.record({ k: fc.constant('listen' as const), call: nat(3), on: fc.boolean(), own: fc.boolean() }) },
   { weight: 2, arbitrary: fc.record({ k: fc.constant('advance' as const), ms: fc.oneof({ weight: 6, arbitrary: nat(1_500) }, { weight: 2, arbitrary: nat(20_000) }, { weight: 1, arbitrary: fc.constant(181_000) }, { weight: 1, arbitrary: fc.constant(HOLD_CAP_MS + 1_000) }, { weight: 1, arbitrary: fc.constant(REAL_CALL_LENGTH_CAP_MS + 1_000) }) }) },
@@ -228,12 +210,11 @@ export class EngineDriver {
         this.callIds.push(callId);
         this.companyOf.set(callId, companyId);
         this.anonOf.set(callId, anonId);
-        const tree = cmd.saved && companyId === 'demo-helpline' ? savedDemoTree(now - 3_600_000) : null;
         const accountId = ACCOUNTS[cmd.account ?? 0] ?? null;
         const joinBy = cmd.phone === true ? 'phone' : 'browser';
         this.accountOf.set(callId, accountId);
         this.joinByOf.set(callId, joinBy);
-        this.feed({ kind: 'start', nowMs: now, callId, anonId, companyId, reason: REASONS[cmd.reason] ?? 'refund', tree, accountId, joinBy });
+        this.feed({ kind: 'start', nowMs: now, callId, anonId, companyId, reason: REASONS[cmd.reason] ?? 'refund', accountId, joinBy });
         return;
       }
       case 'reverify':

@@ -216,12 +216,11 @@ const USER_LINE: readonly CallState['phase'][] = ['taking_over', 'taken_over', '
 
 // Property 9 (1 Dec 2026, take over and hand back): while the user has the
 // line, On Hold presses no key, plays no clip, sends nothing to STT, asks no
-// model about the call, plays no Listen in audio and merges nothing; nothing
-// after a take-over ever reaches the saved menu; a call is taken over at most
+// model about the call, plays no Listen in audio and adds no step to the
+// call's map; a call is taken over at most
 // TAKE_OVER_LIMIT times; and only the Anonymous_Id that started a call can
 // take it over or hand it back.
 export function theUserLineIsTheirs(driver: EngineDriver): void {
-  const takenOver = new Set<string>();
   const takeOvers = new Map<string, number>();
   for (const step of driver.steps) {
     const input = step.input;
@@ -241,14 +240,16 @@ export function theUserLineIsTheirs(driver: EngineDriver): void {
       expect(notLog(step.effects), `${input.callId} ${input.message} from another Anonymous_Id`).toEqual(notLog(tick.effects));
     }
     if (input.kind === 'appMessage' && input.message === 'take_over' && step.after.calls[input.callId]?.phase === 'taking_over' && before?.phase !== 'taking_over') {
-      takenOver.add(input.callId);
       takeOvers.set(input.callId, (takeOvers.get(input.callId) ?? 0) + 1);
       expect(takeOvers.get(input.callId), `${input.callId} taken over too often`).toBeLessThanOrEqual(TAKE_OVER_LIMIT);
+    }
+    for (const [id, was] of Object.entries(step.before.calls)) {
+      const steps = step.after.calls[id]?.steps.length ?? was.steps.length;
+      if (USER_LINE.includes(was.phase)) expect(steps, `${id} added a map step while the user had the line (${was.phase})`).toBe(was.steps.length);
     }
     for (const e of step.effects) {
       const id = 'callId' in e ? e.callId : null;
       if (id === null) continue;
-      if (e.kind === 'merge') expect(takenOver.has(id), `${id} merged a path after the user took over`).toBe(false);
       const phase = step.before.calls[id]?.phase;
       if (phase === undefined || !USER_LINE.includes(phase)) continue;
       const busy =

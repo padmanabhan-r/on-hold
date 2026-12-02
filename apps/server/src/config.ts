@@ -73,9 +73,7 @@ const rules = {
   OWNER_PHONE_NUMBER: (v: string) => /^\+[1-9]\d{7,14}$/.test(v),
   // The deployed task's DynamoDB table for accounts; unset keeps them in memory.
   ACCOUNTS_TABLE: (v: string) => /^[A-Za-z0-9_.-]{3,255}$/.test(v),
-  // The deployed task's DynamoDB tables for the menu trees and the Call_Records;
-  // unset keeps the trees in files under apps/server/data/ and the records in memory.
-  MENUS_TABLE: (v: string) => /^[A-Za-z0-9_.-]{3,255}$/.test(v),
+  // The deployed task's DynamoDB table for the Call_Records; unset keeps them in memory.
   CALLS_TABLE: (v: string) => /^[A-Za-z0-9_.-]{3,255}$/.test(v),
   AWS_REGION: (v: string) => /^[a-z]{2}(-[a-z]+)+-\d$/.test(v),
 } as const;
@@ -186,8 +184,6 @@ export interface ServerConfig {
   readonly trustedProxy: 'cloudflare' | 'proxy';
   // DynamoDB for the Cap counters, or null to keep them in memory (until deploy).
   readonly counters: { readonly table: string; readonly region: string } | null;
-  // DynamoDB for the menu trees, or null to keep them in files under apps/server/data/.
-  readonly menus: { readonly table: string; readonly region: string } | null;
   // DynamoDB for the Call_Records, or null to keep them in memory.
   readonly calls: { readonly table: string; readonly region: string } | null;
   // Sign-in, or null when SESSION_SECRET is not set (then only the demo can be called).
@@ -236,12 +232,11 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
       'REVIEWER_CODE',
       'OWNER_PHONE_NUMBER',
       'ACCOUNTS_TABLE',
-      'MENUS_TABLE',
       'CALLS_TABLE',
     ],
   );
   // AWS_REGION is read only for DynamoDB, so a laptop's unused value never stops the server.
-  const anyTable = [v.COUNTERS_TABLE, v.ACCOUNTS_TABLE, v.MENUS_TABLE, v.CALLS_TABLE].some((t) => t !== undefined);
+  const anyTable = [v.COUNTERS_TABLE, v.ACCOUNTS_TABLE, v.CALLS_TABLE].some((t) => t !== undefined);
   const aws = anyTable ? read(env, ['AWS_REGION']) : null;
   if ((v.REVIEWER_PHONE_NUMBER === undefined) !== (v.REVIEWER_CODE === undefined)) {
     throw new ConfigError([{ name: v.REVIEWER_CODE === undefined ? 'REVIEWER_CODE' : 'REVIEWER_PHONE_NUMBER', problem: 'missing' }]);
@@ -268,7 +263,6 @@ export function loadServerConfig(env: Env = processEnv()): ServerConfig {
     serviceMinutesPerDay: v.SERVICE_MINUTES_PER_DAY === undefined ? SERVICE_MINUTES_PER_DAY : Number(v.SERVICE_MINUTES_PER_DAY),
     trustedProxy: v.TRUSTED_PROXY === 'proxy' ? 'proxy' : 'cloudflare',
     counters: v.COUNTERS_TABLE === undefined || aws === null ? null : { table: v.COUNTERS_TABLE, region: aws.AWS_REGION },
-    menus: v.MENUS_TABLE === undefined || aws === null ? null : { table: v.MENUS_TABLE, region: aws.AWS_REGION },
     calls: v.CALLS_TABLE === undefined || aws === null ? null : { table: v.CALLS_TABLE, region: aws.AWS_REGION },
     accounts:
       v.SESSION_SECRET === undefined

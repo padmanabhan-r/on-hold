@@ -4,7 +4,6 @@
 // the tests implement them with fakes that play back a fixture. Nothing in
 // calls/ talks to an outside service except through these.
 import type { Speakers } from '../audio/mix.ts';
-import type { CallPath, MenuTree, PathError, Result } from '@on-hold/menu-map';
 import type { CallEvent } from '@on-hold/protocol';
 import type { AfterClip, CallRecord, ClipRef, ModelAnswer, ModelAsk, ModelUsage } from '../calls/state.ts';
 
@@ -13,7 +12,6 @@ export interface CreateCallRequest {
   readonly to: string;
   readonly from: string;
   readonly timeLimit: number;
-  readonly sendDigits: string | null;
 }
 
 export type CreateCallResult = { readonly ok: true; readonly sid: string } | { readonly ok: false; readonly code: number | null };
@@ -78,12 +76,6 @@ export interface ModelReply {
 // Anthropic: the Fast_Model and the Planning_Model.
 export interface Models {
   ask(model: 'fast' | 'planning', ask: ModelAsk): Promise<ModelReply>;
-}
-
-// The Menu_Store: one Menu_Tree per key.
-export interface MenuStore {
-  get(key: string): MenuTree | null;
-  merge(key: string, path: CallPath): Result<MenuTree, PathError>;
 }
 
 export interface CallRecords {

@@ -16,3 +16,23 @@ export function thisCallOnly(view: MapView): MapView {
     edges: view.edges.filter((edge) => edge.active && kept.has(edge.parentId) && kept.has(edge.childId)),
   };
 }
+
+// A saved menu keeps at most 160 characters of its words (menu-map limits), so
+// a long menu loses its last options there ("For domestic trave…", Air India
+// call of 2 Dec 2026). A call's own map has the full words from the call, so
+// each step of it shows every option heard: a menu's saved words are swapped
+// for the call's full words that they begin.
+export function withFullWords(view: MapView, heard: readonly string[]): MapView {
+  const flat = (text: string) => text.replace(/\s+/g, ' ').trim();
+  const full = heard.map(flat);
+  let changed = false;
+  const nodes = view.nodes.map((node) => {
+    if (node.kind !== 'prompt' || node.text === null) return node;
+    const cut = flat(node.text);
+    const longer = full.find((text) => text.length > cut.length && text.startsWith(cut));
+    if (longer === undefined) return node;
+    changed = true;
+    return { ...node, text: longer };
+  });
+  return changed ? { ...view, nodes } : view;
+}

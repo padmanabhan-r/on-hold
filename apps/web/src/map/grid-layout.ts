@@ -3,7 +3,8 @@
 // order, centred under it; a real node's cell is chosen once, when it first
 // appears, and kept while it stays in the view, so a drawn node never moves.
 import type { MapView, MapViewNode, NodeId } from '@on-hold/menu-map';
-import { parseMenuOptions } from '@on-hold/protocol';
+import type { MenuOption } from '@on-hold/protocol';
+import { viewSlots } from './slots.ts';
 
 export interface Cell {
   readonly row: number;
@@ -51,13 +52,11 @@ const keyOfCell = (row: number, col: number) => `${String(row)}:${String(col)}`;
 // Where option number `index` of `count` sits, in columns from its menu's own.
 export const slotOffset = (index: number, count: number) => index - (count - 1) / 2;
 
-// The column offset of the option a menu's text gives to `key`, or null when
-// the text yields no options or not that key (the caller then falls back).
-export function optionOffset(text: string | null, key: string): number | null {
-  if (text === null) return null;
-  const options = parseMenuOptions(text);
-  const index = options.findIndex((option) => option.key === key);
-  return index < 0 ? null : slotOffset(index, options.length);
+// The column offset of `key` in a menu's slots (map/slots.ts), or null when
+// the menu has no slot for it (the caller then falls back).
+export function optionOffset(slots: readonly MenuOption[], key: string): number | null {
+  const index = slots.findIndex((option) => option.key === key);
+  return index < 0 ? null : slotOffset(index, slots.length);
 }
 
 // The nearest free column to `col` in `row`, trying outward in `dir` first.
@@ -91,7 +90,7 @@ export function placeNew(layout: Layout, view: MapView): Map<NodeId, Cell> {
     taken.add(keyOfCell(cell.row, cell.col));
     lastColInRow.set(cell.row, Math.max(lastColInRow.get(cell.row) ?? -Infinity, cell.col));
   }
-  const byId = new Map(view.nodes.map((node) => [node.id, node]));
+  const slots = viewSlots(view);
   const edgeTo = new Map(view.edges.map((edge) => [edge.childId, edge]));
   for (const node of view.nodes) {
     if (placed.has(node.id)) continue;
@@ -99,7 +98,7 @@ export function placeNew(layout: Layout, view: MapView): Map<NodeId, Cell> {
     const edge = edgeTo.get(node.id);
     const offset =
       parentCell !== undefined && edge?.action.kind === 'key' && node.parentId !== null
-        ? optionOffset(byId.get(node.parentId)?.text ?? null, edge.action.keys)
+        ? optionOffset(slots.get(node.parentId) ?? [], edge.action.keys)
         : null;
     const row = node.depth;
     let col: number;

@@ -13,6 +13,7 @@ import { LiveMap } from '../components/LiveMap.tsx';
 import { MapList } from '../components/MapList.tsx';
 import { CompanyName, ForgetSaved, viewOf } from '../components/SavedParts.tsx';
 import { formatDateTime } from '../format.ts';
+import { withFullWords } from '../map/focus.ts';
 import { placeNew } from '../map/grid-layout.ts';
 import { SampleCard } from '../components/SampleSticker.tsx';
 import { followLink } from '../router.ts';
@@ -147,7 +148,10 @@ export function PastCallsScreen() {
 }
 
 function CallMap({ tree, call }: { readonly tree: MenuTree; readonly call: PastCall }) {
-  const view = useMemo(() => viewOf(tree, call.path), [tree, call.path]);
+  const view = useMemo(
+    () => withFullWords(viewOf(tree, call.path), (call.path?.steps ?? []).flatMap((step) => (step.heard.kind === 'prompt' ? [step.heard.text] : []))),
+    [tree, call.path],
+  );
   const layout = useMemo(() => placeNew(new Map(), view), [view]);
   return (
     <div className="call-map">

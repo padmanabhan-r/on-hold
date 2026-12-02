@@ -36,6 +36,19 @@ export function clip(text: string, maxWords: number): string {
   const clipped = kept.join(' ');
   return clipped.charAt(0).toUpperCase() + clipped.slice(1);
 }
+// An option's own words, without the menu's filler around them: "If you are a
+// silver, gold, and platinum passenger" gives "silver, gold, and platinum",
+// "inquiries related to our Maharaja Club program" gives "Maharaja Club", and
+// "domestic travel inquiries or assistance" gives "domestic travel" (Air India
+// call of 2 Dec 2026, whose stubs read "You are a first" and "Inquiries related").
+const LEAD = /^(?:if\s+)?(?:you\s+are|you're|you\s+have|you\s+would\s+like|you\s+want|you\s+need)\s+(?:a|an|the|to)?\s*|^(?:for\s+)?(?:inquiries|enquiries|questions|help)\s+(?:related\s+to|regarding|about|on|with)\s+(?:our|your|the|a|an)?\s*/i;
+const TAIL = /\s+(?:passengers?|members?|customers?|program(?:me)?|inquiries(?:\s+(?:or|and)\s+assistance)?|enquiries|assistance|services?)$/i;
+export function optionWords(label: string): string {
+  let words = label.trim();
+  for (let i = 0; i < 2; i += 1) words = words.replace(LEAD, '').replace(TAIL, '').trim();
+  return words === '' ? label.trim() : words;
+}
+
 // The short label drawn on an option not taken: whole words, at most
 // `maxWords` and `maxChars`, never ending on a dangling word ("Report a power
 // cut", not "Report a power cut or flickerin…"). Drawing only.
@@ -84,7 +97,8 @@ export function nodeNames(view: MapView, labels: ReadonlyMap<string, string> = n
     const parent = node.parentId === null ? undefined : byId.get(node.parentId);
     if (edge?.action.kind !== 'key' || parent?.text == null) return null;
     const keys = edge.action.keys;
-    return parseMenuOptions(parent.text).find((option) => option.key === keys)?.label ?? null;
+    const label = parseMenuOptions(parent.text).find((option) => option.key === keys)?.label;
+    return label === undefined ? null : optionWords(label);
   };
   const names = new Map<string, string>();
   for (const node of view.nodes) {

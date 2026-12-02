@@ -26,7 +26,7 @@ import { TranscriptLine } from '../components/TranscriptLine.tsx';
 import { useStarter } from '../components/Starter.tsx';
 import { sampleSummary } from '../calls/sample.ts';
 import { useMedia } from '../components/use-media.ts';
-import { thisCallOnly } from '../map/focus.ts';
+import { thisCallOnly, withFullWords } from '../map/focus.ts';
 import type { Layout } from '../map/grid-layout.ts';
 import { nodeNames, stepLabels } from '../map/node-names.ts';
 import { pendingKey, ringFor, signalFor } from '../map/signal.ts';
@@ -293,8 +293,11 @@ export function LiveCallScreen() {
   const phone = !useMedia(WIDE_QUERY);
   // Every call draws its own map: only this call's path, never an earlier call's (map/focus.ts).
   const callView = call?.view ?? null;
-  const view = useMemo(() => (callView === null ? null : thisCallOnly(callView)), [callView]);
   const callEvents = call?.events;
+  const view = useMemo(
+    () => (callView === null ? null : withFullWords(thisCallOnly(callView), (callEvents ?? []).flatMap((e) => (e.type === 'menu_heard' ? [e.text] : [])))),
+    [callView, callEvents],
+  );
   const labels = useMemo(() => stepLabels(callEvents ?? []), [callEvents]);
   // One layout per view: the 1 s tick re-renders the screen but never rebuilds the map.
   const layout = useMemo<Layout | null>(() => (view === null ? null : layoutFor(view)), [view, layoutFor]);

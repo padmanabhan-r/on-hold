@@ -4,11 +4,11 @@
 // stubs for options not taken, kept apart in stubNodes and stubEdges.
 import type { Edge, Node } from '@xyflow/react';
 import type { MapView, MapViewAction, MapViewNode, TimeValue } from '@on-hold/menu-map';
-import { parseMenuOptions } from '@on-hold/protocol';
 import { nodePosition, nodeSize, type Layout } from './grid-layout.ts';
 import { fixedHandles, handleFor } from './handles.ts';
 import { nodeNames } from './node-names.ts';
 import type { Signal } from './signal.ts';
+import { viewSlots } from './slots.ts';
 import { stubsFor, type StubFlowEdge, type StubFlowNode } from './stubs.ts';
 
 // How the pager ring on the current node shows the call (design.md, "Map").
@@ -55,10 +55,8 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
   const names = nodeNames(view, options.labels);
   const signal = options.signal ?? 'still';
   const here = new Set(view.nodes.filter((node) => node.here).map((node) => node.id));
-  // Each menu's options, in the menu's order, for one handle per option.
-  const menuOptions = new Map(
-    view.nodes.map((node) => [node.id, node.kind === 'prompt' && node.text !== null ? parseMenuOptions(node.text) : []]),
-  );
+  // Each menu's slots, in the menu's order, for one handle per option (map/slots.ts).
+  const menuOptions = viewSlots(view);
   const sourcesOf = (id: string) => Math.max(1, menuOptions.get(id)?.length ?? 0);
   const optionIndex = (parentId: string, action: MapViewAction) =>
     action.kind === 'key' ? (menuOptions.get(parentId) ?? []).findIndex((option) => option.key === action.keys) : null;

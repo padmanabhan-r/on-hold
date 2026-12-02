@@ -3,10 +3,10 @@
 // never saved, never part of the Map_View, the Map_List or the accessible map.
 import type { Edge, Node } from '@xyflow/react';
 import type { MapView } from '@on-hold/menu-map';
-import { parseMenuOptions } from '@on-hold/protocol';
+import { viewSlots } from './slots.ts';
 import { CELL_HEIGHT, CELL_WIDTH, NODE_HEIGHT, NODE_WIDTH, freeCol, slotOffset, type Layout } from './grid-layout.ts';
 import { fixedHandles, handleFor } from './handles.ts';
-import { shortLabel } from './node-names.ts';
+import { optionWords, shortLabel } from './node-names.ts';
 import type { Signal } from './signal.ts';
 
 // A Node_Id is 32 hex characters, so this prefix can never clash with one.
@@ -44,6 +44,7 @@ export function stubsFor(
   for (const cell of layout.values()) used.add(`${String(cell.row)}:${String(cell.col)}`);
   const nodes: StubFlowNode[] = [];
   const edges: StubFlowEdge[] = [];
+  const slots = viewSlots(view);
   for (const prompt of view.nodes) {
     const cell = layout.get(prompt.id);
     if (prompt.kind !== 'prompt' || prompt.text === null || cell === undefined) continue;
@@ -52,7 +53,7 @@ export function stubsFor(
       if (edge.parentId === prompt.id && edge.action.kind === 'key') taken.add(edge.action.keys);
     }
     const row = cell.row + 1;
-    const options = parseMenuOptions(prompt.text);
+    const options = slots.get(prompt.id) ?? [];
     for (const [index, option] of options.entries()) {
       if (taken.has(option.key)) continue;
       const offset = slotOffset(index, options.length);
@@ -61,7 +62,7 @@ export function stubsFor(
       const id = `${STUB_PREFIX}${prompt.id}:${option.key}`;
       const data: StubNodeData = {
         key: option.key,
-        label: shortLabel(option.label),
+        label: shortLabel(optionWords(option.label)),
         fullLabel: option.label,
         index,
         chosen: prompt.here && stub.pendingKey === option.key,

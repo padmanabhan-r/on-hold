@@ -114,7 +114,7 @@ describe('placeNew', () => {
     const next = placeNew(squatter, view);
     expect(next.get(queue.id)).toEqual({ row: slot.row, col: slot.col - 1 });
   });
-  it('falls back to the next free column when the menu text names no such key', () => {
+  it('gives each key the menu text does not name its own slot, centred under the menu', () => {
     const events = recordingEvents(FIRST_RECORDING, null, 'call-1', T0);
     const first = toCallPath(events.slice(0, (events.findIndex((e) => e.type === 'menu_heard') ?? 0) + 1));
     if (first === null) throw new Error('no path');
@@ -134,7 +134,7 @@ describe('placeNew', () => {
     const view = viewFor(two.value.tree, odd('2', main.heard.heardAt + 2000));
     const layout = placeNew(new Map(), view);
     const rows = view.nodes.filter((node) => node.depth === 2).map((node) => layout.get(node.id)?.col);
-    expect(rows.slice().sort()).toEqual([0, 1]);
+    expect(rows.slice().sort()).toEqual([-0.5, 0.5]);
     expect(stubCells(view, layout).size).toBe(0);
   });
   it('keeps every drawn node in its cell, and at its position, as the map grows', () => {

@@ -213,6 +213,12 @@ const MENU_SYSTEM =
   'Choose instead an option for new bookings or reservations, "any other queries", general inquiries, or speaking with ' +
   'someone, even when the self-service option names the topic: for "I haven\'t booked yet" and a baggage question, choose ' +
   'booking (or other queries) over baggage information. ' +
+  'When the caller has a question rather than a task (they want to know something, not make, change or cancel anything), ' +
+  'and no option names their question exactly, choose the option for "any other queries", "all other inquiries", a ' +
+  'representative or an agent: a person answers questions, while options to make a booking, pay or check a status are ' +
+  'self-service steps that end in a text message or a recording and hang up (Air India\'s "For new booking, press one" ' +
+  'sends a booking link and ends the call). If no option fits exactly and the menu may still be reading its options, ' +
+  'choose "listen" to hear the rest: menus often end with the option for other queries or an agent. ' +
   'Use "listen" only while a keyed menu is still reading and the department\'s option has not been heard yet, or while a voice ' +
   'assistant is still talking and has not asked anything yet; never once a keyed menu has been read to its end.';
 

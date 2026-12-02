@@ -131,6 +131,9 @@ describe('asked for a ticket number the caller does not have (Air India, third c
     await anthropicModels('test-key', create).ask('fast', { purpose: 'menu', reason: REASON, goalLabel: 'baggage', path: null, heard: TICKET, pieces: [TICKET] });
     const system = sent[0]?.system ?? '';
     expect(system).toMatch(/booking \(or other queries\) over baggage information/);
+    // A question, not a task: other queries or an agent over self-service steps (fifth Air India call).
+    expect(system).toMatch(/question rather than a task/);
+    expect(system).toMatch(/any other queries/);
     expect(system).toMatch(/press "0" once/);
     expect(system).toMatch(/never "wait" through it/);
   });

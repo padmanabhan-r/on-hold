@@ -1,5 +1,5 @@
-// Short names for the map's nodes, drawn from the Map_View alone so a saved
-// map is named too. A menu is named by the option that led to it, an outcome
+// Short names for the map's nodes, drawn from the Map_View alone so a past
+// call's map is named too. A menu is named by the option that led to it, an outcome
 // in words. Drawing only: the full prompt stays in the Map_List and in each
 // node's accessible name.
 import { normalForm, type MapView, type MapViewNode } from '@on-hold/menu-map';

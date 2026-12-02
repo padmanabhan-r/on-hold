@@ -1,4 +1,4 @@
-// Dates use the device's own time zone (Saved screen, Past_Call list, map nodes).
+// Dates use the device's own time zone (the Past_Call list and details).
 import { afterEach, describe, expect, it } from 'vitest';
 import { DATE_OPTIONS, formatDate, formatDateTime, formatTime, TIME_OPTIONS } from '../src/format.ts';
 const ORIGINAL_TZ = process.env.TZ;

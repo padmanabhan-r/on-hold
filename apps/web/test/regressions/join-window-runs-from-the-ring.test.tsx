@@ -9,7 +9,6 @@
 // after the count reaches 0 (the server, not the page, closes the window),
 // and the page rings like a phone while the window is open.
 import { DEMO_BILLING_MENU, DEMO_COMPANY_ID, DEMO_MAIN_MENU, JOIN_WINDOW_SECONDS } from '@on-hold/protocol';
-import { emptyTree } from '@on-hold/menu-map';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCallState, joinSecondsLeft, reduceCall, type CallState } from '../../src/calls/call-state.ts';
@@ -24,9 +23,7 @@ const NOTICE_MS = 13_000; // person_detected 15:17:33, rung 15:17:46
 const ev = (seq: number, at: number, body: Record<string, unknown>) => ({ kind: 'event' as const, event: { callId: 'c1', seq, at, ...body } as never });
 
 function costcoState(): CallState {
-  const tree = emptyTree(DEMO_COMPANY_ID);
-  if (!tree.ok) throw new Error('no tree');
-  let s = createCallState({ callId: 'c1', startTree: tree.value, now: T0 - 120_000 });
+  let s = createCallState({ callId: 'c1', companyId: DEMO_COMPANY_ID, now: T0 - 120_000 });
   s = reduceCall(s, ev(0, T0 - 120_000, { type: 'call_started', companyId: DEMO_COMPANY_ID, goalLabel: 'membership' }));
   s = reduceCall(s, ev(1, T0 - 60_000, { type: 'on_hold' }));
   s = reduceCall(s, ev(2, T0, { type: 'person_detected', confidence: 0.95 }));

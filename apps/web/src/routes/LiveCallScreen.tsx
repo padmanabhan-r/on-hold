@@ -26,7 +26,7 @@ import { TranscriptLine } from '../components/TranscriptLine.tsx';
 import { useStarter } from '../components/Starter.tsx';
 import { sampleSummary } from '../calls/sample.ts';
 import { useMedia } from '../components/use-media.ts';
-import { thisCallOnly, withFullWords } from '../map/focus.ts';
+import { withFullWords } from '../map/focus.ts';
 import type { Layout } from '../map/grid-layout.ts';
 import { nodeNames, stepLabels } from '../map/node-names.ts';
 import { pendingKey, ringFor, signalFor } from '../map/signal.ts';
@@ -36,7 +36,6 @@ import { LIVE_APP_URL } from './NewCallScreen.tsx';
 export const MAP_ERROR_TEXT = "The map couldn't be updated";
 export const CONNECTION_LOST_TEXT = 'Connection lost, reconnecting';
 export const SAVE_FAILED_TEXT = "Couldn't save this call on this device";
-export const TREE_CLEARED_TEXT = "A saved menu couldn't be read and was cleared";
 export const DEMO_NOTE = 'A recorded sample. No phone call is placed.';
 // One line, like the recorded demo's note: the Fictional tag beside the name says the rest.
 export const liveNote = (demo: boolean) => (demo ? 'A real sample call to On Hold’s own line.' : 'A real call.');
@@ -62,13 +61,11 @@ export const SAMPLE_AGAIN_BUTTON = 'Run the sample again';
 export const CALL_AGAIN_BUTTON = 'Call again';
 export const REAL_CALL_LINK = 'Call a real company';
 export const REAL_CALL_NOTE = 'Opens call.hammerlimbo.site, where real calls run.';
-export const SAVED_LINK = 'See the saved menu';
 // On a real call these sit under Listen in; the sample shows they exist without pretending.
 export const SAMPLE_FEATURES_TEXT = 'On a real call you can also Listen in, and Take over to talk yourself.';
 export const PATH_SO_FAR = 'The path so far';
 export const PATH_TAKEN = 'The path it took';
-export const missedText = (agent: string | null, saved: boolean) =>
-  `You missed ${agent ?? 'them'}.${saved ? ' Call again — the saved menu goes straight to the queue.' : ' Call again when you’re ready.'}`;
+export const missedText = (agent: string | null) => `You missed ${agent ?? 'them'}. Call again when you’re ready.`;
 
 function lightTone(status: CallStatus | null, ended: boolean): LightTone {
   if (ended) return 'idle';
@@ -148,7 +145,6 @@ function NoCall({ phone, connecting }: { readonly phone: boolean; readonly conne
 interface EndedPanelProps {
   readonly summary: string | null;
   readonly companyId: string;
-  readonly saved: boolean; // the menu worked through is kept on this device
   readonly missed: boolean;
   readonly through: boolean; // the recorded sample, joined: the green end card
   readonly sample: boolean; // the recorded sample: its next steps are to run it again or call for real
@@ -156,7 +152,7 @@ interface EndedPanelProps {
 }
 
 // The end of a call leads with what happened and what to do next; the map gives way.
-function EndedPanel({ summary, companyId, saved, missed, through, sample, onAgain }: EndedPanelProps) {
+function EndedPanel({ summary, companyId, missed, through, sample, onAgain }: EndedPanelProps) {
   const company = findCompany(companyId);
   const heading = useRef<HTMLHeadingElement>(null);
   // Whoever ended it, the summary takes focus, so a screen reader starts there.
@@ -174,7 +170,7 @@ function EndedPanel({ summary, companyId, saved, missed, through, sample, onAgai
       <h2 className="section-title" id="ended-title" ref={heading} tabIndex={-1}>
         {SUMMARY_TITLE}
       </h2>
-      {missed && <p className="ended__missed">{missedText(company?.fictional === true ? 'Morgan' : null, saved)}</p>}
+      {missed && <p className="ended__missed">{missedText(company?.fictional === true ? 'Morgan' : null)}</p>}
       <p className="ended__summary" data-testid="summary">
         {summary ?? 'The summary arrives in a moment.'}
       </p>
@@ -205,16 +201,6 @@ function EndedPanel({ summary, companyId, saved, missed, through, sample, onAgai
         </p>
       )}
       <p className="ended__links">
-        {saved && (
-          <>
-            <span className="ended__saved-mark" aria-hidden="true" />
-            <span>The menu this call worked through is saved on this device.</span>{' '}
-            <a className="text-link" href={`/app/saved/${companyId}`} onClick={followLink(`/app/saved/${companyId}`)}>
-              {SAVED_LINK}
-            </a>
-            {' · '}
-          </>
-        )}
         <a className="text-link" href="/app/calls" onClick={followLink('/app/calls')}>
           Past calls
         </a>
@@ -284,18 +270,18 @@ function Footer({ status, inBrowser, byPhone = false, mic, onMic }: FooterProps)
 }
 
 export function LiveCallScreen() {
-  const { call, session, connection, connecting, treeCleared, saveFailed, joinsInBrowser, ringState, join, end, layoutFor } = useCall();
+  const { call, session, connection, connecting, saveFailed, joinsInBrowser, ringState, join, end, layoutFor } = useCall();
   const [confirming, setConfirming] = useState(false);
   const [listening, setListening] = useState(false);
   const onListening = useCallback((on: boolean) => setListening(on), []);
   const endButton = useRef<HTMLButtonElement>(null);
   const { run: again } = useStarter();
   const phone = !useMedia(WIDE_QUERY);
-  // Every call draws its own map: only this call's path, never an earlier call's (map/focus.ts).
+  // Every call draws its own map: its state is built from this call's events alone (call-state.ts).
   const callView = call?.view ?? null;
   const callEvents = call?.events;
   const view = useMemo(
-    () => (callView === null ? null : withFullWords(thisCallOnly(callView), (callEvents ?? []).flatMap((e) => (e.type === 'menu_heard' ? [e.text] : [])))),
+    () => (callView === null ? null : withFullWords(callView, (callEvents ?? []).flatMap((e) => (e.type === 'menu_heard' ? [e.text] : [])))),
     [callView, callEvents],
   );
   const labels = useMemo(() => stepLabels(callEvents ?? []), [callEvents]);
@@ -326,7 +312,6 @@ export function LiveCallScreen() {
     <EndedPanel
       summary={joinsInBrowser ? call.summary : sampleSummary(call.summary, call.userJoined)}
       companyId={session.companyId}
-      saved={call.path !== null && !saveFailed}
       missed={status === 'missed'}
       through={!joinsInBrowser && call.userJoined}
       sample={!joinsInBrowser}
@@ -385,7 +370,6 @@ export function LiveCallScreen() {
           {connection === 'lost' && <Banner tone="error">{CONNECTION_LOST_TEXT}</Banner>}
           {waiting && ringState === 'failed' && <Banner tone="error">{RING_FAILED_TEXT}</Banner>}
           {waiting && mic === 'denied' && <Banner tone="error">{MIC_BLOCKED_TEXT}</Banner>}
-          {treeCleared && <Banner tone="info">{TREE_CLEARED_TEXT}</Banner>}
           {saveFailed && <Banner tone="error">{SAVE_FAILED_TEXT}</Banner>}
         </div>
         {ended && phone && endedPanel}

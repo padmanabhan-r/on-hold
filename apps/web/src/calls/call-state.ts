@@ -2,20 +2,11 @@
 // state and the clock (Req 2.4, 4.1, 4.6, 5.1, 5.3, 5.5, 6.1). reduceCall is a
 // pure function; CallProvider (task 4) runs it.
 //
-// The map is never built here: the Call_Path so far is merged into the tree
-// loaded at call start with menu-map's merge, and drawn from buildMapView.
-import {
-  buildMapView,
-  merge,
-  normalForm,
-  type Action,
-  type CallPath,
-  type MapView,
-  type MapViewAction,
-  type MenuTree,
-  type OutcomeKind,
-  type TimeValue,
-} from '@on-hold/menu-map';
+// The map is never built here: the Call_Path so far is merged into an empty
+// tree for the company with menu-map's merge, and drawn from buildMapView. So
+// the map holds this call's steps and nothing from any other call (owner,
+// 2 Dec 2026: no saved menus, every call decided on the call).
+import { buildMapView, emptyTree, merge, type CallPath, type MapView, type MenuTree, type TimeValue } from '@on-hold/menu-map';
 import {
   TAKE_OVER_LIMIT,
   toCallPath,
@@ -61,7 +52,7 @@ export interface TranscriptLine {
 
 export interface CallState {
   readonly callId: string;
-  readonly startTree: MenuTree; // the tree loaded at call start
+  readonly startTree: MenuTree; // the company's empty tree
   readonly seqs: ReadonlySet<number>; // sequence numbers received
   readonly events: readonly CallEvent[]; // in delivery order, repeats left out
   readonly status: CallStatus | null; // null until the first Call_Event that sets it
@@ -76,8 +67,7 @@ export interface CallState {
   readonly takeOver: TakeOverState;
   readonly takeOvers: number; // take-overs asked for on this call
   readonly tookOverAt: TimeValue | null; // the first time the user took the line: the map marks it
-  // The last tree, path and view from an update with no Path_Error (Req 4.6, 8.1).
-  readonly tree: MenuTree;
+  // The last path and view from an update with no Path_Error (Req 4.6).
   readonly path: CallPath | null; // the Active_Path drawn, null before the first menu heard
   readonly view: MapView;
   readonly mapError: boolean;
@@ -88,11 +78,14 @@ export interface CallState {
 
 export interface NewCall {
   readonly callId: string;
-  readonly startTree: MenuTree;
+  readonly companyId: string;
   readonly now: TimeValue;
 }
 
-export function createCallState({ callId, startTree, now }: NewCall): CallState {
+export function createCallState({ callId, companyId, now }: NewCall): CallState {
+  const empty = emptyTree(companyId);
+  if (!empty.ok) throw new Error(`Not a valid Company_Id: ${empty.error.rule}`);
+  const startTree = empty.value;
   const view = buildMapView(startTree);
   // Without an Active_Path the builder has nothing to reject.
   if (!view.ok) throw new Error(`buildMapView failed on the start tree: ${view.error.code}`);
@@ -111,7 +104,6 @@ export function createCallState({ callId, startTree, now }: NewCall): CallState 
     takeOver: 'none',
     takeOvers: 0,
     tookOverAt: null,
-    tree: startTree,
     path: null,
     view: view.value,
     mapError: false,
@@ -245,58 +237,17 @@ function reduceEvent(state: CallState, event: CallEvent): CallState {
   return next;
 }
 
-// A person who answers after the hold is the same ending as the hold, one
-// stage on: toCallPath already puts the person in place of the call's own
-// queue step. The start tree can hold the ending of this call's route from an
-// earlier call at the other stage: a person while this call is on hold, or a
-// queue once a person answers. Merged as it is, menu-map keeps it as a second
-// Branch for the same Action, superseded, beside this call's ending. So that
-// earlier stage is set aside first, and the route keeps one ending, in the
-// same grid cell. Any other ending on the same Action is a changed menu and stays.
-const STAGES: ReadonlySet<OutcomeKind> = new Set<OutcomeKind>(['queue', 'person']);
-
-function sameAction(a: Action, b: MapViewAction): boolean {
-  if (a.kind === 'key' && b.kind === 'key') return a.keys === b.keys;
-  if (a.kind === 'speech' && b.kind === 'speech') return normalForm(a.phrase) === normalForm(b.phrase);
-  return a.kind === b.kind;
-}
-
-function withoutEarlierStage(tree: MenuTree, path: CallPath): MenuTree {
-  const last = path.steps.at(-1);
-  if (last === undefined || last.heard.kind !== 'outcome' || !STAGES.has(last.heard.outcome)) return tree;
-  const reached = path.steps.length > 1 ? buildMapView(tree, { ...path, steps: path.steps.slice(0, -1) }) : null;
-  if (reached === null || !reached.ok) return tree; // the route is new to the tree: nothing to set aside
-  const parent = reached.value.nodes.find((node) => node.here)?.id;
-  const ending = last.heard.outcome;
-  const other = new Set(
-    reached.value.edges
-      .filter((edge) => edge.parentId === parent && sameAction(last.action, edge.action))
-      .map((edge) => edge.childId)
-      .filter((id) => {
-        const node = reached.value.nodes.find((n) => n.id === id);
-        return node?.kind === 'outcome' && node.outcome !== null && STAGES.has(node.outcome) && node.outcome !== ending;
-      }),
-  );
-  if (other.size === 0) return tree;
-  // Outcome_Nodes are leaves, so the rest of the tree keeps its canonical order.
-  return Object.freeze({
-    companyId: tree.companyId,
-    nodes: Object.freeze(tree.nodes.filter((node) => !other.has(node.id))),
-    edges: Object.freeze(tree.edges.filter((edge) => !other.has(edge.child))),
-  });
-}
-
-// Merges the Call_Path so far into the start tree and rebuilds the view. On a
+// Merges the Call_Path so far into the empty start tree and rebuilds the view. On a
 // Path_Error the last tree, path and view stay, and mapError is set until the
 // next good update (Req 4.6). Limit and collision reports don't change the drawing.
 function updateMap(state: CallState): CallState {
   const path = toCallPath(state.events);
   if (path === null) return state;
-  const merged = merge(withoutEarlierStage(state.startTree, path), path);
+  const merged = merge(state.startTree, path);
   if (!merged.ok) return { ...state, mapError: true };
   const view = buildMapView(merged.value.tree, path);
   if (!view.ok) return { ...state, mapError: true };
-  return { ...state, tree: merged.value.tree, path, view: view.value, mapError: false };
+  return { ...state, path, view: view.value, mapError: false };
 }
 
 // Whole seconds on hold over the whole call, the open hold counted up to now (Req 5.3).

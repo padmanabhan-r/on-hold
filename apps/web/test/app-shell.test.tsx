@@ -43,7 +43,6 @@ describe('On a phone', () => {
     const links = appNav().getAllByRole('link');
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Call', '/app'],
-      ['Saved', '/app/saved'],
       ['Past calls', '/app/calls'],
       ['Plans', '/app/plans'],
     ]);
@@ -73,7 +72,7 @@ describe('On a phone', () => {
     const source = new FakeEventSource();
     renderApp({ source, path: '/app' });
     await onHold(source);
-    act(() => navigate('/app/saved'));
+    act(() => navigate('/app/plans'));
     const call = appNav().getAllByRole('link')[0];
     expect(call?.getAttribute('data-answered')).toBe('no');
     expect(call?.textContent).toMatch(/^Live \d+:\d\d$/);
@@ -93,7 +92,7 @@ describe('On a laptop', () => {
     renderApp({ path: '/app/plans' });
     const sidebar = screen.getByRole('complementary');
     expect(within(sidebar).getByRole('link', { name: 'On Hold' }).getAttribute('href')).toBe('/');
-    expect(appNav().getAllByRole('link').map((link) => link.textContent)).toEqual(['New call', 'Saved menus', 'Past calls', 'Plans']);
+    expect(appNav().getAllByRole('link').map((link) => link.textContent)).toEqual(['New call', 'Past calls', 'Plans']);
     expect(appNav().getByRole('link', { name: 'Plans' }).getAttribute('aria-current')).toBe('page');
     expect(within(sidebar).getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy');
     expect(within(sidebar).queryByRole('link', { name: CONTACT_EMAIL })).toBeNull();

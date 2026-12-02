@@ -35,7 +35,7 @@ export const PLANS = [
     name: 'Plus',
     price: '$8.99',
     per: 'a month',
-    detail: '3 calls a month, your call history and saved routes. Or $79 a year.',
+    detail: '3 calls a month and your call history. Or $79 a year.',
   },
 ] as const;
 

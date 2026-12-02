@@ -86,7 +86,6 @@ export interface LiveMapProps {
   readonly view: MapView;
   readonly layout: Layout;
   readonly ring: RingMode | null;
-  readonly showConfirmed?: boolean;
   readonly label: string; // names the map for assistive technology
   readonly signal?: Signal; // what the lines carry; 'still' when not given
   readonly pendingKey?: string | null; // keys just pressed, before the next menu is heard
@@ -109,7 +108,6 @@ function MapCanvas({
   view,
   layout,
   ring,
-  showConfirmed = false,
   label,
   signal = 'still',
   pendingKey = null,
@@ -123,8 +121,8 @@ function MapCanvas({
   const { setViewport } = useReactFlow<MenuFlowNode | StubFlowNode, KeyFlowEdge | StubFlowEdge>();
   const reducedMotion = useReducedMotion();
   const flow = useMemo(
-    () => toFlow(view, layout, { ring, showConfirmed, signal, pendingKey, hereFlag, ...(labels === undefined ? {} : { labels }) }),
-    [view, layout, ring, showConfirmed, signal, pendingKey, hereFlag, labels],
+    () => toFlow(view, layout, { ring, signal, pendingKey, hereFlag, ...(labels === undefined ? {} : { labels }) }),
+    [view, layout, ring, signal, pendingKey, hereFlag, labels],
   );
   // The nodes' own grid box, ring included. It is known without measuring
   // anything, so a refit right after the map grows takes in every node.

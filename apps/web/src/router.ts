@@ -6,8 +6,6 @@ export type Route =
   | { readonly name: 'landing' }
   | { readonly name: 'new-call' }
   | { readonly name: 'call' }
-  | { readonly name: 'saved' }
-  | { readonly name: 'saved-company'; readonly companyId: string }
   | { readonly name: 'calls' }
   | { readonly name: 'call-detail'; readonly callId: string }
   | { readonly name: 'plans' }
@@ -17,8 +15,6 @@ export type Route =
 
 export type PageRoute = Exclude<Route, { name: 'not-found' } | { name: 'redirect' }>;
 
-// The characters a Company_Id may hold; menu-map's loader checks the rest.
-const COMPANY_ID = /^[a-z0-9-]{1,200}$/;
 // A call identifier as the replay and the call server make them.
 const CALL_ID = /^[A-Za-z0-9_-]{1,200}$/;
 
@@ -26,8 +22,6 @@ const CALL_ID = /^[A-Za-z0-9_-]{1,200}$/;
 export const APP_ROUTES: ReadonlySet<Route['name']> = new Set([
   'new-call',
   'call',
-  'saved',
-  'saved-company',
   'calls',
   'call-detail',
   'plans',
@@ -44,8 +38,6 @@ export function parseRoute(pathname: string): Route {
       return { name: 'new-call' };
     case '/app/call':
       return { name: 'call' };
-    case '/app/saved':
-      return { name: 'saved' };
     case '/app/calls':
       return { name: 'calls' };
     case '/app/plans':
@@ -53,17 +45,11 @@ export function parseRoute(pathname: string): Route {
     // Links from before the app moved under /app.
     case '/call':
       return { name: 'redirect', to: '/app/call' };
-    case '/saved':
-      return { name: 'redirect', to: '/app/saved' };
     case '/plans':
       return { name: 'redirect', to: '/app/plans' };
   }
-  const saved = /^(\/app)?\/saved\/([^/]+)$/.exec(path);
-  if (saved?.[2] !== undefined && COMPANY_ID.test(saved[2])) {
-    return saved[1] === undefined
-      ? { name: 'redirect', to: `/app/saved/${saved[2]}` }
-      : { name: 'saved-company', companyId: saved[2] };
-  }
+  // Saved menus are gone (2 Dec 2026): their old links open Past calls.
+  if (/^(\/app)?\/saved(\/[^/]+)?$/.test(path)) return { name: 'redirect', to: '/app/calls' };
   const call = /^\/app\/calls\/([^/]+)$/.exec(path);
   if (call?.[1] !== undefined && CALL_ID.test(call[1])) return { name: 'call-detail', callId: call[1] };
   return { name: 'not-found' };
@@ -79,10 +65,6 @@ export function routePath(route: PageRoute): string {
       return '/app';
     case 'call':
       return '/app/call';
-    case 'saved':
-      return '/app/saved';
-    case 'saved-company':
-      return `/app/saved/${route.companyId}`;
     case 'calls':
       return '/app/calls';
     case 'call-detail':

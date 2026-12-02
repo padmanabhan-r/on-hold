@@ -3,7 +3,7 @@
 // map is drawn from the Map_View alone; the only other things drawn are the
 // stubs for options not taken, kept apart in stubNodes and stubEdges.
 import type { Edge, Node } from '@xyflow/react';
-import type { MapView, MapViewAction, MapViewNode, TimeValue } from '@on-hold/menu-map';
+import type { MapView, MapViewAction, MapViewNode } from '@on-hold/menu-map';
 import { nodePosition, nodeSize, type Layout } from './grid-layout.ts';
 import { fixedHandles, handleFor } from './handles.ts';
 import { nodeNames } from './node-names.ts';
@@ -18,7 +18,6 @@ export type MenuNodeData = {
   readonly node: MapViewNode;
   readonly name: string; // the short name drawn on the node
   readonly ring: RingMode | null; // set on the Node the call is at now
-  readonly confirmed: TimeValue | null; // its Branch's Last_Confirmed, on the Saved map
   readonly signal: Signal;
   readonly sources: number; // source handles along its bottom: one per option of a menu
   readonly flag: string | null; // a short note on the node the call is at, e.g. where the user took over
@@ -35,8 +34,7 @@ export type KeyEdgeData = {
 export type KeyFlowEdge = Edge<KeyEdgeData, 'key'>;
 
 export interface FlowOptions {
-  readonly ring: RingMode | null; // null draws no ring (the Saved map)
-  readonly showConfirmed: boolean;
+  readonly ring: RingMode | null; // null draws no ring (a past call's map)
   readonly signal?: Signal; // what the lines carry; 'still' when not given
   readonly pendingKey?: string | null;
   readonly hereFlag?: string | null; // drawn on the node the call is at now
@@ -51,7 +49,6 @@ export interface Flow {
 }
 
 export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flow {
-  const confirmed = new Map(view.edges.map((edge) => [edge.childId, edge.lastConfirmed]));
   const names = nodeNames(view, options.labels);
   const signal = options.signal ?? 'still';
   const here = new Set(view.nodes.filter((node) => node.here).map((node) => node.id));
@@ -83,7 +80,6 @@ export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flo
         node,
         name,
         ring: node.here ? options.ring : null,
-        confirmed: options.showConfirmed ? (confirmed.get(node.id) ?? null) : null,
         signal,
         sources: sourcesOf(node.id),
         flag: node.here ? (options.hereFlag ?? null) : null,

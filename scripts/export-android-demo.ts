@@ -67,9 +67,7 @@ function fold(start: Fold, branch: Branch, entries: readonly RecordingEntry[], b
 }
 
 function buildSnapshots(): Record<Branch, readonly Snapshot[]> {
-  const tree = emptyTree(DEMO_COMPANY_ID);
-  if (!tree.ok) throw new Error(`emptyTree refused ${DEMO_COMPANY_ID}: ${tree.error.code}`);
-  const initial: Fold = { state: createCallState({ callId: CALL_ID, startTree: tree.value, now: 0 }), seq: 0, snapshots: [] };
+  const initial: Fold = { state: createCallState({ callId: CALL_ID, companyId: DEMO_COMPANY_ID, now: 0 }), seq: 0, snapshots: [] };
   const main = fold(initial, 'main', FIRST_RECORDING.main, 0);
   const base = endingBase();
   return {

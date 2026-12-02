@@ -44,7 +44,7 @@ function growingViews(): MapView[] {
 
 // The grid cell a stub was drawn in, read back from its position.
 function stubCells(view: MapView, layout: Layout): Map<string, { row: number; col: number }> {
-  const flow = toFlow(view, layout, { ring: null, showConfirmed: false });
+  const flow = toFlow(view, layout, { ring: null });
   return new Map(
     flow.stubNodes.map((stub) => [stub.id, { row: Math.floor(stub.position.y / CELL_HEIGHT), col: stub.position.x / CELL_WIDTH }]),
   );
@@ -144,8 +144,8 @@ describe('placeNew', () => {
       const next = placeNew(layout, view);
       expect(next.size).toBe(view.nodes.length);
       if (previous !== null) {
-        const before = toFlow(previous, layout, { ring: null, showConfirmed: false });
-        const after = new Map(toFlow(view, next, { ring: null, showConfirmed: false }).nodes.map((n) => [n.id, n]));
+        const before = toFlow(previous, layout, { ring: null });
+        const after = new Map(toFlow(view, next, { ring: null }).nodes.map((n) => [n.id, n]));
         for (const node of before.nodes) {
           const now = after.get(node.id);
           if (now !== undefined) expect(now.position, node.id).toEqual(node.position);
@@ -190,7 +190,7 @@ describe('toFlow', () => {
   it('draws one node per Map_View node and one edge per Map_View edge, with the same ids', () => {
     const view = growingViews().at(-1);
     if (view === undefined) throw new Error('no views');
-    const flow = toFlow(view, placeNew(new Map(), view), { ring: 'chase', showConfirmed: false });
+    const flow = toFlow(view, placeNew(new Map(), view), { ring: 'chase' });
     expect(flow.nodes.map((node) => node.id)).toEqual(view.nodes.map((node) => node.id));
     expect(flow.edges.map((edge) => [edge.id, edge.source, edge.target])).toEqual(
       view.edges.map((edge) => [edge.childId, edge.parentId, edge.childId]),
@@ -204,7 +204,7 @@ describe('toFlow', () => {
     const view = growingViews().at(-1);
     if (view === undefined) throw new Error('no views');
     const layout = placeNew(new Map(), view);
-    const flow = toFlow(view, layout, { ring: null, showConfirmed: true });
+    const flow = toFlow(view, layout, { ring: null });
     for (const node of flow.nodes) {
       const cell = layout.get(node.id);
       if (cell === undefined) throw new Error('no cell');
@@ -212,7 +212,5 @@ describe('toFlow', () => {
       expect(node.position.y).toBeGreaterThanOrEqual(cell.row * CELL_HEIGHT);
       expect(node.position.y).toBeLessThan((cell.row + 1) * CELL_HEIGHT);
     }
-    const prompt = flow.nodes.find((node) => node.data.node.kind === 'prompt');
-    expect(prompt?.data.confirmed).toBe(view.edges.find((edge) => edge.childId === prompt?.id)?.lastConfirmed);
   });
 });

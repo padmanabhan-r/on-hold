@@ -25,18 +25,6 @@ export function KeysMark() {
   );
 }
 
-// A saved menu: one node branching to two.
-export function MapMark() {
-  return (
-    <svg {...common}>
-      <rect x="7" y="2.5" width="8" height="5" rx="1.5" />
-      <path d="M11 7.5v3M5 13.5v-3h12v3" />
-      <rect x="1.5" y="13.5" width="7" height="5" rx="1.5" />
-      <rect x="13.5" y="13.5" width="7" height="5" rx="1.5" strokeDasharray="2.2 2" />
-    </svg>
-  );
-}
-
 // Past calls: calls in a list, newest at the top.
 export function CallsMark() {
   return (
@@ -55,15 +43,6 @@ export function CreditMark() {
     <svg {...common}>
       <path d="M2.5 6.5a1.5 1.5 0 0 1 1.5-1.5h14a1.5 1.5 0 0 1 1.5 1.5v2a2.5 2.5 0 0 0 0 5v2a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5v-2a2.5 2.5 0 0 0 0-5z" />
       <path d="M13 5v12" strokeDasharray="1.6 2.2" />
-    </svg>
-  );
-}
-
-// A key press leading to where it went, inside a line of text.
-export function RouteArrow() {
-  return (
-    <svg {...common} className="route-arrow" width={14} height={10} viewBox="0 0 14 10" strokeWidth={1.8}>
-      <path d="M1 5h11M8.5 1.5 12 5 8.5 8.5" />
     </svg>
   );
 }

@@ -128,8 +128,8 @@ describe('the end of a call', () => {
     });
     const heading = screen.getByRole('heading', { level: 2, name: SUMMARY_TITLE });
     expect(document.activeElement).toBe(heading);
-    expect(screen.getByText(missedText('Morgan', false))).toBeTruthy();
-    expect(missedText('Morgan', true)).toBe('You missed Morgan. Call again — the saved menu goes straight to the queue.');
+    expect(screen.getByText(missedText('Morgan'))).toBeTruthy();
+    expect(missedText('Morgan')).toBe('You missed Morgan. Call again when you’re ready.');
     // On a phone the summary comes before the map.
     const map = screen.getByRole('region', { name: 'Menu map' });
     expect(heading.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

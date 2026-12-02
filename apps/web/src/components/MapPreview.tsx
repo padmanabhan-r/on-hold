@@ -6,7 +6,6 @@
 // scrolled out of view, and under reduced motion or when paused shows the
 // finished call, still.
 import { NOT_ON_HOLD_TEXT } from './StatusPanel.tsx';
-import { emptyTree, type MenuTree } from '@on-hold/menu-map';
 import { DEMO_COMPANY_ID, FIRST_RECORDING, type CallEvent, type CallEventBody } from '@on-hold/protocol';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createCallState, reduceCall, type CallState } from '../calls/call-state.ts';
@@ -60,12 +59,12 @@ function previewEvents(): CallEvent[] {
 
 const EVENTS = previewEvents();
 
-function startState(tree: MenuTree): CallState {
-  return createCallState({ callId: 'preview', startTree: tree, now: T0 });
+function startState(): CallState {
+  return createCallState({ callId: 'preview', companyId: DEMO_COMPANY_ID, now: T0 });
 }
 
-function finished(tree: MenuTree): CallState {
-  return EVENTS.reduce((state, event) => reduceCall(state, { kind: 'event', event }), startState(tree));
+function finished(): CallState {
+  return EVENTS.reduce((state, event) => reduceCall(state, { kind: 'event', event }), startState());
 }
 
 function caption(state: CallState): string {
@@ -119,20 +118,15 @@ export function MapPreview({ onStatus }: MapPreviewProps = {}) {
   const [paused, setPaused] = useState(false);
   const still = reducedMotion || paused;
   const running = !still && onScreen;
-  const tree = useMemo(() => {
-    const result = emptyTree(DEMO_COMPANY_ID);
-    if (!result.ok) throw new Error(`emptyTree failed: ${result.error.code}`);
-    return result.value;
-  }, []);
   const [loop, setLoop] = useState(0);
-  const [state, setState] = useState<CallState>(() => (still ? finished(tree) : startState(tree)));
+  const [state, setState] = useState<CallState>(() => (still ? finished() : startState()));
   const layouts = useRef<{ loop: number; layout: Layout }>({ loop: -1, layout: new Map() });
   const loopStart = useRef(0);
   const [now, setNow] = useState(0);
 
   useEffect(() => {
     if (still) {
-      setState(finished(tree));
+      setState(finished());
       return undefined;
     }
     if (!running) return undefined;
@@ -141,7 +135,7 @@ export function MapPreview({ onStatus }: MapPreviewProps = {}) {
     const skip = loop === 0 ? (EVENTS[1]?.at ?? 0) - T0 : 0;
     loopStart.current = performance.now() - skip;
     const opening = EVENTS.filter((event) => event.at - T0 <= skip);
-    setState(opening.reduce((current, event) => reduceCall(current, { kind: 'event', event }), startState(tree)));
+    setState(opening.reduce((current, event) => reduceCall(current, { kind: 'event', event }), startState()));
     const timers = EVENTS.filter((event) => event.at - T0 > skip).map((event) =>
       window.setTimeout(() => {
         setState((current) => reduceCall(current, { kind: 'event', event }));
@@ -155,7 +149,7 @@ export function MapPreview({ onStatus }: MapPreviewProps = {}) {
     return () => {
       for (const timer of timers) window.clearTimeout(timer);
     };
-  }, [loop, still, running, tree]);
+  }, [loop, still, running]);
 
   // A drawn node never moves within a loop; a new loop starts a new map.
   const layout = useMemo(() => {

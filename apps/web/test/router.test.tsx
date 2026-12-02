@@ -20,8 +20,6 @@ describe('parseRoute and routePath', () => {
       '/privacy': { name: 'privacy' },
       '/app': { name: 'new-call' },
       '/app/call': { name: 'call' },
-      '/app/saved': { name: 'saved' },
-      '/app/saved/demo-helpline': { name: 'saved-company', companyId: 'demo-helpline' },
       '/app/calls': { name: 'calls' },
       '/app/calls/replay-abc_1': { name: 'call-detail', callId: 'replay-abc_1' },
       '/app/plans': { name: 'plans' },
@@ -35,13 +33,17 @@ describe('parseRoute and routePath', () => {
 
   it('sends the old links to their new pages under /app', () => {
     expect(parseRoute('/call')).toEqual({ name: 'redirect', to: '/app/call' });
-    expect(parseRoute('/saved')).toEqual({ name: 'redirect', to: '/app/saved' });
-    expect(parseRoute('/saved/demo-helpline')).toEqual({ name: 'redirect', to: '/app/saved/demo-helpline' });
     expect(parseRoute('/plans')).toEqual({ name: 'redirect', to: '/app/plans' });
   });
 
+  it('sends the old Saved menus links to Past calls', () => {
+    for (const path of ['/saved', '/saved/demo-helpline', '/app/saved', '/app/saved/demo-helpline', '/app/saved/']) {
+      expect(parseRoute(path), path).toEqual({ name: 'redirect', to: '/app/calls' });
+    }
+  });
+
   it('gives not-found for unknown paths and ids with other characters', () => {
-    for (const path of ['/calls', '/start', '/app/nowhere', '/saved/Demo', '/app/saved/a%20b', '/app/saved/a/b', '/app/calls/a%20b', '/app/calls/a/b']) {
+    for (const path of ['/calls', '/start', '/app/nowhere', '/app/saved/a/b', '/app/calls/a%20b', '/app/calls/a/b']) {
       expect(parseRoute(path), path).toEqual({ name: 'not-found' });
     }
   });
@@ -54,7 +56,6 @@ describe('App', () => {
       '/privacy': 'Privacy',
       '/app': 'New call',
       '/app/call': NO_CALL,
-      '/app/saved': 'Saved menus',
       '/app/calls': 'Past calls',
       '/app/calls/nothing-here': 'Call not found',
       '/app/plans': 'Plans',
@@ -69,7 +70,8 @@ describe('App', () => {
   it('redirects each old link in place, without a new history entry', () => {
     const moved: Record<string, [string, string]> = {
       '/call': ['/app/call', NO_CALL],
-      '/saved': ['/app/saved', 'Saved menus'],
+      '/saved': ['/app/calls', 'Past calls'],
+      '/app/saved/demo-helpline': ['/app/calls', 'Past calls'],
       '/plans': ['/app/plans', 'Plans'],
     };
     for (const [from, [to, heading]] of Object.entries(moved)) {
@@ -80,12 +82,6 @@ describe('App', () => {
       expect(screen.getByRole('heading', { level: 1 }).textContent, from).toBe(heading);
       unmount();
     }
-  });
-
-  it('keeps the company when an old saved-menu link redirects', () => {
-    renderApp({ path: '/saved/demo-helpline' });
-    expect(window.location.pathname).toBe('/app/saved/demo-helpline');
-    expect(screen.getByRole('link', { name: 'Saved menus' })).toBeTruthy();
   });
 
   it('follows navigate() and the back button', async () => {

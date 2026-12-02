@@ -102,8 +102,8 @@ describe('the recorded sample says what it is', () => {
 });
 
 describe('where a page has nothing else to start', () => {
-  it('Past calls and Saved menus, when empty, offer the sample card, and the sticker steps aside', () => {
-    for (const path of ['/app/calls', '/app/saved']) {
+  it('Past calls, when empty, offers the sample card, and the sticker steps aside', () => {
+    for (const path of ['/app/calls']) {
       const { unmount } = renderApp({ path });
       expect(screen.getByRole('heading', { name: SAMPLE_CARD_TITLE })).toBeTruthy();
       expect(screen.getAllByRole('button', { name: SAMPLE_BUTTON })).toHaveLength(1);

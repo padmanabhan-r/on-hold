@@ -39,8 +39,8 @@ const KEPT = [
   },
   {
     what: 'Menu maps',
-    why: 'Each phone menu On Hold works through is saved, so the next call to that company goes straight to the right department.',
-    long: 'Kept until deleted. No period is set. A map holds menu wording and key presses, not your details.',
+    why: 'Each call draws the phone menu it works through, so you can see the path it took. The map is kept with that call in Past calls.',
+    long: 'In your browser, on this device, until you forget it. A map holds menu wording and key presses, not your details.',
   },
 ] as const;
 
@@ -59,12 +59,12 @@ export function PrivacyScreen() {
           </h2>
           <p>
             The live site plays a recorded demo call in your browser. It places no phone call, and the company and agent
-            in it are fictional and simulated. What the demo keeps, saved menus and past calls, stays in your browser’s
-            own storage on this device. The demo sends none of it anywhere. The Forget saved data button on{' '}
-            <a className="text-link" href="/app/saved" onClick={followLink('/app/saved')}>
-              Saved menus
+            in it are fictional and simulated. What the demo keeps, its past calls, stays in your browser’s own storage
+            on this device. The demo sends none of it anywhere. The Forget past calls button on{' '}
+            <a className="text-link" href="/app/calls" onClick={followLink('/app/calls')}>
+              Past calls
             </a>{' '}
-            or Past calls clears it.
+            clears it.
           </p>
           <p>
             Real calls and sign-in are coming with the call engine. The rest of this page says what those will keep.
@@ -126,7 +126,7 @@ export function PrivacyScreen() {
             <a className="text-link" href={`mailto:${DELETION_EMAIL}`}>
               {DELETION_EMAIL}
             </a>{' '}
-            and say what to delete. Data in your own browser you can clear yourself with Forget saved data.
+            and say what to delete. Data in your own browser you can clear yourself with Forget past calls.
           </p>
         </section>
       </main>

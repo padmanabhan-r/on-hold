@@ -16,7 +16,6 @@ import { NewCallScreen } from './routes/NewCallScreen.tsx';
 import { CallDetailScreen, PastCallsScreen } from './routes/PastCallsScreen.tsx';
 import { PlansScreen } from './routes/PlansScreen.tsx';
 import { PrivacyScreen } from './routes/PrivacyScreen.tsx';
-import { SavedScreen } from './routes/SavedScreen.tsx';
 import type { LocalStore } from './store/local-store.ts';
 import { APP_NAME, setPageTitle } from './page-title.ts';
 
@@ -59,10 +58,6 @@ function AppPage({ route, secureContext }: { readonly route: Route; readonly sec
       return <NewCallScreen secureContext={secureContext} />;
     case 'call':
       return <LiveCallScreen />;
-    case 'saved':
-      return <SavedScreen companyId={null} />;
-    case 'saved-company':
-      return <SavedScreen companyId={route.companyId} />;
     case 'calls':
       return <PastCallsScreen />;
     case 'call-detail':
@@ -78,8 +73,6 @@ function AppPage({ route, secureContext }: { readonly route: Route; readonly sec
 export const PAGE_TITLES: Readonly<Partial<Record<Route['name'], string>>> = {
   'new-call': 'New call',
   call: 'Live call',
-  saved: 'Saved menus',
-  'saved-company': 'Saved menu',
   calls: 'Past calls',
   'call-detail': 'Past call',
   plans: 'Plans',
@@ -95,7 +88,7 @@ export function titleFor(name: Route['name']): string {
 // On each move to another page: its title, and focus on its heading (not on the first load).
 function usePageArrival(route: Route) {
   const first = useRef(true);
-  const key = route.name === 'saved-company' ? `${route.name}:${route.companyId}` : route.name === 'call-detail' ? `${route.name}:${route.callId}` : route.name;
+  const key = route.name === 'call-detail' ? `${route.name}:${route.callId}` : route.name;
   useEffect(() => {
     setPageTitle(titleFor(route.name));
     if (first.current) {

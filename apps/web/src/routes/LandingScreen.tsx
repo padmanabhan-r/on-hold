@@ -117,7 +117,7 @@ const STAGES = [
     station: <KeyStation />,
     tone: 'menu',
     title: 'It works the menu',
-    text: 'It calls the company, listens to the recorded menu and presses the keys for what you typed. Every menu it works through is saved, so the next call goes straight to the right department.',
+    text: 'It calls the company, listens to the recorded menu and presses the keys for what you typed. Every menu is chosen on the call, from what the line says.',
   },
   {
     station: <HoldStation />,
@@ -136,8 +136,8 @@ const STAGES = [
 const KEPT = [
   { what: 'Call audio', how: 'On Hold keeps none. Speech is turned into text as the call goes, by ElevenLabs, which may keep the audio under its own terms.' },
   { what: 'Transcripts', how: 'Kept for 7 days, then deleted. Transcription stops when you join.' },
-  { what: 'Menu maps', how: 'Kept, so the next call to that company goes straight through. They hold menu wording and key presses, not your details.' },
-  { what: 'The sample call', how: 'Its saved menus and past calls stay in your browser, on this device, until you forget them.' },
+  { what: 'Menu maps', how: 'Each call draws its own, kept with that call in Past calls. A map holds menu wording and key presses, not your details.' },
+  { what: 'The sample call', how: 'Its past calls stay in your browser, on this device, until you forget them.' },
 ] as const;
 
 // True once the element has come into view: the signal runs along the wire then, a few times, and stops.

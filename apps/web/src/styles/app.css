@@ -1019,11 +1019,6 @@ li {
   color: var(--text);
   font-weight: 750;
 }
-.map-list__date {
-  display: block;
-  color: var(--text-3);
-  font-size: 13px;
-}
 .ended {
   display: flex;
   flex-direction: column;
@@ -1042,25 +1037,6 @@ li {
   color: var(--text-3);
   font-size: 13px;
   font-weight: 600;
-}
-.ended__saved {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-  color: var(--text);
-  font-weight: 600;
-}
-.ended__saved .text-link {
-  display: inline;
-  min-height: 0;
-}
-.ended__saved-mark {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--green);
 }
 .ended__actions {
   display: flex;
@@ -1313,23 +1289,6 @@ li {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-}
-.mnode__date {
-  color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 650;
-  line-height: 1.15;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.mnode[data-kind='prompt'] .mnode__date {
-  white-space: nowrap;
-}
-.mnode[data-kind='outcome'] .mnode__date {
-  font-size: 11px;
-}
-.mnode[data-state='known'] .mnode__date {
-  color: var(--text-3);
 }
 .react-flow__handle.mnode__handle {
   min-width: 0;
@@ -1676,194 +1635,7 @@ li {
   border-right: 0;
 }
 
-/* Saved menus and past calls */
-.saved__main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-.saved__main > .lede {
-  margin-top: calc(-1 * var(--space-5));
-}
-.saved__menus > .section-title,
-.saved__calls > .section-title {
-  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
-  letter-spacing: -0.03em;
-}
-.saved__menus,
-.saved__calls {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.saved__companies {
-  display: grid;
-  gap: var(--space-4);
-}
-.company-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1.5px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--panel);
-  transition: border-color 200ms var(--ease-out);
-}
-.company-card:hover {
-  border-color: var(--text-3);
-}
-.company-card[data-current='yes'] {
-  border-color: var(--green);
-}
-.company-card__name {
-  font-size: 19px;
-  font-weight: 850;
-  letter-spacing: -0.02em;
-}
-.company-card__name .tag {
-  color: var(--amber);
-}
-.saved__company {
-  color: var(--text);
-  text-decoration: none;
-}
-.saved__company::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.saved__company:focus-visible {
-  outline: none;
-}
-.saved__company:focus-visible::after {
-  outline: 3px solid var(--green);
-  outline-offset: 2px;
-}
-.company-card__map {
-  height: 240px;
-  padding: var(--space-2);
-  border-radius: 10px;
-  background-color: var(--canvas);
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
-.mini-map {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.mini-map__node {
-  fill: var(--paper);
-}
-.mini-map__start {
-  fill: var(--panel-3);
-  stroke: var(--text-3);
-  stroke-width: 3;
-}
-.mini-map__stub {
-  fill: none;
-  stroke: var(--line-2);
-  stroke-width: 3;
-  stroke-dasharray: 7 6;
-}
-.mini-map__label {
-  fill: var(--ink);
-  font: 750 15px var(--font);
-}
-.mini-map__label--outcome {
-  font-size: 13px;
-  font-stretch: 86%;
-}
-.mini-map__label--start {
-  fill: var(--text);
-  font-size: 14px;
-}
-.mini-map__line {
-  stroke: var(--text);
-  stroke-width: 4;
-}
-.mini-map__stub-line {
-  stroke: var(--line-2);
-  stroke-width: 3;
-  stroke-dasharray: 6 6;
-}
-.company-card__branches {
-  display: flex;
-  flex-direction: column;
-  font-size: 14px;
-}
-.company-card__branch {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 var(--space-3);
-  padding: 7px 0;
-  border-top: var(--hairline) solid var(--line);
-}
-.route-arrow {
-  display: inline-block;
-  margin: 0 2px;
-  vertical-align: 1px;
-}
-.company-card__route {
-  color: var(--text);
-  font-weight: 650;
-}
-.company-card__date {
-  color: var(--text-3);
-}
-.saved-map {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-top: var(--space-5);
-  background: var(--seam) repeat-x left top;
-}
-.saved-map__title {
-  font-size: 26px;
-  font-weight: 850;
-  letter-spacing: -0.03em;
-}
-.saved-map__title .tag {
-  color: var(--amber);
-}
-.saved-map__note {
-  color: var(--text-2);
-}
-/* On a saved map every branch is one a call confirmed, so it is lit. */
-.saved-map .mnode[data-state='known'] {
-  border-color: var(--paper);
-  background: var(--paper);
-  color: var(--ink);
-}
-.saved-map .mnode[data-kind='start'][data-state='known'] {
-  border-color: var(--text);
-  background: var(--panel-3);
-  color: var(--text);
-}
-.saved-map .mnode[data-state='known'] .mnode__date {
-  color: var(--ink-2);
-}
-.saved-map .react-flow__edge-path.kedge[data-state='known'] {
-  stroke: var(--text);
-  stroke-width: 2;
-}
-.saved-map .kedge__label[data-state='known'] .kedge__keys {
-  border-color: var(--text);
-  background: var(--canvas);
-  color: var(--text);
-}
-.saved-map__canvas .live-map {
-  height: clamp(320px, 55dvh, 520px);
-}
-.saved-map .map-list {
-  margin: var(--space-3) 0 0;
-}
+/* Past calls */
 .past-calls {
   display: flex;
   flex-direction: column;
@@ -3004,18 +2776,15 @@ li {
 .back-link:hover {
   color: var(--text);
 }
-.saved,
 .past,
 .call-detail {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
-.saved .lede,
 .past .lede {
   margin-top: calc(-1 * var(--space-2));
 }
-.saved .page-title .tag,
 .call-detail .page-title .tag {
   color: var(--amber);
   font-size: 12px;
@@ -3646,9 +3415,6 @@ dd.call-detail__hold {
 
 /* Wider than a phone */
 @media (min-width: 720px) {
-  .saved__companies {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .plan {
     grid-template-columns: 180px minmax(0, 1fr) 220px;
     grid-template-areas: 'name detail price' 'status detail price';
@@ -4142,10 +3908,6 @@ dd.call-detail__hold {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
-}
-.ended__links .ended__saved-mark {
-  display: inline-block;
-  margin-right: 6px;
 }
 .call-head__features {
   margin-top: var(--space-1);

@@ -1,6 +1,6 @@
 // Regression, from the owner's Air India call (2 Dec 2026): "Look at the map -
-// it is all over the place - drawing over itself." The saved main menu was cut
-// at 160 characters, so only options 1 and 2 were read, and the 4 pressed from
+// it is all over the place - drawing over itself." The main menu kept in the
+// map's tree was cut at 160 characters, so only options 1 and 2 were read, and the 4 pressed from
 // it landed on both stubs; the second menu, which offers 1 and 2, had a 4
 // pressed too. Every key now has its own slot, the call's full words give
 // every option, and the stubs say the option's own words.
@@ -68,7 +68,7 @@ describe('the Air India map (2 Dec 2026)', () => {
     for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(overlap(a, b)).toBe(false);
   });
 
-  it('reads every option of the main menu from the call, though the saved words stop at 160 characters', () => {
+  it('reads every option of the main menu from the call, though the tree keeps only 160 characters of it', () => {
     const view = viewOf(CALL);
     const main = view.nodes.find((node) => node.kind === 'prompt' && node.text?.startsWith('If you are a first') === true);
     expect(parseMenuOptions(main?.text ?? '').map((o) => o.key)).toEqual(['1', '2', '3', '4']);

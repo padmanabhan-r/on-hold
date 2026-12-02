@@ -1,5 +1,5 @@
 // A one-line message across the screen: connection lost, a map that couldn't
-// be updated, a save that failed, a saved route being followed.
+// be updated, a save that failed.
 import type { ReactNode } from 'react';
 
 export interface BannerProps {

@@ -6,7 +6,6 @@
 // one short line; a tap on the card shows what the menu said in full.
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { useState } from 'react';
-import { formatDate } from '../format.ts';
 import { nodeSize } from '../map/grid-layout.ts';
 import { sourceFraction, sourceHandleId } from '../map/handles.ts';
 import type { MenuFlowNode } from '../map/to-flow.ts';
@@ -17,7 +16,7 @@ import { useReducedMotion } from './use-reduced-motion.ts';
 const RADIUS = { start: 16, prompt: 10, outcome: 34 } as const;
 
 export function MenuNodeView({ data }: NodeProps<MenuFlowNode>) {
-  const { node, name, ring, confirmed, signal, sources, flag } = data;
+  const { node, name, ring, signal, sources, flag } = data;
   const reducedMotion = useReducedMotion();
   const first = useFirstDraw(`node:${node.id}`);
   const size = nodeSize(node.kind);
@@ -69,12 +68,6 @@ export function MenuNodeView({ data }: NodeProps<MenuFlowNode>) {
       )}
       <span className="mnode__body">
         {body}
-        {confirmed !== null && (
-          <span className="mnode__date">
-            {node.kind !== 'outcome' && <span className="sr-only">Confirmed </span>}
-            {formatDate(confirmed)}
-          </span>
-        )}
       </span>
       {Array.from({ length: sources }, (_, i) => (
         <Handle

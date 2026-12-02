@@ -1,11 +1,11 @@
-// Saved menus and Past calls, with one call's details (Req 8.2, 8.4, 8.6, 8.7, 8.12).
-import { emptyTree, merge, type CallPath, type MenuTree } from '@on-hold/menu-map';
+// Past calls, with one call's details and its own map (Req 8.2, 8.4, 8.7, 8.12).
+import { emptyTree, merge, serializeTree, type CallPath, type MenuTree } from '@on-hold/menu-map';
 import { DEMO_COMPANY_ID, DEMO_COMPANY_NAME, FIRST_RECORDING, toCallPath } from '@on-hold/protocol';
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { STATUS_TEXT } from '../src/calls/status-text.ts';
-import { formatDate, formatDateTime } from '../src/format.ts';
+import { formatDateTime } from '../src/format.ts';
 import {
   CALL_UNREADABLE_TEXT,
   JOINED_TEXT,
@@ -15,7 +15,6 @@ import {
   NO_PATH_TEXT,
   NO_SUCH_CALL_TEXT,
 } from '../src/routes/PastCallsScreen.tsx';
-import { NO_MENUS_TEXT, TREE_UNREADABLE_TEXT } from '../src/routes/SavedScreen.tsx';
 import { LocalStore, PAST_CALLS_KEY, TREE_KEY_PREFIX } from '../src/store/local-store.ts';
 import type { PastCall } from '../src/store/past-calls.ts';
 import { FakeStorage } from './support/fake-storage.ts';
@@ -34,12 +33,17 @@ function demoPath(): CallPath {
   return path;
 }
 
-function demoTree(): MenuTree {
+// A menu an older version saved for the company, with every call's menus in it.
+function oldSavedTree(...paths: CallPath[]): MenuTree {
   const start = emptyTree(DEMO_COMPANY_ID);
   if (!start.ok) throw new Error('setup failed');
-  const merged = merge(start.value, demoPath());
-  if (!merged.ok) throw new Error('merge failed');
-  return merged.value.tree;
+  let tree = start.value;
+  for (const path of paths) {
+    const merged = merge(tree, path);
+    if (!merged.ok) throw new Error('merge failed');
+    tree = merged.value.tree;
+  }
+  return tree;
 }
 
 const CALLS: PastCall[] = [
@@ -50,81 +54,10 @@ const CALLS: PastCall[] = [
 function filledStorage(calls: readonly PastCall[] = CALLS): FakeStorage {
   const storage = new FakeStorage();
   const store = new LocalStore(storage);
-  store.saveTree(demoTree());
+  storage.setItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID, serializeTree(oldSavedTree(demoPath())));
   for (const call of calls) store.savePastCall(call);
   return storage;
 }
-
-describe('Saved menus', () => {
-  it('says there are none yet, with a way to make one', () => {
-    renderApp({ path: '/app/saved' });
-    expect(screen.getByText(NO_MENUS_TEXT)).toBeTruthy();
-    // The way to make one is the sample call itself, as a proper button.
-    expect(within(screen.getByRole('main')).getByRole('button', { name: 'Try a sample call' })).toBeTruthy();
-  });
-
-  it('shows each saved company as a card with its map in miniature and when each branch was last confirmed', () => {
-    renderApp({ path: '/app/saved', storage: filledStorage() });
-    const card = document.querySelector('.company-card') as HTMLElement;
-    expect(within(card).getByRole('link', { name: `${DEMO_COMPANY_NAME} (fictional)` }).getAttribute('href')).toBe(
-      `/app/saved/${DEMO_COMPANY_ID}`,
-    );
-    expect(card.querySelector('svg.mini-map')).toBeTruthy();
-    const dates = [...card.querySelectorAll('.company-card__date')].map((date) => date.textContent);
-    const keyed = demoTree().edges.filter((edge) => edge.action.kind !== 'connect');
-    expect(dates).toEqual(keyed.map((edge) => `Confirmed ${formatDate(edge.lastConfirmed)}`));
-    expect(document.querySelector('.past-call')).toBeNull();
-  });
-
-  it('opens a saved menu read-only, with each branch’s last confirmed date, and a way back', async () => {
-    const user = userEvent.setup();
-    const tree = demoTree();
-    renderApp({ path: '/app/saved', storage: filledStorage() });
-    await user.click(screen.getByRole('link', { name: `${DEMO_COMPANY_NAME} (fictional)` }));
-    expect(window.location.pathname).toBe(`/app/saved/${DEMO_COMPANY_ID}`);
-    expect(screen.getByRole('heading', { level: 1, name: `${DEMO_COMPANY_NAME} (fictional)` })).toBeTruthy();
-    const map = document.querySelector('.saved-map') as HTMLElement;
-    await waitFor(() => {
-      expect(map.querySelectorAll('.react-flow__node:not(.stub-node)')).toHaveLength(tree.nodes.length);
-    });
-    expect(map.querySelectorAll('.pager-ring')).toHaveLength(0);
-    const dates = tree.edges.map((edge) => `Last confirmed ${formatDate(edge.lastConfirmed)}`);
-    expect([...map.querySelectorAll('.map-list__date')].map((date) => date.textContent)).toEqual(dates);
-    expect(map.textContent).toContain(`Confirmed ${formatDate(tree.edges[0]!.lastConfirmed)}`);
-    const buttons = within(map).queryAllByRole('button');
-    expect(buttons.every((button) => button.classList.contains('react-flow__controls-button'))).toBe(true);
-    const back = document.querySelector('.back-link') as HTMLElement;
-    expect(back.textContent).toBe('Saved menus');
-    await user.click(back);
-    expect(window.location.pathname).toBe('/app/saved');
-  });
-
-  it('says so when a company has no saved menu on this device', () => {
-    renderApp({ path: '/app/saved/another-company' });
-    expect(screen.getByText('No saved menu for this company on this device.')).toBeTruthy();
-  });
-
-  it('clears a menu it cannot read and says so', () => {
-    const storage = filledStorage();
-    storage.setItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID, '{"version":99}');
-    renderApp({ path: '/app/saved', storage });
-    expect(screen.getByText(TREE_UNREADABLE_TEXT)).toBeTruthy();
-    expect(screen.getByText(NO_MENUS_TEXT)).toBeTruthy();
-  });
-
-  it('forgets every saved menu and past call after a confirmation', async () => {
-    const user = userEvent.setup();
-    const storage = filledStorage();
-    renderApp({ path: '/app/saved', storage });
-    await user.click(screen.getByRole('button', { name: 'Forget saved data' }));
-    await user.click(screen.getByRole('button', { name: 'Keep' }));
-    expect(storage.length).toBe(2);
-    await user.click(screen.getByRole('button', { name: 'Forget saved data' }));
-    await user.click(screen.getByRole('button', { name: 'Forget' }));
-    expect(storage.length).toBe(0);
-    expect(screen.getByText(NO_MENUS_TEXT)).toBeTruthy();
-  });
-});
 
 describe('Past calls', () => {
   it('says there are none yet, with a way to make one', () => {
@@ -147,7 +80,7 @@ describe('Past calls', () => {
     expect(oldest?.textContent).toContain('Nobody joined.');
   });
 
-  it('opens a call’s details: summary, date, time on hold, how it ended, the reason, the path and the map with that path lit', async () => {
+  it('opens a call’s details: summary, date, time on hold, how it ended, the reason, the path and its own map', async () => {
     const user = userEvent.setup();
     const withPath: PastCall = { ...CALLS[0]!, status: 'ended', summary: 'Reached Morgan in refunds.', path: demoPath(), answered: true, joined: true };
     renderApp({ path: '/app/calls', storage: filledStorage([withPath]) });
@@ -173,17 +106,20 @@ describe('Past calls', () => {
     await waitFor(() => {
       expect(map.querySelectorAll('.react-flow__node:not(.stub-node)').length).toBeGreaterThan(0);
     });
-    // Every node on the path this call took is lit.
+    // The map is this call's path and nothing else: every node on it is lit.
     const lit = map.querySelectorAll('.mnode[data-state="active"], .mnode[data-state="here"]');
     expect(lit).toHaveLength(withPath.path!.steps.length + 1);
-    expect(screen.getByRole('link', { name: 'Open the saved menu' }).getAttribute('href')).toBe(`/app/saved/${DEMO_COMPANY_ID}`);
+    expect(map.querySelectorAll('.mnode')).toHaveLength(withPath.path!.steps.length + 1);
+    expect(screen.queryByRole('link', { name: /saved menu/i })).toBeNull();
     await user.click(document.querySelector('.back-link') as HTMLElement);
     expect(window.location.pathname).toBe('/app/calls');
   });
 
   it('says when a call’s path wasn’t kept, and when a call isn’t on this device', () => {
     const { unmount } = renderApp({ path: '/app/calls/call-2', storage: filledStorage() });
-    expect(screen.getByText(NO_PATH_TEXT)).toBeTruthy();
+    // Neither the path nor a map: no other call's menu stands in for it.
+    expect(screen.getAllByText(NO_PATH_TEXT)).toHaveLength(2);
+    expect(document.querySelector('.call-map')).toBeNull();
     expect(screen.getByText('No summary was written for this call.')).toBeTruthy();
     unmount();
     renderApp({ path: '/app/calls/call-9', storage: filledStorage() });
@@ -219,5 +155,53 @@ describe('Past calls', () => {
     // A stored path for another company is not this call's, so the entry is refused.
     storage.setItem(PAST_CALLS_KEY, JSON.stringify([{ ...CALLS[0]!, path: { ...demoPath(), companyId: 'other' } }]));
     expect(store.readPastCalls()).toEqual({ calls: [], cleared: true });
+  });
+
+  it('forgets every past call, and any menu an older version saved, after a confirmation', async () => {
+    const user = userEvent.setup();
+    const storage = filledStorage();
+    renderApp({ path: '/app/calls', storage });
+    await user.click(screen.getByRole('button', { name: 'Forget past calls' }));
+    await user.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(storage.length).toBe(2);
+    await user.click(screen.getByRole('button', { name: 'Forget past calls' }));
+    await user.click(screen.getByRole('button', { name: 'Forget' }));
+    expect(storage.length).toBe(0);
+    expect(screen.getByText(NO_CALLS_TEXT)).toBeTruthy();
+  });
+});
+
+// Regression, from the owner (2 Dec 2026): "We dont need to save menus - we
+// just need to see past call." A past call's map was the company's saved map,
+// with every earlier call's menus on it and this call's path lit. Now it is
+// drawn from this call's own path alone.
+describe("a past call's map", () => {
+  // A second call that heard only the main menu and went to the queue on 3.
+  function otherPath(): CallPath {
+    const first = demoPath().steps[0]!;
+    if (first.heard.kind !== 'prompt') throw new Error('setup failed');
+    return {
+      companyId: DEMO_COMPANY_ID,
+      steps: [
+        { ...first, at: T0 + 86_400_000, heard: { ...first.heard, heardAt: T0 + 86_401_000 } },
+        { action: { kind: 'key', keys: '3' }, at: T0 + 86_420_000, heard: { kind: 'outcome', outcome: 'queue', heardAt: T0 + 86_425_000, confidence: 1, goalLabels: [] } },
+      ],
+    };
+  }
+
+  it('holds only that call’s steps, though other calls and an old saved menu hold more', async () => {
+    const storage = new FakeStorage();
+    storage.setItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID, serializeTree(oldSavedTree(demoPath(), otherPath())));
+    const store = new LocalStore(storage);
+    store.savePastCall({ ...CALLS[0]!, path: demoPath() });
+    store.savePastCall({ ...CALLS[1]!, path: otherPath() });
+    renderApp({ path: '/app/calls/call-2', storage });
+    const map = document.querySelector('.call-map') as HTMLElement;
+    await waitFor(() => {
+      expect(map.querySelectorAll('.mnode')).toHaveLength(otherPath().steps.length + 1);
+    });
+    // Start, the main menu and the queue: nothing from the first call's billing menu.
+    expect([...map.querySelectorAll('.mnode')].map((node) => node.getAttribute('data-kind'))).toEqual(['start', 'prompt', 'outcome']);
+    expect(map.querySelectorAll('.mnode:not([data-state="active"]):not([data-state="here"])')).toHaveLength(0);
   });
 });

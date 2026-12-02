@@ -72,10 +72,10 @@ for (const s of sizes) {
   console.log('join clicked:', await clickText('button', 'Join'));
   console.log('ended:', await waitFor(`/call ended|ended/i.test(document.body.innerText) && !(${joinVisible})`, 90000));
   await sleep(2000);
-  // The live call screen hides the tabs on a phone, so go to Saved menus by its address.
-  await send('Page.navigate', { url: `${base}/app/saved` });
+  // The live call screen hides the tabs on a phone, so go to Past calls by its address.
+  await send('Page.navigate', { url: `${base}/app/calls` });
   await sleep(3000);
-  await shot(`${s.name}-saved`);
+  await shot(`${s.name}-past`);
 }
 ws.close();
 chrome.kill();

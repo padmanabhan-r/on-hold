@@ -16,7 +16,7 @@ export const SPLASH_STILL_MS = 1000; // how long the still frame shows under red
 export const SPLASH_LEAVE_MS = 2500; // the fade starts: taps pass through to the start screen from here
 
 // Once per device (kept in local storage), and only when the visit opens on the
-// start screen: a deep link to a call or a saved menu goes straight there.
+// start screen: a deep link to a call or a past call goes straight there.
 // Reading is pure; markSplashSeen writes the flag once the splash shows.
 export function shouldShowSplash(pathname: string, storage: Storage | null): boolean {
   if (pathname !== '/' || storage === null) return false;

@@ -3,7 +3,6 @@
 // menu's keys themselves, and hand the call back so On Hold waits again. The
 // recorded demo has no such control. The server, socket and Voice SDK are fakes.
 import { DEMO_COMPANY_ID, TAKE_OVER_LIMIT, type CallEvent } from '@on-hold/protocol';
-import { emptyTree } from '@on-hold/menu-map';
 import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -20,12 +19,6 @@ afterEach(() => {
 
 // ---- the call on screen ----------------------------------------------------
 
-const tree = (() => {
-  const made = emptyTree('demo-helpline');
-  if (!made.ok) throw new Error('empty tree');
-  return made.value;
-})();
-
 function stamp(seq: number, at: number, body: Record<string, unknown>): CallEvent {
   return { callId: 'call-1', seq, at, ...body } as CallEvent;
 }
@@ -37,7 +30,7 @@ function feed(state: CallState, bodies: readonly [number, Record<string, unknown
 }
 
 function onHold(): CallState {
-  return feed(createCallState({ callId: 'call-1', startTree: tree, now: 0 }), [
+  return feed(createCallState({ callId: 'call-1', companyId: 'demo-helpline', now: 0 }), [
     [0, { type: 'call_started', companyId: 'demo-helpline', goalLabel: 'refunds' }],
     [9_000, { type: 'call_answered' }],
     [20_000, { type: 'menu_heard', text: 'For billing, press 2.', confidence: 0.9 }],
@@ -48,7 +41,7 @@ function onHold(): CallState {
 
 describe('the call state', () => {
   it('takes a take-over request during the menu or the hold, once, and not before the answer or once a person answered', () => {
-    const dialling = feed(createCallState({ callId: 'call-1', startTree: tree, now: 0 }), [[0, { type: 'call_started', companyId: 'demo-helpline', goalLabel: 'refunds' }]]);
+    const dialling = feed(createCallState({ callId: 'call-1', companyId: 'demo-helpline', now: 0 }), [[0, { type: 'call_started', companyId: 'demo-helpline', goalLabel: 'refunds' }]]);
     expect(reduceCall(dialling, { kind: 'take_over_requested' })).toBe(dialling);
 
     const held = onHold();

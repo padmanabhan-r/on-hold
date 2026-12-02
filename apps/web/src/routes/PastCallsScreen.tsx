@@ -1,8 +1,8 @@
 // Past calls (Req 8.2, 8.4, 8.12): every call this device kept, newest first,
 // each opening its details at /app/calls/<id>: the summary, when it was, the
-// hold time, how it ended, the reason, the path it took, and the company's
-// saved map with that path lit.
-import type { MenuTree } from '@on-hold/menu-map';
+// hold time, how it ended, the reason, the path it took, and that call's own
+// map, drawn from its path alone.
+import type { CallPath } from '@on-hold/menu-map';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { formatDuration } from '../calls/call-state.ts';
 import { useCall } from '../calls/CallProvider.tsx';
@@ -11,14 +11,13 @@ import { companyName } from '../companies.ts';
 import { Banner } from '../components/Banner.tsx';
 import { LiveMap } from '../components/LiveMap.tsx';
 import { MapList } from '../components/MapList.tsx';
-import { CompanyName, ForgetSaved, viewOf } from '../components/SavedParts.tsx';
+import { BackLink, callView, CompanyName, ForgetPastCalls } from '../components/PastCallParts.tsx';
 import { formatDateTime } from '../format.ts';
 import { withFullWords } from '../map/focus.ts';
 import { placeNew } from '../map/grid-layout.ts';
 import { SampleCard } from '../components/SampleSticker.tsx';
 import { followLink } from '../router.ts';
 import type { PastCall } from '../store/past-calls.ts';
-import { BackLink } from './SavedScreen.tsx';
 
 export const PAST_CALLS_TITLE = 'Past calls';
 export const NO_CALLS_TEXT = 'No past calls yet';
@@ -140,41 +139,31 @@ export function PastCallsScreen() {
               ))}
             </ol>
           )}
-          <ForgetSaved store={store} onForgot={() => setVersion((v) => v + 1)} />
+          <ForgetPastCalls store={store} onForgot={() => setVersion((v) => v + 1)} />
         </>
       )}
     </main>
   );
 }
 
-function CallMap({ tree, call }: { readonly tree: MenuTree; readonly call: PastCall }) {
-  const view = useMemo(
-    () => withFullWords(viewOf(tree, call.path), (call.path?.steps ?? []).flatMap((step) => (step.heard.kind === 'prompt' ? [step.heard.text] : []))),
-    [tree, call.path],
-  );
-  const layout = useMemo(() => placeNew(new Map(), view), [view]);
+// This call's map alone (owner, 2 Dec 2026: no saved menus, only past calls).
+function CallMap({ path, companyId }: { readonly path: CallPath; readonly companyId: string }) {
+  const view = useMemo(() => {
+    const own = callView(path);
+    return own === null ? null : withFullWords(own, path.steps.flatMap((step) => (step.heard.kind === 'prompt' ? [step.heard.text] : [])));
+  }, [path]);
+  const layout = useMemo(() => (view === null ? null : placeNew(new Map(), view)), [view]);
+  if (view === null || layout === null) return <p className="empty">{NO_PATH_TEXT}</p>;
   return (
     <div className="call-map">
-      <LiveMap
-        view={view}
-        layout={layout}
-        ring={null}
-        signal="still"
-        label={`Saved menu map of ${companyName(call.companyId)}, with the path this call took lit`}
-      />
+      <LiveMap view={view} layout={layout} ring={null} signal="still" label={`Menu map of this call to ${companyName(companyId)}`} />
     </div>
   );
 }
 
 export function CallDetailScreen({ callId }: { readonly callId: string }) {
-  const { store } = useCall();
   const { calls, cleared } = usePastCalls(0);
   const call = calls?.find((past) => past.id === callId) ?? null;
-  const tree = useMemo(() => {
-    if (call === null) return null;
-    const trees = store.savedTrees().trees;
-    return trees.find((saved) => saved.companyId === call.companyId) ?? null;
-  }, [store, call]);
   const ids = { summary: useId(), map: useId() };
 
   if (calls === null) return <main className="page call-detail" id="main" />;
@@ -188,7 +177,6 @@ export function CallDetailScreen({ callId }: { readonly callId: string }) {
       </main>
     );
   }
-  const savedPath = `/app/saved/${call.companyId}`;
   return (
     <main className="page call-detail" id="main">
       <BackLink path="/app/calls" label={PAST_CALLS_TITLE} />
@@ -243,18 +231,9 @@ export function CallDetailScreen({ callId }: { readonly callId: string }) {
 
       <section className="call-detail__section" aria-labelledby={ids.map}>
         <h2 className="section-title" id={ids.map}>
-          The company’s map
+          The call’s map
         </h2>
-        {tree === null ? (
-          <p className="empty">No saved menu for this company on this device.</p>
-        ) : (
-          <>
-            <CallMap tree={tree} call={call} />
-            <a className="text-link" href={savedPath} onClick={followLink(savedPath)}>
-              Open the saved menu
-            </a>
-          </>
-        )}
+        {call.path == null ? <p className="empty">{NO_PATH_TEXT}</p> : <CallMap path={call.path} companyId={call.companyId} />}
       </section>
     </main>
   );

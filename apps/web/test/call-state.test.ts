@@ -1,5 +1,5 @@
 // The call-state reducer (Req 2.4, 4.1, 4.6, 5.1, 5.3, 5.5, 6.1).
-import { buildMapView, emptyTree, merge, type MenuTree } from '@on-hold/menu-map';
+import { buildMapView, emptyTree, merge } from '@on-hold/menu-map';
 import {
   DEMO_COMPANY_ID,
   DEMO_GOAL_LABEL,
@@ -25,12 +25,6 @@ import { ReplaySource } from '../src/calls/replay-source.ts';
 const T0 = Date.UTC(2026, 10, 30, 12, 0, 0);
 const CALL_ID = 'replay-test-1';
 
-function startTree(companyId: string = DEMO_COMPANY_ID): MenuTree {
-  const result = emptyTree(companyId);
-  if (!result.ok) throw new Error(`emptyTree failed: ${result.error.rule}`);
-  return result.value;
-}
-
 // Builds a call's Call_Events from bodies and their times after T0, numbered from 0.
 function events(...items: readonly (readonly [number, CallEventBody])[]): CallEvent[] {
   return items.map(([ms, body], seq): CallEvent => ({ ...body, callId: CALL_ID, at: T0 + ms, seq }));
@@ -44,7 +38,7 @@ function run(state: CallState, inputs: readonly (CallEvent | CallInput)[]): Call
 }
 
 function fresh(companyId?: string): CallState {
-  return createCallState({ callId: CALL_ID, startTree: startTree(companyId), now: T0 });
+  return createCallState({ callId: CALL_ID, companyId: companyId ?? DEMO_COMPANY_ID, now: T0 });
 }
 
 const tick = (ms: number): CallInput => ({ kind: 'tick', now: T0 + ms });
@@ -239,9 +233,12 @@ describe('connection and summary (Req 2.5, 5.6)', () => {
 });
 
 describe('the map (Req 4.1, 4.6)', () => {
-  it('starts from the start tree view, then merges the Call_Path so far on each completed step', () => {
+  it('starts from an empty tree for the company, then merges the Call_Path so far on each completed step', () => {
     const state = fresh();
-    const startView = buildMapView(state.startTree);
+    const empty = emptyTree(DEMO_COMPANY_ID);
+    if (!empty.ok) throw new Error('no tree');
+    expect(state.startTree).toEqual(empty.value);
+    const startView = buildMapView(empty.value);
     expect(startView.ok && state.view).toEqual(startView.ok ? startView.value : null);
 
     const all = firstCallJoined();
@@ -253,9 +250,8 @@ describe('the map (Req 4.1, 4.6)', () => {
     const done = run(state, all);
     const path = toCallPath(all);
     if (path === null) throw new Error('no Call_Path');
-    const merged = merge(state.startTree, path);
+    const merged = merge(empty.value, path);
     if (!merged.ok) throw new Error(merged.error.code);
-    expect(done.tree).toEqual(merged.value.tree);
     expect(done.path).toEqual(path);
     const view = buildMapView(merged.value.tree, path);
     expect(view.ok && done.view).toEqual(view.ok ? view.value : null);
@@ -291,7 +287,6 @@ describe('the map (Req 4.1, 4.6)', () => {
     const broken = run(before, [onHold, line, tick(10_000)]);
     expect(broken.mapError).toBe(true);
     expect(broken.view).toBe(before.view);
-    expect(broken.tree).toBe(before.tree);
     expect(broken.path).toBe(before.path);
     expect(broken.status).toBe('on_hold');
     expect(broken.transcript?.text).toBe('Your call matters.');
@@ -329,7 +324,7 @@ describe('ReplaySource into reduceCall', () => {
     source.onEvent((event) => received.push(event));
     const result = await source.start({ companyId: DEMO_COMPANY_ID, reason: 'I need a refund' });
     if (!result.ok) throw new Error('start refused');
-    let state = createCallState({ callId: result.callId, startTree: startTree(), now: T0 });
+    let state = createCallState({ callId: result.callId, companyId: DEMO_COMPANY_ID, now: T0 });
     const statuses: (CallStatus | null)[] = [];
     source.onEvent((event) => {
       state = reduceCall(state, { kind: 'event', event });

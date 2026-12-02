@@ -30,7 +30,6 @@ import {
   SAMPLE_FOOT_TEXT,
   MAP_ERROR_TEXT,
   SAVE_FAILED_TEXT,
-  TREE_CLEARED_TEXT,
 } from '../src/routes/LiveCallScreen.tsx';
 import { LocalStore, PAST_CALLS_KEY, TREE_KEY_PREFIX } from '../src/store/local-store.ts';
 import { FakeEventSource } from './support/fake-source.ts';
@@ -293,8 +292,10 @@ describe('A person answers', () => {
     expect(holdTime()).toBe(holdBefore);
 
     const store = new LocalStore(storage);
-    expect(store.loadTree(DEMO_COMPANY_ID).tree.nodes).toHaveLength(4);
+    // Only the past call is kept, with its own path; no menu is saved.
+    expect(storage.getItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID)).toBeNull();
     const [saved] = store.readPastCalls().calls;
+    expect(saved?.path?.steps).toHaveLength(3);
     expect(saved).toMatchObject({
       id: source.callId,
       companyId: DEMO_COMPANY_ID,
@@ -416,12 +417,13 @@ describe('Errors and edge cases', () => {
     expect(screen.getByTestId('summary').textContent).toBe('The line dropped on hold.');
   });
 
-  it('clears a saved menu it cannot read and says so', async () => {
+  it('never reads a menu an older version saved, readable or not, and starts the map empty', async () => {
     const storage = new FakeStorage();
     storage.setItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID, '{"version":1');
+    storage.setItem(TREE_KEY_PREFIX + 'another-company', '{"version":1');
     await startCall({ storage });
-    expect(screen.getByText(TREE_CLEARED_TEXT)).toBeTruthy();
-    expect(storage.getItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(drawnNodes()).toBeLessThanOrEqual(1);
   });
 
   it('moves nothing under reduced motion: the chase is a still pattern and nodes appear in one step', async () => {

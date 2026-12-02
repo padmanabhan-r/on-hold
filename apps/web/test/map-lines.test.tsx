@@ -45,7 +45,7 @@ function heldView() {
 describe('Map lines', () => {
   it('gives every drawn node its size and its handles, so no edge waits for a measurement', () => {
     const view = heldView();
-    const flow = toFlow(view, placeNew(new Map(), view), { ring: 'chase', showConfirmed: false, signal: 'hold' });
+    const flow = toFlow(view, placeNew(new Map(), view), { ring: 'chase', signal: 'hold' });
     for (const node of [...flow.nodes, ...flow.stubNodes]) {
       expect(node.measured, node.id).toEqual({ width: node.width, height: node.height });
       const [target, ...sources] = node.handles ?? [];
@@ -60,7 +60,7 @@ describe('Map lines', () => {
 
   it('starts each option’s line from its own point under the menu, in the menu’s order', () => {
     const view = heldView();
-    const flow = toFlow(view, placeNew(new Map(), view), { ring: 'chase', showConfirmed: false, signal: 'hold' });
+    const flow = toFlow(view, placeNew(new Map(), view), { ring: 'chase', signal: 'hold' });
     const byId = new Map([...flow.nodes, ...flow.stubNodes].map((node) => [node.id, node]));
     const lines = [...flow.edges, ...flow.stubEdges];
     for (const line of lines) {

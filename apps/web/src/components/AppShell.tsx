@@ -1,6 +1,5 @@
 // The app's frame. On a laptop a sidebar: the wordmark, New call, the live
-// call while one runs (its light and hold time), Saved menus, Past calls and
-// Plans, with a quiet Privacy link at its foot. On a phone a bar
+// call while one runs (its light and hold time), Past calls and Plans, with a quiet Privacy link at its foot. On a phone a bar
 // of tabs along the bottom; the live call takes the whole screen, so Join
 // never shares the bottom edge with the tabs. When a person answers, the live
 // call's item turns green wherever you are in the app. The sample call's
@@ -9,7 +8,7 @@ import type { ReactNode } from 'react';
 import { formatDuration, holdSeconds } from '../calls/call-state.ts';
 import { useCall } from '../calls/CallProvider.tsx';
 import { followLink, type Route } from '../router.ts';
-import { CallsMark, CreditMark, KeysMark, MapMark } from './NavIcons.tsx';
+import { CallsMark, CreditMark, KeysMark } from './NavIcons.tsx';
 import { SampleSticker } from './SampleSticker.tsx';
 import { useMedia } from './use-media.ts';
 
@@ -63,7 +62,6 @@ interface Item {
 }
 
 const ITEMS: readonly Item[] = [
-  { path: '/app/saved', label: 'Saved menus', short: 'Saved', routes: ['saved', 'saved-company'], mark: <MapMark /> },
   { path: '/app/calls', label: 'Past calls', short: 'Past calls', routes: ['calls', 'call-detail'], mark: <CallsMark /> },
   { path: '/app/plans', label: 'Plans', short: 'Plans', routes: ['plans'], mark: <CreditMark /> },
 ];

@@ -60,7 +60,7 @@ describe('offline after one load', () => {
     await sw.fire('install');
     await sw.fire('activate');
     sw.setNetwork(offline);
-    for (const path of ['/', '/app', '/app/call', '/app/saved/demo-helpline', '/app/calls/replay-1', '/privacy']) {
+    for (const path of ['/', '/app', '/app/call', '/app/calls/replay-1', '/privacy']) {
       const fired = await sw.fetchEvent(path, 'navigate');
       expect(await fired.response?.text(), path).toBe(SHELL);
     }

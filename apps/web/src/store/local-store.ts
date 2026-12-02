@@ -1,31 +1,18 @@
-// The Local_Store (Req 8.1 to 8.5, 8.12): saved Menu_Trees and Past_Calls in
-// the browser's storage. It takes a `Storage`, so tests pass one that fails.
-// Every write reports whether it worked; nothing here throws.
-import { emptyTree, loadTree, serializeTree, type MenuTree } from '@on-hold/menu-map';
+// The Local_Store (Req 8.2 to 8.5, 8.12): Past_Calls in the browser's
+// storage. It takes a `Storage`, so tests pass one that fails. Every write
+// reports whether it worked; nothing here throws.
+//
+// Menus are no longer saved (owner, 2 Dec 2026): each call's map is its own,
+// kept with its Past_Call. Menu trees an older version saved under
+// TREE_KEY_PREFIX are never read; forgetting removes them with the rest.
 import { parsePastCall, withPastCall, type PastCall } from './past-calls.ts';
 
 export const TREE_KEY_PREFIX = 'on-hold:v1:tree:';
 export const PAST_CALLS_KEY = 'on-hold:v1:past-calls';
 
-export interface LoadedTree {
-  readonly tree: MenuTree;
-  readonly cleared: boolean; // a stored tree couldn't be read and was removed
-}
-
 export interface LoadedPastCalls {
   readonly calls: readonly PastCall[]; // oldest first
   readonly cleared: boolean; // at least one entry couldn't be read and was removed
-}
-
-export interface SavedTrees {
-  readonly trees: readonly MenuTree[]; // in Company_Id order
-  readonly cleared: boolean;
-}
-
-function newTree(companyId: string): MenuTree {
-  const result = emptyTree(companyId);
-  if (!result.ok) throw new Error(`Not a valid Company_Id: ${result.error.rule}`);
-  return result.value;
 }
 
 export class LocalStore {
@@ -78,45 +65,6 @@ export class LocalStore {
     }
   }
 
-  // The tree stored for a company, or an empty one. A tree the Loader
-  // rejects, or one stored under another company's key, is removed (Req 8.3, 8.4).
-  loadTree(companyId: string): LoadedTree {
-    const key = TREE_KEY_PREFIX + companyId;
-    const text = this.#get(key);
-    if (text === null) return { tree: newTree(companyId), cleared: false };
-    const loaded = loadTree(text);
-    if (loaded.ok && loaded.value.companyId === companyId) return { tree: loaded.value, cleared: false };
-    this.#remove(key);
-    return { tree: newTree(companyId), cleared: true };
-  }
-
-  // Replaces any tree stored for the tree's company (Req 8.1).
-  saveTree(tree: MenuTree): boolean {
-    return this.#set(TREE_KEY_PREFIX + tree.companyId, serializeTree(tree));
-  }
-
-  // Every stored tree that loads; the others are removed (Req 8.4, 8.6).
-  savedTrees(): SavedTrees {
-    let cleared = false;
-    const trees: MenuTree[] = [];
-    const ids = this.#keys()
-      .filter((key) => key.startsWith(TREE_KEY_PREFIX))
-      .map((key) => key.slice(TREE_KEY_PREFIX.length))
-      .sort();
-    for (const id of ids) {
-      const valid = emptyTree(id).ok;
-      if (!valid) {
-        this.#remove(TREE_KEY_PREFIX + id);
-        cleared = true;
-        continue;
-      }
-      const loaded = this.loadTree(id);
-      if (loaded.cleared) cleared = true;
-      else trees.push(loaded.tree);
-    }
-    return { trees, cleared };
-  }
-
   // Past_Calls oldest first. Entries that can't be read are removed (Req 8.4).
   readPastCalls(): LoadedPastCalls {
     const text = this.#get(PAST_CALLS_KEY);
@@ -144,7 +92,7 @@ export class LocalStore {
     return this.#set(PAST_CALLS_KEY, JSON.stringify(withPastCall(calls, call)));
   }
 
-  // Removes every saved tree and Past_Call (Req 8.12).
+  // Removes every Past_Call, and any menu tree an older version saved (Req 8.12).
   forgetAll(): void {
     for (const key of this.#keys()) {
       if (key.startsWith(TREE_KEY_PREFIX) || key === PAST_CALLS_KEY) this.#remove(key);

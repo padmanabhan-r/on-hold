@@ -1,6 +1,6 @@
 // Runs one call at a time for the screens. It feeds the Event_Source's
 // Call_Events and connection state through reduceCall, ticks the clock once a second, saves
-// the tree and a Past_Call when the call ends, shows the notification when a
+// a Past_Call when the call ends, shows the notification when a
 // person answers, and lets join reach the source at most once per call.
 // Screens see only useCall(); they never touch the source (Req 2.2).
 import { sampleSummary } from './sample.ts';
@@ -44,7 +44,6 @@ export interface CallContextValue {
   readonly companies: readonly Company[]; // the companies this page can call
   readonly dialsNumbers: boolean; // a typed number can be sent to the server (live calls)
   readonly connection: ConnectionState;
-  readonly treeCleared: boolean; // the stored tree couldn't be read at call start
   readonly saveFailed: boolean; // a Local_Store write failed when the call ended
   readonly notify: NotifyState | 'checking';
   readonly joinsInBrowser: boolean; // a live call: Join brings it to this page
@@ -137,7 +136,6 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
   const [call, setCall] = useState<CallState | null>(null);
   const [session, setSession] = useState<CallSession | null>(null);
   const [connection, setConnection] = useState<ConnectionState>('connected');
-  const [treeCleared, setTreeCleared] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [notify, setNotify] = useState<NotifyState | 'checking'>('checking');
   const [ringState, setRingState] = useState<RingState | null>(null);
@@ -180,12 +178,8 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
       const summaryLater = ended && savedRef.current && next.summary !== previous.summary;
       if (!firstEnd && !summaryLater) return;
       const pastCall = pastCallOf(next, current, endedByYouRef.current, !source.joinsInBrowser);
-      let ok = pastCall === null || store.savePastCall(pastCall);
-      if (firstEnd) {
-        savedRef.current = true;
-        // The tree from the last merge with no Path_Error, or the start tree (Req 8.1).
-        ok = store.saveTree(next.tree) && ok;
-      }
+      const ok = pastCall === null || store.savePastCall(pastCall);
+      if (firstEnd) savedRef.current = true;
       if (!ok) setSaveFailed(true);
     },
     [notifyEnv, store, source],
@@ -208,14 +202,13 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
   // Sets up the call on screen once its company is known, then plays the events that came first.
   const begin = useCallback(
     (callId: string, companyId: string, reason: string, requestedAt: number, events: readonly CallEvent[]) => {
-      const loaded = store.loadTree(companyId);
       const nextSession: CallSession = {
         companyId,
         reason,
         goalLabel: findCompany(companyId)?.goalLabel ?? '',
         requestedAt,
       };
-      const state = createCallState({ callId, startTree: loaded.tree, now: requestedAt });
+      const state = createCallState({ callId, companyId, now: requestedAt });
       sessionRef.current = nextSession;
       callRef.current = state;
       notifiedRef.current = false;
@@ -223,11 +216,10 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
       endedByYouRef.current = false;
       setSession(nextSession);
       setCall(state);
-      setTreeCleared(loaded.cleared);
       setSaveFailed(false);
       for (const event of events) apply({ kind: 'event', event });
     },
-    [store, apply],
+    [apply],
   );
 
   // An event for a call to a typed number, before its company is known.
@@ -406,7 +398,6 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
       companies,
       dialsNumbers: source.startByNumber !== undefined,
       connection,
-      treeCleared,
       saveFailed,
       notify,
       joinsInBrowser: source.joinsInBrowser,
@@ -427,7 +418,7 @@ export function CallProvider({ source, store, notifyEnv, clock = Date.now, playe
       store,
       clock,
     }),
-    [call, session, live, connecting, companies, connection, treeCleared, saveFailed, notify, source, ringState, listen, onListenAudio, playerContext, start, join, end, takeOver, handBack, sendDigits, requestNotify, layoutFor, store, clock],
+    [call, session, live, connecting, companies, connection, saveFailed, notify, source, ringState, listen, onListenAudio, playerContext, start, join, end, takeOver, handBack, sendDigits, requestNotify, layoutFor, store, clock],
   );
 
   return <CallContext value={value}>{children}</CallContext>;

@@ -1,10 +1,9 @@
 // The options a menu offered and the call did not take, drawn as faint stubs.
-import { emptyTree, merge } from '@on-hold/menu-map';
-import { DEMO_COMPANY_ID, DEMO_COMPANY_NAME, FIRST_RECORDING, toCallPath, type CallEvent } from '@on-hold/protocol';
+import { DEMO_COMPANY_ID, FIRST_RECORDING, toCallPath, type CallEvent } from '@on-hold/protocol';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LocalStore, TREE_KEY_PREFIX } from '../src/store/local-store.ts';
+import { LocalStore } from '../src/store/local-store.ts';
 import { FakeEventSource } from './support/fake-source.ts';
 import { FakeStorage } from './support/fake-storage.ts';
 import { recordingEvents } from './support/recording.ts';
@@ -86,23 +85,27 @@ describe('Options not taken, on the live map', () => {
   });
 });
 
-describe('Options not taken, on the Saved map', () => {
-  it('draws the stubs for a saved menu that has no active path', async () => {
+describe("Options not taken, on a past call's map", () => {
+  it('draws the stubs beside the path the call took', async () => {
     const storage = new FakeStorage();
-    const start = emptyTree(DEMO_COMPANY_ID);
     const path = toCallPath(recordingEvents(FIRST_RECORDING, 'joined', 'call-1', T0) as CallEvent[]);
-    if (!start.ok || path === null) throw new Error('setup failed');
-    const merged = merge(start.value, path);
-    if (!merged.ok) throw new Error('merge failed');
-    new LocalStore(storage).saveTree(merged.value.tree);
-    expect(storage.getItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID)).not.toBeNull();
-    renderApp({ path: '/app/saved', storage });
-    await userEvent.setup().click(screen.getByRole('link', { name: `${DEMO_COMPANY_NAME} (fictional)` }));
-    const map = document.querySelector('.saved-map') as HTMLElement;
+    if (path === null) throw new Error('setup failed');
+    new LocalStore(storage).savePastCall({
+      id: 'call-1',
+      date: T0,
+      companyId: DEMO_COMPANY_ID,
+      reason: 'I need a refund',
+      goalLabel: 'refunds',
+      status: 'ended',
+      holdSeconds: 36,
+      summary: null,
+      path,
+    });
+    renderApp({ path: '/app/calls/call-1', storage });
+    const map = document.querySelector('.call-map') as HTMLElement;
     await waitFor(() => {
       expect(stubs(map).map(([key]) => key)).toEqual(['1', '3', '2', '3']);
     });
     expect(map.querySelectorAll('.pager-ring')).toHaveLength(0);
-    expect(map.querySelector('.map-list')?.textContent).not.toContain('Pay a bill');
   });
 });

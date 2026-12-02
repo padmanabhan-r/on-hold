@@ -54,7 +54,7 @@ describe('Short node names', () => {
   it('names every node of the person state', () => {
     expect(namesOf(demoView('person_detected'))).toEqual(['Call start', 'Main menu', 'Billing and refunds', 'Person']);
   });
-  it('names the Saved map the same way, from the tree alone', () => {
+  it('names a map with no Active_Path the same way, from the tree alone', () => {
     const view = demoView(null);
     expect(namesOf(view)).toContain('Billing and refunds');
     expect(namesOf(view)).toContain('Main menu');

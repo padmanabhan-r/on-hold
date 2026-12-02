@@ -1,5 +1,5 @@
-// The Local_Store over a fake Storage (Req 8.1 to 8.5, 8.12).
-import { emptyTree, merge, serializeTree, treesEqual, type MenuTree } from '@on-hold/menu-map';
+// The Local_Store over a fake Storage (Req 8.2 to 8.5, 8.12).
+import { emptyTree, merge, serializeTree, type MenuTree } from '@on-hold/menu-map';
 import { DEMO_COMPANY_ID, FIRST_RECORDING, toCallPath } from '@on-hold/protocol';
 import { describe, expect, it } from 'vitest';
 import { LocalStore, PAST_CALLS_KEY, TREE_KEY_PREFIX } from '../src/store/local-store.ts';
@@ -32,41 +32,12 @@ function pastCall(n: number, overrides: Partial<PastCall> = {}): PastCall {
   };
 }
 
-describe('LocalStore trees', () => {
-  it('gives an empty tree when nothing is stored, and the stored one after a save, replacing the last', () => {
-    const storage = new FakeStorage();
-    const store = new LocalStore(storage);
-    const empty = store.loadTree(DEMO_COMPANY_ID);
-    expect(empty.cleared).toBe(false);
-    expect(empty.tree.nodes).toHaveLength(1);
-    expect(store.saveTree(empty.tree)).toBe(true);
-    const tree = demoTree();
-    expect(store.saveTree(tree)).toBe(true);
-    expect(storage.getItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID)).toBe(serializeTree(tree));
-    expect(treesEqual(store.loadTree(DEMO_COMPANY_ID).tree, tree)).toBe(true);
-    expect(store.savedTrees().trees.map((saved) => saved.companyId)).toEqual([DEMO_COMPANY_ID]);
-  });
-
-  it('removes a tree the Loader rejects and reports it', () => {
-    const storage = new FakeStorage();
-    storage.setItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID, '{"version":1,');
-    const store = new LocalStore(storage);
-    const loaded = store.loadTree(DEMO_COMPANY_ID);
-    expect(loaded.cleared).toBe(true);
-    expect(loaded.tree.nodes).toHaveLength(1);
-    expect(storage.getItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID)).toBeNull();
-    storage.setItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID, 'not json');
-    expect(store.savedTrees()).toEqual({ trees: [], cleared: true });
-    expect(storage.length).toBe(0);
-  });
-
+describe('LocalStore writes', () => {
   it('reports a write that fails', () => {
     const storage = new FakeStorage();
     storage.failWrites = true;
-    const store = new LocalStore(storage);
-    expect(store.saveTree(demoTree())).toBe(false);
-    expect(store.savePastCall(pastCall(1))).toBe(false);
-    expect(new LocalStore(null).saveTree(demoTree())).toBe(false);
+    expect(new LocalStore(storage).savePastCall(pastCall(1))).toBe(false);
+    expect(new LocalStore(null).savePastCall(pastCall(1))).toBe(false);
   });
 });
 
@@ -110,15 +81,14 @@ describe('LocalStore past calls', () => {
     }
   });
 
-  it('forgets every saved tree and past call, and nothing else', () => {
+  it('forgets every past call and any menu an older version saved, and nothing else', () => {
     const storage = new FakeStorage();
     const store = new LocalStore(storage);
-    store.saveTree(demoTree());
+    storage.setItem(TREE_KEY_PREFIX + DEMO_COMPANY_ID, serializeTree(demoTree()));
     store.savePastCall(pastCall(1));
     storage.setItem('other-app', 'keep');
     store.forgetAll();
     expect(storage.keys()).toEqual(['other-app']);
-    expect(store.savedTrees().trees).toEqual([]);
     expect(store.readPastCalls().calls).toEqual([]);
   });
 });

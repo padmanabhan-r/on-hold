@@ -100,7 +100,7 @@ describe('Opening splash', () => {
   it('never shows on a deep link, and only when storage can remember it', () => {
     renderApp({ path: '/app' });
     expect(splash()).toBeNull();
-    renderApp({ path: '/app/saved' });
+    renderApp({ path: '/app/calls' });
     expect(splash()).toBeNull();
     expect(shouldShowSplash('/app/call', window.localStorage)).toBe(false);
     expect(shouldShowSplash('/', null)).toBe(false);

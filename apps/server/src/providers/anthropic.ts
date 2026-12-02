@@ -217,8 +217,10 @@ const MENU_SYSTEM =
   'and no option names their question exactly, choose the option for "any other queries", "all other inquiries", a ' +
   'representative or an agent: a person answers questions, while options to make a booking, pay or check a status are ' +
   'self-service steps that end in a text message or a recording and hang up (Air India\'s "For new booking, press one" ' +
-  'sends a booking link and ends the call). If no option fits exactly and the menu may still be reading its options, ' +
-  'choose "listen" to hear the rest: menus often end with the option for other queries or an agent. ' +
+  'sends a booking link and ends the call). Never choose an option to make a new booking, buy, pay or sign up for a caller ' +
+  'who only has a question, however close its topic. If no option names the question exactly and no option for other ' +
+  'queries or an agent has been read yet, choose "listen" to hear the rest of the menu, even after several options: menus ' +
+  'usually end with that option (Air India reads "For any other queries, press six" a second after its fifth option). ' +
   'Use "listen" only while a keyed menu is still reading and the department\'s option has not been heard yet, or while a voice ' +
   'assistant is still talking and has not asked anything yet; never once a keyed menu has been read to its end.';
 

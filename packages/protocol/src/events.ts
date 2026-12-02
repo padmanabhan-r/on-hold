@@ -13,6 +13,11 @@ export type CallEventBody =
   // The company's line answered: the menu is being listened to.
   | { readonly type: 'call_answered' }
   | { readonly type: 'menu_heard'; readonly text: string; readonly confidence: number }
+  // A short name for a menu step on the map (1 Dec 2026, the owner: "the boxes
+  // drawn on the map must be perfect and accurate"), written by the
+  // Planning_Model after the step was drawn. `text` is the step's menu_heard
+  // text; the name is for drawing only and never changes a node's identity.
+  | { readonly type: 'step_labelled'; readonly text: string; readonly label: string }
   // keys: '0'-'9', '*', '#'. reason: why the assistant chose them.
   | { readonly type: 'key_pressed'; readonly keys: string; readonly reason: string }
   | { readonly type: 'speech_said'; readonly text: string }
@@ -51,6 +56,7 @@ export const CALL_EVENT_TYPES: readonly CallEventType[] = Object.freeze([
   'call_started',
   'call_answered',
   'menu_heard',
+  'step_labelled',
   'key_pressed',
   'speech_said',
   'transcript_line',

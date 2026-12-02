@@ -40,6 +40,7 @@ export interface FlowOptions {
   readonly signal?: Signal; // what the lines carry; 'still' when not given
   readonly pendingKey?: string | null;
   readonly hereFlag?: string | null; // drawn on the node the call is at now
+  readonly labels?: ReadonlyMap<string, string>; // the Planning_Model's step names, by text (step_labelled)
 }
 
 export interface Flow {
@@ -51,7 +52,7 @@ export interface Flow {
 
 export function toFlow(view: MapView, layout: Layout, options: FlowOptions): Flow {
   const confirmed = new Map(view.edges.map((edge) => [edge.childId, edge.lastConfirmed]));
-  const names = nodeNames(view);
+  const names = nodeNames(view, options.labels);
   const signal = options.signal ?? 'still';
   const here = new Set(view.nodes.filter((node) => node.here).map((node) => node.id));
   // Each menu's options, in the menu's order, for one handle per option.

@@ -474,5 +474,7 @@ export function answerFor(ask: ModelAsk, variant: number): ModelAnswer | null {
       return { purpose: 'handover', kind: pick(['other', 'objection', 'machine_question'] as const, v) };
     case 'summary':
       return { purpose: 'summary', text: pick(['Pressed 2 then 1 and reached Morgan.', `Ring ${STRANGER_NUMBER} back.`, '', 'word '.repeat(90)], v) };
+    case 'label':
+      return { purpose: 'label', label: pick(['Main menu', 'Billing and refunds', `Call ${STRANGER_NUMBER}`, 'x'.repeat(50)], v) };
   }
 }

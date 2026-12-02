@@ -1,0 +1,95 @@
+{
+  "about": "The seventh real helpline call (1 Dec 2026, Marriott Reservations, call f4c75157): what speech-to-text committed of the company's side, Segment by Segment, with when each was committed in seconds after the Listen_Stream started. The engine waited through the greeting, the French option and two recording notices, and each wait drew a box on the map, so the map read as random boxes. The voice assistant then asked how it could help; the voice agent had the line from 33.7 s and spoke at 34.4, 52.5, 66.4, 86.3, 105.1 and 130.7 s (its words aren't in the stored transcript). The bot said twice that it was 'having a hard time understanding', and the owner heard the agent say the same sentence again. 'One moment while I transfer you to an associate' was taken as the queue at 138.6 s. No phone numbers.",
+  "reason": "I have a question about booking a room in Chicago next month",
+  "agentSpokeAt": [
+    34.4,
+    52.5,
+    66.4,
+    86.3,
+    105.1,
+    130.7
+  ],
+  "queueAt": 138.6,
+  "segments": [
+    {
+      "at": 2.4,
+      "text": "Thanks for calling Marriott."
+    },
+    {
+      "at": 9.1,
+      "text": "Pour le service en français, appuyez sur le 3."
+    },
+    {
+      "at": 23.1,
+      "text": "Please note that this call may be monitored, recorded, transcribed, and analyzed using artificial intelligence to help improve our service and assist our associates."
+    },
+    {
+      "at": 31.2,
+      "text": "For more information about how Marriott processes personal information, visit our Privacy Center at marriott.com."
+    },
+    {
+      "at": 33.1,
+      "text": "How may I help you today?"
+    },
+    {
+      "at": 48.8,
+      "text": "Apologies. It seems I'm having a hard time understanding you. You can say things like, \"Cancel reservation,\" or, \"Rewards balance.\""
+    },
+    {
+      "at": 50.9,
+      "text": "What can I help you with?"
+    },
+    {
+      "at": 64.9,
+      "text": "Apologies. It seems I'm having a hard time understanding you. Please tell me, how may I help you today?"
+    },
+    {
+      "at": 76.6,
+      "text": "I can send you a text message with a direct link to complete your reservation on marriott.com."
+    },
+    {
+      "at": 81.8,
+      "text": "Currently, text messaging is only available on US-based phone numbers."
+    },
+    {
+      "at": 84.4,
+      "text": "Would you like me to send you a text?"
+    },
+    {
+      "at": 93.4,
+      "text": "Okay."
+    },
+    {
+      "at": 101.3,
+      "text": "Just so you know, the best way to book a reservation is online at marriott.com or on the Marriott mobile app."
+    },
+    {
+      "at": 104.2,
+      "text": "Are you currently a Marriott Bonvoy member?"
+    },
+    {
+      "at": 117.9,
+      "text": "While we are waiting to transfer you to the next available associate, would you be interested in learning more about the Marriott Bonvoy Bevy American Express Card?"
+    },
+    {
+      "at": 122.2,
+      "text": "Eligible applicants can earn 85,000 bonus points."
+    },
+    {
+      "at": 125.8,
+      "text": "Additional terms and conditions apply"
+    },
+    {
+      "at": 129.8,
+      "text": "To learn more, you can say yes or no"
+    },
+    {
+      "at": 138.0,
+      "text": "One moment while I transfer you to an associate"
+    },
+    {
+      "at": 153.3,
+      "text": "Travel is better as a Marriott Bonvoy member. Access exclusive room rights, earn points toward free nights, and enjoy complimentary wifi during your stays. Ask our representative to enroll you today."
+    }
+  ]
+}

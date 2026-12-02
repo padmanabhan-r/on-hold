@@ -175,7 +175,9 @@ const MENU_SYSTEM =
   'about this, please?"), joined to your answer when it helps ("No, thank you. Could I speak with someone about this, please?"). ' +
   'Never ask for a person in two answers in a row. Once anything you said asked for a person, do not ask again: answer only the question ' +
   '("No, thank you.", "I\'m not sure."), unless the line says it did not understand or asks again what you need, and then ' +
-  'in different words. Never say a sentence you have already said on this call. If the line asks whether it is ' +
+  'in different words. When the line says it did not understand ("having a hard time understanding you", "you can say ' +
+  'things like ..."), answer shorter: two to five words in the style of its examples ("New reservation."), and shorter ' +
+  'again each time it says so. Never say a sentence you have already said on this call. If the line asks whether it is ' +
   'talking to a person, a bot or a machine, say "I\'m an automated assistant calling for a customer." ' +
   'Use "person" when a live person has picked up and is speaking to the caller: they give their own name, say how they can ' +
   'help, or ask for the caller\'s name or details the way a person would, such as "Thank you for calling. My name is James. May ' +
@@ -215,6 +217,24 @@ const HANDOVER_SYSTEM =
   'JSON object: {"kind": "objection" | "machine_question" | "other"}. "objection": they refuse the call or ask for the ' +
   'transcription or recording to stop. "machine_question": they ask whether the caller is a person, a machine or a bot. ' +
   '"other": anything else.';
+
+// A map step's name (owner, 1 Dec 2026: "the boxes drawn on the map must be
+// perfect and accurate"). Planning_Model, off the call's critical path.
+const LABEL_SYSTEM =
+  "You name one step of a company's automated phone menu for a map a caller reads at a glance. You get the menu's words " +
+  'as heard and, when known, the option the caller chose to reach it. Reply with only one JSON object: ' +
+  '{"label": "<1 to 4 words, sentence case, no punctuation at the end>"}. ' +
+  'A menu that offers only languages ("To continue in English, press 1") is "Language choice", even when it is the first menu. ' +
+  'Otherwise the first menu of a call is "Main menu", and a menu reached by an option is named by that option, shortened ' +
+  '("Billing and refunds"). Use the menu\'s own words; never invent a department, a number or a name. ' +
+  'At most 24 characters.';
+
+export function parseLabel(text: string): ModelAnswer | null {
+  const label = str(firstJsonObject(text)?.label);
+  if (label === null) return null;
+  const clean = label.replace(/\s+/g, ' ').replace(/[.!?;:,]+$/, '').trim();
+  return clean !== '' && clean.length <= 40 && /\p{L}/u.test(clean) ? { purpose: 'label', label: clean } : null;
+}
 
 const SUMMARY_SYSTEM =
   "On Hold, an automated assistant, made a customer-service phone call for a customer. Write the summary the customer reads when it ends. " +
@@ -386,6 +406,14 @@ function promptFor(ask: ModelAsk): Prompt | null {
       };
     case 'handover':
       return { model: FAST_MODEL_ID, system: HANDOVER_SYSTEM, user: `They said: ${JSON.stringify(ask.text)}`, maxTokens: 100, parse: parseHandover };
+    case 'label':
+      return {
+        model: PLANNING_MODEL_ID,
+        system: LABEL_SYSTEM,
+        user: `Menu heard: ${JSON.stringify(ask.text)}\nOption chosen to reach it: ${ask.via === null ? '(none: it is the first menu, or reached without a key)' : JSON.stringify(ask.via)}`,
+        maxTokens: 60,
+        parse: parseLabel,
+      };
     case 'summary': {
       // The latest lines, up to about 4,000 characters, already masked by the engine.
       const lines: string[] = [];

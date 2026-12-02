@@ -91,6 +91,7 @@ export interface LiveMapProps {
   readonly signal?: Signal; // what the lines carry; 'still' when not given
   readonly pendingKey?: string | null; // keys just pressed, before the next menu is heard
   readonly hereFlag?: string | null; // a short note on the node the call is at, e.g. where the user took over
+  readonly labels?: ReadonlyMap<string, string>; // step names from the call's step_labelled events
   readonly interactive?: boolean; // false for the start screen's preview: no pan, zoom or buttons
   // 'here' fits the last two rows of the path (the node the call is at, its
   // menu and that menu's options), for a small box such as the person-answered
@@ -113,6 +114,7 @@ function MapCanvas({
   signal = 'still',
   pendingKey = null,
   hereFlag = null,
+  labels,
   interactive = true,
   focus = 'all',
   userMoved,
@@ -121,8 +123,8 @@ function MapCanvas({
   const { setViewport } = useReactFlow<MenuFlowNode | StubFlowNode, KeyFlowEdge | StubFlowEdge>();
   const reducedMotion = useReducedMotion();
   const flow = useMemo(
-    () => toFlow(view, layout, { ring, showConfirmed, signal, pendingKey, hereFlag }),
-    [view, layout, ring, showConfirmed, signal, pendingKey, hereFlag],
+    () => toFlow(view, layout, { ring, showConfirmed, signal, pendingKey, hereFlag, ...(labels === undefined ? {} : { labels }) }),
+    [view, layout, ring, showConfirmed, signal, pendingKey, hereFlag, labels],
   );
   // The nodes' own grid box, ring included. It is known without measuring
   // anything, so a refit right after the map grows takes in every node.

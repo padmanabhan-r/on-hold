@@ -29,7 +29,7 @@ export { decodeMulaw, LISTEN_FRAMES_PER_MESSAGE, LISTEN_SAMPLE_RATE, mulawToPcm1
 export type { ListenAudio, ListenRequest, ListenSpeakers } from './listen.ts';
 export { parseMenuOptions } from './menu-options.ts';
 export type { MenuOption } from './menu-options.ts';
-export { parseCallEvent } from './parse.ts';
+export { parseCallEvent, STEP_LABEL_MAX_CHARS } from './parse.ts';
 export type { ParseError, ParseReason } from './parse.ts';
 export { JOIN_WINDOW_SECONDS } from './recording.ts';
 export type { Recording, RecordingEntry } from './recording.ts';

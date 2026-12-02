@@ -59,6 +59,8 @@ function describeEvent(event: CallEvent): string {
       return 'the line answered';
     case 'menu_heard':
       return `${quote(event.text)} (confidence ${event.confidence.toFixed(2)})`;
+    case 'step_labelled':
+      return `the map names the step ${quote(event.text)} as ${quote(event.label)}`;
     case 'key_pressed':
       return `pressed ${event.keys}: ${event.reason}`;
     case 'speech_said':

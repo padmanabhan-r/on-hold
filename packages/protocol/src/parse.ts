@@ -34,6 +34,9 @@ const companyId = stringMatching((value) => emptyTree(value).ok);
 const timeValue = numberMatching((value) => Number.isSafeInteger(value) && value >= 0);
 const seq = timeValue;
 const confidence = numberMatching((value) => value >= 0 && value <= 1); // NaN fails both
+// A map step's name: one short line, 1 to 40 characters, no line breaks.
+export const STEP_LABEL_MAX_CHARS = 40;
+const stepLabel = stringMatching((value) => value.trim() !== '' && value.length <= STEP_LABEL_MAX_CHARS && !/[\r\n]/.test(value));
 // A Join_Window length: whole seconds, 1 to 300.
 const windowSeconds = numberMatching((value) => Number.isInteger(value) && value >= 1 && value <= 300);
 function oneOf(allowed: readonly string[]): FieldCheck {
@@ -56,6 +59,10 @@ const BODY_FIELDS: Readonly<Record<CallEventType, Fields>> = {
   menu_heard: [
     ['text', text],
     ['confidence', confidence],
+  ],
+  step_labelled: [
+    ['text', text],
+    ['label', stepLabel],
   ],
   key_pressed: [
     ['keys', keys],

@@ -8,6 +8,7 @@ const VALID: readonly CallEvent[] = [
   { ...META, type: 'call_started', companyId: 'demo-helpline', goalLabel: 'refunds' },
   { ...META, type: 'call_answered' },
   { ...META, type: 'menu_heard', text: 'For billing, press 2.', confidence: 0.9 },
+  { ...META, type: 'step_labelled', text: 'For billing, press 2.', label: 'Main menu' },
   { ...META, type: 'key_pressed', keys: '2#', reason: 'Billing handles refunds.' },
   { ...META, type: 'speech_said', text: 'refund' },
   { ...META, type: 'transcript_line', text: 'Please hold.', speaker: 'menu' },
@@ -26,6 +27,13 @@ function errorOf(value: unknown): ParseError {
   if (result.ok) throw new Error('expected a parse error');
   return result.error;
 }
+
+describe('a step name', () => {
+  it('is one short line', () => {
+    expect(parseCallEvent({ ...META, type: 'step_labelled', text: 'Menu', label: 'x'.repeat(41) })).toMatchObject({ ok: false, error: { field: 'label', reason: 'not_allowed' } });
+    expect(parseCallEvent({ ...META, type: 'step_labelled', text: 'Menu', label: 'Main\nmenu' })).toMatchObject({ ok: false, error: { field: 'label', reason: 'not_allowed' } });
+  });
+});
 
 describe('parseCallEvent accepts each Call_Event type', () => {
   it('has one example for every type', () => {

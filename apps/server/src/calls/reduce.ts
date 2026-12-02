@@ -22,6 +22,7 @@ import {
   isVoiceAssistantPrompt,
   JOIN_WINDOW_SECONDS,
   parseMenuOptions,
+  STEP_LABEL_MAX_CHARS,
   TAKE_OVER_LIMIT,
   VOICE_ASSISTANT_PROMPT,
   type CallEventBody,
@@ -683,6 +684,20 @@ function refusedChoice(c: CallState, heard: string, choice: Extract<ModelAnswer,
   return null;
 }
 
+// A menu the map draws: two or more options to press.
+function isMapMenu(text: string): boolean {
+  return parseMenuOptions(text).length >= 2;
+}
+
+// The option that led to the next step: the last step's menu and the key
+// pending from it, when that menu lists the key.
+function optionInto(c: CallState): string | null {
+  const last = c.steps.at(-1);
+  const pending = c.pendingAction?.action;
+  if (last === undefined || last.heard.kind !== 'prompt' || pending?.kind !== 'key') return null;
+  return parseMenuOptions(last.heard.text).find((o) => o.key === pending.keys)?.label ?? null;
+}
+
 function promptText(heard: string, prompt: string | null): string {
   if (prompt !== null && hasWords(prompt) && normalForm(heard).includes(normalForm(prompt))) return prompt.trim();
   return heard;
@@ -776,6 +791,13 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
   } else if (choice.kind !== 'queue') {
     const text = promptText(heard, answer.prompt);
     if (!hasWords(text)) return next;
+    // Only a real menu is a step on the map (Marriott call f4c75157, where a
+    // greeting, a French option and a recording notice each drew a box): a
+    // prompt waited through without two or more options to press is said in
+    // the transcript only, and the Action before it stays pending.
+    if (choice.kind === 'wait' && !isMapMenu(text)) {
+      return { ...next, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null };
+    }
     const heardItem: HeardItem = { kind: 'prompt', text: mask(text), heardAt: next.heardStartMs ?? now, confidence: clamp01(next.heardConfidence), goalLabels: [] };
     next = emit(next, { type: 'menu_heard', text, confidence: clamp01(next.heardConfidence) }, now, fx);
     if (next.route !== null) {
@@ -783,7 +805,10 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
       const handedOver = next.route.continueAt !== null && sameText(next.route.continueAt, text);
       next = { ...next, route: null, pathBroken: next.pathBroken || !handedOver };
     }
+    const via = optionInto(next);
     next = addStep(next, heardItem, now, fx);
+    // Its name on the map comes from the Planning_Model, never waited on.
+    fx.push({ kind: 'labelStep', callId: c.callId, text, via });
   }
   next = { ...next, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null };
   switch (choice.kind) {
@@ -1311,6 +1336,9 @@ function modelAnswer(
     case 'summary':
       finish(calls, c, valid?.purpose === 'summary' ? valid.text : null, now, fx);
       return null;
+    case 'label':
+      // Labels never travel through the engine's one ask (see labelStep).
+      return { ...c, ask: null };
   }
 }
 
@@ -1430,7 +1458,25 @@ function tryAgent(c: CallState, now: number, fx: Fx): CallState {
 // Hold's line on the page, in Listen in's transcript and in the summary.
 function agentSaid(c: CallState, text: string, now: number, fx: Fx): CallState {
   if (c.agent.mode !== 'on' || c.phase !== 'menu' || text.trim() === '') return c;
-  return emit(c, { type: 'speech_said', text: text.trim() }, now, fx);
+  // What the agent says counts as said on this call, like the engine's own
+  // phrases, so the engine's fallback never says it again (Marriott call f4c75157).
+  const said = text.trim();
+  const next: CallState = {
+    ...c,
+    saidPhrases: [...c.saidPhrases, normalForm(said)].slice(-10),
+    saidTexts: [...c.saidTexts, mask(said)].slice(-10),
+  };
+  return emit(next, { type: 'speech_said', text: said }, now, fx);
+}
+
+// The Planning_Model's name for a map step (owner, 1 Dec 2026: "the boxes drawn
+// on the map must be perfect and accurate"). Drawing only: the step's identity
+// stays its menu_heard text. A name that isn't one short line is dropped.
+function stepLabelled(c: CallState, text: string, label: string, usage: ModelUsage | null, now: number, fx: Fx): CallState {
+  const next = addUsage(c, usage);
+  const name = mask(label.replace(/\s+/g, ' ').trim());
+  if (name === '' || name.length > STEP_LABEL_MAX_CHARS || !hasWords(name)) return next;
+  return emit(next, { type: 'step_labelled', text, label: name }, now, fx);
 }
 
 // The bridge couldn't start the agent's conversation after the line was
@@ -1528,6 +1574,8 @@ function onCall(
       return agentEnded(c, fx);
     case 'agentSaid':
       return agentSaid(c, input.text, now, fx);
+    case 'stepLabelled':
+      return stepLabelled(c, input.text, input.label, input.usage, now, fx);
     case 'agentBridgeFailed':
       return agentBridgeFailed(c, input.phrase, now, fx);
     case 'browserLeg':

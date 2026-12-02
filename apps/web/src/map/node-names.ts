@@ -2,8 +2,8 @@
 // map is named too. A menu is named by the option that led to it, an outcome
 // in words. Drawing only: the full prompt stays in the Map_List and in each
 // node's accessible name.
-import type { MapView, MapViewNode } from '@on-hold/menu-map';
-import { parseMenuOptions } from '@on-hold/protocol';
+import { normalForm, type MapView, type MapViewNode } from '@on-hold/menu-map';
+import { isVoiceAssistantPrompt, parseMenuOptions, type CallEvent } from '@on-hold/protocol';
 import { OUTCOME_WORDS } from './words.ts';
 const ARTICLE = /^(?:a|an|the|your|my|our)\s+/i;
 // Words a clipped name must not end on, so it never stops mid-clause.
@@ -64,7 +64,18 @@ function queueName(label: string | null): string {
   if (words.length > NOUN_PHRASE_WORDS || ACTION.has((words[0] ?? '').toLowerCase())) return OUTCOME_WORDS.queue;
   return `${noun.charAt(0).toUpperCase()}${noun.slice(1)} queue`;
 }
-export function nodeNames(view: MapView): Map<string, string> {
+// A choice of language only ("To continue in English, press 1").
+const LANGUAGE = /\b(english|français|french|español|spanish)\b/i;
+
+// The Planning_Model's names for this call's steps (step_labelled), by the
+// step's text in normal form, the newest name for a text winning.
+export function stepLabels(events: readonly CallEvent[]): ReadonlyMap<string, string> {
+  const labels = new Map<string, string>();
+  for (const event of events) if (event.type === 'step_labelled') labels.set(normalForm(event.text), event.label);
+  return labels;
+}
+
+export function nodeNames(view: MapView, labels: ReadonlyMap<string, string> = new Map()): Map<string, string> {
   const byId = new Map(view.nodes.map((node) => [node.id, node]));
   const edgeTo = new Map(view.edges.map((edge) => [edge.childId, edge]));
   // The label of the option on the edge into `node`, when its parent's text lists one.
@@ -82,6 +93,12 @@ export function nodeNames(view: MapView): Map<string, string> {
     } else if (node.kind === 'outcome') {
       const label = optionLabel(node);
       names.set(node.id, node.outcome === 'queue' ? queueName(label) : OUTCOME_WORDS[node.outcome ?? 'unknown']);
+    } else if (node.text !== null && isVoiceAssistantPrompt(node.text)) {
+      names.set(node.id, 'Voice assistant');
+    } else if (node.text !== null && LANGUAGE.test(node.text) && parseMenuOptions(node.text).every((o) => LANGUAGE.test(o.label))) {
+      names.set(node.id, 'Language choice');
+    } else if (node.text !== null && labels.has(normalForm(node.text))) {
+      names.set(node.id, oneLine(labels.get(normalForm(node.text)) ?? 'Menu'));
     } else if (node.parentId !== null && byId.get(node.parentId)?.kind === 'start') {
       names.set(node.id, 'Main menu');
     } else {

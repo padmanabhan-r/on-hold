@@ -154,6 +154,8 @@ class FixtureModels implements Models {
         return { purpose: 'handover', kind: 'other' };
       case 'summary':
         return { purpose: 'summary', text: 'Replayed call.' };
+      case 'label':
+        return { purpose: 'label', label: ask.via ?? 'Main menu' };
     }
   }
 }

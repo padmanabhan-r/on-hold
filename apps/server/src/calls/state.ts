@@ -115,6 +115,9 @@ export type ModelAsk =
     }
   | { readonly purpose: 'hold'; readonly text: string; readonly announcements: readonly string[]; readonly assistantLine?: boolean }
   | { readonly purpose: 'handover'; readonly text: string }
+  // A short name for a menu step on the map (owner, 1 Dec 2026): the menu's
+  // words, masked, and the option that led to it when one did.
+  | { readonly purpose: 'label'; readonly text: string; readonly via: string | null }
   | {
       readonly purpose: 'summary';
       readonly transcript: readonly TranscriptLine[];
@@ -165,7 +168,8 @@ export type ModelAnswer =
       readonly confidence: number;
     }
   | { readonly purpose: 'handover'; readonly kind: 'objection' | 'machine_question' | 'other' }
-  | { readonly purpose: 'summary'; readonly text: string };
+  | { readonly purpose: 'summary'; readonly text: string }
+  | { readonly purpose: 'label'; readonly label: string };
 
 export type CallLegStatus = 'ringing' | 'in-progress' | 'completed' | 'busy' | 'failed' | 'no-answer' | 'canceled';
 
@@ -203,6 +207,8 @@ export type EngineInput =
   | { readonly kind: 'agentFailed'; readonly nowMs: TimeValue; readonly callId: string; readonly connectId: number }
   // What the agent said on the line, relayed by the agent bridge (masked).
   | { readonly kind: 'agentSaid'; readonly nowMs: TimeValue; readonly callId: string; readonly text: string }
+  // The Planning_Model's name for a map step, off the critical path.
+  | { readonly kind: 'stepLabelled'; readonly nowMs: TimeValue; readonly callId: string; readonly text: string; readonly label: string; readonly usage: ModelUsage | null }
   // The bridge couldn't start the agent's conversation; the engine says `phrase` itself.
   | { readonly kind: 'agentBridgeFailed'; readonly nowMs: TimeValue; readonly callId: string; readonly phrase: string }
   // The agent's stream ended on its own and the call came back (its <Redirect>).
@@ -236,6 +242,8 @@ export type Effect =
   | { readonly kind: 'sttCommit'; readonly callId: string }
   | { readonly kind: 'sttClose'; readonly callId: string }
   | { readonly kind: 'askModel'; readonly callId: string; readonly askId: number; readonly model: 'fast' | 'planning'; readonly ask: ModelAsk }
+  // A name for a map step from the Planning_Model; never waited on.
+  | { readonly kind: 'labelStep'; readonly callId: string; readonly text: string; readonly via: string | null }
   | { readonly kind: 'dialBrowser'; readonly callId: string; readonly identity: string; readonly dialId: number }
   | { readonly kind: 'dialPhone'; readonly callId: string; readonly to: string; readonly dialId: number }
   // Hand back: end the user's leg of this Dial, so the Dial is over and the call goes on.

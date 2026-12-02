@@ -27,8 +27,11 @@ describe('Replay_Runner', () => {
       'call_answered',
       'menu_heard',
       'key_pressed',
+      // Each menu's name for the map comes from the Planning_Model after its key went out.
+      'step_labelled',
       'menu_heard',
       'key_pressed',
+      'step_labelled',
       'on_hold',
       'person_detected',
       'join_window_opened',
@@ -36,6 +39,8 @@ describe('Replay_Runner', () => {
       'call_ended',
       'summary',
     ]);
+    // The names: the first menu, then the one reached by "billing and refunds".
+    expect(result.events.flatMap((e) => (e.type === 'step_labelled' ? [e.label] : []))).toEqual(['Main menu', 'Billing and refunds']);
     // The hold announcement is a recording, by its phrase or the model's evidence.
     const menuLines = result.events.flatMap((e) => (e.type === 'transcript_line' && e.speaker === 'menu' ? [e.text] : []));
     expect(menuLines.some((t) => /stay on the line/i.test(t))).toBe(true);

@@ -359,6 +359,17 @@ export class CallRunner {
             this.dispatch({ kind: 'modelAnswer', callId: e.callId, askId: e.askId, answer: null, usage: null });
           });
         return;
+      case 'labelStep':
+        // A map step's name, off the critical path: never waited on, and a
+        // failure leaves the map's own name in place.
+        this.deps.models
+          .ask('planning', { purpose: 'label', text: e.text, via: e.via })
+          .then((reply) => {
+            if (reply.answer?.purpose !== 'label') return;
+            this.dispatch({ kind: 'stepLabelled', callId: e.callId, text: e.text, label: reply.answer.label, usage: reply.usage });
+          })
+          .catch((error: unknown) => this.warn('step label failed', error, e.callId));
+        return;
       case 'emit':
         this.deps.events.deliver(e.anonId, e.event);
         return;

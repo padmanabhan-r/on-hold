@@ -257,3 +257,24 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
 - **Measured:** three menu asks on the demo helpline's menus, straight to the Anthropic API from this machine. Main menu: key 2 in 1.75 s and 1.51 s. Billing menu: key 1 in 1.73 s. 3 of 3 chose the right key, all well inside the 4 s Model_Timeout.
 - **Tokens:** a menu ask is about 2,350 in and 130 out, about 0.6¢. A hold check is about 360 in and 45 out, about 0.1¢.
 - **Cost:** about 4¢ to 12¢ of Claude a call, depending on the hold's length (`docs/business-model.md`).
+
+## 2 Dec 2026: Air India's US line, worked call by call
+
+- **What:** eight test calls from a laptop run of the server to Air India's US toll-free line, with the owner's yes, one
+  at a time, each ended at the hold or at a time limit. The reason each time: a baggage question for a New York to Delhi
+  trip, with no ticket booked yet. Twilio cost about 3 to 4 cents a call; the run stands at $0.81 of its $3.00 cap.
+- **What each call taught, and the fix:**
+  - The baggage option asks for a 13-digit ticket number and hangs up without one, and 0 there hangs up too. The model
+    now skips self-service lookups when the caller has no booking, and never makes a new booking for a caller who only
+    has a question ("new booking" sends a text link and ends the call).
+  - A refused key now gets an answer again at once, told which keys the line offers, instead of waiting out the line's
+    few seconds.
+  - A key is never pressed on a notice that offers none ("This call may be recorded…").
+  - Hold music with no words now counts as the hold after 20 seconds.
+  - A menu is named by the option that led to it, read from the whole menu heard.
+  - With a short checklist read on every menu ask, the call went 3 (international), 6 (any other queries), 5 (general
+    inquiries) and reached a person.
+- **The biggest defect:** the person greeted the caller by name ("My name is Nidhi. How may I assist you?") and the
+  engine answered her as a voice assistant for about 90 seconds instead of giving the notice and ringing the user.
+  Someone who gives their name is now taken as a person whatever the model answers, unless the line called itself a
+  virtual assistant. Each fix has its regression test.

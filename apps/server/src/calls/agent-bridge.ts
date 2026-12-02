@@ -159,6 +159,13 @@ export function dtmfUlaw(keys: string): Uint8Array {
 }
 
 // What the bridge tells the engine.
+// The voice model's tone tags ("[polite] I'm not sure.") shape how the reply
+// sounds but are never said, so they never reach the transcript (owner, 2 Dec 2026).
+const VOICE_TAG = /\[[a-z][a-z' -]{0,30}\]/gi;
+export function withoutVoiceTags(text: string): string {
+  return text.replace(VOICE_TAG, ' ').replace(/\s+/g, ' ').trim();
+}
+
 export interface BridgeRunner {
   agentAudio(callId: string, payloadBase64: string): void;
   agentInterrupted(callId: string): void;
@@ -268,8 +275,9 @@ export function handleAgentSocket(deps: AgentBridgeDeps, twilio: BridgeSocket): 
         return;
       }
       case 'agent_response': {
-        const text = m.agent_response_event?.agent_response;
-        if (typeof text === 'string' && text.trim() !== '') deps.runner.agentSaid(callId, text.trim());
+        const raw = m.agent_response_event?.agent_response;
+        const text = typeof raw === 'string' ? withoutVoiceTags(raw) : '';
+        if (text !== '') deps.runner.agentSaid(callId, text);
         return;
       }
       case 'interruption':

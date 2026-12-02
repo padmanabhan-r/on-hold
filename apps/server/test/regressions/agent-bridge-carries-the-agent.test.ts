@@ -118,6 +118,10 @@ describe('the agent bridge', () => {
     expect(b.of('agentAudio')).toEqual([['call-1', AUDIO]]);
     b.agent.message({ type: 'agent_response', agent_response_event: { agent_response: '  I have a question about checked baggage.  ' } });
     expect(b.of('agentSaid')).toEqual([['call-1', 'I have a question about checked baggage.']]);
+    // A tone tag shapes the voice only; a reply that is only a tag says nothing.
+    b.agent.message({ type: 'agent_response', agent_response_event: { agent_response: "[polite] I'm not sure." } });
+    b.agent.message({ type: 'agent_response', agent_response_event: { agent_response: '[sighs]' } });
+    expect(b.of('agentSaid').slice(1)).toEqual([['call-1', "I'm not sure."]]);
   });
 
   it('clears the playback when the company talks over the agent, and answers its pings', () => {

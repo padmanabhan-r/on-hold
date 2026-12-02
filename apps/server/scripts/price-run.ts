@@ -46,7 +46,7 @@ async function main(): Promise<number> {
       console.log(`  ${describe(`inbound ${sid}`, found)}`);
       if (found !== null) legs.push(found);
     }
-    const cost = callCost({ id: call.id, refused: call.refused, outbound, inbound: legs, ...(call.settled === undefined ? {} : { settled: call.settled }) });
+    const cost = callCost({ id: call.id, refused: call.refused, outbound, inbound: legs, expectsInbound: call.toDemo !== false, ...(call.settled === undefined ? {} : { settled: call.settled }) });
     total += cost.usd;
     console.log(`  cost ${usd(cost.usd)}${cost.priced ? '' : ' (worst case, not priced yet)'}: ${cost.note}`);
   }

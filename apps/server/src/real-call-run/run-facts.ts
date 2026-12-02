@@ -27,6 +27,7 @@ export async function runFacts(api: CallApi, calls: readonly LedgerCall[], inbou
       refused: call.refused,
       outbound: call.sid === null ? null : await legFacts(api, call.sid),
       inbound: legs,
+      expectsInbound: call.toDemo !== false,
       ...(call.settled === undefined ? {} : { settled: call.settled }),
     });
   }

@@ -21,6 +21,10 @@ export interface LedgerCall {
   // or for good if Twilio refused the request.
   sid: string | null;
   refused: boolean;
+  // False for a call to a real company's line: it has no inbound leg on our
+  // own numbers, so its cost is the outbound leg and the stream. Unset on calls
+  // recorded before 2 Dec 2026, which were all to the demo helpline.
+  toDemo?: boolean;
   // Set by hand, only with the owner's yes for that one call: what it is
   // counted at when Twilio will never price it (a call that never connected).
   settled?: { readonly usd: number; readonly reason: string };

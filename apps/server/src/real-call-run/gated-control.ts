@@ -23,7 +23,7 @@ export interface GateFiles {
 
 export function gatedCallControl(
   inner: CallControl,
-  opts: { api: CallApi; log: Logger; now: () => number; files?: GateFiles },
+  opts: { api: CallApi; log: Logger; now: () => number; files?: GateFiles; demoNumber?: string },
 ): CallControl {
   const files = opts.files ?? { ledger: LEDGER_FILE, inbound: INBOUND_LEGS_FILE };
   let placing = false;
@@ -45,7 +45,7 @@ export function gatedCallControl(
         return { ok: false, code: null };
       }
       opts.log.info(`spend gate: placing, ${gate.reason}`, { totalUsd: usd(gate.totalUsd) });
-      const entry = { id: randomUUID(), script: ENGINE_SCRIPT, placedAtMs: opts.now(), sid: null as string | null, refused: false };
+      const entry = { id: randomUUID(), script: ENGINE_SCRIPT, placedAtMs: opts.now(), sid: null as string | null, refused: false, toDemo: request.to === opts.demoNumber };
       writeLedger({ calls: [...ledger.calls, entry] }, files.ledger);
       const result = await inner.createCall(request);
       const after = readLedger(files.ledger);

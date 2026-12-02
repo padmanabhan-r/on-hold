@@ -252,7 +252,7 @@ async function start(): Promise<void> {
           },
         }),
     control: realCallRun
-      ? gatedCallControl(control, { api: callApi, log, now: Date.now })
+      ? gatedCallControl(control, { api: callApi, log, now: Date.now, demoNumber: config.demoNumber })
       : control,
     stt: elevenLabsStt({ apiKey: config.elevenLabsApiKey, log }),
     models: anthropicModels(config.anthropicApiKey),

@@ -29,6 +29,8 @@ export interface RunCallFacts {
   readonly refused: boolean; // Twilio refused the create-call request: no call, no cost
   readonly outbound: LegFacts | null; // null when there is no SID or Twilio couldn't be read
   readonly inbound: readonly LegFacts[]; // the demo helpline's leg(s), found by SID
+  // False for a call to a real company: there is no inbound leg to wait for.
+  readonly expectsInbound?: boolean;
   // The owner's price for a call Twilio leaves unpriced (ledger `settled`).
   readonly settled?: { readonly usd: number; readonly reason: string };
 }
@@ -56,6 +58,10 @@ export function callCost(call: RunCallFacts): CallCost {
   if (out.status !== 'completed') {
     // Never answered, so no inbound leg and no stream.
     return { id: call.id, usd: out.priceUsd, priced: true, note: `${out.status}, outbound leg priced` };
+  }
+  if (call.expectsInbound === false) {
+    const streamUsd = Math.ceil(out.durationSeconds / 60) * STREAM_USD_PER_MINUTE;
+    return { id: call.id, usd: out.priceUsd + streamUsd, priced: true, note: `outbound ${usd(out.priceUsd)} + stream ${usd(streamUsd)} (a real company's line; stream is an estimate)` };
   }
   if (call.inbound.length === 0) return worst('inbound leg not found yet');
   if (call.inbound.some((leg) => leg.priceUsd === null)) return worst('inbound leg not priced yet');

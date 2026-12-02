@@ -60,6 +60,13 @@ describe('spend gate', () => {
     expect(gate([{ ...exact, outbound: leg(rest + 0.01, 'busy') }]).allowed).toBe(false);
   });
 
+  it("prices a real company's call by its outbound leg and stream, with no inbound leg to wait for", () => {
+    const real: RunCallFacts = { id: 'r', refused: false, outbound: leg(0.028, 'completed', 71), inbound: [], expectsInbound: false };
+    expect(callCost(real)).toMatchObject({ usd: 0.028 + 2 * 0.004, priced: true });
+    // A demo call still waits for its inbound leg.
+    expect(callCost({ ...real, expectsInbound: true })).toMatchObject({ usd: WORST_CASE_COST_USD, priced: false });
+  });
+
   it('counts a call Twilio refused as nothing, and an unanswered one at its outbound price', () => {
     expect(callCost({ id: 'a', refused: true, outbound: null, inbound: [] }).usd).toBe(0);
     expect(callCost({ id: 'a', refused: false, outbound: leg(0, 'no-answer', 0), inbound: [] })).toMatchObject({ usd: 0, priced: true });

@@ -424,3 +424,11 @@ describe('a line that opened on a voice assistant on an earlier call', () => {
     expect(call.d.state.calls[call.id]?.steps).toEqual([]);
   });
 });
+
+describe("the agent on Apple's line (2 Dec 2026)", () => {
+  it('waits out a sentence the bot left hanging, and never restates the reason when asked for more', () => {
+    const p = voiceAgentPrompt();
+    expect(p).toMatch(/stops in the middle of a sentence or a word/);
+    expect(p).toMatch(/never restate the reason/);
+  });
+});

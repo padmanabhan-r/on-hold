@@ -486,6 +486,8 @@ export interface CallState {
   // The pending key was pressed once more, because the menu it answered kept
   // reading after it should have landed (Air India call, 2 Dec 2026).
   readonly keyResent: boolean;
+  // 0 was pressed once to reach a person when the line asked for a number the caller didn't give.
+  readonly zeroForPerson: boolean;
   // The model listened on a menu of two or more options: once the line has
   // gone quiet after it, it is asked once more, told the line is waiting.
   readonly menuQuiet: 'none' | 'listened' | 'asked';

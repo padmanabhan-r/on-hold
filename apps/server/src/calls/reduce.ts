@@ -561,6 +561,7 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     steps: [],
     pendingAction: null,
     keyResent: false,
+    zeroForPerson: false,
     menuQuiet: 'none',
     transcript: [],
     timeline: [],
@@ -748,6 +749,20 @@ function offersKey(c: CallState, heard: string, keys: string): boolean {
   return named.test(`${still} ${heard}`);
 }
 
+// The line asks for a booking, ticket, account or other number (Air India, 2 Dec
+// 2026: "enter your thirteen-digit ticket number"). With none given, 0 once is
+// the way to a person; waiting gets "no response" and the line hangs up.
+const ASKS_FOR_NUMBER =
+  /\b(?:enter|say|key in|type|provide|tell us)\b[^.!?]*\b(?:number|pnr|reference|confirmation|booking|ticket|code|digits)\b/i;
+function zeroWayOut(c: CallState, heard: string, keys: string): boolean {
+  return keys === '0' && !c.zeroForPerson && c.accountKind === 'none' && ASKS_FOR_NUMBER.test(heard);
+}
+
+// The line names `keys` as an option in `text` ("press one", "press 1").
+function namedIn(text: string, keys: string): boolean {
+  return parseMenuOptions(text).some((o) => o.key === keys);
+}
+
 // The line said nothing more after a menu the model listened on.
 function menuWaiting(c: CallState, now: number): boolean {
   if (c.segmenter.open || c.segmentStarts.length > 0 || c.lastSoundMs === null) return false;
@@ -887,11 +902,22 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
   const heard = next.heard;
   const reason = oneLine(answer.reason || 'Chosen for the reason given.', MAX_REASON_CHARS);
   let choice = answer.choice;
-  if (choice.kind === 'key' && next.agent.mode === 'off' && !offersKey(next, heard, choice.keys)) {
-    // Kept as heard: the next Segment (the menu again, most often) is asked about with it.
-    log(fx, 'warn', 'menu choice refused', { callId: c.callId, why: 'a key the menu did not offer' });
-    return next;
+  let zero = false;
+  // Asked for a number the caller didn't give, no key but one 0 goes in: any
+  // other would be read as the start of that number.
+  const numberAsked = choice.kind === 'key' && c.accountKind === 'none' && ASKS_FOR_NUMBER.test(heard) && !namedIn(heard, choice.keys);
+  if (choice.kind === 'key' && next.agent.mode === 'off' && (numberAsked || !offersKey(next, heard, choice.keys))) {
+    if (zeroWayOut(next, heard, choice.keys)) {
+      // The one key a menu need not offer: 0, once, to reach a person when the line asks for a number the caller didn't give.
+      log(fx, 'info', 'asked for a number the caller did not give: pressed 0 for a person', { callId: c.callId });
+      zero = true;
+    } else {
+      // Kept as heard: the next Segment (the menu again, most often) is asked about with it.
+      log(fx, 'warn', 'menu choice refused', { callId: c.callId, why: 'a key the menu did not offer', key: choice.keys.length === 1 ? choice.keys : 'several' });
+      return next;
+    }
   }
+  if (zero) next = { ...next, zeroForPerson: true };
   const refused = refusedChoice(next, heard, choice);
   if (refused !== null) {
     log(fx, 'warn', 'menu choice refused', { callId: c.callId, why: refused });

@@ -21,6 +21,9 @@ import type { ModelReply, Models } from './ports.ts';
 
 export const FAST_MODEL_ID = 'claude-sonnet-5-5';
 export const PLANNING_MODEL_ID = 'claude-sonnet-5-5';
+// A map step's name waits on nothing, so it may take longer than an in-call
+// decision (one timed out at 4 s on the Air India call of 2 Dec 2026).
+export const LABEL_TIMEOUT_MS = 12_000;
 
 // The request field that turns thinking off (see above).
 export const THINKING_OFF = { type: 'between_tools' } as const;
@@ -200,7 +203,12 @@ const MENU_SYSTEM =
   'Use "account" when the line asks the caller to enter or say their account, reference, customer or membership number and the ' +
   'caller gave one: "how" is "key" when it says enter or type it and the number can be keyed, else "say". You never see the ' +
   'number; the system enters it. Never use "account" for a card number, PIN, password, date of birth, ID number, phone number or ' +
-  'payment, or when the caller gave no number: then choose "wait", or ask for a person, or the option that leads to a person. ' +
+  'payment, or when the caller gave no number: then choose the option that leads to a person if the line offers one, or say ' +
+  '"Agent." if it takes speech, or else press "0" once (most lines take 0 as a request for a person); never "wait" through it, ' +
+  'because a line that gets no answer hangs up. ' +
+  'When the reason says the caller has no booking, ticket, order or account yet, prefer options for new bookings, general ' +
+  'inquiries or speaking with someone over self-service options that look up an existing booking, ticket or account (they ' +
+  'ask for its number and hang up without one): for "I haven\'t booked yet", choose booking over baggage or flight status. ' +
   'Use "listen" only while a keyed menu is still reading and the department\'s option has not been heard yet, or while a voice ' +
   'assistant is still talking and has not asked anything yet; never once a keyed menu has been read to its end.';
 
@@ -459,7 +467,7 @@ export function anthropicModels(apiKey: string, create: CreateMessage = anthropi
           thinking: THINKING_OFF,
           output_config: { effort: 'low' },
         },
-        AbortSignal.timeout(MODEL_TIMEOUT_MS),
+        AbortSignal.timeout(ask.purpose === 'label' ? LABEL_TIMEOUT_MS : MODEL_TIMEOUT_MS),
       );
       const answer = prompt.parse(textOf(message));
       return {

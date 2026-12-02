@@ -1,0 +1,109 @@
+// Regression, from the owner's third Air India call (2 Dec 2026): 3 for
+// international and 2 for baggage went out on time, then the line asked for a
+// thirteen-digit ticket number the caller didn't have ("I haven't booked a
+// ticket yet"). The model reached for a key twice; both were refused as keys the
+// menu didn't offer, nothing was pressed, and Air India said "no response" and
+// hung up. Now 0, once, goes through when the line asks for a number the caller
+// didn't give; the prompt prefers a path that needs no booking, and asks for a
+// person rather than waiting through a number it can't give.
+import { describe, expect, it } from 'vitest';
+import type { EngineContext, Effect, ModelAnswer } from '../../src/calls/state.ts';
+import { anthropicModels, type CreateMessage, type MessageRequest } from '../../src/providers/anthropic.ts';
+import { EngineDriver } from '../support/engine-driver.ts';
+
+const LOUD = Buffer.alloc(160, 0x10).toString('base64');
+const QUIET = Buffer.alloc(160, 0xff).toString('base64');
+const REASON = "I'm planning a trip from New York to Delhi and want to know the extra baggage allowance and fees. I haven't booked a ticket yet.";
+const MAIN = 'If you are a first class and business class passenger, please press one. For domestic travel inquiries or assistance please press two. For international travel inquiries or assistance, please press three.';
+const BAGGAGE = 'To inquire about booking, please press one. For baggage-related information, press two. For refunds, press three. For check-in assistance, press four.';
+const TICKET = 'Please enter your thirteen-digit ticket number.';
+
+const menu = (choice: Extract<ModelAnswer, { purpose: 'menu' }>['choice']): ModelAnswer => ({ purpose: 'menu', choice, reason: 'A turn.', prompt: null, goalLabel: null });
+
+class Call {
+  readonly d = new EngineDriver();
+  readonly id = 'call-1';
+  fx: Effect[] = [];
+  constructor() {
+    const ctx: EngineContext = { ...this.d.ctx, voiceAgent: false };
+    Object.defineProperty(this.d, 'ctx', { value: ctx });
+  }
+  feed(input: Parameters<EngineDriver['feed']>[0]): void {
+    this.fx.push(...this.d.feed(input));
+  }
+  later(ms: number): number {
+    this.d.now += ms;
+    return this.d.now;
+  }
+  answer(answer: ModelAnswer): void {
+    const ask = this.d.state.calls[this.id]?.ask;
+    if (ask === null || ask === undefined) throw new Error('no ask out');
+    this.feed({ kind: 'modelAnswer', nowMs: this.later(400), callId: this.id, askId: ask.askId, answer, usage: null });
+  }
+  segment(text: string, ms = 2_000): void {
+    for (let t = 0; t < ms; t += 20) this.feed({ kind: 'frame', nowMs: this.later(20), callId: this.id, ulaw: LOUD, silent: false });
+    for (let t = 0; t < 700; t += 20) this.feed({ kind: 'frame', nowMs: this.later(20), callId: this.id, ulaw: QUIET, silent: true });
+    this.feed({ kind: 'sttCommitted', nowMs: this.later(300), callId: this.id, text, confidence: 0.9 });
+  }
+  answered(): void {
+    this.feed({ kind: 'start', nowMs: this.later(0), callId: this.id, anonId: 'anon-a', companyId: 'company-a', reason: REASON });
+    this.answer({ purpose: 'goal', goalLabel: 'baggage' });
+    this.feed({ kind: 'created', nowMs: this.later(300), callId: this.id });
+    this.feed({ kind: 'callStatus', nowMs: this.later(2_000), callId: this.id, status: 'in-progress' });
+    this.feed({ kind: 'streamStart', nowMs: this.later(100), callId: this.id });
+  }
+  keys(): string[] {
+    return this.fx.flatMap((e) => (e.kind === 'keyUpdate' ? [e.keys] : []));
+  }
+}
+
+function toTheTicketQuestion(): Call {
+  const call = new Call();
+  call.answered();
+  call.segment(MAIN, 3_000);
+  call.answer(menu({ kind: 'key', keys: '3' }));
+  call.segment(BAGGAGE, 3_000);
+  call.answer(menu({ kind: 'key', keys: '2' }));
+  call.segment(TICKET, 2_000);
+  return call;
+}
+
+describe('asked for a ticket number the caller does not have (Air India, third call)', () => {
+  it('presses 0 once for a person, though the line never offered it', () => {
+    const call = toTheTicketQuestion();
+    call.answer(menu({ kind: 'key', keys: '0' }));
+    expect(call.keys()).toEqual(['3', '2', '0']);
+  });
+
+  it('presses 0 only once a call, and still refuses any other key the line did not offer', () => {
+    const call = toTheTicketQuestion();
+    call.answer(menu({ kind: 'key', keys: '9' }));
+    expect(call.keys()).toEqual(['3', '2']);
+    call.segment(TICKET, 2_000);
+    call.answer(menu({ kind: 'key', keys: '0' }));
+    call.segment(TICKET, 2_000);
+    call.answer(menu({ kind: 'key', keys: '0' }));
+    expect(call.keys()).toEqual(['3', '2', '0']);
+  });
+
+  it('still presses an option the line names in the same breath as the number', () => {
+    const call = new Call();
+    call.answered();
+    call.segment('To check your PNR status, enter your PNR number. For a new booking, press one.', 3_000);
+    call.answer(menu({ kind: 'key', keys: '1' }));
+    expect(call.keys()).toEqual(['1']);
+  });
+
+  it('tells the model to prefer a path that needs no booking, and never to wait through a number it cannot give', async () => {
+    const sent: MessageRequest[] = [];
+    const create: CreateMessage = (request) => {
+      sent.push(request);
+      return Promise.resolve({ content: [{ type: 'text', text: '{"reason": "x", "action": "listen"}' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
+    };
+    await anthropicModels('test-key', create).ask('fast', { purpose: 'menu', reason: REASON, goalLabel: 'baggage', path: null, heard: TICKET, pieces: [TICKET] });
+    const system = sent[0]?.system ?? '';
+    expect(system).toMatch(/choose booking over baggage or flight status/);
+    expect(system).toMatch(/press "0" once/);
+    expect(system).toMatch(/never "wait" through it/);
+  });
+});

@@ -295,3 +295,14 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
   faults: the agent spoke over the assistant when it paused mid-sentence, and it restated the reason when asked what it
   wanted to know. Both are now in the agent's instructions (wait out a sentence left hanging; ask for an advisor instead
   of restating), with a test.
+
+## 2 Dec 2026: Apple Support again, after the agent's two fixes
+
+- **What:** one call from a laptop test run (the owner's yes; $0.054 of Twilio; the run stands at $1.04 of its $3.00
+  cap), at 3 a.m. Central, so Apple's advisors were closed again.
+- **Result:** half fixed. The agent explained the question, then later asked for an advisor in the new words ("That is
+  all the detail I have. Could I speak with an advisor, please?"), and Apple said to call back from 8 a.m. Central.
+  But when Apple's assistant trailed off mid-question ("…how to make a claim, or-") the agent spoke into the pause and
+  said its opening line again word for word, then a shorter form of it once more, before asking for the advisor.
+- **Why:** the voice-assistant agent runs on a small, fast model with a long list of rules, and on this call it did not
+  follow two of them.

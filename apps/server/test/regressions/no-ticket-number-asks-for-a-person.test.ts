@@ -130,7 +130,7 @@ describe('asked for a ticket number the caller does not have (Air India, third c
     };
     await anthropicModels('test-key', create).ask('fast', { purpose: 'menu', reason: REASON, goalLabel: 'baggage', path: null, heard: TICKET, pieces: [TICKET] });
     const system = sent[0]?.system ?? '';
-    expect(system).toMatch(/choose booking over baggage or flight status/);
+    expect(system).toMatch(/booking \(or other queries\) over baggage information/);
     expect(system).toMatch(/press "0" once/);
     expect(system).toMatch(/never "wait" through it/);
   });

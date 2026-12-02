@@ -207,9 +207,12 @@ const MENU_SYSTEM =
   '("For any other queries, press six"), or say "Agent." if it takes speech, or else press "0" once (most lines take 0 as a ' +
   'request for a person); never "wait" through it, because a line that gets no answer hangs up. ' +
   'Only keys named in what the line said since the last action can be pressed; options from earlier menus no longer apply. ' +
-  'When the reason says the caller has no booking, ticket, order or account yet, prefer options for new bookings, general ' +
-  'inquiries or speaking with someone over self-service options that look up an existing booking, ticket or account (they ' +
-  'ask for its number and hang up without one): for "I haven\'t booked yet", choose booking over baggage or flight status. ' +
+  'When the reason says the caller has no booking, ticket, order or account yet, never choose a self-service option that looks ' +
+  'up an existing one: options named "... information", "... status", "check ...", "track ..." or "manage ..." ask for its ' +
+  'number next and hang up without one (Air India\'s "For baggage-related information, press two" asks for a ticket number). ' +
+  'Choose instead an option for new bookings or reservations, "any other queries", general inquiries, or speaking with ' +
+  'someone, even when the self-service option names the topic: for "I haven\'t booked yet" and a baggage question, choose ' +
+  'booking (or other queries) over baggage information. ' +
   'Use "listen" only while a keyed menu is still reading and the department\'s option has not been heard yet, or while a voice ' +
   'assistant is still talking and has not asked anything yet; never once a keyed menu has been read to its end.';
 

@@ -190,7 +190,9 @@ const MENU_SYSTEM =
   'talking to a person, a bot or a machine, say "I\'m an automated assistant calling for a customer." ' +
   'Use "person" when a live person has picked up and is speaking to the caller: they give their own name, say how they can ' +
   'help, or ask for the caller\'s name or details the way a person would, such as "Thank you for calling. My name is James. May ' +
-  'I have your first and last name, please?". Never answer a person with "speech". A voice assistant that has introduced ' +
+  'I have your first and last name, please?". A greeting that gives someone\'s own first name ("Welcome to Air India. My ' +
+  'name is Nidhi. How may I assist you?") is a person, even when it also welcomes you to the company: only a line that ' +
+  'calls itself a virtual, digital, automated or AI assistant is a bot. Never answer a person with "speech". A voice assistant that has introduced ' +
   'itself ("I am Ava, WestJet\'s virtual assistant") is never a person, whatever it asks ("Are you satisfied with the ' +
   'information I provided?", "Is there anything else?"): a person comes only after it passes the call on. ' +
   'Use "queue" when the caller is now waiting for an agent: the line says it is transferring or connecting the call to an ' +

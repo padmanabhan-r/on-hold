@@ -197,7 +197,11 @@ number's setting, so step 3 below is still yours to run when you want the demo n
 
 With `REAL_CALL_RUN=1` in `.env`, the server counts every call against a spend gate (at most 30 calls and $3.00 of
 Twilio cost, counted from the calls it has placed, in `apps/server/.run/`), and refuses a call that could pass it.
-`node apps/server/scripts/price-run.ts` shows what Twilio has billed so far. Without it, the daily dollar limit
+`node apps/server/scripts/price-run.ts` shows what Twilio has billed so far.
+
+Before changing how On Hold decides (the menu prompt or the voice agent's instructions), run the menu eval: `node
+apps/server/scripts/menu-eval.ts --runs 2`. It asks the real model about real moments from every helpline tested so far and
+should print that every case passes, so a fix for one helpline never breaks another. It costs a few cents. Without it, the daily dollar limit
 (`DAILY_TWILIO_LIMIT_USD`) is the only spending check, as on the deployed server.
 
 ## 7. Deploy on AWS

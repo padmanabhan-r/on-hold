@@ -52,8 +52,11 @@ Each ends with no errors. `pnpm build` writes the web app to `apps/web/dist`.
 ## 4. Run the app
 
 ```bash
-pnpm --filter @on-hold/web dev --port 5173 --strictPort
+./start.sh
 ```
+
+It installs the packages if they're missing and starts the app (the same as
+`pnpm --filter @on-hold/web dev --port 5173 --strictPort`).
 
 You should see `VITE … ready` and `Local: http://localhost:5173/`. Open that address: the landing page, with the
 recorded demo drawing its map beside the headline.
@@ -151,6 +154,12 @@ file), or in `COMPANY_LIST` as one line of JSON, or point `COMPANY_LIST_FILE` at
 - Restart the server after you change the list.
 
 ### Run it
+
+**The quick way:** `./start.sh live` opens the tunnel, builds the live app and starts the server with the tunnel's
+address as `PUBLIC_BASE_URL`, then prints the address to open. Ctrl-C stops it all. It never changes the demo
+number's setting, so step 3 below is still yours to run when you want the demo number to answer here.
+
+**Step by step:**
 
 1. Start a tunnel to the server's port, and put the address it prints into `PUBLIC_BASE_URL`:
 

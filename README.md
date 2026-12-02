@@ -13,7 +13,7 @@
 [![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#kiroween-2026)
 [![Live](https://img.shields.io/badge/live-onhold.hammerlimbo.site-2fd16a?style=flat-square&labelColor=1c1e21)](https://onhold.hammerlimbo.site)
 [![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
-[![Tests](https://img.shields.io/badge/tests-1023_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
+[![Tests](https://img.shields.io/badge/tests-1018_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
 [![Licence](https://img.shields.io/badge/licence-Apache_2.0-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
 
 <table align="center">
@@ -93,9 +93,12 @@ than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.busi
 ## How it works
 
 1. **Pick the company, or type its number, and say why you're calling.** Any customer-service line in the US or
-   Canada. One line of why, such as "I was charged twice for my October bill and need a refund."
+   Canada. One line of why, such as "I was charged twice for my October bill and need a refund." Before each real
+   call you tick one box: an AI runs the call, it gets better with every call, and you can take over at any time.
 2. **It dials and works the menu.** On Hold calls from its own US number, listens to each prompt, and presses the key
-   that matches your reason. Keys are pressed mid-call without a gap in what it hears. When the company answers with
+   that matches your reason. Keys are pressed mid-call without a gap in what it hears. A menu that gives only a few
+   seconds gets its key in time, a key the menu didn't offer is never pressed, and a menu read twice is answered once.
+   When the company answers with
    a talking voice assistant instead of keys, On Hold explains your problem in its own voice, answers only what it is
    asked, and waits its turn. It asks for a person once, when the moment is right, and never makes up a fact your
    reason doesn't state.
@@ -204,10 +207,11 @@ Node.js 24 and pnpm 10.
 git clone https://github.com/padmanabhan-r/on-hold.git
 cd on-hold
 pnpm install
-pnpm --filter @on-hold/web dev --port 5173 --strictPort
+./start.sh          # or: pnpm --filter @on-hold/web dev --port 5173 --strictPort
 ```
 
 Open `http://localhost:5173` and tap **Try a sample call**. The recorded demo call needs no keys and no server.
+`./start.sh live` starts the live app and the call server behind a Cloudflare quick tunnel, once `.env` is filled in.
 
 Live calls need these in `.env` (copy `.env.example`):
 
@@ -320,7 +324,7 @@ the web. A native Android app is in development in its own folder to replace it 
 ```bash
 pnpm lint          # ESLint, no warnings allowed
 pnpm typecheck     # TypeScript, every package
-pnpm test          # Vitest, 1,023 tests
+pnpm test          # Vitest, 1,018 tests
 pnpm check:phones  # no phone numbers in tracked files
 pnpm build         # the web app
 ```

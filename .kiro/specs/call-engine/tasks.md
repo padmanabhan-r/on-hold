@@ -222,7 +222,7 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - Note (1 Dec 2026, owner's decision): no standing contact address. The app's sidebar, the phone foot and the landing footer carry a quiet Privacy link only; the contact address appears on the Privacy page, in its contact section, and nowhere else. The sample call is a sticker on the app's frame, not a tab on New call.
   - Read the staged diff, commit "Add the Kiro page and the footer" and push to `origin main`.
   - _Requirements: 4.9_
-  - Done (2 Dec 2026): the page is at /app/kiro, its wording approved by the owner; counts are generated from the repository at build time (a committed snapshot for the server's build). The footer part is settled (a quiet Privacy link, and Plans in the nav), but the in-app Kiro page is not built yet, and its wording needs the owner's approval.
+  - Done (2 Dec 2026), then changed the same day by the owner's decision: the page was built at /app/kiro with approved wording, then taken out of the app ("If it's for a hackathon entry, it doesn't make sense to put on a public app"). On Hold is a public product, so how Kiro shaped it is told in the README, `docs/kiro.md` and the submission, with the counts from `pnpm kiro:counts`; the app has no Kiro page or link. The footer part is settled: a quiet Privacy link, and Plans in the nav.
 
 - [ ] 27. Checkpoint.
   - Show that a call to a number off the list is refused, that a lowered cap stops a call, and that the judges' path works logged out on the owner's phone. Stop.

@@ -14,7 +14,6 @@ import { LandingScreen } from './routes/LandingScreen.tsx';
 import { LiveCallScreen } from './routes/LiveCallScreen.tsx';
 import { NewCallScreen } from './routes/NewCallScreen.tsx';
 import { CallDetailScreen, PastCallsScreen } from './routes/PastCallsScreen.tsx';
-import { KIRO_PAGE_TITLE, KiroScreen } from './routes/KiroScreen.tsx';
 import { PlansScreen } from './routes/PlansScreen.tsx';
 import { PrivacyScreen } from './routes/PrivacyScreen.tsx';
 import type { LocalStore } from './store/local-store.ts';
@@ -65,8 +64,6 @@ function AppPage({ route, secureContext }: { readonly route: Route; readonly sec
       return <CallDetailScreen callId={route.callId} />;
     case 'plans':
       return <PlansScreen />;
-    case 'kiro':
-      return <KiroScreen />;
     default:
       return null;
   }
@@ -79,7 +76,6 @@ export const PAGE_TITLES: Readonly<Partial<Record<Route['name'], string>>> = {
   calls: 'Past calls',
   'call-detail': 'Past call',
   plans: 'Plans',
-  kiro: KIRO_PAGE_TITLE,
   privacy: 'Privacy',
   'not-found': 'Page not found',
 };

@@ -22,7 +22,7 @@
 // https://elevenlabs.io/docs/eleven-agents/customization/tools/client-tools
 // https://elevenlabs.io/docs/eleven-agents/customization/tools/system-tools/skip-turn
 import { DEFAULT_VOICE_IDS, VOICE_SETTINGS } from '../demo-helpline/voices.ts';
-import { ELEVEN_AGENT_ANALYSIS_LLM, ELEVEN_AGENT_BACKUP_LLMS, ELEVEN_AGENT_LLM } from '../demo-helpline/eleven-agent.ts';
+import { ELEVEN_AGENT_ANALYSIS_LLM } from '../demo-helpline/eleven-agent.ts';
 
 export const VOICE_AGENT_NAME = 'On Hold – voice assistant line';
 
@@ -37,6 +37,17 @@ export const VOICE_AGENT_CONNECT_TIMEOUT_MS = 3000;
 // How many times one call may hand the line to the agent before the engine
 // answers on its own for the rest of the call.
 export const MAX_AGENT_CONNECTS = 3;
+
+// Its language model: Gemini 3.8 Flash at low reasoning effort (owner, 2 Dec
+// 2026). On Flash-Lite, Apple call 9f842422 broke two of the prompt's rules: it
+// spoke into a sentence the bot left hanging, and said its opening line again
+// word for word. About $0.018 a minute for this prompt (ElevenLabs' own
+// calculator), against $0.007 for Flash-Lite. Its replies are short, but its
+// thinking counts against max_tokens, so the cap leaves room for both.
+export const VOICE_AGENT_LLM = 'gemini-3.8-flash';
+export const VOICE_AGENT_REASONING_EFFORT = 'low';
+export const VOICE_AGENT_BACKUP_LLMS: readonly string[] = ['gemini-3.5-flash-lite', 'gpt-5.4-nano'];
+export const VOICE_AGENT_MAX_TOKENS = 400;
 
 export function voiceAgentPrompt(): string {
   return [
@@ -134,10 +145,11 @@ export function voiceAgentBody() {
         },
         prompt: {
           prompt: voiceAgentPrompt(),
-          llm: ELEVEN_AGENT_LLM,
+          llm: VOICE_AGENT_LLM,
+          reasoning_effort: VOICE_AGENT_REASONING_EFFORT,
           temperature: 0.3,
-          max_tokens: 80,
-          backup_llm_config: { preference: 'override', order: [...ELEVEN_AGENT_BACKUP_LLMS] },
+          max_tokens: VOICE_AGENT_MAX_TOKENS,
+          backup_llm_config: { preference: 'override', order: [...VOICE_AGENT_BACKUP_LLMS] },
           // Keys go through On Hold's own bridge (calls/agent-bridge.ts), which plays
           // them as touch tones: the system keypad tool works only on ElevenLabs'
           // own Twilio connection, which this call no longer uses.

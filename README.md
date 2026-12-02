@@ -13,7 +13,7 @@
 [![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#kiroween-2026)
 [![Live](https://img.shields.io/badge/live-onhold.hammerlimbo.site-2fd16a?style=flat-square&labelColor=1c1e21)](https://onhold.hammerlimbo.site)
 [![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
-[![Tests](https://img.shields.io/badge/tests-1043_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
+[![Tests](https://img.shields.io/badge/tests-1046_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
 [![Licence](https://img.shields.io/badge/licence-Apache_2.0-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
 
 <table align="center">
@@ -173,7 +173,7 @@ Measured on real calls between our own two Twilio numbers, on the app itself, an
 | 1 Dec 2026 | Four calls to real helplines (Apple Support twice, Marriott Reservations, Costco Member Services) | 4 of 4 connected and worked a voice assistant. 2 of 4 reached a person: at Marriott the engine missed him, a defect fixed since; at Costco On Hold's voice agent worked the assistant to a transfer, the engine found the person within a second of his greeting and gave the notice, and the join was missed because the page closed it 13 s early, also fixed. Each defect is fixed with a regression test built from its transcript | [`docs/runs.md`](docs/runs.md) |
 | 2 Dec 2026 | Claude Sonnet 5.5 choosing the keys on the demo helpline's menus | 3 of 3 chose the right key, in 1.5 to 1.75 s, inside the 4 s limit | [`docs/runs.md`](docs/runs.md) |
 | 2 Dec 2026 | Eight test calls to Air India's US line, tuned call by call, with a baggage question and no ticket booked | The last call went 3, 6 for any other queries, 5 for general inquiries, and reached a person. Each call before it showed one thing to fix: a ticket-number dead end, a booking link that hangs up, a key pressed on a notice, hold music with no words, and a person who gave her name being taken for a voice assistant. Each fix has its own test. About 3 to 4 cents of Twilio a call | [`docs/runs.md`](docs/runs.md) |
-| 2 Dec 2026 | The test suite | 1,043 tests in 142 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| 2 Dec 2026 | The test suite | 1,046 tests in 142 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
 The call engine's own figures, each with its N (keys pressed and how many were right, people detected and false
 alarms, time on hold, cost per call), are in [`docs/results.md`](docs/results.md),
@@ -188,7 +188,7 @@ written by `pnpm measure` from the recorded calls and `docs/runs.md`.
 | Pressing keys | TwiML `<Play digits>` call updates | Presses keys mid-call without a gap in listening | same |
 | Hearing | ElevenLabs realtime speech-to-text (`scribe_v3_live`) | Transcribes the menu prompts and the person who answers | [`apps/server/src/providers/elevenlabs-stt.ts`](apps/server/src/providers/elevenlabs-stt.ts) |
 | Deciding | Claude Sonnet 5.5 (`claude-sonnet-5-5`), Anthropic API, thinking off during the call | Reads your reason before the call, chooses each key from the menu and your reason, tells a recording from a person, gives each menu on the map its short name, and writes the summary after it | [`apps/server/src/providers/anthropic.ts`](apps/server/src/providers/anthropic.ts) |
-| Talking to phone bots | ElevenLabs Agents, in the assistant's voice, with Gemini Flash-Lite | When a company's line is a talking voice assistant, On Hold hands the conversation to a live voice agent that answers its questions and asks for a person, while On Hold keeps listening and takes the line back the moment a person answers. If the agent can't be reached, On Hold answers in its own voice instead | [`apps/server/src/calls/voice-agent.ts`](apps/server/src/calls/voice-agent.ts) |
+| Talking to phone bots | ElevenLabs Agents, in the assistant's voice, with Gemini 3.8 Flash | When a company's line is a talking voice assistant, On Hold hands the conversation to a live voice agent that answers its questions and asks for a person, while On Hold keeps listening and takes the line back the moment a person answers. If the agent can't be reached, On Hold answers in its own voice instead | [`apps/server/src/calls/voice-agent.ts`](apps/server/src/calls/voice-agent.ts) |
 | Demo helpline | Twilio `<Gather>`, ElevenLabs text-to-speech, Eleven Music and ElevenLabs Agents | A fictional company with a two-level spooky menu in an automated phone-system voice, a question On Hold answers out loud, hold music with a recorded announcement, and Morgan, the refunds agent: an ElevenLabs voice agent with natural turn-taking, falling back to a speech `<Gather>` loop. Three distinct voices: the company's recordings, On Hold's assistant and Morgan | [`apps/server/src/demo-helpline`](apps/server/src/demo-helpline) |
 | Joining | Twilio Voice JavaScript SDK; a call to your phone | Brings you into the call in the browser, or on your phone | [`apps/web/src/calls/voice-join.ts`](apps/web/src/calls/voice-join.ts) |
 | Listen in | The call's audio stream (both sides), relayed over the app's WebSocket, played with Web Audio | Lets you hear the company and On Hold on the page while it waits, with a light for who is talking and your microphone off | [`apps/web/src/calls/listen-player.ts`](apps/web/src/calls/listen-player.ts) |
@@ -325,7 +325,7 @@ the web. A native Android app is in development in its own folder to replace it 
 ```bash
 pnpm lint          # ESLint, no warnings allowed
 pnpm typecheck     # TypeScript, every package
-pnpm test          # Vitest, 1,043 tests
+pnpm test          # Vitest, 1,046 tests
 pnpm check:phones  # no phone numbers in tracked files
 pnpm build         # the web app
 ```

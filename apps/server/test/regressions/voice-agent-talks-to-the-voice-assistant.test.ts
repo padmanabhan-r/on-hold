@@ -251,6 +251,14 @@ describe('the agent and its hand-off', () => {
     expect(body.conversation_config.asr.user_input_audio_format).toBe('ulaw_8000');
   });
 
+  it('runs on Gemini 3.8 Flash, not Flash-Lite, with room for its thinking (Apple call 9f842422)', () => {
+    const prompt = voiceAgentBody().conversation_config.agent.prompt;
+    expect(prompt.llm).toBe('gemini-3.8-flash');
+    expect(prompt.reasoning_effort).toBe('low');
+    expect(prompt.max_tokens).toBeGreaterThanOrEqual(300);
+    expect(prompt.backup_llm_config.order).not.toContain('gpt-4.1-nano');
+  });
+
   it('tells the agent to stay silent for statements, never repeat itself, say it is automated, and only "One moment" to a person', () => {
     const p = voiceAgentPrompt();
     expect(p).toMatch(/skip_turn/);

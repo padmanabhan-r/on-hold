@@ -23,11 +23,12 @@ export const ELEVEN_AGENT_NAME = 'Cobweb Lane – Morgan';
 export const DEFAULT_ELEVEN_AGENT_ID = 'agent_5901m8rh6psgfkhsyxk7gvzmewp8';
 
 // Gemini 3.5 Flash-Lite: fast enough for live voice and about $0.0045 a
-// minute for this prompt. Backups, if it is slow or down: also not Claude.
+// minute for this prompt. Backups, if it is slow or down: also not Claude, and
+// none that ElevenLabs lists as deprecated (gpt-4.1-nano was, 2 Dec 2026).
 export const ELEVEN_AGENT_LLM = 'gemini-3.5-flash-lite';
-export const ELEVEN_AGENT_BACKUP_LLMS: readonly string[] = ['gemini-3.1-flash-lite', 'gpt-4.1-nano'];
+export const ELEVEN_AGENT_BACKUP_LLMS: readonly string[] = ['gemini-3.1-flash-lite', 'gpt-5.4-nano'];
 // Post-call analysis is not used, but it must not default to a Claude model either.
-export const ELEVEN_AGENT_ANALYSIS_LLM = 'gemini-2.5-flash-lite';
+export const ELEVEN_AGENT_ANALYSIS_LLM = 'gemini-3.1-flash-lite';
 
 export const REGISTER_CALL_URL = 'https://api.elevenlabs.io/v1/convai/twilio/register-call';
 export const REGISTER_CALL_TIMEOUT_MS = 3000;

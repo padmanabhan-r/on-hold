@@ -13,7 +13,7 @@
 [![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#kiroween-2026)
 [![Live](https://img.shields.io/badge/live-onhold.hammerlimbo.site-2fd16a?style=flat-square&labelColor=1c1e21)](https://onhold.hammerlimbo.site)
 [![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
-[![Tests](https://img.shields.io/badge/tests-991_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
+[![Tests](https://img.shields.io/badge/tests-1023_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
 [![Licence](https://img.shields.io/badge/licence-Apache_2.0-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
 
 <table align="center">
@@ -99,7 +99,7 @@ than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.busi
    a talking voice assistant instead of keys, On Hold explains your problem in its own voice, answers only what it is
    asked, and waits its turn. It asks for a person once, when the moment is right, and never makes up a fact your
    reason doesn't state.
-3. **The map draws itself.** Each menu becomes a node, each option heard a branch, and the key pressed sits on the
+3. **The map draws itself.** Each real menu becomes a node with a short name in its own words, each option heard a branch, and the key pressed sits on the
    line it took. The options it didn't take stay on the map as faint stubs. A voice assistant is one node, so every
    call through it lands in the same place.
 4. **It waits on hold.** It tells hold music and "your call is important to us" recordings from a real person. You
@@ -168,7 +168,7 @@ Measured on real calls between our own two Twilio numbers, on the app itself, an
 | 1 Dec 2026 | Joining when the person answers, from a browser and from a phone | 2 of 3 joined, 1.1 and 2.0 s after the ring; listening stopped 0.25 to 0.7 s after the join. The third, a phone's first visit, found a defect that is fixed and has its own test | same |
 | 1 Dec 2026 | The cost of a held minute, from Twilio's prices for those calls | $0.0184 a minute on a real helpline: $0.0140 for the outbound leg, from Twilio's prices, and $0.0044 for the audio stream, an estimate at list price. Measured over 107.5 s on hold | same |
 | 1 Dec 2026 | Four calls to real helplines (Apple Support twice, Marriott Reservations, Costco Member Services) | 4 of 4 connected and worked a voice assistant. 2 of 4 reached a person: at Marriott the engine missed him, a defect fixed since; at Costco On Hold's voice agent worked the assistant to a transfer, the engine found the person within a second of his greeting and gave the notice, and the join was missed because the page closed it 13 s early, also fixed. Each defect is fixed with a regression test built from its transcript | [`docs/runs.md`](docs/runs.md) |
-| 1 Dec 2026 | The test suite | 991 tests in 129 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| 2 Dec 2026 | The test suite | 1,023 tests in 134 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
 The call engine's own figures, each with its N (keys pressed and how many were right, people detected and false
 alarms, seconds saved on a saved route, time on hold, cost per call), are in [`docs/results.md`](docs/results.md),
@@ -182,7 +182,7 @@ written by `pnpm measure` from the recorded calls and `docs/runs.md`.
 | Listening | Twilio Media Streams, a one-way `<Start><Stream>` | Sends the call's audio (8 kHz μ-law) to the server | [`apps/server/src/calls`](apps/server/src/calls), [`spikes/2026-11-23-press-keys`](spikes/2026-11-23-press-keys) |
 | Pressing keys | TwiML `<Play digits>` call updates; `SendDigits` for a saved route | Presses keys mid-call without a gap in listening | same |
 | Hearing | ElevenLabs realtime speech-to-text (`scribe_v3_live`) | Transcribes the menu prompts and the person who answers | [`apps/server/src/providers/elevenlabs-stt.ts`](apps/server/src/providers/elevenlabs-stt.ts) |
-| Deciding | Claude Haiku 5.5 (`claude-haiku-5-5`) and Claude Sonnet 5.5 (`claude-sonnet-5-5`), Anthropic API | Haiku chooses the key from the menu and your reason, and tells a recording from a person; Sonnet reads your reason before the call and writes the summary after it | [`apps/server/src/providers/anthropic.ts`](apps/server/src/providers/anthropic.ts) |
+| Deciding | Claude Haiku 5.5 (`claude-haiku-5-5`) and Claude Sonnet 5.5 (`claude-sonnet-5-5`), Anthropic API | Haiku chooses the key from the menu and your reason, and tells a recording from a person; Sonnet reads your reason before the call, gives each menu on the map its short name, and writes the summary after it | [`apps/server/src/providers/anthropic.ts`](apps/server/src/providers/anthropic.ts) |
 | Talking to phone bots | ElevenLabs Agents, in the assistant's voice, with Gemini Flash-Lite | When a company's line is a talking voice assistant, On Hold hands the conversation to a live voice agent that answers its questions and asks for a person, while On Hold keeps listening and takes the line back the moment a person answers. If the agent can't be reached, On Hold answers in its own voice instead | [`apps/server/src/calls/voice-agent.ts`](apps/server/src/calls/voice-agent.ts) |
 | Demo helpline | Twilio `<Gather>`, ElevenLabs text-to-speech, Eleven Music and ElevenLabs Agents | A fictional company with a two-level spooky menu in an automated phone-system voice, a question On Hold answers out loud, hold music with a recorded announcement, and Morgan, the refunds agent: an ElevenLabs voice agent with natural turn-taking, falling back to a speech `<Gather>` loop. Three distinct voices: the company's recordings, On Hold's assistant and Morgan | [`apps/server/src/demo-helpline`](apps/server/src/demo-helpline) |
 | Joining | Twilio Voice JavaScript SDK; a call to your phone | Brings you into the call in the browser, or on your phone | [`apps/web/src/calls/voice-join.ts`](apps/web/src/calls/voice-join.ts) |
@@ -312,7 +312,7 @@ the web. A native Android app is in development in its own folder to replace it 
 ```bash
 pnpm lint          # ESLint, no warnings allowed
 pnpm typecheck     # TypeScript, every package
-pnpm test          # Vitest, 991 tests
+pnpm test          # Vitest, 1,023 tests
 pnpm check:phones  # no phone numbers in tracked files
 pnpm build         # the web app
 ```

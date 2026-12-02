@@ -463,6 +463,8 @@ export interface CallState {
   readonly segmentSerial: number; // Segments started so far
   readonly segmenter: Segmenter;
   readonly lastSoundMs: TimeValue | null;
+  // When the line last said words (a committed Segment with words in it).
+  readonly lastWordsMs: TimeValue | null;
   readonly segmentsHeard: readonly string[]; // Normal_Forms of the Segments so far (loop check)
   readonly announcements: readonly string[];
   readonly confirming: Confirming | null;

@@ -538,6 +538,7 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     segmentSerial: 0,
     segmenter: CLOSED,
     lastSoundMs: null,
+    lastWordsMs: null,
     segmentsHeard: [],
     announcements: [],
     confirming: null,
@@ -746,7 +747,11 @@ function offersKey(c: CallState, heard: string, keys: string): boolean {
   if (keys.length !== 1 || word === undefined) return true;
   const menu = lastMenu(c);
   const still = menu !== null && c.pendingAction?.action.kind !== 'key' ? menu : '';
-  if (parseMenuOptions(heard).length === 0 && parseMenuOptions(still).length === 0) return true; // no options read: nothing to check
+  if (parseMenuOptions(heard).length === 0 && parseMenuOptions(still).length === 0) {
+    // Nothing offered now, and the last menu already has its key (Air India, 2 Dec 2026: 5 pressed again on "This call may be
+    // recorded"): there is nothing to press. Before any key, a menu not yet read in options leaves nothing to check.
+    return c.pendingAction?.action.kind !== 'key';
+  }
   const named = new RegExp(`(?:^|[^\\w*#])(?:${keys.replace(/[*#]/, '\\$&')}|${word})(?![\\w*#])`, 'i');
   return named.test(`${still} ${heard}`);
 }
@@ -763,6 +768,15 @@ function zeroWayOut(c: CallState, heard: string, keys: string): boolean {
 // The line names `keys` as an option in `text` ("press one", "press 1").
 function namedIn(text: string, keys: string): boolean {
   return parseMenuOptions(text).some((o) => o.key === keys);
+}
+
+// After an action, sound on the line and no words for this long is the queue's
+// music: Air India played 2.5 minutes of it after "This call may be recorded".
+export const WORDLESS_HOLD_MS = 20_000;
+function wordlessHold(c: CallState, now: number): boolean {
+  if (c.phase !== 'menu' || c.agent.mode !== 'off' || c.ask !== null || c.queued.length > 0 || c.pendingAction === null) return false;
+  if (c.steps.length === 0 || c.lastSoundMs === null || now - c.lastSoundMs > 3_000) return false;
+  return now - Math.max(c.pendingAction.at, c.lastWordsMs ?? 0) >= WORDLESS_HOLD_MS;
 }
 
 // The line said nothing more after a menu the model listened on.
@@ -1404,7 +1418,7 @@ function segmentText(c: CallState, raw: string, confidence: number, now: number,
   const [first, ...rest] = c.segmentStarts;
   const heardAtMs = first?.atMs ?? now;
   const serial = first?.serial ?? c.segmentSerial;
-  let next: CallState = { ...c, segmentStarts: rest };
+  let next: CallState = { ...c, segmentStarts: rest, ...(hasWords(spoken(raw)) ? { lastWordsMs: now } : {}) };
   // Sound tags alone ("[music]") need no model on hold. Before the hold they
   // may be the queue's music, so the menu step hears them as they are.
   const text = next.phase === 'menu' && !hasWords(spoken(raw)) && /\[[^\]]+\]/.test(raw) ? raw.trim() : spoken(raw);
@@ -1567,6 +1581,13 @@ function expire(ctx: EngineContext, calls: Record<string, CallState>, c: CallSta
   }
   if (next.phase === 'menu' && next.menuQuiet === 'listened' && next.ask === null && next.queued.length === 0 && menuWaiting(next, now)) {
     next = menuQuietAsk(next, now, fx);
+  }
+  if (wordlessHold(next, now)) {
+    // Hold music with no words never makes a Segment with words, so no ask ever says "queue" (Air India, 2 Dec 2026).
+    log(fx, 'info', 'sound and no words since the last action: on hold', { callId: c.callId });
+    next = emit({ ...next, transferHeard: true }, { type: 'on_hold' }, now, fx);
+    next = setOutcome(next, 'queue', 0.8, now);
+    next = { ...next, phase: 'hold', holdStartedAtMs: next.holdStartedAtMs ?? now };
   }
   if (next.agent.mode === 'connecting' && next.agent.pendingTwiml !== null) next = tryAgent(next, now, fx);
   if (next.speaking?.stage === 'waiting') next = trySpeak(next, now, fx);

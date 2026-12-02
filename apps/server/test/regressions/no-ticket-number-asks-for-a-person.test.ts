@@ -138,3 +138,37 @@ describe('asked for a ticket number the caller does not have (Air India, third c
     expect(system).toMatch(/never "wait" through it/);
   });
 });
+
+describe('general inquiries, then the queue with music and no words (sixth Air India call)', () => {
+  const OTHER = 'To hear this information again, press zero. For rescheduling, press one. For booking cancellation, press two. For general inquiries, press five.';
+  function toTheQueue(): Call {
+    const call = new Call();
+    call.answered();
+    call.segment(MAIN, 3_000);
+    call.answer(menu({ kind: 'key', keys: '3' }));
+    call.segment(`${BAGGAGE} For any other queries, press six.`, 3_000);
+    call.answer(menu({ kind: 'key', keys: '6' }));
+    call.segment(OTHER, 3_000);
+    call.answer(menu({ kind: 'key', keys: '5' }));
+    call.segment('This call may be recorded for training and quality purposes.', 2_000);
+    return call;
+  }
+
+  it('presses nothing on a notice that offers no option, once the last menu has its key', () => {
+    const call = toTheQueue();
+    call.answer(menu({ kind: 'key', keys: '5' }));
+    expect(call.keys()).toEqual(['3', '6', '5']);
+  });
+
+  it('goes on hold after 20 seconds of sound with no words', () => {
+    const call = toTheQueue();
+    call.answer(menu({ kind: 'wait' }));
+    const onHold = () => call.fx.some((e) => e.kind === 'emit' && e.event.type === 'on_hold');
+    for (let t = 0; t < 15_000; t += 20) call.feed({ kind: 'frame', nowMs: call.later(20), callId: call.id, ulaw: LOUD, silent: false });
+    expect(onHold()).toBe(false);
+    for (let t = 0; t < 8_000; t += 20) call.feed({ kind: 'frame', nowMs: call.later(20), callId: call.id, ulaw: LOUD, silent: false });
+    expect(onHold()).toBe(true);
+    expect(call.d.state.calls[call.id]?.phase).toBe('hold');
+  });
+});
+

@@ -11,7 +11,7 @@
 // 13 asks a run, under 10 cents. Add a helpline's moments when it is first
 // tested (docs/runs.md has the calls these come from).
 import { DEMO_BILLING_MENU, DEMO_MAIN_MENU } from '@on-hold/protocol';
-import { loadEnvFile } from '../src/config.ts';
+import { ConfigError, loadEnvFile, loadModelConfig } from '../src/config.ts';
 import { anthropicModels } from '../src/providers/anthropic.ts';
 import type { ModelAsk } from '../src/calls/state.ts';
 
@@ -95,9 +95,11 @@ function passes(choice: { kind: string; keys?: string }, expect: readonly Expect
 
 async function main(): Promise<number> {
   loadEnvFile();
-  const key = process.env['ANTHROPIC_API_KEY'];
-  if (key === undefined || key === '') {
-    console.error('ANTHROPIC_API_KEY is not set.');
+  let key: string;
+  try {
+    key = loadModelConfig().anthropicApiKey;
+  } catch (error) {
+    console.error(error instanceof ConfigError ? error.message : String(error));
     return 1;
   }
   const runsAt = process.argv.indexOf('--runs');

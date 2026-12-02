@@ -338,6 +338,12 @@ export function loadTwilioReadConfig(env: Env = processEnv()): TwilioReadConfig 
   return { twilioAccountSid: v.TWILIO_ACCOUNT_SID, twilioAuthToken: v.TWILIO_AUTH_TOKEN };
 }
 
+// The hand-run menu eval (scripts/menu-eval.ts): only the model key.
+export function loadModelConfig(env: Env = processEnv()): { readonly anthropicApiKey: string } {
+  const v = read(env, ['ANTHROPIC_API_KEY']);
+  return { anthropicApiKey: v.ANTHROPIC_API_KEY };
+}
+
 export interface VoiceUrlConfig {
   readonly twilioAccountSid: string;
   readonly twilioAuthToken: string;

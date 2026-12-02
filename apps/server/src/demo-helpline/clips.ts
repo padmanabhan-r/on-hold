@@ -104,7 +104,7 @@ export function fixedClipVoice(name: string): ClipVoice {
 
 // The phone ring's "press 1 to join" (task 15), said to the user on their own
 // phone. Made only when sign-in is set up:
-//   node apps/server/scripts/generate-clips.ts --phone-join
+//   node apps/server/scripts/generate-clips.ts
 export const JOIN_PROMPT_TEXT = 'This is On Hold. A person has answered your call. Press 1 to join.';
 export const PHONE_JOIN_CLIPS: Readonly<Record<string, string>> = { 'join-prompt': JOIN_PROMPT_TEXT };
 

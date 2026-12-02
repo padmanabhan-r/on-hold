@@ -174,7 +174,7 @@ async function start(): Promise<void> {
   // Sign-in and the phone ring (task 15), when SESSION_SECRET is set. The
   // phone ring says its "press 1" in the Voice, so that clip must be stored.
   if (config.accounts !== null && !clips.has(JOIN_PROMPT_TEXT, 'assistant')) {
-    console.error('Refusing to start: sign-in is set up but the phone ring\'s clip is not stored. Run `node apps/server/scripts/generate-clips.ts --phone-join` first.');
+    console.error('Refusing to start: sign-in is set up but the phone ring\'s clip is not stored. Run `node apps/server/scripts/generate-clips.ts` first.');
     process.exit(1);
   }
   const accounts =

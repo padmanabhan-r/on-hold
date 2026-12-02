@@ -115,10 +115,10 @@ cp .env.example .env
 
 Real helplines need an account: the user types their phone number, gets a code by text, and is signed in. When a
 person answers a real call, On Hold rings that phone and asks them to press 1 to join (they can choose the browser
-instead). To turn it on, set `SESSION_SECRET` and `TWILIO_VERIFY_SERVICE_SID`, then make the "press 1" clip once:
+instead). To turn it on, set `SESSION_SECRET` and `TWILIO_VERIFY_SERVICE_SID`, then make the clips, which include the "press 1" clip:
 
 ```bash
-node apps/server/scripts/generate-clips.ts --phone-join
+node apps/server/scripts/generate-clips.ts
 ```
 
 The server refuses to start with sign-in on and that clip missing. Each sign-in costs $0.05 for a successful

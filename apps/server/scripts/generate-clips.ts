@@ -1,7 +1,6 @@
 // Hand-run, never in CI: makes the demo helpline's clips and hold track.
 //
 //   node apps/server/scripts/generate-clips.ts
-//   node apps/server/scripts/generate-clips.ts --phone-join   also the phone ring's "press 1 to join"
 //
 // Needs ELEVENLABS_API_KEY (from .env or the shell); the three voices are the
 // chosen ones in src/demo-helpline/voices.ts unless ELEVENLABS_MENU_VOICE_ID,
@@ -107,7 +106,9 @@ async function main(): Promise<number> {
   const { menu, assistant, agent } = config.voices;
   console.log(`Speech clips (menu ${menu.id}, assistant ${assistant.id}, agent ${agent.id}; ${TTS_MODEL_ID}, ${TTS_OUTPUT_FORMAT}):`);
   const clips: Record<string, ClipManifest['clips'][string]> = {};
-  const phoneJoin = process.argv.includes('--phone-join') ? Object.entries(PHONE_JOIN_CLIPS) : [];
+  // The phone ring's "press 1 to join" is always made too: the server won't
+  // start without it, and a run that left it out dropped it from the manifest.
+  const phoneJoin = Object.entries(PHONE_JOIN_CLIPS);
   for (const [name, text] of [...Object.entries(FIXED_CLIPS), ['hold-announcement', HOLD_ANNOUNCEMENT] as const, ...phoneJoin]) {
     const voice = fixedClipVoice(name);
     const had = store.has(text, voice);

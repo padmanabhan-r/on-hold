@@ -203,9 +203,10 @@ const MENU_SYSTEM =
   'Use "account" when the line asks the caller to enter or say their account, reference, customer or membership number and the ' +
   'caller gave one: "how" is "key" when it says enter or type it and the number can be keyed, else "say". You never see the ' +
   'number; the system enters it. Never use "account" for a card number, PIN, password, date of birth, ID number, phone number or ' +
-  'payment, or when the caller gave no number: then choose the option that leads to a person if the line offers one, or say ' +
-  '"Agent." if it takes speech, or else press "0" once (most lines take 0 as a request for a person); never "wait" through it, ' +
-  'because a line that gets no answer hangs up. ' +
+  'payment, or when the caller gave no number: then choose an option the line offers for other queries, help or a person ' +
+  '("For any other queries, press six"), or say "Agent." if it takes speech, or else press "0" once (most lines take 0 as a ' +
+  'request for a person); never "wait" through it, because a line that gets no answer hangs up. ' +
+  'Only keys named in what the line said since the last action can be pressed; options from earlier menus no longer apply. ' +
   'When the reason says the caller has no booking, ticket, order or account yet, prefer options for new bookings, general ' +
   'inquiries or speaking with someone over self-service options that look up an existing booking, ticket or account (they ' +
   'ask for its number and hang up without one): for "I haven\'t booked yet", choose booking over baggage or flight status. ' +
@@ -409,7 +410,12 @@ function promptFor(ask: ModelAsk): Prompt | null {
           (ask.repeated === true
             ? '\nThe line has read this menu to its end and asked again: it is waiting for a key now. Choose the closest option.'
             : '') +
-          (ask.quiet === true ? '\nThe line has gone quiet after these options: it is waiting for a key now. Choose the closest option.' : ''),
+          (ask.quiet === true ? '\nThe line has gone quiet after these options: it is waiting for a key now. Choose the closest option.' : '') +
+          (ask.refused === undefined
+            ? ''
+            : `\nYour last choice, key ${ask.refused.key}, is not offered by what the line just said; options from earlier menus no longer apply. ` +
+              `Keys it offers now: ${ask.refused.offered.length > 0 ? ask.refused.offered.join(', ') : 'none'}. Choose again now: an offered option ` +
+              'for other queries, help or a person; or, if it asks for a number the caller did not give, press "0".'),
         maxTokens: 300,
         parse: parseMenu,
       };

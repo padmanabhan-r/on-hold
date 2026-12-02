@@ -94,6 +94,34 @@ describe('asked for a ticket number the caller does not have (Air India, third c
     expect(call.keys()).toEqual(['1']);
   });
 
+  it('asks again at once when a key is refused, saying which keys the line offers now (fourth Air India call)', () => {
+    const call = new Call();
+    call.answered();
+    call.segment(MAIN, 3_000);
+    call.answer(menu({ kind: 'key', keys: '3' }));
+    call.segment(BAGGAGE, 3_000);
+    call.answer(menu({ kind: 'key', keys: '2' }));
+    call.segment('For any other queries, press six. Please enter your 13-digit ticket number followed by hash.', 2_000);
+    // The model reached back to the booking option of the menu before.
+    call.answer(menu({ kind: 'key', keys: '1' }));
+    const asked = call.fx.filter((e) => e.kind === 'askModel').at(-1);
+    expect(asked?.kind === 'askModel' && asked.ask.purpose === 'menu' ? asked.ask.refused : null).toEqual({ key: '1', offered: ['6'] });
+    call.answer(menu({ kind: 'key', keys: '6' }));
+    expect(call.keys()).toEqual(['3', '2', '6']);
+  });
+
+  it('names a menu by the option chosen from the whole menu heard, though the step keeps a shorter copy', () => {
+    const call = new Call();
+    call.answered();
+    call.segment(MAIN, 3_000);
+    // The model copies only the menu's first sentence as the prompt it answers.
+    call.answer({ purpose: 'menu', choice: { kind: 'key', keys: '3' }, reason: 'International.', prompt: 'If you are a first class and business class passenger, please press one.', goalLabel: null });
+    call.segment(BAGGAGE, 3_000);
+    call.answer(menu({ kind: 'key', keys: '2' }));
+    const vias = call.fx.flatMap((e) => (e.kind === 'labelStep' ? [e.via] : []));
+    expect(vias).toEqual([null, 'International travel inquiries or assistance']);
+  });
+
   it('tells the model to prefer a path that needs no booking, and never to wait through a number it cannot give', async () => {
     const sent: MessageRequest[] = [];
     const create: CreateMessage = (request) => {

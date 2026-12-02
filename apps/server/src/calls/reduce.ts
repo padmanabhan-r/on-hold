@@ -562,6 +562,8 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     pendingAction: null,
     keyResent: false,
     zeroForPerson: false,
+    refusedHeard: null,
+    pendingOption: null,
     menuQuiet: 'none',
     transcript: [],
     timeline: [],
@@ -769,6 +771,23 @@ function menuWaiting(c: CallState, now: number): boolean {
   return now - c.lastSoundMs >= MENU_QUIET_MS && c.heard !== '' && c.confirming === null && c.speaking === null;
 }
 
+function refusedAsk(c: CallState, key: string, now: number, fx: Fx): CallState {
+  const offered = parseMenuOptions(c.heard).map((o) => o.key);
+  const a: ModelAsk = {
+    purpose: 'menu',
+    reason: c.reason,
+    goalLabel: c.goalLabel,
+    path: path(c),
+    heard: c.heard,
+    pieces: c.heardPieces,
+    account: c.accountKind,
+    spoken: c.spokenAnswers,
+    said: c.saidTexts,
+    refused: { key: key.length === 1 ? key : 'several', offered },
+  };
+  return ask({ ...c, refusedHeard: c.heard }, 'fast', a, now, fx, c.heardPieces.at(-1) ?? c.heard, c.heardConfidence);
+}
+
 function menuQuietAsk(c: CallState, now: number, fx: Fx): CallState {
   log(fx, 'info', 'the line went quiet after a menu: asked again', { callId: c.callId });
   const a: ModelAsk = {
@@ -810,7 +829,8 @@ function optionInto(c: CallState): string | null {
   const last = c.steps.at(-1);
   const pending = c.pendingAction?.action;
   if (last === undefined || last.heard.kind !== 'prompt' || pending?.kind !== 'key') return null;
-  return parseMenuOptions(last.heard.text).find((o) => o.key === pending.keys)?.label ?? null;
+  // The option's words as heard when its key was pressed: the step's own text may be the model's shorter copy.
+  return c.pendingOption ?? parseMenuOptions(last.heard.text).find((o) => o.key === pending.keys)?.label ?? null;
 }
 
 function promptText(heard: string, prompt: string | null): string {
@@ -883,11 +903,12 @@ function answerMenuAgain(
   fx: Fx,
 ): CallState {
   let next: CallState = { ...c, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null };
-  if (choice.kind !== 'key') return { ...next, pendingAction: { action: { kind: 'wait' }, at: now } };
+  if (choice.kind !== 'key') return { ...next, pendingAction: { action: { kind: 'wait' }, at: now }, pendingOption: null };
+  const option = parseMenuOptions(c.heard).find((o) => o.key === choice.keys)?.label ?? null;
   fx.push({ kind: 'keyUpdate', callId: c.callId, keys: choice.keys });
   next = emit(next, { type: 'key_pressed', keys: choice.keys, reason }, now, fx);
   if (next.goalLabel === UNKNOWN_GOAL) next = { ...next, goalLabel: cleanGoal(answer.goalLabel) ?? UNKNOWN_GOAL };
-  return { ...next, pendingAction: { action: { kind: 'key', keys: choice.keys }, at: now }, keyResent: false };
+  return { ...next, pendingAction: { action: { kind: 'key', keys: choice.keys }, at: now }, keyResent: false, pendingOption: option };
 }
 
 function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu' }> | null, now: number, fx: Fx): CallState {
@@ -912,8 +933,10 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
       log(fx, 'info', 'asked for a number the caller did not give: pressed 0 for a person', { callId: c.callId });
       zero = true;
     } else {
-      // Kept as heard: the next Segment (the menu again, most often) is asked about with it.
       log(fx, 'warn', 'menu choice refused', { callId: c.callId, why: 'a key the menu did not offer', key: choice.keys.length === 1 ? choice.keys : 'several' });
+      // Asked again at once, told what is offered: a line asking for a number hangs up within seconds (Air India, 2 Dec 2026).
+      // Kept as heard either way, so the next Segment is asked about with it.
+      if (next.refusedHeard !== heard && heard !== '') return refusedAsk(next, choice.keys, now, fx);
       return next;
     }
   }
@@ -974,13 +997,14 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
     // Its name on the map comes from the Planning_Model, never waited on.
     fx.push({ kind: 'labelStep', callId: c.callId, text, via });
   }
+  const pressedOption = choice.kind === 'key' ? (parseMenuOptions(heard).find((o) => o.key === choice.keys)?.label ?? null) : null;
   next = { ...next, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null };
   switch (choice.kind) {
     case 'key':
       fx.push({ kind: 'keyUpdate', callId: c.callId, keys: choice.keys });
       next = emit(next, { type: 'key_pressed', keys: choice.keys, reason }, now, fx);
       if (next.goalLabel === UNKNOWN_GOAL) next = { ...next, goalLabel: cleanGoal(answer.goalLabel) ?? UNKNOWN_GOAL };
-      return { ...next, pendingAction: { action: { kind: 'key', keys: choice.keys }, at: now }, keyResent: false };
+      return { ...next, pendingAction: { action: { kind: 'key', keys: choice.keys }, at: now }, keyResent: false, pendingOption: pressedOption };
     case 'speech': {
       // Never the same sentence twice, and a person asked for at most twice
       // a call (Marriott call 3786dfaf); the model is told what was said.

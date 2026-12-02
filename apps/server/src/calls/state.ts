@@ -115,6 +115,8 @@ export type ModelAsk =
       readonly repeated?: boolean;
       // The line went quiet after these options without moving on.
       readonly quiet?: boolean;
+      // The last choice, a key the line didn't offer, was refused; asked again at once.
+      readonly refused?: { readonly key: string; readonly offered: readonly string[] };
     }
   | { readonly purpose: 'hold'; readonly text: string; readonly announcements: readonly string[]; readonly assistantLine?: boolean }
   | { readonly purpose: 'handover'; readonly text: string }
@@ -483,11 +485,15 @@ export interface CallState {
   readonly takeOverDials: readonly number[]; // the take-over Dials that are over, for a late action
   readonly steps: readonly PathStep[]; // the Active_Path
   readonly pendingAction: { readonly action: Action; readonly at: TimeValue } | null;
+  // The words of the option a pending key chose, read from the whole menu heard when it was pressed (for the next step's name).
+  readonly pendingOption: string | null;
   // The pending key was pressed once more, because the menu it answered kept
   // reading after it should have landed (Air India call, 2 Dec 2026).
   readonly keyResent: boolean;
   // 0 was pressed once to reach a person when the line asked for a number the caller didn't give.
   readonly zeroForPerson: boolean;
+  // The words a refused key was asked about again, so the same words are asked about again only once.
+  readonly refusedHeard: string | null;
   // The model listened on a menu of two or more options: once the line has
   // gone quiet after it, it is asked once more, told the line is waiting.
   readonly menuQuiet: 'none' | 'listened' | 'asked';

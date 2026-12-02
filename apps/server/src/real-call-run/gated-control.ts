@@ -71,5 +71,7 @@ export function gatedCallControl(
     listenAgain: (callId) => inner.listenAgain(callId),
     waitAgain: (callId) => inner.waitAgain(callId),
     hangUp: (callId) => inner.hangUp(callId),
+    // The voice agent's hand-off is a call update like any other: only placing a call is gated.
+    ...(inner.connectAgent === undefined ? {} : { connectAgent: (callId: string, twiml: string) => inner.connectAgent!(callId, twiml) }),
   };
 }

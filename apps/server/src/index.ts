@@ -225,8 +225,9 @@ async function start(): Promise<void> {
   setInterval(sweep, 60 * 60 * 1000).unref();
   // The voice-assistant agent (calls/voice-agent.ts): a talking voice
   // assistant on a real company's line is handed to it. Not on the laptop's
-  // Real_Call_Run, whose spend gate wraps every call update.
-  const voiceAgentId = realCallRun ? null : config.voiceAgentId;
+  // Real_Call_Run too (2 Dec 2026), so test calls work a company's voice bot the way the live app does: the spend gate
+  // wraps only the placing of a call, and passes the agent's hand-off through.
+  const voiceAgentId = config.voiceAgentId;
   const agentBridges = new AgentBridges();
   const companyName = (companyId: string): string => listedCompanies(listSource).find((c) => c.id === companyId)?.name ?? 'the company';
   const runner = new CallRunner({

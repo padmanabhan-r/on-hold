@@ -99,6 +99,14 @@ describe("the Real_Call_Run's spend gate on create-call", () => {
     expect(readLedger(f.ledger).calls).toMatchObject([{ script: 'engine', sid: `CA${'3'.repeat(32)}`, refused: false }]);
   });
 
+  it("passes the voice agent's hand-off through, gating only the placing of a call", async () => {
+    const handed: string[] = [];
+    const control = { ...inner(), connectAgent: async (callId: string) => { handed.push(callId); } };
+    const gated = gatedCallControl(control, { api: { createCall: async () => '', fetchCall: async (sid) => ({ sid, status: 'completed', priceUsd: 0, durationSeconds: 0 }) }, log: createLogger(() => undefined), now: () => 1, files: files(0) });
+    await gated.connectAgent?.('call-1', '<Response/>');
+    expect(handed).toEqual(['call-1']);
+  });
+
   it('places nothing once calls not yet priced would take the run past its cap', async () => {
     const control = inner();
     const f = files(0);

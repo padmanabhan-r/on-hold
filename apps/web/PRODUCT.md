@@ -23,15 +23,15 @@ Success is the moment that sells it: you put your phone down, watch the company'
 
 ## Positioning
 
-The call is made visible. The page draws the company's phone menu as a map, branch by branch, as the assistant works through it, and every menu it works through is saved, so the next call to that company goes straight to the right department. The menu map is the hero of the app; everything else on the live-call screen (transcript, hold timer, status) supports it.
+The call is made visible. The page draws the company's phone menu as a map, branch by branch, as the assistant works through it. Each call draws its own map, decided on the call from what the line says; nothing is carried over from an earlier call (owner, 2 Dec 2026). The menu map is the hero of the app; everything else on the live-call screen (transcript, hold timer, status) supports it.
 
 ## Operating Context
 
 - **Start:** pick a company from the allow-list, type the reason for the call, start it. The demo helpline is one tap from the start screen.
 - **Live call:** the menu map draws itself; a live transcript and hold-time counter run beside it. The call can last an hour, so the screen is glanced at, not watched.
 - **A person answers:** web push plus an on-page alert, then the user joins. The user has a short, stated time to join (seconds set in the `call-engine` spec); if they miss it, the assistant apologises to the person and ends the call.
-- **After the call:** a short summary. Saved menus and past calls can be looked at later.
-- The three planned screens: Start, Live call, Saved menus and past calls.
+- **After the call:** a short summary. Past calls, each with its own map, can be looked at later.
+- The screens: Start, Live call, Past calls.
 
 ## Capabilities and Constraints
 
@@ -40,7 +40,7 @@ The call is made visible. The page draws the company's phone menu as a map, bran
 - The user's own phone is rung only after they verify it with a code; the code is never read out over a call.
 - Caps keep it free for judges: call length, calls per user per day, service minutes per day, rate limits. When a cap is hit, the UI says so clearly.
 - The assistant presses keys, and speaks only when a menu demands speech. It never talks to the human agent for the user beyond the required notice.
-- Menu map terms (from `.kiro/specs/menu-map`): a tree of prompt nodes (what the menu said) and outcome nodes (`queue`, `person`, `message`, `cut_off`, `unknown`), joined by actions (key presses, speech, waiting, connecting). Branches can be current or superseded. Saved routes carry a trust score.
+- Menu map terms (from `.kiro/specs/menu-map`): a tree of prompt nodes (what the menu said) and outcome nodes (`queue`, `person`, `message`, `cut_off`, `unknown`), joined by actions (key presses, speech, waiting, connecting). Branches can be current or superseded.
 - Out of scope: the assistant talking to the agent for the user, inbound calls, payments, any language other than English.
 - **Open:** how the user joins (ring their verified phone and bridge them in, join from the browser, or both). The Join button must not assume one.
 

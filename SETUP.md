@@ -61,7 +61,7 @@ recorded demo drawing its map beside the headline.
 **Try it:** tap **Try a sample call**. The app opens at `/app/call` and the call starts: the map draws the main menu,
 then the billing menu after the key 2, then the refund queue after the key 1, and the hold timer runs. After about 50
 seconds a person answers: the map's last node turns green and **Join** appears. Then open **Past calls** to see the
-call, its summary and the path it took, or **Saved menus** to see the saved map. The app itself lives under `/app`.
+call, its summary, the path it took and its own map. The app itself lives under `/app`.
 
 ## 5. Open it on your phone (optional)
 
@@ -267,7 +267,7 @@ On AWS's free account plan, that comes out of the sign-up credits and nothing is
 
    Run `node scripts/update-server.ts` on its own after changing a key with `put-params.ts`.
 
-The deployed server keeps the caps, accounts, saved menus and call records in DynamoDB, so a restart forgets none of
+The deployed server keeps the caps, accounts and call records in DynamoDB, so a restart forgets none of
 them (a call's transcript lines expire after 7 days by DynamoDB's TTL). It listens on every address of its private
 Docker network (`LISTEN_HOST=0.0.0.0`), where only Caddy can reach it, and trusts only the `X-Forwarded-For` entry Caddy
 adds for the caller's address (`TRUSTED_PROXY=proxy`). The instance has no SSH; open a shell on it from the console

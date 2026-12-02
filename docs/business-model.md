@@ -50,7 +50,7 @@ hours of paid time every week. These are the groups worth serving next, in the o
 | **Medical billing and clinic staff** calling health insurers about claims, eligibility and prior authorisations | About 1.2 million medical records specialists and medical secretaries ([US Bureau of Labor Statistics, 2025](https://www.bls.gov/emp/tables/occupational-projections-and-characteristics.htm)) | Several calls at once, team accounts, a saved route for each insurer, reference numbers and notes, export to the practice's records | Before medical use: health-data agreements with each practice and with our phone and speech providers, and a safe way to key the insurer's member and provider numbers. Government Medicare and Medicaid lines stay excluded |
 | **Patient and medical-bill advocates** | About 1,000 board-certified (2021), plus many more uncertified | They call insurers and hospital billing offices daily, so they fit today's product as it stands | Barely touched. Good first paying users |
 | **Travel advisors** | About 61,500 ([BLS](https://www.bls.gov/ooh/sales/travel-agents.htm)) | Long airline and hotel holds, sharpest during disruptions. Several calls at once and a saved route for each desk | Not affected |
-| **Small businesses and property managers** | Millions of office and administrative staff; about 460,000 property managers (BLS) | Team account, shared history, a saved route for each utility, supplier and insurer | Bank lines are excluded, which rules out part of their calling |
+| **Small businesses and property managers** | Millions of office and administrative staff; about 460,000 property managers (BLS) | Team account and shared history across every utility, supplier and insurer | Bank lines are excluded, which rules out part of their calling |
 | **Family caregivers** | 63 million (AARP, 2025) | Calling on behalf of a parent or relative: a future Family plan | The calls they need most, to Social Security, Medicare, Medicaid and banks, are excluded by our safety rules. Insurers, pharmacies, hospital billing and utilities are allowed |
 
 On Hold never calls emergency, premium-rate, tax, benefits or bank lines, and stays with customer-service lines in the
@@ -114,7 +114,7 @@ wait would bill the user for the company's delay.
 | One call | **$3.99** | Up to 60 minutes on hold and 30 minutes talking (20 minutes when On Hold rings an Indian mobile) |
 | 3 calls | **$9.99** | Credits that don't expire |
 | 10 calls | **$29.99** | Credits that don't expire |
-| Plus | **$8.99 a month**, or $79 a year | 3 calls a month, your call history and saved routes |
+| Plus | **$8.99 a month**, or $79 a year | 3 calls a month and your call history |
 
 **If no person answers, the credit comes back.** You pay for reaching someone, not for trying.
 
@@ -137,7 +137,7 @@ about $10 in wages, so the price follows the outcome: a connected person.
 | Plan | Price | What you get |
 |---|---|---|
 | Pay as you go | **$3.50 per connected call** | Charged only when a person answers |
-| Team seat | **$99 a month** per seat | 40 connected calls a month, then $2.50 each; several calls at once; team accounts, saved routes, notes and export |
+| Team seat | **$99 a month** per seat | 40 connected calls a month, then $2.50 each; several calls at once; team accounts, notes and export |
 
 Business plans bill on the web, allow longer holds, up to two hours, and run three to five calls at once per seat.
 For medical practices they wait on the health-data agreements described above.
@@ -149,7 +149,6 @@ For medical practices they wait on the health-data agreements described above.
   minutes of talk (20 when an Indian mobile is rung).
 - **One free call per verified phone number,** so new accounts can't claim it again.
 - **A daily spending limit for the whole service,** which pauses new calls until midnight UTC, and an off switch.
-- **Saved routes make repeat calls cheaper:** they skip the menu.
 - **US and Canada first,** where the helplines are and where ringing a phone costs least.
 
 ## If costs change

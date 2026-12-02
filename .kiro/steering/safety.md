@@ -51,7 +51,7 @@ The user may type an optional account or reference number beside the reason (own
   themselves: listening and transcription stop first, before their leg is rung, and the engine presses no key while
   they have it. No Notice is played then, because no person is on the line yet and nobody was transcribed; a person who
   answers talks with the customer directly. Their own key presses go straight down their leg and are never sent to the
-  server, transcribed or saved (they could be an account number), so the saved route stops where they took over.
+  server, transcribed or saved (they could be an account number), so the call's map gets no step while they have the line.
   Transcription stays off while they have the line and starts again only after their leg has ended, when they hand the
   call back. A person who answers after that gets the Notice before the user is rung again, as above. Only the caller's
   own page can take over or hand back, never after a person-answered join, and at most three times a call.

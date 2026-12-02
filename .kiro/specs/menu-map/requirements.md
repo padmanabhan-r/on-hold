@@ -1,5 +1,7 @@
 # Requirements Document
 
+> **Decision, 2 Dec 2026 (the owner):** "We dont need to save menus - we just need to see past call - we'll take off the whole saved menu angle." Earlier the same day: "It cannot just press based on the previous interaction." Each call's map is now its own: its path merged into an empty tree, on the page. No tree is stored, and no saved route is looked up before a call. The library, its route lookup and its properties stay as they are, with their tests; nothing in the apps uses the route lookup any more.
+
 ## Introduction
 
 `@on-hold/menu-map` (folder `packages/menu-map`) is a pure TypeScript library that models one company's phone menu as a tree. The call engine records each call as a path, merges the path into the company's stored tree, and asks the tree for a saved route before the next call. The web app draws the tree as the live menu map.

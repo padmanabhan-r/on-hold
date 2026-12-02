@@ -379,7 +379,7 @@ The product proves itself with itself. The landing page puts the recorded demo c
 - Three signal colours with fixed meanings: green live and answered, amber working and holding, red ending and errors.
 - One heavy, tight sans with tabular figures.
 - The signature move: the signal on the wire, from the live map down to the landing page's three stations.
-- Every call draws its own map (owner's decision, 1 Dec 2026): the live call screen shows only this call's path, never an earlier call's branches; the Saved menus screen keeps the company's whole map.
+- Every call draws its own map (owner's decision, 1 Dec 2026): the live call screen shows only this call's path, never an earlier call's branches. Menus are not saved (owner's decision, 2 Dec 2026): a past call's details draw that call's own map and nothing else.
 - Who to call is a dropdown (owner's decision, 1 Dec 2026), not chips: a native select on the field's style, with a 10 px chevron of ours, listing the companies A to Z and ending with "Type their number instead…", which opens the number field below it.
 - "A person answered" is visible from every page, not only the call.
 - Every moving part has a designed still frame under reduced motion.
@@ -400,17 +400,17 @@ A graphite bench with paper cards, lit by three signal colours that each mean on
 
 ### Neutral
 - **Graphite Bench** (`canvas`): the page background, the sidebar and tab bar, the map's background and the field background. All canvas contrast figures are measured against it.
-- **Bench Grid** (`grid`): the 1 px lines of the 40 px grid on the body (20 px inside saved-menu miniatures).
-- **Panel ladder** (`panel`, `panel-2`, `panel-3`): raised surfaces in three tonal steps. `panel` for cards (demo card, company card, quoted lines, ended summary), the preview's status strip, the preview's pause key and a past call's hover fill; `panel-2` for hover fills, the current sidebar item, banners, chips, dark map nodes and key badges; `panel-3` for the Call start node and disabled fills.
+- **Bench Grid** (`grid`): the 1 px lines of the 40 px grid on the body.
+- **Panel ladder** (`panel`, `panel-2`, `panel-3`): raised surfaces in three tonal steps. `panel` for cards (demo card, quoted lines, ended summary), the preview's status strip, the preview's pause key and a past call's hover fill; `panel-2` for hover fills, the current sidebar item, banners, chips, dark map nodes and key badges; `panel-3` for the Call start node and disabled fills.
 - **Line ladder** (`line`, `line-2`, `stitch`, `line-3`): `line` for hairline row dividers, card and preview frame borders and the seam's dashed line; `line-2` is decorative only (stub outlines, chip, quiet-button and quoted-card borders, the unlit brand light); `stitch` is the seam's diagonal suture; `line-3` (3.4:1 on the canvas) is for boundaries people must see: field borders, map lines not taken, the Open the app button and the pause key.
 - **Text ladder** (`text` 14.3:1, `text-2` 8.4:1, `text-3` 5.9:1 on the canvas): primary copy and headings; secondary copy, ledes, labels and resting sidebar items; tertiary notes, dates, resting tabs, footer links and placeholders.
-- **Lit Paper** (`paper`): map nodes on the path, the landing's station cards, the primary button, the hold timer's digits while hold music plays, miniature map nodes.
+- **Lit Paper** (`paper`): map nodes on the path, the landing's station cards, the primary button, the hold timer's digits while hold music plays.
 - **Ink** (`ink`, `ink-2`): text on paper and on green; `ink-2` for dates on lit nodes.
 
 ### Named Rules
 **The Three Signals Rule.** Green, amber and red each mean one thing. Green is live and answered, amber is working and holding, red is ending and errors. No signal colour is used for decoration or brand flavour.
 
-**The Paper Is the Path Rule.** A map card is lit paper only when the call went through it (or, on a saved map, when a call confirmed it). Everything not taken stays dark or dashed.
+**The Paper Is the Path Rule.** A map card is lit paper only when the call went through it. Everything not taken stays dark or dashed.
 
 **The Visible Boundary Rule.** Anything a person must find (a field edge, a line not taken, an outlined button) uses `line-3` or stronger. `line-2` and below are decoration only.
 
@@ -425,7 +425,7 @@ A graphite bench with paper cards, lit by three signal colours that each mean on
 - **Display** (880, `clamp(2.05rem, 1.25rem + 2.6vw, 3.25rem)`, 1.03): the landing hero's headline only, held to 500 px so it breaks into about five lines at 52 px, balanced. Its turn, the last sentence, is set in green on its own line.
 - **Timer** (880, 72 px on a phone, 104 px from 960 px wide, 60 px on short phones, 0.86): the hold time on the live call. Paper-white while hold music plays; 40 px and `text-3` before the hold starts, so the map leads.
 - **Join title** (900, `clamp(30px, 1.4rem + 2.4vw, 52px)`, 0.95): "A person answered" on the green panel. The Join button itself is 900 at 36 px (44 px wide).
-- **Headline** (850, `clamp(2rem, 1.5rem + 2vw, 3rem)`, 1): page titles in the app (New call, Saved menus, Past calls, a call's details, Plans) and on Privacy. The landing's close uses the same size at 880, held to 18ch.
+- **Headline** (850, `clamp(2rem, 1.5rem + 2vw, 3rem)`, 1): page titles in the app (New call, Past calls, a call's details, Plans) and on Privacy. The landing's close uses the same size at 880, held to 18ch.
 - **Landing head** (850, `clamp(1.75rem, 1.25rem + 1.6vw, 2.5rem)`, 1.02): the landing's section heads (How it works, the honesty section, Plans).
 - **Section head** (850, `clamp(1.5rem, 1.2rem + 1vw, 2rem)`, 1.05): "Your own call" and similar section heads in the app.
 - **Title** (850, 19 to 21 px, about 1.15, -0.02em): station titles, plan names, "What is kept", company names, document headings.
@@ -462,8 +462,6 @@ Phone first, with one breakpoint for wider phones and tablets (720 px) and one f
 **The app shell.** Everything under the app sits in one shell. Below 960 px: the app bar on top (56 px plus the safe-area inset, sticky) and a fixed tab bar along the bottom, topped by a seam, with the page padded clear of it; each page ends with a small stitched footer (Privacy and the contact address). From 960 px: a 256 px sticky sidebar, full height, stitched to the page by a vertical seam on its right, with the page beside it. App pages are capped at 1040 px (`page-max`) with 16 px padding on phones and 32 px on laptops.
 
 **Live call.** On a phone the live call takes the full screen with its own bar (a back mark and the brand, back to the app) and no tab bar. The screen is exactly one viewport tall and never scrolls the page; its middle scrolls and fades out over its last 28 px above the foot. The map takes `clamp(150px, 100dvh - 430px, max(338px, 45dvh))`, shrinking while a person is answering so the timer, status and Join all fit, and growing on a short phone so the map stays readable while panels scroll under it. From 960 px it sits in the shell beside the sidebar: the map fills the main column, End call sits at the right of the call head, and a 380 px side column (status, timer, transcript, path as text) stands behind a vertical seam. The foot, or the join panel when a person answers, sits below the scroll area. On a phone the get-ready strip puts Notify me and Allow the microphone side by side, sharing one row under the keep-open line.
-
-**Saved menus.** One company card per row on a phone, two from 720 px. The full read-only map is `clamp(320px, 55dvh, 520px)` tall.
 
 **Past calls.** A list of calls, newest first, each a full-width row divided by seams. A call's details page opens with a back link, the title with its tag and the date, then a facts band (two columns on a phone, three from 720 px) and its sections (summary, the map, the path), each topped by a seam. The map there is `clamp(300px, 50dvh, 460px)` tall.
 
@@ -502,7 +500,7 @@ The seam is the system's recurring silhouette: a 22 × 14 px tile of a dashed li
 The navigation marks are drawn in the map's own grammar (a grid of keys, nodes on a wire, a list of calls, a credit): 22 px, 1.8 px strokes in the current text colour, round caps and joins. They are drawings, never glyphs.
 
 ### Named Rules
-**The Stitch, Not the Rule Rule.** Bands, panels, columns and the navigation are divided by a seam. Plain 1 px lines are kept for rows inside a list (path steps, document rows, saved branches, what is kept).
+**The Stitch, Not the Rule Rule.** Bands, panels, columns and the navigation are divided by a seam. Plain 1 px lines are kept for rows inside a list (path steps, document rows, what is kept).
 
 ## Components
 
@@ -510,7 +508,7 @@ The navigation marks are drawn in the map's own grammar (a grid of keys, nodes o
 - **Shape:** gently rounded (10 px), at least 48 px tall, 24 px side padding, 750 weight at 16 px.
 - **Primary:** lit paper with ink text; hover goes to pure white. Disabled drops to `panel-3` with `text-3` and a not-allowed cursor.
 - **Quiet:** transparent with a `line-2` border; hover fills `panel-2` and the border lifts to `text-3`.
-- **Danger:** `red-deep` with white text (5.1:1), hover `red-deep-hover`. Only for ending a call or forgetting saved data, behind a confirmation.
+- **Danger:** `red-deep` with white text (5.1:1), hover `red-deep-hover`. Only for ending a call or forgetting past calls, behind a confirmation.
 - **Open the app:** the site bar's one button: transparent, 1.5 px `line-3` border, 8 px corners, 44 px tall, 550 at 16 px; hover fills `panel-2` and lifts the border to `text-2`.
 - **Press:** every button sinks 1 px on press; background and transform ease over 160 ms.
 - **Focus:** a 3 px green outline, 2 px offset. On green fills (the join panel, the green call buttons, the answered sidebar item and tab) the ring switches to ink or paper.
@@ -538,12 +536,12 @@ A stitched price list: each plan has its name (19 px, 850), its price (see Typog
 - **Site footer:** topped by a seam, max 1168 px: the brand name at 850 and 17 px with its light, one `text-2` line, and underlined `text-2` links (underline in `line-3`, 4 px offset) that turn `text` on hover.
 
 ### The sample sticker and the sample card (1 Dec 2026)
-The sample call is offered on every app page as a paper sticker: `paper` fill, ink text, 14 px corners, a card-on-the-bench shadow, tilted −1.5° and straightening on hover or focus. Three lines: "See how it works" at 13 px 750 in `ink-2`, "Try a sample call" at 22 px 850 (18 px in the sidebar) with the sliding arrow, and the facts ("No sign-in · about a minute" on the recorded build, "about 2 minutes" on the live one) at 13 px 650 in `ink-2`, visible on phones too. It carries no signal colour: nothing is running. On a phone it heads each app page under the bar, inset 16 px; on a laptop it sits at the foot of the sidebar's list. Where a page has nothing else to start (an empty Past calls or Saved menus, the sign-in step, the recorded build's New call), the page offers the sample card instead, a 22 px 850 title, one line of text and the green call button, and the sticker steps aside so the sample is offered once per screen. No copy names judges: anyone can use the app.
+The sample call is offered on every app page as a paper sticker: `paper` fill, ink text, 14 px corners, a card-on-the-bench shadow, tilted −1.5° and straightening on hover or focus. Three lines: "See how it works" at 13 px 750 in `ink-2`, "Try a sample call" at 22 px 850 (18 px in the sidebar) with the sliding arrow, and the facts ("No sign-in · about a minute" on the recorded build, "about 2 minutes" on the live one) at 13 px 650 in `ink-2`, visible on phones too. It carries no signal colour: nothing is running. On a phone it heads each app page under the bar, inset 16 px; on a laptop it sits at the foot of the sidebar's list. Where a page has nothing else to start (an empty Past calls, the sign-in step, the recorded build's New call), the page offers the sample card instead, a 22 px 850 title, one line of text and the green call button, and the sticker steps aside so the sample is offered once per screen. No copy names judges: anyone can use the app.
 
 ### Navigation (the app)
 - **Sidebar (from 960 px):** the brand at 20 px, then items at 46 px tall, 10 px corners, 12 px gap between a 22 px mark and the label. Resting: `text-2` with a `text-3` mark. Hover and current page: `panel-2` fill, `text` label and mark. Its foot, above a seam, holds a quiet Privacy link at 13 px 600 in `text-3`; the contact address lives on the Privacy page only.
-- **The live-call item:** appears in the sidebar while a call runs, above Saved menus: an amber light, "Live call" in `text` and the hold time in amber, tabular. When a person answers it fills with green, its text turns ink at 800 and reads "A person answered", and its light turns ink without a halo.
-- **Tab bar (below 960 px):** fixed along the bottom on the canvas, topped by a seam. Four tabs (Call, Saved, Past calls, Plans), each at least 54 px tall with a 22 px mark over a 12 px 650 label in `text-3`; the current tab is `text` with its label underlined 2 px at a 4 px offset. During a call the Call tab carries the amber light and reads "Live" with the hold time. When a person answers it fills with green, widens to twice the others and reads "A person answered" in ink at 800.
+- **The live-call item:** appears in the sidebar while a call runs, above Past calls: an amber light, "Live call" in `text` and the hold time in amber, tabular. When a person answers it fills with green, its text turns ink at 800 and reads "A person answered", and its light turns ink without a halo.
+- **Tab bar (below 960 px):** fixed along the bottom on the canvas, topped by a seam. Three tabs (Call, Past calls, Plans), each at least 54 px tall with a 22 px mark over a 12 px 650 label in `text-3`; the current tab is `text` with its label underlined 2 px at a 4 px offset. During a call the Call tab carries the amber light and reads "Live" with the hold time. When a person answers it fills with green, widens to twice the others and reads "A person answered" in ink at 800.
 - **App bar:** the bench's top edge, canvas fill, a seam along its bottom, sticky: the brand, "On Hold" in 850 at 18 px with its 11 px status light (grey idle, amber with a halo while a call runs, green with a halo when a person answers). Text links at 650 and 14 px in `text-2`, `text` on hover with a `panel-2` fill; the current page is underlined 2 px with a 6 px offset. Under 420 px wide the links tighten to 13 px.
 - **Back:** on a phone's live call the bar shows a back mark beside the brand; on a call's details page a 14 px 650 `text-2` back link sits over the title.
 
@@ -557,7 +555,6 @@ The sample call is offered on every app page as a paper sticker: `paper` fill, i
 - **Shadow Strategy:** flat, except the demo card's live glow (see Elevation & Depth).
 - **Border:** 1.5 px `line`, lifting to `text-3` on hover; a card for the company of the call in progress takes a green border. The ended summary and quoted lines use a 1 px `line-2` border.
 - **Internal Padding:** 16 px (20 px for the demo card on laptops).
-- **Saved-menu card:** a 240 px miniature of the company's map on the canvas with a 20 px grid (paper nodes, ink labels, solid 4 px paper-white lines for confirmed routes, dashed outlines for stubs), then each route with when it was last confirmed, divided by hairlines. The whole card is one link; its focus ring is drawn round the card.
 
 ### Past calls
 - **Row:** the whole call is one link with 10 px corners, padded 12 px (38 px on the right for a chevron that says it opens) and bled 12 px into the margins so its text lines up with the page. A sample call carries a Sample tag beside the company name and reads "Reached a person (sample)" where a real call reads "Talked to a person". The company name (with its tag) and the date share the top line; under them the quoted reason, the result and hold time in 650 `text-2`, and the summary. Hover fills `panel` and underlines the company name.
@@ -582,7 +579,7 @@ The hero of the live call, drawn on the canvas inside a 16 px-rounded frame with
 - **Key badges:** a 24 px pill on the line showing the keys pressed (or the phrase spoken, in quotes), 800 at 12 px. Active badges go canvas-filled with a `text` border, green-bordered once answered.
 - **Stubs:** options heard but not taken, in dashed 1.5 px `line-2` outlines on translucent canvas with `text-3` labels, joined by dashed 3/4 lines and dashed key badges. The chosen stub turns solid amber on `amber-soft`, its key badge solid amber with ink.
 - **Zoom controls:** 44 px buttons in a `panel-2` strip with a floating-tool shadow, along the map box's longer side (down the right of a wide box, along the bottom of a tall one), so the fit takes their strip from the side that can spare it. Their focus ring is drawn inside the button. The landing preview has none.
-- **Text equivalent:** the same path as an ordered list under a "path" heading, each step numbered in a 22 px outlined circle with its action in `text` and its last-confirmed date in `text-3`.
+- **Text equivalent:** the same path as an ordered list under a "path" heading, each step numbered in a 22 px outlined circle with its action in `text`.
 
 ### The signal on the wire (signature move)
 Small amber chevrons, spaced 30 px apart, travel along the lit path line, fading in over the first 12 % of their run and out over the last 15 %. Speed tells the moment:
@@ -612,13 +609,13 @@ When a person answers, the panel below the map fills with green and rises 24 px 
 Wherever you are in the app, the window gains a fixed 6 px green border with a soft inner green glow, which flashes green once (1.3 s fade from 80 %). The brand light turns green, the sidebar's live-call item or the phone's Call tab fills with green and says "A person answered", and selecting it takes you back to the call and Join.
 
 ### End-of-call summary
-A `panel` card with a `line-2` border: the summary in 16 px, a note in `text-3`, then at most two buttons (a real call: Start another call; the recorded sample: Run the sample again, or Call again after a miss, and Call a real company), then one line of text links: the menu saved, with its green dot, and Past calls. Once a call has ended the hold time shrinks to one line ("Held 0:36") and the path list is titled "The path it took".
+A `panel` card with a `line-2` border: the summary in 16 px, a note in `text-3`, then at most two buttons (a real call: Start another call; the recorded sample: Run the sample again, or Call again after a miss, and Call a real company), then a link to Past calls. Once a call has ended the hold time shrinks to one line ("Held 0:36") and the path list is titled "The path it took".
 
 ### End call confirmation
 A `panel-2` band with a red bottom edge (a red-bordered 14 px card in the forget section): an 850-weight 19 px title, a `text-2` note and two buttons, "Keep waiting" focused first, danger second. On laptops End call sits at the right of the call head.
 
 ### States and reduced motion
-Every call state has its own look: dialling (pulsing amber rings), in the menu (amber current node, arrows on the newest line), on hold (amber chase, waveform, large paper-white timer), person answered (green everywhere described above), joined (calm green stream), ended, missed and cut off (still, unlit ring, summary card), cap reached and connection lost (banners), and empty saved menus and past calls (a `text-2` line with a `text-3` next step and a link).
+Every call state has its own look: dialling (pulsing amber rings), in the menu (amber current node, arrows on the newest line), on hold (amber chase, waveform, large paper-white timer), person answered (green everywhere described above), joined (calm green stream), ended, missed and cut off (still, unlit ring, summary card), cap reached and connection lost (banners), and empty past calls (a `text-2` line with a `text-3` next step and a link).
 
 Under reduced motion every loop has a designed still frame. The signal arrows are not drawn, on the map or between the landing's stations; the lit line and its arrowhead show the direction. The pager ring's chase becomes a fixed pattern (one bright light, a short fading tail, the rest at 22 %). The dialling rings become a single ring at 60 %. The waveform's bars stand still. Lines, nodes and stubs appear without drawing. The demo card's glow rests at 80 % and the light's ping and the answer flash are removed. Globally, animations and transitions are cut to 0.01 ms and run once.
 

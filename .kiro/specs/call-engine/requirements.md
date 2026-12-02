@@ -1,5 +1,7 @@
 # Requirements Document
 
+> **Decision, 2 Dec 2026 (the owner):** "We dont need to save menus - we just need to see past call - we'll take off the whole saved menu angle." Earlier the same day: "It cannot just press based on the previous interaction." The engine no longer plans or dials a Saved_Route: no `SendDigits` at call creation, and every menu is heard and decided on the call. The Menu_Store is no longer read or written (the DynamoDB menus table is left in place, unused), the goal ask gets no known labels, and a line is never handed to the voice agent at the answer because of an earlier call. The requirements and tasks below on Saved_Routes, Send_Digits and the Menu_Store are kept as the record of what was built, and no longer describe the product.
+
 ## Introduction
 
 The call engine makes On Hold place real calls. A single Node.js server places the call from the assistant's line, presses keys in the menu, waits on hold, tells a recorded message from a person, gives the notice and brings the user in from the browser. While the call runs, the server sends live Call_Events to the web app. It also serves the demo helpline: a fictional company with a two-level menu, generated hold music and a simulated agent. The demo helpline is the only company on the allow-list in this spec.

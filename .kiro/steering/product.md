@@ -3,7 +3,7 @@ inclusion: always
 ---
 # Product: On Hold
 
-On Hold sits on customer-service calls for you. You pick a company and type why you're calling ("I need a refund for a cancelled flight"). It places the call from its own number, presses the right keys in the automated menu, waits on hold as long as it takes, and brings you in the moment a real person answers. While it works, the page draws the company's phone menu as a branching map, shows a live transcript and counts the hold time. Every menu it works through is saved, so the next call to that company goes straight to the right department.
+On Hold sits on customer-service calls for you. You pick a company and type why you're calling ("I need a refund for a cancelled flight"). It places the call from its own number, presses the right keys in the automated menu, waits on hold as long as it takes, and brings you in the moment a real person answers. While it works, the page draws the company's phone menu as a branching map, shows a live transcript and counts the hold time. Each call keeps its own map, and Past calls is where you look back.
 
 Kiroween 2026 entry, **Frankenstein** category. The parts stitched together: 1980s touch-tone phone menus, a real-time AI voice and a live web page.
 
@@ -29,7 +29,8 @@ You put your phone down, watch the menu map draw itself branch by branch while t
 - Work through the menu with key presses. Speak only when a menu demands speech.
 - Wait on hold and tell hold music and recorded messages apart from a person.
 - Alert the user on the page, in the tab title and with a sound when a person answers, and connect them: in the browser for the demo, by ringing their verified phone for real calls.
-- Live menu map, transcript and hold timer. Saved menus reused on later calls.
+- Live menu map, transcript and hold timer. Past calls, each with its own map.
+- Every call decides each menu from what it hears on that call. Menus are not saved or reused (owner's decision, 2 Dec 2026: "We dont need to save menus - we just need to see past call - we'll take off the whole saved menu angle."), and no key is ever pressed from an earlier call ("It cannot just press based on the previous interaction.").
 - A short summary at the end of the call.
 - The caps and rate limits that keep it free for judges (see `tech.md`).
 

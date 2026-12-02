@@ -1,5 +1,7 @@
 # Requirements Document
 
+> **Decision, 2 Dec 2026 (the owner):** "We dont need to save menus - we just need to see past call - we'll take off the whole saved menu angle." Earlier the same day: "It cannot just press based on the previous interaction." The Saved menus screen and its tab are removed, and the app no longer stores menu trees. The live map and a past call's map are each built from an empty tree and that call's own path. Past calls is the only place to look back; Forget past calls also clears any tree an older version stored. Old `/app/saved` links open Past calls. The requirements and tasks below on saved menus are kept as the record of what was built.
+
 ## Introduction
 
 The `pwa` spec builds On Hold's installable web app (`apps/web`) and the call event types it reads (`packages/protocol`). Until the call engine exists, the app runs on recorded demo calls to a fictional company, played back in the browser. No phone call is placed and no server is needed.

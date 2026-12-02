@@ -45,15 +45,15 @@ describe('spend gate', () => {
     }
   });
 
-  it('stops when the total would pass $1.00, and reports it', () => {
+  it('stops when the total would pass the cap, and reports it', () => {
     // One unpriced call (worst case) plus this one at its worst case.
     const result = gate([{ id: 'a', refused: false, outbound: leg(null), inbound: [] }]);
     expect(result.totalUsd).toBeCloseTo(2 * WORST_CASE_COST_USD, 4);
     expect(result.allowed).toBe(2 * WORST_CASE_COST_USD <= RUN_CAP_USD);
-    expect(result.reason).toMatch(result.allowed ? /within/ : /would pass the run's cap of \$1\.0000/);
+    expect(result.reason).toMatch(result.allowed ? /within/ : /would pass the run's cap of \$3\.0000/);
   });
 
-  it('allows a call that lands exactly on $1.00 and refuses one a cent over', () => {
+  it('allows a call that lands exactly on the cap and refuses one a cent over', () => {
     const rest = RUN_CAP_USD - WORST_CASE_COST_USD;
     const exact = { id: 'a', refused: false, outbound: leg(rest, 'busy'), inbound: [] };
     expect(gate([exact]).allowed).toBe(true);
@@ -79,10 +79,10 @@ describe('spend gate', () => {
     expect(callCost(unsettled)).toMatchObject({ usd: WORST_CASE_COST_USD, priced: false });
   });
 
-  it('stops at the script limit and at the run limit of 10 calls', () => {
+  it('stops at the script limit and at the run limit of 30 calls', () => {
     expect(gate([], 3)).toMatchObject({ allowed: false, reason: 'this script has placed 3 of its 3 calls' });
-    const ten = Array.from({ length: 10 }, (_, i) => ({ id: String(i), refused: false, outbound: leg(0, 'no-answer', 0), inbound: [] }));
-    expect(gate(ten)).toMatchObject({ allowed: false, reason: 'the run has placed 10 of its 10 calls' });
+    const all = Array.from({ length: 30 }, (_, i) => ({ id: String(i), refused: false, outbound: leg(0, 'no-answer', 0), inbound: [] }));
+    expect(gate(all)).toMatchObject({ allowed: false, reason: 'the run has placed 30 of its 30 calls' });
   });
 
   it('pairs each inbound leg with the latest run call placed before it', () => {

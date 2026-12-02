@@ -1,6 +1,6 @@
 // Hand-run, never in CI: reads what Twilio billed for each call in the run
 // ledger, one call at a time by its SID, and prints each leg and the run's
-// total against its $1.00 cap. It places nothing and changes nothing.
+// total against its cap (RUN_CAP_USD). It places nothing and changes nothing.
 //
 //   node apps/server/scripts/price-run.ts
 //

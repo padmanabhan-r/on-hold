@@ -1,11 +1,13 @@
 // The spend gate (call-engine Req 12.6–12.8, tasks.md Notes). Before a run
 // call is placed: the Twilio-priced cost of the run's calls so far, plus the
 // Worst_Case_Cost for each placed call Twilio hasn't priced yet, plus the
-// Worst_Case_Cost for the call about to be placed, must be at most $1.00.
+// Worst_Case_Cost for the call about to be placed, must be at most the run's cap.
 // Pure: the caller fetches each leg from Twilio by its SID first.
 
-export const RUN_CAP_USD = 1.0;
-export const RUN_MAX_CALLS = 10;
+// $3.00 and 30 calls (owner, 2 Dec 2026, raised from $1.00 and 10 so test calls
+// to real helplines can go on; a call ended at the hold costs about 5 cents).
+export const RUN_CAP_USD = 3.0;
+export const RUN_MAX_CALLS = 30;
 // Worst_Case_Cost. design.md's Chosen values table gives $0.57 a call, while
 // its note and tasks.md say $0.40; the gate uses the higher figure.
 export const WORST_CASE_COST_USD = 0.57;

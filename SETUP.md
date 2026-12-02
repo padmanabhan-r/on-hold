@@ -195,7 +195,7 @@ number's setting, so step 3 below is still yours to run when you want the demo n
    node apps/server/scripts/point-voice-url.ts restore
    ```
 
-With `REAL_CALL_RUN=1` in `.env`, the server counts every call against a spend gate (at most 10 calls and $1.00 of
+With `REAL_CALL_RUN=1` in `.env`, the server counts every call against a spend gate (at most 30 calls and $3.00 of
 Twilio cost, counted from the calls it has placed, in `apps/server/.run/`), and refuses a call that could pass it.
 `node apps/server/scripts/price-run.ts` shows what Twilio has billed so far. Without it, the daily dollar limit
 (`DAILY_TWILIO_LIMIT_USD`) is the only spending check, as on the deployed server.

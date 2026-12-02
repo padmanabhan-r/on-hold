@@ -99,16 +99,16 @@ describe("the Real_Call_Run's spend gate on create-call", () => {
     expect(readLedger(f.ledger).calls).toMatchObject([{ script: 'engine', sid: `CA${'3'.repeat(32)}`, refused: false }]);
   });
 
-  it('places nothing once a call not yet priced would take the run past $1.00', async () => {
+  it('places nothing once calls not yet priced would take the run past its cap', async () => {
     const control = inner();
     const f = files(0);
     const unpriced: CallApi = { createCall: async () => '', fetchCall: async (sid) => ({ sid, status: 'in-progress', priceUsd: null, durationSeconds: 0 }) };
     const logs: string[] = [];
     const gated = gatedCallControl(control, { api: unpriced, log: createLogger((l) => logs.push(l)), now: () => 1, files: f });
-    expect((await gated.createCall(request)).ok).toBe(true);
-    // One call at its $0.57 worst case, plus this one at $0.57, is over $1.00.
+    // Each unpriced call counts at its $0.57 worst case: five fit under $3.00, a sixth would pass it.
+    for (let i = 0; i < 5; i += 1) expect((await gated.createCall(request)).ok).toBe(true);
     expect(await gated.createCall(request)).toEqual({ ok: false, code: null });
-    expect(control.placed).toBe(1);
+    expect(control.placed).toBe(5);
     expect(logs.some((l) => l.includes('no call placed'))).toBe(true);
   });
 });

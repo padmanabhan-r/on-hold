@@ -97,6 +97,9 @@ const TRANSFER =
 const ASSISTANT_WORKING =
   /\b(hold on|one moment|bear with me|give me a (moment|second)|just a (moment|second)|please (hold|wait))\b[^.?!]{0,40}\b(while|as)\s+I\s+(get|check|look|pull|find|sort|search|grab|confirm|review|fetch|process|work)|\blet me (check|look|get|pull|find|see|sort)\b/i;
 const HUMAN_INTRO = /\b([Mm]y name is|[Mm]y name's|[Tt]his is|[Yy]ou'?re speaking (with|to)|[Yy]ou'?ve reached)\s+[A-Z][a-z]+|\b(I'?m|I am)\s+[A-Z][a-z]+\b(?!['’]s)/;
+// Someone giving their own name, the way people answer and recordings don't
+// ("This is Air India" is a recording, so only these forms).
+const NAMED_SELF = /\b(?:[Mm]y name is|[Mm]y name's|[Yy]ou'?re speaking (?:with|to)|[Yy]ou are speaking (?:with|to))\s+[A-Z][a-z]+/;
 // An option for another language ("Pour continuer en français, appuyez sur le
 // 2", "Para español, oprima nueve"): never keyed for an English-speaking caller.
 const OTHER_LANGUAGE = /\b(appuyez|appuyer|oprima|marque|presione|pulse|pour continuer|en français|para (español|continuar)|en español)\b/i;
@@ -959,6 +962,15 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
   if (refused !== null) {
     log(fx, 'warn', 'menu choice refused', { callId: c.callId, why: refused });
     choice = { kind: 'wait' };
+  }
+  // A person who gives their name is a person, whatever the model made of it
+  // (Air India, 2 Dec 2026: "Welcome to Air India. My name is Nidhi. How may I
+  // assist you?" was talked to as a voice assistant for 90 seconds). A line
+  // that called itself a virtual assistant is still kept apart (personAllowed).
+  const lastPiece = next.heardPieces.at(-1) ?? heard;
+  if (choice.kind !== 'person' && choice.kind !== 'key' && NAMED_SELF.test(lastPiece) && !BOT_SELF.test(heard) && personAllowed(next, lastPiece)) {
+    log(fx, 'info', 'a person gave their name: taken as a person', { callId: c.callId, was: choice.kind });
+    choice = { kind: 'person' };
   }
   if (choice.kind === 'person' && !personAllowed(next, next.heardPieces.at(-1) ?? heard)) {
     log(fx, 'info', 'person refused: the voice assistant itself', { callId: c.callId });

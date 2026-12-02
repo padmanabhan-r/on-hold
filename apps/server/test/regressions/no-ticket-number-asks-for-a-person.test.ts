@@ -176,3 +176,30 @@ describe('general inquiries, then the queue with music and no words (sixth Air I
   });
 });
 
+describe('a person who gives their name (eighth Air India call)', () => {
+  it('is taken as a person even when the model would talk to her as a voice assistant', () => {
+    const call = new Call();
+    call.answered();
+    call.segment(MAIN, 3_000);
+    call.answer(menu({ kind: 'key', keys: '3' }));
+    call.segment('This call may be recorded for training and quality purposes.', 2_000);
+    call.answer(menu({ kind: 'wait' }));
+    call.segment('Welcome to Air India. My name is Nidhi. How may I assist you?', 3_000);
+    call.answer(menu({ kind: 'speech', phrase: 'I have a question about baggage.' }));
+    const types = call.fx.flatMap((e) => (e.kind === 'emit' ? [e.event.type] : []));
+    expect(types).toContain('person_detected');
+    expect(types).not.toContain('speech_said');
+  });
+
+  it('is not taken for a person when the line says it is a virtual assistant, or only names the company', () => {
+    for (const text of ["Hi, my name is Ava, Air India's virtual assistant. How can I help?", 'Welcome. This is Air India customer care. How may I help you?']) {
+      const call = new Call();
+      call.answered();
+      call.segment(text, 3_000);
+      call.answer(menu({ kind: 'speech', phrase: 'A question about baggage.' }));
+      const types = call.fx.flatMap((e) => (e.kind === 'emit' ? [e.event.type] : []));
+      expect(types, text).not.toContain('person_detected');
+    }
+  });
+});
+

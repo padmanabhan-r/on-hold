@@ -59,6 +59,11 @@ export const REASON_EXAMPLE = 'Charged twice, need a refund';
 export const HOW_TITLE = 'How a call goes';
 export const BUSY_TEXT = 'Your call is still going. One call at a time.';
 export const BACK_BUTTON = 'Back to your call';
+// Agreed before every real call (owner, 2 Dec 2026).
+export const AGREE_TEXT =
+  "An AI assistant runs this call for you. It listens to the company's menu, presses keys and talks to their voice assistant. It's new and gets better with every call, so it can make mistakes. You can take over at any time to press keys or speak yourself, and hand back when you're done.";
+export const AGREE_LABEL = 'I understand and agree';
+export const AGREE_NEEDED_TEXT = 'Tick “I understand and agree” to start the call.';
 
 // A refusal of the number typed: shown at the number field, with a way on.
 function numberProblem(problem: StartProblem | null): boolean {
@@ -85,13 +90,16 @@ function CompanyForm() {
   const [note, setNote] = useState<{
     readonly tone: 'info' | 'error';
     readonly text: string;
-    readonly field: 'target' | 'reason' | 'account';
+    readonly field: 'target' | 'reason' | 'account' | 'agree';
   } | null>(null);
+  // Never kept: every call is agreed to afresh.
+  const [agreed, setAgreed] = useState(false);
   const choiceField = useRef<HTMLSelectElement>(null);
   const fields = {
     target: useRef<HTMLInputElement>(null),
     reason: useRef<HTMLInputElement>(null),
     account: useRef<HTMLInputElement>(null),
+    agree: useRef<HTMLInputElement>(null),
   };
   const ids = {
     target: useId(),
@@ -100,13 +108,14 @@ function CompanyForm() {
     reason: useId(),
     account: useId(),
     accountHint: useId(),
+    agree: useId(),
     note: useId(),
   };
   // The sample is the sticker; the dropdown holds real companies only, A to Z.
   const real = companies.filter((company) => !company.fictional).sort((a, b) => a.name.localeCompare(b.name));
   // With no companies listed, the number field is the only way, so it shows at once.
   const typing = choice === NUMBER_VALUE || real.length === 0;
-  function refuse(field: 'target' | 'reason' | 'account', text: string) {
+  function refuse(field: 'target' | 'reason' | 'account' | 'agree', text: string) {
     setNote({ tone: 'error', text, field });
     if (field === 'target' && !typing) choiceField.current?.focus();
     else fields[field].current?.focus();
@@ -160,6 +169,10 @@ function CompanyForm() {
           return;
         }
         if (!accountIsValid()) return;
+        if (!agreed) {
+          refuse('agree', AGREE_NEEDED_TEXT);
+          return;
+        }
         setNote(null);
         void runNumber(target, reason, account);
         return;
@@ -174,11 +187,15 @@ function CompanyForm() {
           return;
         }
         if (!accountIsValid()) return;
+        if (!agreed) {
+          refuse('agree', AGREE_NEEDED_TEXT);
+          return;
+        }
         setNote(null);
         void run(read.company.id, reason, account);
     }
   }
-  const noteFor = (field: 'target' | 'reason' | 'account') =>
+  const noteFor = (field: 'target' | 'reason' | 'account' | 'agree') =>
     note !== null && note.field === field ? (
       <div className="form-field__note" id={ids.note}>
         <Banner tone={note.tone}>{note.text}</Banner>
@@ -307,6 +324,27 @@ function CompanyForm() {
         </div>
       )}
       <JoinChoice />
+      <div className="form-field agree">
+        <p className="field-hint agree__text" id={ids.agree}>
+          {AGREE_TEXT}
+        </p>
+        <label className="agree__label">
+          <input
+            ref={fields.agree}
+            type="checkbox"
+            className="agree__box"
+            checked={agreed}
+            aria-describedby={note?.field === 'agree' ? `${ids.agree} ${ids.note}` : ids.agree}
+            aria-invalid={note?.field === 'agree'}
+            onChange={(event) => {
+              setAgreed(event.target.checked);
+              if (note?.field === 'agree') setNote(null);
+            }}
+          />
+          {AGREE_LABEL}
+        </label>
+        {noteFor('agree')}
+      </div>
       <OutcomeBanners outcome={numberProblem(outcome.problem) ? { ...outcome, problem: null } : outcome} />
       <button type="submit" className="demo-card__call company-form__call" aria-busy={starting}>
         <span className="demo-card__light" aria-hidden="true" />

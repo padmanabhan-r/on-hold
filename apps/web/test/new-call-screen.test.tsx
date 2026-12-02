@@ -10,8 +10,7 @@ import { DEMO_COMPANY, rememberCompanies } from '../src/companies.ts';
 import { SAMPLE_BUTTON, SAMPLE_CARD_TITLE, sampleFacts, STICKER_LEAD } from '../src/components/SampleSticker.tsx';
 import { CONNECTING_TITLE } from '../src/routes/LiveCallScreen.tsx';
 import { formatTime } from '../src/format.ts';
-import {
-  BUSY_TEXT,
+import { AGREE_LABEL, BUSY_TEXT,
   COVERAGE_TEXT,
   INSECURE_TEXT,
   LIVE_APP_BUTTON,
@@ -25,6 +24,12 @@ import {
   SIGN_IN_REQUIRED_TEXT, CHOOSE_TEXT, NUMBER_CHOICE, NUMBER_LABEL } from '../src/routes/NewCallScreen.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
 import { renderApp } from './support/render-app.tsx';
+
+// The agreement before every real call (owner, 2 Dec 2026).
+async function agree(user: { click: (element: Element) => Promise<void> }): Promise<void> {
+  const box = screen.getByRole('checkbox', { name: AGREE_LABEL });
+  if (!(box as HTMLInputElement).checked) await user.click(box);
+}
 
 afterEach(() => {
   window.history.replaceState(null, '', '/');
@@ -174,6 +179,7 @@ describe('New call on a live build', () => {
     await choose(user, NUMBER_CHOICE);
     await user.type(targetField(), tollFree());
     await user.type(reasonField(), 'A refund');
+    await agree(user);
     await user.click(screen.getByRole('button', { name: 'Start the call' }));
     expect(source.numberRequests).toEqual([{ number: tollFree(), reason: 'A refund' }]);
     expect(source.requests).toEqual([]);
@@ -191,6 +197,7 @@ describe('New call on a live build', () => {
     renderApp({ source, path: '/app' });
     await choose(user, NUMBER_CHOICE);
     await user.type(targetField(), '9' + '11');
+    await agree(user);
     await user.click(screen.getByRole('button', { name: 'Start the call' }));
     expect(screen.getByText(OWN_BAD_NUMBER_TEXT)).toBeTruthy();
     expect(document.activeElement).toBe(targetField());
@@ -202,12 +209,14 @@ describe('New call on a live build', () => {
     const user = userEvent.setup();
     renderApp({ source: liveSource(), path: '/app' });
     const field = await screen.findByRole('combobox', { name: 'Who should On Hold call?' });
+    await agree(user);
     await user.click(screen.getByRole('button', { name: 'Start the call' }));
     expect(document.activeElement).toBe(field);
     expect(field.getAttribute('aria-invalid')).toBe('true');
     const described = (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent);
     expect(described).toContain(OWN_EMPTY_TEXT);
     await choose(user, 'Example Airline');
+    await agree(user);
     await user.click(screen.getByRole('button', { name: 'Call Example Airline' }));
     const reason = reasonField();
     expect(document.activeElement).toBe(reason);
@@ -225,6 +234,7 @@ describe('New call on a live build', () => {
     await choose(user, NUMBER_CHOICE);
     await user.type(targetField(), tollFree());
     await user.type(reasonField(), 'A refund');
+    await agree(user);
     await user.click(screen.getByRole('button', { name: 'Start the call' }));
     const field = targetField();
     expect((await screen.findByRole('alert')).textContent).toBe(`${DIAL_RULE_TEXT.not_on_list} ${NUMBER_WAY_OUT_TEXT}`);
@@ -241,11 +251,13 @@ describe('New call on a live build', () => {
     renderApp({ source, path: '/app' });
     await choose(user, 'Example Airline');
     await user.type(reasonField(), 'A refund');
+    await agree(user);
     await user.click(screen.getByRole('button', { name: 'Call Example Airline' }));
     expect(source.requests).toEqual([{ companyId: 'example-airline', reason: 'A refund' }]);
     expect(screen.getByRole('alert').textContent).toBe(SIGN_IN_REQUIRED_TEXT);
     const resetsAt = Date.UTC(2026, 11, 2);
     source.result = { ok: false, problem: { kind: 'cap', cap: 'daily_cost_limit', resetsAt } };
+    await agree(user);
     await user.click(screen.getByRole('button', { name: 'Call Example Airline' }));
     expect(screen.getByRole('alert').textContent).toBe(startRefusalText('daily_cost_limit', formatTime(resetsAt)));
   });

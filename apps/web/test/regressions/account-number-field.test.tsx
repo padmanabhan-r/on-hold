@@ -6,9 +6,15 @@ import { screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEMO_COMPANY } from '../../src/companies.ts';
-import { ACCOUNT_HINT_TEXT, ADD_ACCOUNT_BUTTON } from '../../src/routes/NewCallScreen.tsx';
+import { AGREE_LABEL, ACCOUNT_HINT_TEXT, ADD_ACCOUNT_BUTTON } from '../../src/routes/NewCallScreen.tsx';
 import { FakeEventSource } from '../support/fake-source.ts';
 import { renderApp } from '../support/render-app.tsx';
+
+// The agreement before every real call (owner, 2 Dec 2026).
+async function agree(user: { click: (element: Element) => Promise<void> }): Promise<void> {
+  const box = screen.getByRole('checkbox', { name: AGREE_LABEL });
+  if (!(box as HTMLInputElement).checked) await user.click(box);
+}
 
 const LISTED: ListedCompany[] = [
   { id: DEMO_COMPANY_ID, name: DEMO_COMPANY.name, fictional: true, signInRequired: false },
@@ -33,6 +39,7 @@ async function fill(account: string) {
   expect(document.activeElement).toBe(field);
   const hint = document.getElementById(field.getAttribute('aria-describedby') ?? '')?.textContent;
   if (account !== '') await user.type(field, account);
+  await agree(user);
   await user.click(screen.getByRole('button', { name: 'Call Example Airline' }));
   return { source, field, hint };
 }

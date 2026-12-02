@@ -10,9 +10,15 @@ import { DEMO_COMPANY, rememberCompanies } from '../src/companies.ts';
 import { JOIN_PHONE_SOON_TEXT, JOIN_PHONE_TEXT } from '../src/components/JoinPanel.tsx';
 import { codeProblemText, endingIn, REVIEWER_TEXT, RESEND_BUTTON, SEND_CODE_BUTTON, shortNumber, SIGN_IN_BUTTON, SIGN_IN_TITLE, WRONG_CODE_TEXT } from '../src/components/SignIn.tsx';
 import { MIC_BUTTON, PHONE_RINGS_TEXT } from '../src/routes/LiveCallScreen.tsx';
-import { COMPANY_INTRO_TEXT } from '../src/routes/NewCallScreen.tsx';
+import { AGREE_LABEL, COMPANY_INTRO_TEXT } from '../src/routes/NewCallScreen.tsx';
 import { FakeEventSource } from './support/fake-source.ts';
 import { renderApp } from './support/render-app.tsx';
+
+// The agreement before every real call (owner, 2 Dec 2026).
+async function agree(user: { click: (element: Element) => Promise<void> }): Promise<void> {
+  const box = screen.getByRole('checkbox', { name: AGREE_LABEL });
+  if (!(box as HTMLInputElement).checked) await user.click(box);
+}
 
 afterEach(() => {
   window.history.replaceState(null, '', '/');
@@ -175,6 +181,7 @@ describe('Sign-in for real calls', () => {
     renderLive(accounts, source);
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Who should On Hold call?' }), 'Example Airline');
     await user.type(screen.getByRole('textbox', { name: 'What the call is about' }), 'A refund');
+    await agree(user);
     await user.click(screen.getByRole('button', { name: 'Call Example Airline' }));
     expect(within(screen.getByRole('alert')).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('#sign-in');
   });
@@ -190,6 +197,7 @@ describe('A real call that rings your phone', () => {
     renderLive(accounts, source);
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Who should On Hold call?' }), 'Example Airline');
     await user.type(screen.getByRole('textbox', { name: 'What the call is about' }), 'A refund');
+    await agree(user);
     await user.click(screen.getByRole('button', { name: 'Call Example Airline' }));
     act(() => {
       source.emit({ type: 'call_started', companyId: 'example-airline', goalLabel: 'refunds' });

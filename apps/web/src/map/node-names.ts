@@ -8,7 +8,7 @@ import { OUTCOME_WORDS } from './words.ts';
 const ARTICLE = /^(?:a|an|the|your|my|our)\s+/i;
 // Words a clipped name must not end on, so it never stops mid-clause.
 const DANGLING = new Set([
-  'a', 'an', 'the', 'of', 'to', 'for', 'and', 'or', 'but', 'if', 'in', 'on', 'at', 'with', 'who', 'that', 'is', 'are', 'your', 'my',
+  'a', 'an', 'the', 'of', 'to', 'for', 'and', 'or', 'but', 'if', 'in', 'on', 'at', 'with', 'who', 'that', 'is', 'are', 'your', 'my', 'about',
 ]);
 // Imperatives that start an option read as an action ("Pay a bill"), so
 // "<label> queue" would read wrongly.
@@ -41,8 +41,10 @@ export function clip(text: string, maxWords: number): string {
 // "inquiries related to our Maharaja Club program" gives "Maharaja Club", and
 // "domestic travel inquiries or assistance" gives "domestic travel" (Air India
 // call of 2 Dec 2026, whose stubs read "You are a first" and "Inquiries related").
-const LEAD = /^(?:if\s+)?(?:you\s+are|you're|you\s+have|you\s+would\s+like|you\s+want|you\s+need)\s+(?:a|an|the|to)?\s*|^(?:for\s+)?(?:inquiries|enquiries|questions|help)\s+(?:related\s+to|regarding|about|on|with)\s+(?:our|your|the|a|an)?\s*/i;
-const TAIL = /\s+(?:passengers?|members?|customers?|program(?:me)?|inquiries(?:\s+(?:or|and)\s+assistance)?|enquiries|assistance|services?)$/i;
+const LEAD =
+  /^(?:if\s+)?(?:you\s+are|you're|you\s+have|you\s+would\s+like|you\s+want|you\s+need)\s+(?:a|an|the|to)?\s*|^(?:for\s+)?(?:inquiries|enquiries|questions|help|information|info)\s+(?:related\s+to|regarding|about|on|with)\s+(?:our|your|the|a|an)?\s*|^(?:to\s+)?(?:inquire|enquire|ask|know|learn|hear)\s+(?:about|regarding|on)\s+(?:our|your|the|a|an)?\s*/i;
+const TAIL =
+  /(?:-related)?\s+(?:information|info)$|\s+(?:passengers?|members?|customers?|program(?:me)?|inquiries(?:\s+(?:or|and)\s+assistance)?|enquiries|assistance|services?)$/i;
 export function optionWords(label: string): string {
   let words = label.trim();
   for (let i = 0; i < 2; i += 1) words = words.replace(LEAD, '').replace(TAIL, '').trim();

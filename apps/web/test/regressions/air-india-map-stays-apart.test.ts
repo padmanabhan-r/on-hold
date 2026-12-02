@@ -44,6 +44,12 @@ const CALL: CallEventBody[] = [
 ];
 
 describe('the Air India map (2 Dec 2026)', () => {
+  it('names the baggage menu\'s options by their subject, never a cut "Inquire about" (second Air India call)', () => {
+    const menu =
+      'To inquire about booking, please press one. For baggage-related information, press two. For refunds, press three. For check-in assistance, press four.';
+    expect(parseMenuOptions(menu).map((o) => shortLabel(optionWords(o.label)))).toEqual(['Booking', 'Baggage', 'Refunds', 'Check-in']);
+  });
+
   it('draws no box on top of another, stubs included', () => {
     const view = viewOf(CALL);
     const layout = placeNew(new Map(), view);

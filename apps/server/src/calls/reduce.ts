@@ -727,10 +727,15 @@ function lastMenu(c: CallState): string | null {
 // What was heard is the menu already on the map: some of its options again,
 // options that go on after its last key (it was still being read), a part of
 // its words, or the line asking for a key again.
-function sameMenu(menu: string, text: string): boolean {
+export function sameMenu(menu: string, text: string): boolean {
   const known = parseMenuOptions(menu);
   const options = parseMenuOptions(text);
   if (options.length > 0) {
+    // Anything besides options, the menu's own words or a "try again" is a new
+    // prompt (Air India, 2 Dec 2026: "...press five. Please enter your
+    // thirteen-digit ticket number." was taken for the menu still reading,
+    // and 2 was pressed into the ticket number).
+    if (!onlyMenuWords(menu, text)) return false;
     const again = options.every((o) => known.some((k) => k.key === o.key && squash(k.label) === squash(o.label)));
     const digits = (list: readonly { key: string }[]): number[] => list.flatMap((o) => (/^\d$/.test(o.key) ? [Number(o.key)] : []));
     const after = digits(known).length > 0 && digits(options).length === options.length && Math.min(...digits(options)) > Math.max(...digits(known));
@@ -739,6 +744,17 @@ function sameMenu(menu: string, text: string): boolean {
   const rest = squash(text.replace(REPROMPT_SENTENCE, ' '));
   if (rest === '') return REPROMPT.test(text);
   return squash(menu).includes(rest);
+}
+
+// Every sentence of `text` names an option, asks for a key again, or is part
+// of the menu's own words.
+function onlyMenuWords(menu: string, text: string): boolean {
+  const whole = squash(menu);
+  const sentences = text.replace(REPROMPT_SENTENCE, ' ').match(/[^.!?]+[.!?]*/g) ?? [];
+  return sentences.every((sentence) => {
+    const words = squash(sentence);
+    return words === '' || parseMenuOptions(sentence).length > 0 || whole.includes(words);
+  });
 }
 
 const KEY_WORDS: Readonly<Record<string, string>> = {

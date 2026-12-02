@@ -278,3 +278,20 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
   engine answered her as a voice assistant for about 90 seconds instead of giving the notice and ringing the user.
   Someone who gives their name is now taken as a person whatever the model answers, unless the line called itself a
   virtual assistant. Each fix has its regression test.
+
+## 2 Dec 2026: WestJet, Apple Support, Marriott Reservations and Costco, one test call each
+
+- **What:** one call to each from a laptop test run with the voice agent on, as in the live app, each ended at the hold
+  (the owner's yes; about 4 cents of Twilio each; the run stands at $0.99 of its $3.00 cap). It was after midnight on
+  the US West Coast.
+- **WestJet** (a baggage question, no booking): pressed 1 for English at once; the agent explained the question to the
+  voice assistant, declined the website, asked for a person once, said honestly it had no Rewards ID or reservation code,
+  and reached the queue.
+- **Marriott** (a room in Chicago next month): explained, declined the text link, asked for a person, answered "I'm not
+  sure" about membership, and reached the queue.
+- **Costco** (adding a household member): explained, said it had no membership number to hand, asked for a person, held
+  its ground politely when the assistant pushed back, and reached the queue.
+- **Apple Support** (AppleCare+ coverage): advisors were closed for the night and the assistant said to call back. Two
+  faults: the agent spoke over the assistant when it paused mid-sentence, and it restated the reason when asked what it
+  wanted to know. Both are now in the agent's instructions (wait out a sentence left hanging; ask for an advisor instead
+  of restating), with a test.

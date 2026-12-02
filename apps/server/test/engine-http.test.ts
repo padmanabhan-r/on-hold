@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import twilio from 'twilio';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { createApp, isLocalRequest, LIVE_CALLS_PATH } from '../src/app.ts';
+import { createApp, isLocalRequest, LIVE_CALLS_PATH, TEST_CALL_PATH } from '../src/app.ts';
 import { ACCESS_TOKEN_TTL_S, voiceAccessToken } from '../src/calls/access-token.ts';
 import { allowList, companyByNumber, listedCompanies } from '../src/calls/allow-list.ts';
 import type { CompanyEntry } from '../src/calls/company-list.ts';
@@ -86,6 +86,7 @@ interface StartOptions {
   readonly webDir?: string | null;
   readonly companies?: readonly CompanyEntry[];
   readonly accounts?: Accounts;
+  readonly testCalls?: boolean;
 }
 
 // A made-up toll-free line on the test list, built so no number sits in the source.
@@ -124,6 +125,7 @@ async function start(options: StartOptions = {}) {
     onAnswer: () => undefined,
     isRunCall: () => false,
     webDir: options.webDir ?? null,
+    ...(options.testCalls === undefined ? {} : { testCalls: options.testCalls }),
     engine: {
       runner,
       control: twilioFake,
@@ -747,6 +749,20 @@ describe("the live-call count for the deployed host's update script", () => {
     expect((await count({ 'X-Forwarded-For': '203.0.113.9' }))[0]).toBe(404);
     expect((await count({ 'CF-Connecting-IP': '203.0.113.9' }))[0]).toBe(404);
     expect((await fetch(`${origin}${LIVE_CALLS_PATH}`, { method: 'POST' })).status).toBe(404);
+  });
+
+  it('places and ends a test call from this laptop during a test run only, never through the tunnel', async () => {
+    const post = (origin: string, path: string, body: unknown, headers: Record<string, string> = {}) =>
+      fetch(`${origin}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+    const off = await start({ companies: [LISTED] });
+    expect((await post(off.origin, TEST_CALL_PATH, { companyId: 'example-airline', reason: 'A refund' })).status).toBe(404);
+    server?.close();
+    const { origin } = await start({ companies: [LISTED], testCalls: true });
+    expect((await post(origin, TEST_CALL_PATH, { companyId: 'example-airline', reason: 'A refund' }, { 'CF-Connecting-IP': '203.0.113.9' })).status).toBe(404);
+    const placed = await post(origin, TEST_CALL_PATH, { companyId: 'example-airline', reason: 'A refund' });
+    expect(placed.status).toBe(201);
+    const { callId } = (await placed.json()) as { callId: string };
+    expect((await post(origin, `${TEST_CALL_PATH}/end`, { callId })).status).toBe(200);
   });
 
   it('takes only a loopback address with no proxy header as a request from inside', () => {

@@ -290,6 +290,7 @@ async function start(): Promise<void> {
   const ticker = setInterval(() => runner.tick(), TICK_MS);
   ticker.unref();
   const server = createApp({
+    testCalls: realCallRun,
     engine: {
       runner,
       control,

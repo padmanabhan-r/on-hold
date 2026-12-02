@@ -28,6 +28,12 @@ export const RECORDER_PATH = '/recorder/stream';
 // How many calls are live, for the deployed host's update script
 // (infra/scripts/update-server.ts), which restarts the server only when none is.
 export const LIVE_CALLS_PATH = '/internal/live-calls';
+// Test calls placed from this laptop during a Real_Call_Run (never on the
+// deployed server, which never sets REAL_CALL_RUN): POST {companyId, reason}
+// starts one, POST {callId} to /end ends it. Loopback only, never through the
+// tunnel, and every call goes through the run's spend gate.
+export const TEST_CALL_PATH = '/internal/test-call';
+export const TEST_CALL_ANON_ID = 'test-run';
 const MAX_BODY_BYTES = 64 * 1024;
 
 export interface AppDeps {
@@ -55,6 +61,8 @@ export interface AppDeps {
   readonly webDir?: string | null;
   // A rate limit on every request, per IP address (task 13), before any route runs.
   readonly requestRate?: { readonly limiter: { hit(key: string): { readonly ok: boolean } }; readonly clientIp: (req: IncomingMessage) => string };
+  // Test calls from this laptop (TEST_CALL_PATH); only during a Real_Call_Run.
+  readonly testCalls?: boolean;
 }
 
 const WEB_TYPES: Readonly<Record<string, string>> = {
@@ -162,6 +170,24 @@ async function handle(deps: AppDeps, ctx: HelplineContext, req: IncomingMessage,
     if (req.method !== 'GET' || deps.engine === undefined || !isLocalRequest(req)) return send(res, 404, 'not found');
     const live = Object.values(deps.engine.runner.engineState.calls).filter(isLive).length;
     return send(res, 200, JSON.stringify({ live }), 'application/json; charset=utf-8');
+  }
+  if (url.pathname === TEST_CALL_PATH || url.pathname === `${TEST_CALL_PATH}/end`) {
+    if (req.method !== 'POST' || deps.engine === undefined || deps.testCalls !== true || !isLocalRequest(req)) return send(res, 404, 'not found');
+    const raw = await readBody(req);
+    let body: Record<string, unknown> = {};
+    try {
+      body = JSON.parse(raw ?? '{}') as Record<string, unknown>;
+    } catch {
+      return send(res, 400, 'bad json');
+    }
+    if (url.pathname.endsWith('/end')) {
+      if (typeof body['callId'] !== 'string') return send(res, 400, 'callId needed');
+      deps.engine.runner.endByUser(body['callId'], TEST_CALL_ANON_ID);
+      return send(res, 200, JSON.stringify({ ok: true }), 'application/json; charset=utf-8');
+    }
+    if (typeof body['companyId'] !== 'string' || typeof body['reason'] !== 'string') return send(res, 400, 'companyId and reason needed');
+    const outcome = deps.engine.runner.start({ callId: deps.engine.newCallId(), anonId: TEST_CALL_ANON_ID, companyId: body['companyId'], reason: body['reason'], joinBy: 'browser' });
+    return send(res, outcome.ok ? 201 : 409, JSON.stringify(outcome), 'application/json; charset=utf-8');
   }
   if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith(ONCE_CLIP_PATH)) {
     // Only GET reads it: a HEAD would use up one of its few fetches for nothing.

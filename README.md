@@ -262,9 +262,10 @@ timer, the person-answered alert and saved menus; the menu-map library with its 
 whole live calls to the demo helpline, proven on real calls: it hears the menu, presses the keys, waits on hold, knows
 the person, and rings the page that started the call, on a laptop or a phone. Listen in, sign-up and ringing your
 phone number are built too, with Take over and Hand back, and an optional account number keyed only when a menu
-asks for it and never kept. It has called real helplines too (Apple Support, Marriott Reservations and Costco Member
-Services): it worked their voice assistants and reached a person, and every defect those calls showed is fixed with its own test
-([`docs/runs.md`](docs/runs.md)). The engine runs on AWS at [call.hammerlimbo.site](https://call.hammerlimbo.site).
+asks for it and never kept. It has called five real helplines: Apple Support, Marriott Reservations, Costco Member
+Services, WestJet and Air India. It worked their voice assistants and keypad menus and reached a person, and every
+defect those calls showed is fixed with its own test ([`docs/runs.md`](docs/runs.md)). The engine runs on AWS at
+[call.hammerlimbo.site](https://call.hammerlimbo.site).
 
 - On Hold calls customer-service lines in the US and Canada (+1), checked by the server at the moment it dials:
   never emergency, premium-rate, tax, benefits or bank lines. A typed number must be toll-free and on On Hold's
@@ -272,13 +273,20 @@ Services): it worked their voice assistants and reached a person, and every defe
 - Free while it's judged, within caps: 3 demo calls a day per browser (6 per network), one free call to a real
   helpline per verified phone number with up to 30 minutes on hold, 300 minutes of calls a day for the whole service,
   and a daily spending limit that pauses new calls until midnight UTC.
+- **Tested on five helplines so far,** the ones above, and tuned call by call. Each new line has shown something to
+  tune: a menu that gives only seconds to answer, a voice bot that wants shorter replies, a transfer that sounds like a
+  person. Other companies' menus will show more, so On Hold lists only the lines it has been tested on.
 - English menus only.
 - The browser can ring only while the page is open, so real calls ring your phone instead.
 - One live call per account at a time.
 
 ## Next steps
 
-Next: On Hold for Android on Google Play. It is the web app itself in a trusted web activity, so Android always matches
+**The most important next step: test on many more helplines, from different regions, and tune the agent on each.**
+Every helpline so far has taught the engine something, and each lesson became a regression test built from that
+call. Getting On Hold right for everyone means doing that across hundreds of companies' menus and voice bots.
+
+Then: On Hold for Android on Google Play. It is the web app itself in a trusted web activity, so Android always matches
 the web. A native Android app is in development in its own folder to replace it later. After the hackathon:
 
 - **The iOS app** on the App Store.

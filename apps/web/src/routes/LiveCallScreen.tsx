@@ -31,6 +31,7 @@ import type { Layout } from '../map/grid-layout.ts';
 import { nodeNames, stepLabels } from '../map/node-names.ts';
 import { pendingKey, ringFor, signalFor } from '../map/signal.ts';
 import { followLink, navigate } from '../router.ts';
+import { KIRO_LINK_TEXT, KIRO_PAGE_PATH } from './KiroScreen.tsx';
 import { LIVE_APP_URL } from './NewCallScreen.tsx';
 
 export const MAP_ERROR_TEXT = "The map couldn't be updated";
@@ -204,6 +205,17 @@ function EndedPanel({ summary, companyId, missed, through, sample, onAgain }: En
         <a className="text-link" href="/app/calls" onClick={followLink('/app/calls')}>
           Past calls
         </a>
+        {/* After the demo call, the way to how Kiro helped shape the app. */}
+        {company?.fictional === true && (
+          <>
+            <span className="ended__links-sep" aria-hidden="true">
+              ·
+            </span>
+            <a className="text-link" href={KIRO_PAGE_PATH} onClick={followLink(KIRO_PAGE_PATH)}>
+              {KIRO_LINK_TEXT}
+            </a>
+          </>
+        )}
       </p>
     </section>
   );

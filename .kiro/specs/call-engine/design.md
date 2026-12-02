@@ -178,7 +178,7 @@ Dual approach: fast-check **properties** for the universal invariants below (≥
 
 ### Tests
 
-**Six Safety_Properties** (fast-check, ≥100 runs, real engine, only `providers/` faked; generators produce random `EngineInput` sequences: start requests, frames of silence/speech, STT texts, model answers, status events, clock ticks, joins, Objection answers). Files are `apps/server/test/*.property.test.ts`. Shrunk counterexamples saved under `apps/server/test/regressions/` (Req 11.8).
+**Nine Safety_Properties** (six from the start, three added with later tasks; fast-check, ≥100 runs, real engine, only `providers/` faked; generators produce random `EngineInput` sequences: start requests, frames of silence/speech, STT texts, model answers, status events, clock ticks, joins, Objection answers). Files are `apps/server/test/*.property.test.ts`. Shrunk counterexamples saved under `apps/server/test/regressions/` (Req 11.8).
 
 1. **A number off the allow-list is never dialled** — every create-call `To` is the Allow_List number for its Company_Id looked up at send time, every `From` is the Assistant_Line, no other number dialled (Req 11.2). Generator: random company ids incl. off-list.
 2. **Notice before connect** — no Browser_Leg rung or bridged before the Notice finished on that call (Req 11.3).
@@ -193,7 +193,7 @@ Dual approach: fast-check **properties** for the universal invariants below (≥
 
 ## Correctness Properties
 
-*A property is a behaviour that should hold across all valid executions of the system.* These are the six Safety_Properties of Requirement 11, and no others. Each is checked with fast-check (≥100 runs) against the real Call_Engine with only `providers/` faked; tag format **Feature: call-engine, Property N: …**.
+*A property is a behaviour that should hold across all valid executions of the system.* These are the Safety_Properties of Requirement 11: the first six from the start, Properties 7 to 9 added with tasks 15, 16 and take over. Each is checked with fast-check (≥100 runs) against the real Call_Engine with only `providers/` faked; tag format **Feature: call-engine, Property N: …**.
 
 ### Property 1: A number off the allow-list is never dialled
 For any sequence of Engine_Inputs, every create-call request's `To` equals the Allow_List number for its Company_Id looked up at the moment of sending, every request's `From` is the Assistant_Line, and the Call_Engine sends a create-call to no other number.
@@ -218,6 +218,15 @@ For any sequence, at no reducer step does one Anonymous_Id hold more than one Li
 ### Property 6: No full phone number in a log
 For any sequence, no log line, Call_Event, App_Socket message or Call_Record holds a phone number other than as a Masked_Number.
 **Validates: Requirements 4.10, 10.8, 11.7**
+
+### Property 7: The phone ring goes only to the caller's verified number
+For any sequence, a phone leg is only ever dialled to the verified phone number of the account that started the call, never to another number and never for a call with no account (task 15; `safety.md`, "Whose phone can be rung"). `apps/server/test/safety.property.test.ts`.
+
+### Property 8: Listen in reaches only the caller, and only before the join
+For any sequence, the call's audio goes only to the page of the Anonymous_Id that started it, only while the Listen_Stream runs and never after the user joins; and nothing a page sends on the App_Socket reaches the call before the user joins (task 16). `apps/server/test/listen-in.property.test.ts`.
+
+### Property 9: While the user has the line, On Hold leaves it alone
+For any sequence, in `taking_over`, `taken_over` and `handing_back` no key, clip, STT Frame, Listen in audio or model ask (but the summary) goes out; nothing is merged after a take-over; a call is taken over at most `TAKE_OVER_LIMIT` times; and only the caller's own Anonymous_Id can take over or hand back (added 1 Dec 2026 with take over and hand back). `apps/server/test/safety.property.test.ts`.
 
 Added 1 Dec 2026 with take over and hand back: Property 2 lets a take-over's ring go without a Notice (no person has answered; it is accepted only from the menu or the hold) and asks for the Notice again after a hand-back; Property 3 also forbids a Frame to STT from the take-over until the call listens again; Property 4 ends the hold at `user_took_over`. Property 9 (`safety.property.test.ts`, "While the user has the line, On Hold leaves it alone"): in `taking_over`, `taken_over` and `handing_back` no key, clip, STT Frame, Listen in audio or model ask (but the summary) goes out; nothing is merged after a take-over; a call is taken over at most `TAKE_OVER_LIMIT` times; and only the caller's own Anonymous_Id can take over or hand back.
 

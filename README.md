@@ -13,7 +13,7 @@
 [![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#kiroween-2026)
 [![Live](https://img.shields.io/badge/live-onhold.hammerlimbo.site-2fd16a?style=flat-square&labelColor=1c1e21)](https://onhold.hammerlimbo.site)
 [![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
-[![Tests](https://img.shields.io/badge/tests-1030_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
+[![Tests](https://img.shields.io/badge/tests-1043_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
 [![Licence](https://img.shields.io/badge/licence-Apache_2.0-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
 
 <table align="center">
@@ -149,10 +149,10 @@ the record, and [`docs/kiro.md`](docs/kiro.md) counts it.
 |---|---|---|
 | Steering | [`.kiro/steering/`](.kiro/steering/): product, tech, structure, safety, testing, UI design, workflow | The rules every session starts from: what the product is, the stack, the safety rules for calls, how to test |
 | Specs | [`.kiro/specs/`](.kiro/specs/): `menu-map`, `pwa`, `call-engine`, `android-app` | Requirements, then a design, then tasks, each task one commit |
-| Property-based tests | [`packages/menu-map/test/`](packages/menu-map/test/), [`apps/server/test/`](apps/server/test/) | 14 correctness properties of the menu map and the call engine's 8 safety properties, checked with fast-check |
+| Property-based tests | [`packages/menu-map/test/`](packages/menu-map/test/), [`apps/server/test/`](apps/server/test/) | 49 correctness properties of the menu map and the call engine's 9 safety properties, checked with fast-check |
 | Hooks | [`.kiro/hooks/`](.kiro/hooks/) | A commit guard that blocks keys, `.env` files and phone numbers; a gate that runs the call replays and safety properties when the agent stops; design checks on UI changes |
 | Agent | [`.kiro/agents/safety-reviewer.md`](.kiro/agents/safety-reviewer.md) | A read-only reviewer that checks a diff against every safety rule |
-| MCP server and power | [`tools/mcp-on-hold-calls/`](tools/mcp-on-hold-calls/), [`powers/phone-menu-maps/`](powers/phone-menu-maps/) | Read-only tools for the recorded calls, a company's menu tree and its saved route |
+| MCP server and power | [`tools/mcp-on-hold-calls/`](tools/mcp-on-hold-calls/), [`powers/phone-menu-maps/`](powers/phone-menu-maps/) | Read-only tools for the recorded calls and the menus they mapped |
 | Ledger | [`.kiro/ledger/`](.kiro/ledger/) | One line per hook run and safety review, counted by `pnpm kiro:counts` |
 
 ## Real runs
@@ -173,7 +173,7 @@ Measured on real calls between our own two Twilio numbers, on the app itself, an
 | 1 Dec 2026 | Four calls to real helplines (Apple Support twice, Marriott Reservations, Costco Member Services) | 4 of 4 connected and worked a voice assistant. 2 of 4 reached a person: at Marriott the engine missed him, a defect fixed since; at Costco On Hold's voice agent worked the assistant to a transfer, the engine found the person within a second of his greeting and gave the notice, and the join was missed because the page closed it 13 s early, also fixed. Each defect is fixed with a regression test built from its transcript | [`docs/runs.md`](docs/runs.md) |
 | 2 Dec 2026 | Claude Sonnet 5.5 choosing the keys on the demo helpline's menus | 3 of 3 chose the right key, in 1.5 to 1.75 s, inside the 4 s limit | [`docs/runs.md`](docs/runs.md) |
 | 2 Dec 2026 | Eight test calls to Air India's US line, tuned call by call, with a baggage question and no ticket booked | The last call went 3, 6 for any other queries, 5 for general inquiries, and reached a person. Each call before it showed one thing to fix: a ticket-number dead end, a booking link that hangs up, a key pressed on a notice, hold music with no words, and a person who gave her name being taken for a voice assistant. Each fix has its own test. About 3 to 4 cents of Twilio a call | [`docs/runs.md`](docs/runs.md) |
-| 2 Dec 2026 | The test suite | 1,030 tests in 141 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| 2 Dec 2026 | The test suite | 1,043 tests in 142 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
 The call engine's own figures, each with its N (keys pressed and how many were right, people detected and false
 alarms, time on hold, cost per call), are in [`docs/results.md`](docs/results.md),
@@ -325,7 +325,7 @@ the web. A native Android app is in development in its own folder to replace it 
 ```bash
 pnpm lint          # ESLint, no warnings allowed
 pnpm typecheck     # TypeScript, every package
-pnpm test          # Vitest, 1,030 tests
+pnpm test          # Vitest, 1,043 tests
 pnpm check:phones  # no phone numbers in tracked files
 pnpm build         # the web app
 ```

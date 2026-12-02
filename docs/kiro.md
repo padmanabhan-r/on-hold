@@ -3,7 +3,7 @@
 On Hold places real phone calls to real companies, so the rules had to come before the code. Kiro is where those
 rules live. Steering says what the product is and what it must never do. Specs turn each feature into requirements,
 a design and a list of tasks. Hooks and an agent check the work as it happens. An MCP server and a power let Kiro
-read the phone menus the app has learned. A ledger keeps count.
+read the calls and the menus they mapped. A ledger keeps count.
 
 Everything below is in the [`.kiro/`](../.kiro/) folder, and every number comes from the repository itself:
 
@@ -68,7 +68,8 @@ Four specs in [`.kiro/specs/`](../.kiro/specs/), each a `requirements.md` in EAR
   a number off the allow-list is never dialled; the notice always plays before the user is connected; nothing is
   transcribed after the user joins; no call outlives its cap; a user never has two live calls; no full phone number
   reaches a log; the phone ring goes only to the caller's own verified number; and the call's audio reaches only the
-  caller's own page, while nothing from a page reaches the call. They run against the real engine in
+  caller's own page, while nothing from a page reaches the call; and while the user has the line, On Hold leaves it
+  alone. They run against the real engine in
   [`apps/server/test/`](../apps/server/test/), next to the replays of recorded demo calls.
 - [`android-app`](../.kiro/specs/android-app/): the native Android app.
 

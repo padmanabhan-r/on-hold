@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { kiroCountsPlugin } from './vite/kiro-counts.ts';
 import { precachePlugin } from './vite/precache-plugin.ts';
 
 // Only the quick tunnel's names may reach the dev and preview servers (Req
@@ -8,7 +9,7 @@ import { precachePlugin } from './vite/precache-plugin.ts';
 const tunnelHosts = ['.trycloudflare.com'];
 
 export default defineConfig({
-  plugins: [react(), precachePlugin()],
+  plugins: [react(), precachePlugin(), kiroCountsPlugin()],
   server: { allowedHosts: tunnelHosts },
   preview: { allowedHosts: tunnelHosts },
 });

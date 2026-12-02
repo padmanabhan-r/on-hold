@@ -1,0 +1,49 @@
+{
+  "specs": [
+    {
+      "name": "android-app",
+      "requirements": 16,
+      "acceptanceCriteria": 69,
+      "properties": 6
+    },
+    {
+      "name": "call-engine",
+      "requirements": 12,
+      "acceptanceCriteria": 142,
+      "properties": 9
+    },
+    {
+      "name": "menu-map",
+      "requirements": 17,
+      "acceptanceCriteria": 182,
+      "properties": 49
+    },
+    {
+      "name": "pwa",
+      "requirements": 10,
+      "acceptanceCriteria": 81,
+      "properties": 0
+    }
+  ],
+  "requirements": 55,
+  "acceptanceCriteria": 474,
+  "properties": 64,
+  "tests": 1111,
+  "testFiles": 182,
+  "propertyTestFiles": 8,
+  "replayTestFiles": 2,
+  "hooks": 8,
+  "steering": 7,
+  "agents": 1,
+  "mcpTools": 4,
+  "powers": [
+    "phone-menu-maps"
+  ],
+  "ledger": {
+    "hookRuns": 9,
+    "passes": 9,
+    "findings": 0,
+    "blocks": 0,
+    "reviews": 0
+  }
+}

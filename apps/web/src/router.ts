@@ -9,6 +9,7 @@ export type Route =
   | { readonly name: 'calls' }
   | { readonly name: 'call-detail'; readonly callId: string }
   | { readonly name: 'plans' }
+  | { readonly name: 'kiro' }
   | { readonly name: 'privacy' }
   | { readonly name: 'redirect'; readonly to: string } // an old link, moved under /app
   | { readonly name: 'not-found' };
@@ -25,6 +26,7 @@ export const APP_ROUTES: ReadonlySet<Route['name']> = new Set([
   'calls',
   'call-detail',
   'plans',
+  'kiro',
 ]);
 
 export function parseRoute(pathname: string): Route {
@@ -42,6 +44,8 @@ export function parseRoute(pathname: string): Route {
       return { name: 'calls' };
     case '/app/plans':
       return { name: 'plans' };
+    case '/app/kiro':
+      return { name: 'kiro' };
     // Links from before the app moved under /app.
     case '/call':
       return { name: 'redirect', to: '/app/call' };
@@ -71,6 +75,8 @@ export function routePath(route: PageRoute): string {
       return `/app/calls/${route.callId}`;
     case 'plans':
       return '/app/plans';
+    case 'kiro':
+      return '/app/kiro';
   }
 }
 

@@ -19,7 +19,8 @@ import { useMedia } from '../components/use-media.ts';
 import { SampleCard } from '../components/SampleSticker.tsx';
 import { useAccount } from '../calls/AccountProvider.tsx';
 import { readTarget } from '../own-call.ts';
-import { navigate } from '../router.ts';
+import { followLink, navigate } from '../router.ts';
+import { KIRO_LINK_TEXT, KIRO_PAGE_PATH } from './KiroScreen.tsx';
 
 export {
   CallArrow,
@@ -390,6 +391,17 @@ function CompanyPanel() {
   );
 }
 
+// The quiet way to the Kiro page, under how a call goes.
+function KiroLink() {
+  return (
+    <p className="how-it-goes__kiro">
+      <a className="quiet-link" href={KIRO_PAGE_PATH} onClick={followLink(KIRO_PAGE_PATH)}>
+        {KIRO_LINK_TEXT}
+      </a>
+    </p>
+  );
+}
+
 // How a call goes: beside the form on a laptop, folded under it on a phone.
 function HowItGoes() {
   const { dialsNumbers } = useCall();
@@ -405,10 +417,13 @@ function HowItGoes() {
   );
   if (!wide) {
     return (
-      <details className="how-it-goes how-it-goes--folded">
-        <summary className="how-it-goes__title">{HOW_TITLE}</summary>
-        {steps}
-      </details>
+      <div className="how-it-goes__phone">
+        <details className="how-it-goes how-it-goes--folded">
+          <summary className="how-it-goes__title">{HOW_TITLE}</summary>
+          {steps}
+        </details>
+        <KiroLink />
+      </div>
     );
   }
   return (
@@ -417,6 +432,7 @@ function HowItGoes() {
         {HOW_TITLE}
       </h2>
       {steps}
+      <KiroLink />
     </aside>
   );
 }

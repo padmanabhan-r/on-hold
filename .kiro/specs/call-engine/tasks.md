@@ -215,14 +215,14 @@ Tasks 19 to 21 (the MCP server, the power and the counts) are done in their own 
   - _Requirements: 12.9, 12.10_
   - Note: `pnpm measure` replays every fixture through the real engine (the replay support the tests use) and reads `docs/runs.md` by the phrases its entries use (the latest `Real_Call_Run so far` count and priced total, the saved-route call's stream start); a figure it can't find is written "not measured yet", and `--check` says whether `docs/results.md` is current. It is not part of `pnpm test`, so a new entry in `runs.md` never turns the suite red; run it after each one. The N is small for now (5 recorded calls, 4 real calls, 3 priced): tasks 11, 22 and 23 add to it.
 
-- [ ] 26. A page on how Kiro helped shape On Hold, and a footer on every screen.
+- [x] 26. A page on how Kiro helped shape On Hold, and a footer on every screen.
   - In the live app, linked from the start screen and shown after a demo call ends. It puts each part of the product beside the Kiro work behind it: the menu map and the `menu-map` spec's properties; the safety rules and the properties and the Stop gate that enforce them; person detection and the replay hook; the power, which any Kiro user can install.
   - It draws only on `docs/kiro.md` and `pnpm kiro:counts`: the counts come from `scripts/kiro-counts.ts` at build time, and each item links to its file under `/.kiro`. Plain, no marketing words. The owner approves its wording.
   - A footer on every screen: the contact email `hello@hammerlimbo.site`, the privacy page, the Plans page, and the Google Play badge once the listing is live. No company name.
   - Note (1 Dec 2026, owner's decision): no standing contact address. The app's sidebar, the phone foot and the landing footer carry a quiet Privacy link only; the contact address appears on the Privacy page, in its contact section, and nowhere else. The sample call is a sticker on the app's frame, not a tab on New call.
   - Read the staged diff, commit "Add the Kiro page and the footer" and push to `origin main`.
   - _Requirements: 4.9_
-  - Note (1 Dec 2026): still open. The footer part is settled (a quiet Privacy link, and Plans in the nav), but the in-app Kiro page is not built yet, and its wording needs the owner's approval.
+  - Done (2 Dec 2026): the page is at /app/kiro, its wording approved by the owner; counts are generated from the repository at build time (a committed snapshot for the server's build). The footer part is settled (a quiet Privacy link, and Plans in the nav), but the in-app Kiro page is not built yet, and its wording needs the owner's approval.
 
 - [ ] 27. Checkpoint.
   - Show that a call to a number off the list is refused, that a lowered cap stops a call, and that the judges' path works logged out on the owner's phone. Stop.

@@ -69,25 +69,25 @@ Every price below is from the provider's own pricing page, read on 1 December 20
 | Ringing your phone: an Indian mobile | $0.0496 a minute | [Twilio India voice pricing](https://www.twilio.com/en-us/voice/pricing/in) |
 | Realtime speech-to-text | $0.22 an hour, about $0.0037 a minute | [ElevenLabs API pricing](https://elevenlabs.io/pricing/api) |
 | The voice assistant that talks to companies' voice bots | $0.08 a minute, plus its language model and a second stream | [ElevenLabs agents pricing](https://elevenlabs.io/pricing/agents) |
-| Decisions during the call (Claude Haiku 5.5) and the summary (Claude Sonnet 5.5) | Haiku $0.10 / $0.50, Sonnet $2 / $10 per million tokens in / out: under 1¢ a call | [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing) |
+| Decisions during the call, the map's names and the summary (Claude Sonnet 5.5) | $2 / $10 per million tokens in / out. A menu decision is about 0.6¢ and a hold check about 0.1¢, so 4¢ to 12¢ a call, more as the hold gets longer | [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing) |
 | Sign-in code by text | $0.058 in the US, $0.133 to India, once per number | [Twilio Verify](https://www.twilio.com/en-us/verify/pricing) |
 
 A minute on hold costs about **2.2¢**. That's the outbound line, the stream and speech-to-text together. The hold
-is about four-fifths of what a call costs, and the language models are under 1%.
+is about four-fifths of what a call costs, and the language model is under a tenth.
 
 **What a whole call costs**, depending on how long it runs and how you join:
 
 | Call | Join in the browser | Your US phone rung, voice assistant used | Your Indian mobile rung, voice assistant used |
 |---|---|---|---|
-| Short: 2 min menu, 5 min hold, 5 min talk | $0.30 | $0.45 | $0.66 |
-| **Typical: 2 min menu, 25 min hold, 10 min talk** | **$0.83** | **$1.12** | **$1.51** |
-| Long: 3 min menu, 60 min hold, 20 min talk | $1.81 | $2.28 | $3.03 |
-| Longest allowed: 3 min menu, 60 min hold, 30 min talk | $1.99 | $2.56 | $3.67 |
+| Short: 2 min menu, 5 min hold, 5 min talk | $0.34 | $0.49 | $0.70 |
+| **Typical: 2 min menu, 25 min hold, 10 min talk** | **$0.89** | **$1.18** | **$1.57** |
+| Long: 3 min menu, 60 min hold, 20 min talk | $1.92 | $2.39 | $3.14 |
+| Longest allowed: 3 min menu, 60 min hold, 30 min talk | $2.10 | $2.67 | $3.78 |
 
 The voice assistant is only used when a company answers with a talking bot, for one to three minutes. The talk
 time counts because the call keeps running through our line after you join. A call that reaches the hold limit
-without a person costs about $1.44, and the free first call about $1.23. Across a likely mix of calls, a paid call
-costs about **$1.06**. Allowing for calls where no person answers and the credit comes back, it's about **$1.32**.
+without a person costs about $1.55, and the free first call about $1.29. Across a likely mix of calls, a paid call
+costs about **$1.13**. Allowing for calls where no person answers and the credit comes back, it's about **$1.41**.
 
 **Costs that don't grow with each call**, once the server's cloud credits are used up:
 
@@ -122,10 +122,10 @@ What each call leaves after a 15% app store fee, ringing a US phone with the voi
 
 | Plan | We keep per call | Typical call | Long call | Across the mix |
 |---|---|---|---|---|
-| One call, $3.99 | $3.39 | +$2.27 | +$1.11 | **+$2.07** |
-| 3 calls, $9.99 | $2.83 | +$1.71 | +$0.55 | **+$1.51** |
-| 10 calls, $29.99 | $2.55 | +$1.43 | +$0.27 | **+$1.23** |
-| Plus, all 3 calls used | $2.55 | +$1.43 | +$0.27 | **+$1.23** |
+| One call, $3.99 | $3.39 | +$2.21 | +$1.00 | **+$1.98** |
+| 3 calls, $9.99 | $2.83 | +$1.65 | +$0.44 | **+$1.42** |
+| 10 calls, $29.99 | $2.55 | +$1.37 | +$0.16 | **+$1.14** |
+| Plus, all 3 calls used | $2.55 | +$1.37 | +$0.16 | **+$1.14** |
 
 Paying on the web instead of through an app store keeps about 15¢ to 30¢ more per call.
 

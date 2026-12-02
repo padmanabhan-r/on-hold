@@ -32,8 +32,8 @@ rows = [Y0 + i * (PH + GAP) for i in range(2)]
 patches = [
     ('THE OLD HEART', None, 'Phone menus', ['Touch-tone menus from the 1980s:', '“press 2 for billing, 1 for refunds”.']),
     ('THE NERVES', 'twilio', 'Twilio Voice', ['Dials the company, streams the audio', 'and presses keys mid-call.']),
-    ('THE EARS AND VOICE', 'elevenlabs', 'ElevenLabs', ['Realtime speech-to-text hears the menu;', 'it voices the demo helpline too.']),
-    ('THE BRAIN', 'claude', 'Claude Haiku 5.5', ['Picks the right key, and tells a', 'recording from a real person.']),
+    ('THE EARS AND VOICE', 'elevenlabs', 'ElevenLabs', ['Hears the menu as it plays; its voice', 'agents talk to the company’s bots.']),
+    ('THE BRAIN', 'claude', 'Claude Sonnet 5.5', ['Picks the right key, names the map,', 'and tells a recording from a person.']),
     ('THE FACE', 'react', 'React + React Flow', ['A web app that draws the phone', 'menu as a map while you wait.']),
     ('THE SKELETON', 'aws', 'AWS', ['EC2, DynamoDB and CDK keep the', 'line open for as long as the hold.']),
 ]
@@ -109,7 +109,7 @@ kx, ky, kw, kh = 800 - 330, 196, 660, 76
 kiro = [f'<rect x="{kx}" y="{ky}" width="{kw}" height="{kh}" rx="38" fill="#2a2d31" stroke-width="3" class="kiro"/>',
         logo('kiro', kx + 16, ky + 12, 52),
         f'<text x="{kx+84}" y="{ky+35}" font-size="26" font-weight="800" fill="#eceeec">Kiro, the surgeon</text>',
-        f'<text x="{kx+84}" y="{ky+61}" font-size="18" fill="#b4b8bd">Specs, steering, hooks and property tests built every part</text>']
+        f'<text x="{kx+84}" y="{ky+61}" font-size="18" fill="#b4b8bd">Specs, steering, hooks and property tests shaped every part</text>']
 bolts = [f'M {kx+150} {ky+kh} L {kx+120} {ky+kh+22} L {kx+150} {ky+kh+30} L {cols[0]+190} {Y0}',
          f'M 800 {ky+kh} L 784 {ky+kh+20} L 812 {ky+kh+30} L {cols[1]+190} {Y0}',
          f'M {kx+kw-150} {ky+kh} L {kx+kw-122} {ky+kh+22} L {kx+kw-152} {ky+kh+30} L {cols[2]+190} {Y0}']
@@ -135,7 +135,7 @@ content = f'''<rect width="1600" height="900" fill="#1c1e21"/>
 {''.join(pill)}
 <rect class="flash" width="1600" height="900" fill="#ffffff"/>'''
 svg = frame(content, 1600, 900, title='On Hold, stitched together',
-            desc="Six parts of On Hold's stack fly in as patches and are stitched together: touch-tone phone menus, Twilio Voice, ElevenLabs, Claude Haiku 5.5, React with React Flow, and AWS. Lightning from Kiro, which built every part, brings it to life, the keypad presses 2 then 1, and a green badge says a person answered. A colour-shifting border glows and turns around it, with twinkling sparkles and rising embers.",
+            desc="Six parts of On Hold's stack fly in as patches and are stitched together: touch-tone phone menus, Twilio Voice, ElevenLabs, Claude Sonnet 5.5, React with React Flow, and AWS. Lightning from Kiro, whose specs shaped every part, brings it to life, the keypad presses 2 then 1, and a green badge says a person answered. A colour-shifting border glows and turns around it, with twinkling sparkles and rising embers.",
             defs='<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>', css=''.join(css), seed=5)
 (A / 'frankenstein.svg').write_text(svg)
 print(len(svg), 'bytes,', n, 'stitches')

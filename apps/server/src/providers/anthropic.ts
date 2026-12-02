@@ -8,23 +8,22 @@
 // and wrote no answer, so the engine never pressed a key (docs/runs.md,
 // 1 Dec 2026). Measured on the same menu: thinking off answered 3 of 3 in
 // 1.1 to 2.5 s; adaptive thinking at effort `low` took 4.4 s on the full
-// menu, past Model_Timeout. Haiku 5.5 turns thinking off with
-// `{type: "disabled"}` (accepted at effort high or below); Sonnet 5.5
-// rejects that and uses `{type: "between_tools"}`, which with no tools means
-// no thinking. https://platform.claude.com/docs/en/build-with-claude/effort
+// menu, past Model_Timeout. Sonnet 5.5 turns thinking off with
+// `{type: "between_tools"}`, which with no tools means no thinking.
+// https://platform.claude.com/docs/en/build-with-claude/effort
+//
+// Both roles run on Sonnet 5.5 (owner, 2 Dec 2026): the Fast_Model's live
+// decisions too, for steadier judgement on real helplines.
 import Anthropic from '@anthropic-ai/sdk';
 import type { CallPath } from '@on-hold/menu-map';
 import { MODEL_TIMEOUT_MS, type AccountKind, type ModelAnswer, type ModelAsk, type SummaryWho } from '../calls/state.ts';
 import type { ModelReply, Models } from './ports.ts';
 
-export const FAST_MODEL_ID = 'claude-haiku-5-5';
+export const FAST_MODEL_ID = 'claude-sonnet-5-5';
 export const PLANNING_MODEL_ID = 'claude-sonnet-5-5';
 
-// The request fields that turn thinking off, per model (see above).
-export const THINKING_OFF = {
-  [FAST_MODEL_ID]: { type: 'disabled' },
-  [PLANNING_MODEL_ID]: { type: 'between_tools' },
-} as const;
+// The request field that turns thinking off (see above).
+export const THINKING_OFF = { type: 'between_tools' } as const;
 
 // The one Messages call this module makes, so a test can stand in for the API.
 export interface MessageRequest {
@@ -73,7 +72,7 @@ export function anthropicFastModel(apiKey: string, create: CreateMessage = anthr
           max_tokens: 300,
           system,
           messages: turns.map((t) => ({ role: t.role, content: t.content })),
-          thinking: THINKING_OFF[FAST_MODEL_ID],
+          thinking: THINKING_OFF,
           output_config: { effort: 'low' },
         },
         signal,
@@ -447,7 +446,7 @@ export function anthropicModels(apiKey: string, create: CreateMessage = anthropi
           max_tokens: prompt.maxTokens,
           system: prompt.system,
           messages: [{ role: 'user', content: prompt.user }],
-          thinking: prompt.model === FAST_MODEL_ID ? THINKING_OFF[FAST_MODEL_ID] : THINKING_OFF[PLANNING_MODEL_ID],
+          thinking: THINKING_OFF,
           output_config: { effort: 'low' },
         },
         AbortSignal.timeout(MODEL_TIMEOUT_MS),

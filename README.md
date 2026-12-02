@@ -21,7 +21,7 @@
     <td align="center" valign="top" width="145"><img src="assets/logos/kiro.svg" width="56" height="56" alt="Kiro"><br><b>Kiro</b><br><sub>The builder. Specs, steering, hooks and property tests.</sub></td>
     <td align="center" valign="top" width="145"><img src="assets/logos/twilio.svg" width="56" height="56" alt="Twilio"><br><b>Twilio</b><br><sub>The phone line. Dials, listens and presses keys.</sub></td>
     <td align="center" valign="top" width="145"><img src="assets/logos/elevenlabs.svg" width="56" height="56" alt="ElevenLabs"><br><b>ElevenLabs</b><br><sub>The ears and voice. Hears the menu, voices the demo line.</sub></td>
-    <td align="center" valign="top" width="145"><img src="assets/logos/claude.svg" width="56" height="56" alt="Claude"><br><b>Claude</b><br><sub>The brain. Haiku 5.5 picks the key, spots a person.</sub></td>
+    <td align="center" valign="top" width="145"><img src="assets/logos/claude.svg" width="56" height="56" alt="Claude"><br><b>Claude</b><br><sub>The brain. Sonnet 5.5 picks the key, spots a person.</sub></td>
     <td align="center" valign="top" width="145"><img src="assets/logos/aws.svg" width="56" height="56" alt="AWS"><br><b>AWS</b><br><sub>The body. Keeps an hour-long call open.</sub></td>
     <td align="center" valign="top" width="145"><img src="assets/logos/react.svg" width="56" height="56" alt="React"><br><b>React Flow</b><br><sub>The face. Draws the menu as a live map.</sub></td>
   </tr>
@@ -131,7 +131,7 @@ that were never meant to work together, stitched into one app. It was shaped in 
 
 <img src="assets/frankenstein-puppeteer.svg" width="100%" alt="A stitched-together Frankenstein creature in a dark laboratory works marionette bars in both hands. Hanging from the strings are puppets of the Twilio, ElevenLabs, Claude, AWS and React logos and an old touch-tone telephone; the Kiro ghost is stitched onto its chest.">
 
-<img src="assets/frankenstein.svg" width="100%" alt="Animated: six parts of On Hold's stack fly in as patches and are stitched together: touch-tone phone menus, Twilio Voice, ElevenLabs, Claude Haiku 5.5, React with React Flow, and AWS. Lightning from Kiro brings it to life, the keypad presses 2 then 1, and a green badge says a person answered.">
+<img src="assets/frankenstein.svg" width="100%" alt="Animated: six parts of On Hold's stack fly in as patches and are stitched together: touch-tone phone menus, Twilio Voice, ElevenLabs, Claude Sonnet 5.5, React with React Flow, and AWS. Lightning from Kiro brings it to life, the keypad presses 2 then 1, and a green badge says a person answered.">
 
 Phone menus were built for a finger on a keypad, not for software. On Hold joins them to a live phone line, speech
 recognition, a language model that decides, and a web page that draws, and none of those parts was made to work with
@@ -168,6 +168,7 @@ Measured on real calls between our own two Twilio numbers, on the app itself, an
 | 1 Dec 2026 | Joining when the person answers, from a browser and from a phone | 2 of 3 joined, 1.1 and 2.0 s after the ring; listening stopped 0.25 to 0.7 s after the join. The third, a phone's first visit, found a defect that is fixed and has its own test | same |
 | 1 Dec 2026 | The cost of a held minute, from Twilio's prices for those calls | $0.0184 a minute on a real helpline: $0.0140 for the outbound leg, from Twilio's prices, and $0.0044 for the audio stream, an estimate at list price. Measured over 107.5 s on hold | same |
 | 1 Dec 2026 | Four calls to real helplines (Apple Support twice, Marriott Reservations, Costco Member Services) | 4 of 4 connected and worked a voice assistant. 2 of 4 reached a person: at Marriott the engine missed him, a defect fixed since; at Costco On Hold's voice agent worked the assistant to a transfer, the engine found the person within a second of his greeting and gave the notice, and the join was missed because the page closed it 13 s early, also fixed. Each defect is fixed with a regression test built from its transcript | [`docs/runs.md`](docs/runs.md) |
+| 2 Dec 2026 | Claude Sonnet 5.5 choosing the keys on the demo helpline's menus | 3 of 3 chose the right key, in 1.5 to 1.75 s, inside the 4 s limit | [`docs/runs.md`](docs/runs.md) |
 | 2 Dec 2026 | The test suite | 1,023 tests in 134 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
 The call engine's own figures, each with its N (keys pressed and how many were right, people detected and false
@@ -182,7 +183,7 @@ written by `pnpm measure` from the recorded calls and `docs/runs.md`.
 | Listening | Twilio Media Streams, a one-way `<Start><Stream>` | Sends the call's audio (8 kHz μ-law) to the server | [`apps/server/src/calls`](apps/server/src/calls), [`spikes/2026-11-23-press-keys`](spikes/2026-11-23-press-keys) |
 | Pressing keys | TwiML `<Play digits>` call updates; `SendDigits` for a saved route | Presses keys mid-call without a gap in listening | same |
 | Hearing | ElevenLabs realtime speech-to-text (`scribe_v3_live`) | Transcribes the menu prompts and the person who answers | [`apps/server/src/providers/elevenlabs-stt.ts`](apps/server/src/providers/elevenlabs-stt.ts) |
-| Deciding | Claude Haiku 5.5 (`claude-haiku-5-5`) and Claude Sonnet 5.5 (`claude-sonnet-5-5`), Anthropic API | Haiku chooses the key from the menu and your reason, and tells a recording from a person; Sonnet reads your reason before the call, gives each menu on the map its short name, and writes the summary after it | [`apps/server/src/providers/anthropic.ts`](apps/server/src/providers/anthropic.ts) |
+| Deciding | Claude Sonnet 5.5 (`claude-sonnet-5-5`), Anthropic API, thinking off during the call | Reads your reason before the call, chooses each key from the menu and your reason, tells a recording from a person, gives each menu on the map its short name, and writes the summary after it | [`apps/server/src/providers/anthropic.ts`](apps/server/src/providers/anthropic.ts) |
 | Talking to phone bots | ElevenLabs Agents, in the assistant's voice, with Gemini Flash-Lite | When a company's line is a talking voice assistant, On Hold hands the conversation to a live voice agent that answers its questions and asks for a person, while On Hold keeps listening and takes the line back the moment a person answers. If the agent can't be reached, On Hold answers in its own voice instead | [`apps/server/src/calls/voice-agent.ts`](apps/server/src/calls/voice-agent.ts) |
 | Demo helpline | Twilio `<Gather>`, ElevenLabs text-to-speech, Eleven Music and ElevenLabs Agents | A fictional company with a two-level spooky menu in an automated phone-system voice, a question On Hold answers out loud, hold music with a recorded announcement, and Morgan, the refunds agent: an ElevenLabs voice agent with natural turn-taking, falling back to a speech `<Gather>` loop. Three distinct voices: the company's recordings, On Hold's assistant and Morgan | [`apps/server/src/demo-helpline`](apps/server/src/demo-helpline) |
 | Joining | Twilio Voice JavaScript SDK; a call to your phone | Brings you into the call in the browser, or on your phone | [`apps/web/src/calls/voice-join.ts`](apps/web/src/calls/voice-join.ts) |
@@ -216,7 +217,7 @@ Live calls need these in `.env` (copy `.env.example`):
 | `ASSISTANT_PHONE_NUMBER` | The assistant's own line, which places every call |
 | `DEMO_HELPLINE_PHONE_NUMBER` | The demo helpline's number |
 | `ELEVENLABS_API_KEY` | Speech-to-text, and the demo helpline's voice and music |
-| `ANTHROPIC_API_KEY` | Claude Haiku 5.5's decisions during a call |
+| `ANTHROPIC_API_KEY` | Claude Sonnet 5.5's decisions during a call, the map's names and the summary |
 | `PUBLIC_BASE_URL` | The HTTPS address Twilio and browsers reach (a tunnel in development) |
 | `AWS_REGION` | Where the server and its tables run |
 | `TEST_USER_PHONE_NUMBER` | Optional: a phone rung during manual tests |

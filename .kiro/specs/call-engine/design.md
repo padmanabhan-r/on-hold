@@ -8,7 +8,7 @@ The call logic is a **pure reducer** (`calls/reduce.ts`): `(state, EngineInput) 
 
 ### Facts checked against current documentation (Nov 2026)
 
-- **Models** ([overview](https://platform.claude.com/docs/en/about-claude/models/overview), [pricing](https://platform.claude.com/docs/en/about-claude/pricing)): `claude-haiku-5-5` and `claude-sonnet-5-5` are current pinned IDs; both as named in `tech.md`. Haiku $0.10/$0.50 per MTok (≤100k-token prompts), Sonnet $2/$10. Used via `@anthropic-ai/sdk` 1.14.0 Messages API.
+- **Models** ([overview](https://platform.claude.com/docs/en/about-claude/models/overview), [pricing](https://platform.claude.com/docs/en/about-claude/pricing)): `claude-sonnet-5-5` is the pinned ID for both the Fast_Model and the Planning_Model, as named in `tech.md`. Sonnet $2/$10 per MTok. Used via `@anthropic-ai/sdk` 1.14.0 Messages API.
 - **ElevenLabs STT realtime** ([ref](https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime)): WebSocket `GET /v1/speech-to-text/realtime`, query `model_id=scribe_v3_live`, `audio_format=ulaw_8000`, `commit_strategy=manual`. Client sends `input_audio_chunk` `{audio_base_64, commit, sample_rate:8000}`; server returns `partial_transcript` then `committed_transcript {text}`. Confidence is a per-word `logprob` (≤0), not a 0–1 field; we map it to a 0–1 confidence (`exp(logprob)`, clamped) for Call_Events. Auth `xi-api-key` header.
 - **ElevenLabs batch STT** ([create transcript](https://elevenlabs.io/docs/api-reference/speech-to-text/convert)): `POST /v1/speech-to-text` (multipart), `model_id=scribe_v3`, `file_format=other`, `timestamps_granularity=word`. Used only by task 3's recording script, on the saved μ-law wrapped in a WAV header.
 - **ElevenLabs TTS** ([convert](https://elevenlabs.io/docs/api-reference/text-to-speech/convert)): clips are MP3 (`output_format=mp3_44100_128`, Req 2.8), stored and played with `<Play>`, which needs a playable file. `ulaw_8000` is used only for the inbound STT feed and the fixtures. Task 1 rewrites `tech.md` step 5 (which says "ulaw_8000 output" and "a premade voice") to say this, with the Voice below and its reason (Req 1.9).
@@ -122,7 +122,7 @@ The owner and the daily caps (1 Dec 2026, the owner's decision, after a day of t
 
 **Worst_Case_Cost (TimeLimit 240 = ≤4 min/leg).** Outbound 4×$0.0140 = $0.056; Listen stream 4×$0.0044 (≥1 min/stream) = $0.0176; browser leg 4×$0.0040 = $0.016; demo inbound leg 4×$0.0085 = $0.034; STT ≤4 min = 4/60 h×$0.22 = $0.015; TTS (live agent clips, uncached) ≈$0.12; model tokens ≈$0.05. Sum ≈$0.31; rounded up to **$0.40** for the spend gate. Prices from the spikes and [US voice pricing](https://www.twilio.com/en-us/voice/pricing/us), [ElevenLabs API pricing](https://elevenlabs.io/pricing/api). The gate counts every not-yet-priced call at Worst_Case_Cost until Twilio prices it (the ring-back spike's flaw); the run's cap is $1.00 over ≤10 calls (Req 12.6, 12.7).
 
-**Cost_Lines** recorded per call: outbound minutes, stream minutes, demo inbound minutes, browser-leg minutes, STT seconds, TTS characters, Haiku in/out tokens, Sonnet in/out tokens — each with its price, Twilio ones as estimates until usage records price them (Req 10.9).
+**Cost_Lines** recorded per call: outbound minutes, stream minutes, demo inbound minutes, browser-leg minutes, STT seconds, TTS characters, Fast_Model in/out tokens, Planning_Model in/out tokens — each with its price, Twilio ones as estimates until usage records price them (Req 10.9).
 
 ## Data Models
 

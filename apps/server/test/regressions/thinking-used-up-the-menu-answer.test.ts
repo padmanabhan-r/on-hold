@@ -46,10 +46,10 @@ describe('thinking never uses up an in-call answer', () => {
     const reply = await models.ask('fast', { purpose: 'menu', reason, goalLabel: 'billing', path: null, heard: DEMO_MAIN_MENU.prompt });
     expect(reply.answer).toMatchObject({ purpose: 'menu', choice: { kind: 'key', keys: '2' } });
     expect(seen[0]?.model).toBe(FAST_MODEL_ID);
-    expect(seen[0]?.thinking).toEqual({ type: 'disabled' });
+    expect(seen[0]?.thinking).toEqual({ type: 'between_tools' });
   });
 
-  it('turns thinking off on every ask, in the form each model accepts', async () => {
+  it('turns thinking off on every ask, on Sonnet 5.5 for every role', async () => {
     for (const [kind, ask] of [
       ['hold', { purpose: 'hold', text: 'Please stay on the line.', announcements: [] }],
       ['handover', { purpose: 'handover', text: 'Sure, go ahead.' }],
@@ -59,7 +59,8 @@ describe('thinking never uses up an in-call answer', () => {
       const seen: MessageRequest[] = [];
       const reply = await anthropicModels('test-key', fakeApi(kind, seen)).ask(kind === 'goal' || kind === 'summary' ? 'planning' : 'fast', ask);
       expect(reply.answer, kind).not.toBeNull();
-      expect(seen[0]?.thinking, kind).toEqual(seen[0]?.model === PLANNING_MODEL_ID ? { type: 'between_tools' } : { type: 'disabled' });
+      expect(seen[0]?.model, kind).toBe(PLANNING_MODEL_ID);
+      expect(seen[0]?.thinking, kind).toEqual({ type: 'between_tools' });
     }
   });
 
@@ -74,6 +75,6 @@ describe('thinking never uses up an in-call answer', () => {
     const seen: MessageRequest[] = [];
     const text = await anthropicFastModel('test-key', fakeApi('agent', seen)).complete('You are the agent.', [{ role: 'user', content: 'Hi' }], new AbortController().signal);
     expect(text).toBe(ANSWERS.agent);
-    expect(seen[0]?.thinking).toEqual({ type: 'disabled' });
+    expect(seen[0]?.thinking).toEqual({ type: 'between_tools' });
   });
 });

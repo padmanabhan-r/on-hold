@@ -250,3 +250,10 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
   - *Voices over each other at the hand-off:* the agent started about a second after taking the line, as Costco's assistant went on talking, and its turn settings let it reply before the other side finished. The line now goes to the agent only after a full second of quiet, the agent waits for the other side to finish and stops if spoken over, and only one On Hold voice is ever on the line (`b712880`).
 - **Cost:** Twilio's prices for this call weren't recorded before the server was redeployed, so these are estimates at list price: outbound 3 min $0.042, the listening stream $0.013, plus about $0.006 for the agent's stream while it held the line (about 70 s). Outside Twilio: speech-to-text of 90 s of audio ($0.0055), the models ($0.007) and the voice agent's minutes on ElevenLabs.
 - **Result:** the voice agent worked a real company's voice assistant to a transfer, the engine took the line back for the hold and found the person within a second of his greeting, and the notice was given. The join was missed, for the reason fixed above. No number was spoken or keyed for the caller.
+
+## 2 Dec 2026: Sonnet 5.5 for the decisions during a call
+
+- **What:** the Fast_Model moved from Claude Haiku 5.5 to Claude Sonnet 5.5, so one model makes every decision. Thinking stays off (`between_tools`).
+- **Measured:** three menu asks on the demo helpline's menus, straight to the Anthropic API from this machine. Main menu: key 2 in 1.75 s and 1.51 s. Billing menu: key 1 in 1.73 s. 3 of 3 chose the right key, all well inside the 4 s Model_Timeout.
+- **Tokens:** a menu ask is about 2,350 in and 130 out, about 0.6¢. A hold check is about 360 in and 45 out, about 0.1¢.
+- **Cost:** about 4¢ to 12¢ of Claude a call, depending on the hold's length (`docs/business-model.md`).

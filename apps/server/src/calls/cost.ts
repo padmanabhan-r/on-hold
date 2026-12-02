@@ -13,8 +13,8 @@ export const PRICES = {
   browserLegPerMin: 0.004,
   sttPerHour: 0.22,
   ttsPerThousandChars: 0.3, // an estimate: the plan's overage rate, not this account's bill
-  fastInPerMTok: 0.1,
-  fastOutPerMTok: 0.5,
+  fastInPerMTok: 2, // the Fast_Model runs on Sonnet 5.5 too (2 Dec 2026)
+  fastOutPerMTok: 10,
   planningInPerMTok: 2,
   planningOutPerMTok: 10,
 } as const;

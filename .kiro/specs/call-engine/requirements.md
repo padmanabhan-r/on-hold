@@ -39,7 +39,7 @@ Menu_Tree, Call_Path, Path_Step, Active_Path, Action, Key_Action, Speech_Action,
 - **Voice**: the ElevenLabs voice of whoever speaks a Clip: the company's phone menu, the assistant or the Simulated_Agent, each chosen in `voices.ts` and overridable in Config. (1 Dec 2026, the owner's call: three voices replace one voice for every Clip, so the person who picks up sounds like someone else; `ELEVENLABS_VOICE_ID` is no longer read.)
 - **Hold_Track**: the Demo_Helpline's hold audio, made of generated music with one recorded announcement in it.
 - **STT**: ElevenLabs realtime speech-to-text with model `scribe_v3_live`, input format `ulaw_8000` and manual commit.
-- **Fast_Model**: Claude Haiku 5.5 (`claude-haiku-5-5`), as named in `tech.md`.
+- **Fast_Model**: the model that makes the in-call decisions, Claude Sonnet 5.5 (`claude-sonnet-5-5`) with thinking off, as named in `tech.md`.
 - **Planning_Model**: Claude Sonnet 5.5 (`claude-sonnet-5-5`), as named in `tech.md`.
 - **Frame**: 20 milliseconds of inbound call audio.
 - **Silence_Gate**: the Server's local check that marks each Frame silent or not silent from its level alone.

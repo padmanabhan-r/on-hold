@@ -44,7 +44,7 @@ The user may type an optional account or reference number beside the reason (own
 - A spoken number is made for that one call and kept in memory only, never in the stored clips.
 
 ## Notice to the person who answers
-- Before the user is connected, the assistant tells the person who picked up that an automated assistant placed this call for a customer, and that the call up to this point may have been transcribed.
+- Before the user is connected, the assistant tells the person who picked up that an automated assistant placed this call for a customer, and that the call may be transcribed. The wording is short and said once (owner, 2 Dec 2026): "Hi, I'm an automated assistant calling for a customer, who'll join in a moment. This call may be transcribed."
 - A notice played to the menu at the start of the call reaches no one, so it does not count.
 - Transcription stops when the user joins, unless a later spec decides otherwise and says how both people are told.
 - Take over and hand back (owner's request, 1 Dec 2026). Before a person answers, the user may take the line

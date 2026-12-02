@@ -16,12 +16,10 @@ import {
 // The honesty notice to the person who answered (safety.md; pwa Req 3.6; call-engine Req 1.7).
 // It makes no promise about audio: speech to text runs on ElevenLabs, which
 // may keep the audio it is sent under its own terms (decided 30 Nov 2026).
-// It says the customer may be listening: Listen in (call-engine task 16)
-// lets the customer hear the call before they join.
-export const DEMO_NOTICE =
-  "Hello, I'm an automated assistant calling for a customer. " +
-  'This call is being transcribed until the customer joins, and the customer may be listening. ' +
-  'The customer will join in a moment. Is that OK?';
+// Short, said once, like a company's own "this call may be recorded" (owner,
+// 2 Dec 2026): who is calling, that the customer joins next, and that the
+// call may be transcribed, so the person who answered knows before they talk.
+export const DEMO_NOTICE = "Hi, I'm an automated assistant calling for a customer, who'll join in a moment. This call may be transcribed.";
 
 // Said to the person when nobody joined within the Join_Window (owner's
 // wording, 1 Dec 2026): polite, and the person is never left on an empty line.

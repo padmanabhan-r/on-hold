@@ -136,7 +136,7 @@
       "event": {
         "type": "transcript_line",
         "speaker": "assistant",
-        "text": "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer joins, and the customer may be listening. The customer will join in a moment. Is that OK?"
+        "text": "Hi, I'm an automated assistant calling for a customer, who'll join in a moment. This call may be transcribed."
       },
       "offsetMs": 51000
     }

@@ -147,11 +147,11 @@
       "bytes": 27210
     },
     "engine-notice": {
-      "file": "2e31f50c533449da60fa9ccc.mp3",
-      "text": "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer joins, and the customer may be listening. The customer will join in a moment. Is that OK?",
+      "file": "d7b79cae0f580d4804b40b04.mp3",
+      "text": "Hi, I'm an automated assistant calling for a customer, who'll join in a moment. This call may be transcribed.",
       "voice": "assistant",
-      "seconds": 12.35,
-      "bytes": 198573
+      "seconds": 6.64,
+      "bytes": 107458
     },
     "engine-automated-answer": {
       "file": "4d58453215356d1bc1356951.mp3",
@@ -173,13 +173,6 @@
       "voice": "menu",
       "seconds": 3.62,
       "bytes": 58975
-    },
-    "join-prompt": {
-      "file": "cb6fd36ee9105c23006bfa15.mp3",
-      "text": "This is On Hold. A person has answered your call. Press 1 to join.",
-      "voice": "assistant",
-      "seconds": 5.06,
-      "bytes": 81963
     }
   },
   "hold": {

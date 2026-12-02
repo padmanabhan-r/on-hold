@@ -36,8 +36,8 @@ export const REGISTER_CALL_TIMEOUT_MS = 3000;
 export function elevenAgentPrompt(): string {
   return [
     AGENT_SYSTEM_PROMPT,
-    'Right after your greeting, an automated assistant will tell you it is calling for a customer, that the call is being',
-    'transcribed until the customer joins, and ask if that is OK. Answer it naturally, for example "Sure, no problem, go ahead.",',
+    'Right after your greeting, an automated assistant will tell you it is calling for a customer who will join in a moment,',
+    'and that the call may be transcribed. Answer it naturally, for example "Sure, no problem, I\'ll wait.",',
     'then wait quietly for the customer, who joins a moment later and tells you their issue.',
     'When the caller says goodbye or the issue is sorted, say a short friendly goodbye and end the call with the end_call tool.',
   ].join(' ');

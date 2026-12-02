@@ -1793,6 +1793,7 @@ Object.freeze([
 	"call_started",
 	"call_answered",
 	"menu_heard",
+	"step_labelled",
 	"key_pressed",
 	"speech_said",
 	"transcript_line",
@@ -2103,7 +2104,7 @@ var DEMO_HELPLINE_CALL = {
 	]
 };
 // packages/protocol/src/recordings/first-call.ts
-var DEMO_NOTICE = "Hello, I'm an automated assistant calling for a customer. This call is being transcribed until the customer joins, and the customer may be listening. The customer will join in a moment. Is that OK?";
+var DEMO_NOTICE = "Hi, I'm an automated assistant calling for a customer, who'll join in a moment. This call may be transcribed.";
 var DEMO_APOLOGY = "I'm sorry, the customer isn't available right now, so I'll end the call here. Thank you for your time, and goodbye.";
 var [holdMessage1 = "", holdMessage2 = ""] = DEMO_HOLD_MESSAGES;
 var FIRST_RECORDING = {
@@ -2279,6 +2280,7 @@ function describeEvent(event) {
 		case "call_started": return `company ${event.companyId}, goal ${quote(event.goalLabel)}`;
 		case "call_answered": return "the line answered";
 		case "menu_heard": return `${quote(event.text)} (confidence ${event.confidence.toFixed(2)})`;
+		case "step_labelled": return `the map names the step ${quote(event.text)} as ${quote(event.label)}`;
 		case "key_pressed": return `pressed ${event.keys}: ${event.reason}`;
 		case "speech_said": return quote(event.text);
 		case "transcript_line": return `${event.speaker}: ${quote(event.text)}`;

@@ -134,6 +134,10 @@ describe('asked for a ticket number the caller does not have (Air India, third c
     // A question, not a task: other queries or an agent over self-service steps (fifth Air India call).
     expect(system).toMatch(/question rather than a task/);
     expect(system).toMatch(/any other queries/);
+    // And a short checklist, read last on every menu ask (seventh Air India call).
+    const user = sent[0]?.messages[0]?.content ?? '';
+    expect(user).toMatch(/Before you answer: \(1\)/);
+    expect(user).toMatch(/never choose an option to make a new booking/);
     expect(system).toMatch(/press "0" once/);
     expect(system).toMatch(/never "wait" through it/);
   });

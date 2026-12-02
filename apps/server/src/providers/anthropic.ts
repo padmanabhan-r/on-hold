@@ -255,6 +255,15 @@ const LABEL_SYSTEM =
   '("Billing and refunds"). Use the menu\'s own words; never invent a department, a number or a name. ' +
   'At most 24 characters.';
 
+// Read last, on every menu ask (Air India, 2 Dec 2026: rules only in the
+// system prompt were weighed away, and "new booking" was pressed for a question).
+const MENU_CHECKLIST =
+  '\nBefore you answer: (1) Does the caller want to know something (a question) or to do something (a task)? ' +
+  '(2) For a question, never choose an option to make a new booking, buy, pay or sign up; and when the caller has no booking, ' +
+  'ticket, order or account for it, never one to look up or check a status, a ticket or an account. Choose instead the ' +
+  'option for any other queries, general inquiries, a representative or an agent. ' +
+  '(3) If no such option has been read yet and the menu may go on, answer "listen".';
+
 export function parseLabel(text: string): ModelAnswer | null {
   const label = str(firstJsonObject(text)?.label);
   if (label === null) return null;
@@ -418,6 +427,7 @@ function promptFor(ask: ModelAsk): Prompt | null {
           `What you have already said on this call (never say any of it again):\n${saidLines(ask.said)}\n` +
           `Steps so far:\n${pathLines(ask.path)}\nHeard since the last action, one piece of speech per line, in order:\n` +
           heardLines(ask.pieces, ask.heard) +
+          MENU_CHECKLIST +
           (ask.repeated === true
             ? '\nThe line has read this menu to its end and asked again: it is waiting for a key now. Choose the closest option.'
             : '') +

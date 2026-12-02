@@ -7,7 +7,7 @@ entry in `runs.md`.
 
 | Measure | Value | N | From |
 |---|---|---|---|
-| Real calls placed by the call engine and the demo helpline | 4 | 4 calls | docs/runs.md, the latest Real_Call_Run count |
+| Real calls placed by the call engine and the demo helpline | 8 | 8 calls | docs/runs.md, the latest Real_Call_Run count |
 | Menu prompts heard | 2 | 5 recorded calls | replays |
 | Menu options heard, and kept on the saved map | 6 heard, 6 on the map | 2 prompts heard, 2 prompts on the map | replays |
 | Keys pressed, and how many were right | 2 of 2 right | 2 presses on 1 call with a menu | replays |
@@ -17,6 +17,6 @@ entry in `runs.md`.
 | Answer to the queue line, on the saved route | 8.2 s | 1 call | docs/runs.md, the saved-route call (its first sound was the queue line) |
 | Seconds saved on the saved route | 29.7 s | 1 call each way | the two rows above |
 | Time on hold before the person, replayed | 36.2 s | 1 call | replay of demo-press-2-then-1-hold-then-agent |
-| Twilio cost per call | $0.0530 | 3 calls, $0.1590 in all | docs/runs.md, the latest total Twilio has priced |
+| Twilio cost per call | $0.0563 | 8 calls, $0.4505 in all | docs/runs.md, the latest total Twilio has priced |
 
 Recorded calls replayed: `demo-agent-greeting`, `demo-hold-announcement-over-music`, `demo-hold-music-only`, `demo-press-2-then-1-hold-then-agent`, `demo-silence-before-goodbye`.

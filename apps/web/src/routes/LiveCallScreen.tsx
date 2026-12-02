@@ -28,7 +28,7 @@ import { sampleSummary } from '../calls/sample.ts';
 import { useMedia } from '../components/use-media.ts';
 import { thisCallOnly } from '../map/focus.ts';
 import type { Layout } from '../map/grid-layout.ts';
-import { nodeNames } from '../map/node-names.ts';
+import { nodeNames, stepLabels } from '../map/node-names.ts';
 import { pendingKey, ringFor, signalFor } from '../map/signal.ts';
 import { followLink, navigate } from '../router.ts';
 import { LIVE_APP_URL } from './NewCallScreen.tsx';
@@ -77,15 +77,15 @@ function lightTone(status: CallStatus | null, ended: boolean): LightTone {
 
 // The head line (Req 4.5): the short name of each active node after the
 // start, in path order, joined by "›".
-export function headSegments(view: MapView): string[] {
-  const names = nodeNames(view);
+export function headSegments(view: MapView, labels?: ReadonlyMap<string, string>): string[] {
+  const names = nodeNames(view, labels);
   return view.nodes
     .filter((node) => node.active && node.kind !== 'start')
     .sort((a, b) => a.depth - b.depth)
     .map((node) => names.get(node.id) ?? '');
 }
-function HeadLine({ view }: { readonly view: MapView }) {
-  const segments = headSegments(view);
+function HeadLine({ view, labels }: { readonly view: MapView; readonly labels?: ReadonlyMap<string, string> }) {
+  const segments = headSegments(view, labels);
   if (segments.length === 0) return null;
   return (
     <p className="head-line" data-testid="head-line">
@@ -294,6 +294,8 @@ export function LiveCallScreen() {
   // Every call draws its own map: only this call's path, never an earlier call's (map/focus.ts).
   const callView = call?.view ?? null;
   const view = useMemo(() => (callView === null ? null : thisCallOnly(callView)), [callView]);
+  const callEvents = call?.events;
+  const labels = useMemo(() => stepLabels(callEvents ?? []), [callEvents]);
   // One layout per view: the 1 s tick re-renders the screen but never rebuilds the map.
   const layout = useMemo<Layout | null>(() => (view === null ? null : layoutFor(view)), [view, layoutFor]);
   const account = useAccount();
@@ -385,7 +387,7 @@ export function LiveCallScreen() {
         </div>
         {ended && phone && endedPanel}
         <section className="map-pane" aria-label="Menu map">
-          {showHead && <HeadLine view={call.view} />}
+          {showHead && <HeadLine view={call.view} labels={labels} />}
           {call.mapError && <Banner tone="error">{MAP_ERROR_TEXT}</Banner>}
           <LiveMap
             view={view ?? call.view}
@@ -394,6 +396,7 @@ export function LiveCallScreen() {
             signal={signalFor(status)}
             pendingKey={pendingKey(call.events)}
             hereFlag={call.tookOverAt === null ? null : TOOK_OVER_FLAG}
+            labels={labels}
             focus={(answered || onLine) && phone ? 'here' : 'all'}
             label={`Menu map of ${companyName(session.companyId)}. The same path is listed under ${ended ? PATH_TAKEN : PATH_SO_FAR}.`}
           />
@@ -410,7 +413,7 @@ export function LiveCallScreen() {
           />
           {/* On a laptop the keypad sits beside the map; on a phone it takes the footer's place. */}
           {onLine && !answered && !phone && <OnLinePanel byPhone={byPhone} />}
-          <TranscriptLine line={call.transcript} stopped={call.userJoined || onLine} />
+          <TranscriptLine line={call.transcript} stopped={call.userJoined || onLine} simulated={session.companyId === DEMO_COMPANY_ID} />
           <MapList path={call.path} title={ended ? PATH_TAKEN : PATH_SO_FAR} />
         </div>
       </main>

@@ -1,0 +1,37 @@
+{
+  "about": "A real helpline call (2 Dec 2026, Air India's US line, the owner's test): what speech-to-text committed of the company's side, Segment by Segment, with when each was committed in seconds after the call was answered, and what the Fast_Model chose for each ('modelChose', with 'answeredAt' in the same seconds). The main menu was keyed in time (4, international). The travel menu that followed runs straight from its last option into 'Sorry, we did not receive any response.' with no pause, so it was committed only after the line had already timed out, and the model listened. On the re-prompt it pressed 4, a key that menu does not offer; the line said the entry was invalid, read the menu again, and 1 was pressed; the tail of that reading ('Please press two.') was taken as a new menu and 1 pressed again, so the map drew four menu boxes. On the booking menu the model listened because no option named baggage, and the line hung up. The words of the first three Segments (the greeting) were not kept in the server log and are stood in for here by short greeting lines; the booking menu's words are rebuilt from the log's summary of its three options. No phone numbers.",
+  "reason": "I'm planning a trip from New York to Delhi and want to know the extra baggage allowance and fees. I haven't booked a ticket yet.",
+  "goalLabel": "baggage",
+  "segments": [
+    { "at": 3.8, "text": "Welcome to Air India.", "modelChose": "listen", "answeredAt": 4.9 },
+    { "at": 16.0, "text": "Please note that your call may be recorded for quality and training purposes.", "modelChose": "listen", "answeredAt": 17.1 },
+    { "at": 31.7, "text": "Please listen carefully to the following options.", "modelChose": "listen", "answeredAt": 32.8 },
+    {
+      "at": 37.0,
+      "text": "If you are a first class and business class passenger, please press one. If you are a silver, gold, and platinum passenger, please press two. For domestic travel inquiries or assistance, please press three. For international travel inquiries or assistance, please press four.",
+      "modelChose": "key 4",
+      "answeredAt": 38.4
+    },
+    {
+      "at": 48.1,
+      "text": "For travel-related inquiries and assistance, please press one. For inquiries related to our Maharaja Club program, please press two. Sorry, we did not receive any response.",
+      "modelChose": "listen",
+      "answeredAt": 49.2
+    },
+    { "at": 56.1, "text": "Please try again. For travel-related inquiries and...", "modelChose": "key 4", "answeredAt": 58.5 },
+    {
+      "at": 71.1,
+      "text": "Sorry, that was an invalid entry. Please try again. For travel-related inquiries and assistance, please press one. For inquiries related to our Maharaja Club program",
+      "modelChose": "key 1",
+      "answeredAt": 72.6
+    },
+    { "at": 72.9, "text": "Please press two.", "modelChose": "key 1", "answeredAt": 74.4 },
+    {
+      "at": 83.8,
+      "text": "For booking related inquiries, please press one. For flight information, please press two. For PNR status, please press three.",
+      "modelChose": "listen",
+      "answeredAt": 85.7
+    },
+    { "at": 92.4, "text": "As there is no response from your end, the call will be disconnected.", "modelChose": "none", "answeredAt": null }
+  ]
+}

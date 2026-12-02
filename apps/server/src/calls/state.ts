@@ -112,6 +112,11 @@ export type ModelAsk =
       readonly account?: AccountKind;
       readonly spoken?: number; // spoken answers given so far on this call
       readonly said?: readonly string[]; // what On Hold has already said on this call, masked, so it never repeats itself
+      // The line read this menu to its end and asked again ("Sorry, we did not
+      // receive any response."): it is waiting for a key now.
+      readonly repeated?: boolean;
+      // The line went quiet after these options without moving on.
+      readonly quiet?: boolean;
     }
   | { readonly purpose: 'hold'; readonly text: string; readonly announcements: readonly string[]; readonly assistantLine?: boolean }
   | { readonly purpose: 'handover'; readonly text: string }
@@ -408,12 +413,14 @@ export const AGENT_LINE_OFF: AgentLine = { allowed: false, mode: 'off', connects
 export interface SegmentStart {
   readonly atMs: TimeValue;
   readonly serial: number;
+  readonly endMs?: TimeValue; // when its sound stopped, once the Segment has ended
 }
 
 export interface QueuedText {
   readonly text: string;
   readonly confidence: number;
   readonly heardAtMs: TimeValue;
+  readonly endedAtMs?: TimeValue; // when the line stopped talking, for a key that may not have taken
   readonly serial: number;
   readonly seenBefore: boolean;
 }
@@ -494,6 +501,12 @@ export interface CallState {
   readonly takeOverDials: readonly number[]; // the take-over Dials that are over, for a late action
   readonly steps: readonly PathStep[]; // the Active_Path
   readonly pendingAction: { readonly action: Action; readonly at: TimeValue } | null;
+  // The pending key was pressed once more, because the menu it answered kept
+  // reading after it should have landed (Air India call, 2 Dec 2026).
+  readonly keyResent: boolean;
+  // The model listened on a menu of two or more options: once the line has
+  // gone quiet after it, it is asked once more, told the line is waiting.
+  readonly menuQuiet: 'none' | 'listened' | 'asked';
   readonly pathBroken: boolean; // a saved route that didn't land: nothing more is merged
   readonly transcript: readonly TranscriptLine[];
   readonly timeline: readonly SummaryLine[]; // for the summary: the latest lines, in order

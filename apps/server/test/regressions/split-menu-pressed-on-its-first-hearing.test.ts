@@ -10,7 +10,7 @@
 // ask below pressed 2 nine times out of 9, and still waited on the first
 // Segment alone 9 times out of 9, keyed the whole menu and the billing menu,
 // queued on "please hold" and refused a card number, 3 times out of 3 each.
-import { DEMO_MAIN_MENU } from '@on-hold/protocol';
+import { DEMO_BILLING_MENU, DEMO_MAIN_MENU } from '@on-hold/protocol';
 import { describe, expect, it } from 'vitest';
 import type { Effect, ModelAnswer, ModelAsk } from '../../src/calls/state.ts';
 import { anthropicModels, type CreateMessage, type MessageRequest } from '../../src/providers/anthropic.ts';
@@ -90,8 +90,9 @@ describe('a menu heard in two Segments split mid-sentence', () => {
     call.answered();
     call.segment(DEMO_MAIN_MENU.prompt, 12_000);
     call.answer({ purpose: 'menu', choice: { kind: 'key', keys: '2' }, reason: '2 is billing.', prompt: null, goalLabel: null });
-    call.segment(SECOND_PIECE, 5_000);
-    expect(call.menuAsks().at(-1)?.pieces).toEqual([SECOND_PIECE]);
+    // The next menu (the main menu's own words again are that menu, already answered: never asked about).
+    call.segment(DEMO_BILLING_MENU.prompt, 5_000);
+    expect(call.menuAsks().at(-1)?.pieces).toEqual([DEMO_BILLING_MENU.prompt]);
   });
 
   it('shows the model each piece on its own line, and says a piece can end in the wrong place', async () => {

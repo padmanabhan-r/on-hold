@@ -30,7 +30,7 @@ import {
   type FinalCallStatus,
   type Speaker,
 } from '@on-hold/protocol';
-import { CLOSED, stepSegment } from '../audio/segment.ts';
+import { CLOSED, SEGMENT_GAP_MS, stepSegment } from '../audio/segment.ts';
 import { maskPhoneNumbers } from '../log.ts';
 import { costLines } from './cost.ts';
 import { checkDialNumber } from './dial-rules.ts';
@@ -572,6 +572,8 @@ function start(ctx: EngineContext, calls: Record<string, CallState>, input: Extr
     takeOverDials: [],
     steps: [],
     pendingAction: null,
+    keyResent: false,
+    menuQuiet: 'none',
     pathBroken: false,
     transcript: [],
     timeline: [],
@@ -689,6 +691,126 @@ function isMapMenu(text: string): boolean {
   return parseMenuOptions(text).length >= 2;
 }
 
+// ---- the same menu again (Air India call, 2 Dec 2026) --------------------
+//
+// A menu that ran from its last option into "Sorry, we did not receive any
+// response.", was read again after "Please try again.", and whose last words
+// ("Please press two.") came as a Segment of their own: each was taken as a
+// new menu, drew a box, and was asked about again, so the map showed four
+// menus for three and 1 was pressed twice. Each is the same menu: it never
+// draws a box, and once its key is pressed it is never asked about again.
+
+// A sentence in which the line says it got no key, or one it can't use.
+const REPROMPT_SENTENCE =
+  /[^.!?]*\b(?:(?:did not|didn'?t) (?:receive|get|hear|catch)\b|no (?:response|input|selection)\b|invalid (?:entry|selection|option|input|choice)\b|not a valid\b|try again\b)[^.!?]*[.!?]*/gi;
+const REPROMPT = new RegExp(REPROMPT_SENTENCE.source, 'i');
+// Twilio's key presses landed 522 to 1,225 ms after the update (docs/runs.md,
+// 24 Nov 2026). A line that takes a key stops reading at once; one that goes
+// on for more than LINE_STOPS_MS after that ignored it (it takes no key while
+// its prompt plays), and the key is pressed once more as soon as it stops.
+const KEY_LANDED_MS = 1_300;
+const LINE_STOPS_MS = 1_000;
+// A menu the model listened on, then nothing more for this long: the line is
+// waiting for a key (Air India's booking menu hung up some 8 s after it ended).
+const MENU_QUIET_MS = 1_500;
+
+function squash(text: string): string {
+  return normalForm(text).replace(/\s/g, '');
+}
+
+// The last step, when it is a menu the map draws.
+function lastMenu(c: CallState): string | null {
+  const last = c.steps.at(-1);
+  return last !== undefined && last.heard.kind === 'prompt' && isMapMenu(last.heard.text) ? last.heard.text : null;
+}
+
+// What was heard is the menu already on the map: some of its options again,
+// options that go on after its last key (it was still being read), a part of
+// its words, or the line asking for a key again.
+function sameMenu(menu: string, text: string): boolean {
+  const known = parseMenuOptions(menu);
+  const options = parseMenuOptions(text);
+  if (options.length > 0) {
+    const again = options.every((o) => known.some((k) => k.key === o.key && squash(k.label) === squash(o.label)));
+    const digits = (list: readonly { key: string }[]): number[] => list.flatMap((o) => (/^\d$/.test(o.key) ? [Number(o.key)] : []));
+    const after = digits(known).length > 0 && digits(options).length === options.length && Math.min(...digits(options)) > Math.max(...digits(known));
+    return again || after;
+  }
+  const rest = squash(text.replace(REPROMPT_SENTENCE, ' '));
+  if (rest === '') return REPROMPT.test(text);
+  return squash(menu).includes(rest);
+}
+
+const KEY_WORDS: Readonly<Record<string, string>> = {
+  '0': 'zero',
+  '1': 'one',
+  '2': 'two',
+  '3': 'three',
+  '4': 'four',
+  '5': 'five',
+  '6': 'six',
+  '7': 'seven',
+  '8': 'eight',
+  '9': 'nine',
+  '*': 'star|asterisk',
+  '#': 'pound|hash',
+};
+
+// A single key a menu that reads out its options never names is refused: on
+// the Air India call 4 was pressed on a menu that offered only 1 and 2. The
+// menu is what was heard since the last Action, and the menu on the map when
+// no key has been pressed from it yet.
+function offersKey(c: CallState, heard: string, keys: string): boolean {
+  const word = KEY_WORDS[keys];
+  if (keys.length !== 1 || word === undefined) return true;
+  const menu = lastMenu(c);
+  const still = menu !== null && c.pendingAction?.action.kind !== 'key' ? menu : '';
+  if (parseMenuOptions(heard).length === 0 && parseMenuOptions(still).length === 0) return true; // no options read: nothing to check
+  const named = new RegExp(`(?:^|[^\\w*#])(?:${keys.replace(/[*#]/, '\\$&')}|${word})(?![\\w*#])`, 'i');
+  return named.test(`${still} ${heard}`);
+}
+
+// The line said nothing more after a menu the model listened on.
+function menuWaiting(c: CallState, now: number): boolean {
+  if (c.segmenter.open || c.segmentStarts.length > 0 || c.lastSoundMs === null) return false;
+  return now - c.lastSoundMs >= MENU_QUIET_MS && c.heard !== '' && c.confirming === null && c.speaking === null;
+}
+
+function menuQuietAsk(c: CallState, now: number, fx: Fx): CallState {
+  log(fx, 'info', 'the line went quiet after a menu: asked again', { callId: c.callId });
+  const a: ModelAsk = {
+    purpose: 'menu',
+    reason: c.reason,
+    goalLabel: c.goalLabel,
+    path: path(c),
+    heard: c.heard,
+    pieces: c.heardPieces,
+    account: c.accountKind,
+    spoken: c.spokenAnswers,
+    said: c.saidTexts,
+    quiet: true,
+  };
+  return ask({ ...c, menuQuiet: 'asked' }, 'fast', a, now, fx, c.heardPieces.at(-1) ?? c.heard, c.heardConfidence);
+}
+
+// A Segment of the menu whose key was just pressed: the line asking again or
+// still reading. Never asked about, never a box. If the line went on talking
+// well after the key should have landed, it ignored the key, so the same key
+// is pressed once more now, as the menu stops; a line that took the key stops
+// reading at once, and what it reads next is a new menu.
+function menuAgain(c: CallState, endedAtMs: number, pressed: { readonly action: Action; readonly at: number }, now: number, fx: Fx): CallState {
+  const next: CallState = { ...c, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null };
+  const ignored = endedAtMs >= pressed.at + KEY_LANDED_MS + LINE_STOPS_MS;
+  if (pressed.action.kind !== 'key' || c.keyResent || !ignored) {
+    log(fx, 'info', 'the same menu again; already answered', { callId: c.callId });
+    return next;
+  }
+  log(fx, 'info', 'the menu kept reading after its key: pressed again', { callId: c.callId });
+  fx.push({ kind: 'keyUpdate', callId: c.callId, keys: pressed.action.keys });
+  const sent = emit(next, { type: 'key_pressed', keys: pressed.action.keys, reason: 'The line kept reading the same menu, so the key was pressed again.' }, now, fx);
+  return { ...sent, keyResent: true };
+}
+
 // The option that led to the next step: the last step's menu and the key
 // pending from it, when that menu lists the key.
 function optionInto(c: CallState): string | null {
@@ -718,10 +840,18 @@ function lastPieces(pieces: readonly string[], max: number): string[] {
   return kept;
 }
 
-function menuSegment(c: CallState, text: string, confidence: number, heardAtMs: number, serial: number, now: number, fx: Fx): CallState {
+function menuSegment(c: CallState, text: string, confidence: number, heardAtMs: number, endedAtMs: number, serial: number, now: number, fx: Fx): CallState {
   if (c.route !== null && c.route.prompts.some((p) => sameText(p, text))) return c; // already keyed by the route
+  const all = c.heard === '' ? text : `${c.heard} ${text}`;
+  const menu = lastMenu(c);
+  const again = menu !== null && sameMenu(menu, all);
+  const pressed = c.pendingAction?.action.kind === 'key' ? c.pendingAction : null;
+  if (again && pressed !== null) return menuAgain(c, endedAtMs, pressed, now, fx);
+  // The line read the menu to its end and asked again: it waits for a key now.
+  const repeated = REPROMPT.test(all) && (again || isMapMenu(all));
   const next: CallState = {
     ...c,
+    menuQuiet: 'none',
     heard: (c.heard === '' ? text : `${c.heard} ${text}`).slice(-MAX_HEARD_CHARS),
     heardPieces: lastPieces([...c.heardPieces, text], MAX_HEARD_CHARS),
     heardConfidence: Math.min(c.heard === '' ? 1 : c.heardConfidence, confidence),
@@ -730,7 +860,18 @@ function menuSegment(c: CallState, text: string, confidence: number, heardAtMs: 
   return ask(
     next,
     'fast',
-    { purpose: 'menu', reason: c.reason, goalLabel: c.goalLabel, path: path(c), heard: next.heard, pieces: next.heardPieces, account: c.accountKind, spoken: c.spokenAnswers, said: c.saidTexts },
+    {
+      purpose: 'menu',
+      reason: c.reason,
+      goalLabel: c.goalLabel,
+      path: path(c),
+      heard: next.heard,
+      pieces: next.heardPieces,
+      account: c.accountKind,
+      spoken: c.spokenAnswers,
+      said: c.saidTexts,
+      ...(repeated ? { repeated: true } : {}),
+    },
     now,
     fx,
     text,
@@ -739,14 +880,41 @@ function menuSegment(c: CallState, text: string, confidence: number, heardAtMs: 
   );
 }
 
+// The menu on the map, waited through, asked about again: answered without a
+// second box. Only a key or another wait is taken here.
+function answerMenuAgain(
+  c: CallState,
+  choice: Extract<ModelAnswer, { purpose: 'menu' }>['choice'],
+  reason: string,
+  answer: Extract<ModelAnswer, { purpose: 'menu' }>,
+  now: number,
+  fx: Fx,
+): CallState {
+  let next: CallState = { ...c, heard: '', heardPieces: [], heardConfidence: 1, heardStartMs: null };
+  if (choice.kind !== 'key') return { ...next, pendingAction: { action: { kind: 'wait' }, at: now } };
+  fx.push({ kind: 'keyUpdate', callId: c.callId, keys: choice.keys });
+  next = emit(next, { type: 'key_pressed', keys: choice.keys, reason }, now, fx);
+  if (next.goalLabel === UNKNOWN_GOAL) next = { ...next, goalLabel: cleanGoal(answer.goalLabel) ?? UNKNOWN_GOAL };
+  return { ...next, pendingAction: { action: { kind: 'key', keys: choice.keys }, at: now }, keyResent: false };
+}
+
 function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu' }> | null, now: number, fx: Fx): CallState {
-  let next: CallState = { ...c, ask: null };
+  let next: CallState = { ...c, ask: null, menuQuiet: 'none' };
   // Only the kind of choice is logged, never the words heard or said.
   log(fx, 'info', 'menu choice', { callId: c.callId, kind: answer?.choice.kind ?? 'none' });
-  if (answer === null || answer.choice.kind === 'listen') return next; // a Wait_Action: act on the next Segment (Req 6.12)
+  if (answer === null || answer.choice.kind === 'listen') {
+    // A Wait_Action: act on the next Segment (Req 6.12), or ask once more if the line goes quiet after a menu.
+    const menu = c.menuQuiet === 'none' && isMapMenu(c.heard) && !isBotLine(c) && c.speaking === null;
+    return { ...next, menuQuiet: c.menuQuiet === 'asked' ? 'asked' : menu ? 'listened' : 'none' };
+  }
   const heard = next.heard;
   const reason = oneLine(answer.reason || 'Chosen for the reason given.', MAX_REASON_CHARS);
   let choice = answer.choice;
+  if (choice.kind === 'key' && next.agent.mode === 'off' && !offersKey(next, heard, choice.keys)) {
+    // Kept as heard: the next Segment (the menu again, most often) is asked about with it.
+    log(fx, 'warn', 'menu choice refused', { callId: c.callId, why: 'a key the menu did not offer' });
+    return next;
+  }
   const refused = refusedChoice(next, heard, choice);
   if (refused !== null) {
     log(fx, 'warn', 'menu choice refused', { callId: c.callId, why: refused });
@@ -791,6 +959,8 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
   } else if (choice.kind !== 'queue') {
     const text = promptText(heard, answer.prompt);
     if (!hasWords(text)) return next;
+    const menu = lastMenu(next);
+    if ((choice.kind === 'key' || choice.kind === 'wait') && menu !== null && sameMenu(menu, heard)) return answerMenuAgain(next, choice, reason, answer, now, fx);
     // Only a real menu is a step on the map (Marriott call f4c75157, where a
     // greeting, a French option and a recording notice each drew a box): a
     // prompt waited through without two or more options to press is said in
@@ -816,7 +986,7 @@ function menuAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'menu'
       fx.push({ kind: 'keyUpdate', callId: c.callId, keys: choice.keys });
       next = emit(next, { type: 'key_pressed', keys: choice.keys, reason }, now, fx);
       if (next.goalLabel === UNKNOWN_GOAL) next = { ...next, goalLabel: cleanGoal(answer.goalLabel) ?? UNKNOWN_GOAL };
-      return { ...next, pendingAction: { action: { kind: 'key', keys: choice.keys }, at: now } };
+      return { ...next, pendingAction: { action: { kind: 'key', keys: choice.keys }, at: now }, keyResent: false };
     case 'speech': {
       // Never the same sentence twice, and a person asked for at most twice
       // a call (Marriott call 3786dfaf); the model is told what was said.
@@ -915,7 +1085,7 @@ function holdAnswer(c: CallState, answer: Extract<ModelAnswer, { purpose: 'hold'
       const steps = last?.heard.kind === 'outcome' ? next.steps.slice(0, -1) : next.steps;
       next = { ...next, phase: 'menu', steps, pendingAction: last === undefined ? null : { action: last.action, at: last.at } };
       next = line(next, 'menu', text, now, fx);
-      return menuSegment(next, text, pending?.confidence ?? 0, now, segmentSerial, now, fx);
+      return menuSegment(next, text, pending?.confidence ?? 0, now, now, segmentSerial, now, fx);
     }
     case 'unsure':
       return line(next, 'menu', text, now, fx);
@@ -1207,7 +1377,13 @@ function frame(c: CallState, ulaw: string, silent: boolean, now: number, fx: Fx)
     if (confirming?.by === 'question') next = confirmByClip({ ...next, confirming: null }, confirming.confidence, now, fx);
     else if (confirming?.by === 'clip_heard') next = personFound(next, confirming.confidence, now, fx);
   }
-  if (step.ended) fx.push({ kind: 'sttCommit', callId: c.callId });
+  if (step.ended) {
+    fx.push({ kind: 'sttCommit', callId: c.callId });
+    // The line went quiet a Segment_Gap ago, or is still talking at the Max_Segment_Length.
+    const endMs = next.segmenter.open || !silent ? now : now - SEGMENT_GAP_MS;
+    const open = next.segmentStarts.at(-1);
+    if (open !== undefined && open.endMs === undefined) next = { ...next, segmentStarts: [...next.segmentStarts.slice(0, -1), { ...open, endMs }] };
+  }
   return next;
 }
 
@@ -1224,7 +1400,7 @@ function segmentText(c: CallState, raw: string, confidence: number, now: number,
   const form = normalForm(text);
   const seenBefore = next.segmentsHeard.includes(form);
   next = { ...next, segmentsHeard: [...next.segmentsHeard, form].slice(-50) };
-  const queued: QueuedText = { text, confidence: clamp01(confidence), heardAtMs, serial, seenBefore };
+  const queued: QueuedText = { text, confidence: clamp01(confidence), heardAtMs, endedAtMs: first?.endMs ?? now, serial, seenBefore };
   if (next.ask !== null || next.confirming !== null) return { ...next, queued: [...next.queued, queued] };
   return handleText(next, queued, now, fx);
 }
@@ -1271,9 +1447,9 @@ function handleText(c0: CallState, q: QueuedText, now: number, fx: Fx): CallStat
           heardConfidence: s.heardConfidence,
           heardStartMs: s.heardStartMs,
         };
-        return menuSegment(restored, q.text, q.confidence, q.heardAtMs, q.serial, now, fx);
+        return menuSegment(restored, q.text, q.confidence, q.heardAtMs, q.endedAtMs ?? now, q.serial, now, fx);
       }
-      return menuSegment(heardLine, q.text, q.confidence, q.heardAtMs, q.serial, now, fx);
+      return menuSegment(heardLine, q.text, q.confidence, q.heardAtMs, q.endedAtMs ?? now, q.serial, now, fx);
     }
     case 'hold':
       return holdSegment(c, q.text, q.confidence, normalForm(q.text), q.seenBefore, q.serial, now, fx);
@@ -1376,6 +1552,9 @@ function expire(ctx: EngineContext, calls: Record<string, CallState>, c: CallSta
   if (next.phase === 'ringing' && next.joinDeadlineMs !== null && now >= next.joinDeadlineMs) {
     log(fx, 'info', 'join window passed', { callId: c.callId });
     return missed(next, now, fx);
+  }
+  if (next.phase === 'menu' && next.menuQuiet === 'listened' && next.ask === null && next.queued.length === 0 && menuWaiting(next, now)) {
+    next = menuQuietAsk(next, now, fx);
   }
   if (next.agent.mode === 'connecting' && next.agent.pendingTwiml !== null) next = tryAgent(next, now, fx);
   if (next.speaking?.stage === 'waiting') next = trySpeak(next, now, fx);

@@ -147,6 +147,13 @@ const MENU_SYSTEM =
   'one piece ends can be wrong: a word that ends a piece, such as "for", may belong to the start of the next one. Choose "key" as ' +
   'soon as you have heard the option that leads to the department, with its key, and the menu has gone on to a later option or ' +
   'paused after it; you do not need the menu to finish or repeat. ' +
+  'Press only a key the menu offers: never a key it did not read out, and never a key from an earlier menu. ' +
+  'A keyed menu with two or more options that has been read to its end (it paused after its options, began to read them again, ' +
+  'or said it got no response, an invalid entry or "please try again") gets "key" at once, never "wait" or "listen": menus ' +
+  'hang up on callers who do not press, often within seconds. When no option names the department exactly, choose the ' +
+  'closest one: the option for the caller\'s kind of trip, product or request, a general one such as "travel inquiries", ' +
+  '"booking", "other inquiries" or "all other questions", or the option for an agent or representative. Only an optional ' +
+  'extra (below) or an option in another language is left unpressed. ' +
   'A language choice is answered at once: the caller speaks English, so "To continue in English, press 1." gets "key" 1 the ' +
   'moment it is heard, even when it is the only option heard so far. Never press a key for another language ("Pour ' +
   'continuer en français, appuyez sur le 2", "Para español, oprima nueve"): that gets "wait". ' +
@@ -195,7 +202,7 @@ const MENU_SYSTEM =
   'number; the system enters it. Never use "account" for a card number, PIN, password, date of birth, ID number, phone number or ' +
   'payment, or when the caller gave no number: then choose "wait", or ask for a person, or the option that leads to a person. ' +
   'Use "listen" only while a keyed menu is still reading and the department\'s option has not been heard yet, or while a voice ' +
-  'assistant is still talking and has not asked anything yet.';
+  'assistant is still talking and has not asked anything yet; never once a keyed menu has been read to its end.';
 
 const HOLD_SYSTEM =
   'A caller is on hold with a company. You get one stretch of what was heard and the recordings heard before it, and ' +
@@ -391,7 +398,11 @@ function promptFor(ask: ModelAsk): Prompt | null {
           `Spoken answers given so far on this call: ${String(ask.spoken ?? 0)}\n` +
           `What you have already said on this call (never say any of it again):\n${saidLines(ask.said)}\n` +
           `Steps so far:\n${pathLines(ask.path)}\nHeard since the last action, one piece of speech per line, in order:\n` +
-          heardLines(ask.pieces, ask.heard),
+          heardLines(ask.pieces, ask.heard) +
+          (ask.repeated === true
+            ? '\nThe line has read this menu to its end and asked again: it is waiting for a key now. Choose the closest option.'
+            : '') +
+          (ask.quiet === true ? '\nThe line has gone quiet after these options: it is waiting for a key now. Choose the closest option.' : ''),
         maxTokens: 300,
         parse: parseMenu,
       };

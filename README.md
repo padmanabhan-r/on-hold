@@ -1,9 +1,10 @@
 <div align="center">
 
-<img src="assets/banner.jpg" width="100%" alt="On Hold: we wait on hold, you talk to the person. Two phone screens show the live menu map, one on hold and one the moment a person answers.">
+<img src="assets/banner.jpg" width="100%" alt="On Hold: it waits on hold, you talk to the person. Two phone screens show the live menu map, one on hold and one the moment a person answers.">
 
 # On Hold
 
+[![Watch the demo](https://img.shields.io/badge/Watch_the_demo-2%3A58-c8281c?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/3QQrZcks7ww)
 [![Try it live](https://img.shields.io/badge/Try_it_live-onhold.hammerlimbo.site-2fd16a?style=for-the-badge)](https://onhold.hammerlimbo.site)
 [![Set up and run](https://img.shields.io/badge/Set_up_and_run-SETUP.md-1c1e21?style=for-the-badge)](SETUP.md)
 [![How Kiro shaped it](https://img.shields.io/badge/How_Kiro_shaped_it-docs%2Fkiro.md-9046FF?style=for-the-badge)](docs/kiro.md)
@@ -89,6 +90,12 @@ Source: [Consumer Reports National Research Center, a survey of 1,016 US adults,
 
 The wait itself is long: people expect about 6 minutes on hold, report 17.4 on average, and 62% have waited longer
 than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.businesswire.com/news/home/20210727005281/en/TCN-Consumer-Survey-Finds-Americans-Overwhelmingly-Prefer-to-Interact-with-a-Live-Person-When-Dealing-with-Customer-Service-Reps)).
+
+## Watch it
+
+<a href="https://youtu.be/3QQrZcks7ww"><img src="assets/screens/demo-video.jpg" width="100%" alt="On Hold demo video, 2 minutes 58 seconds: it waits on hold, you talk to the person. Opens on YouTube."></a>
+
+A sample call on the fictional helpline, then a real call to Air India's US line, from the first key to the person.
 
 ## How it works
 

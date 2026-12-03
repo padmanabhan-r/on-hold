@@ -4,19 +4,19 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
 
 ## 24 Nov 2026: how the assistant presses a key (spike `2026-11-23-press-keys`)
 
-- **Target:** the test menu on the demo helpline's number, called from the assistant's line. Both are our own numbers. No real helpline was called (`REAL_IVR_NUMBER` not set).
+- **Target:** the test menu on the demo helpline's number, called from the assistant's line. Both are my own numbers. No real helpline was called (`REAL_IVR_NUMBER` not set).
 - **Server:** a laptop in India behind a Cloudflare quick tunnel, not AWS.
 - **Tested:** four ways to press a key while listening. ConversationRelay was not tested.
 - **Results:** a key counts only when the test menu logged it.
 
-  | Candidate | Keys landed | Delay, our request to key logged | Gap in our audio at the press |
+  | Candidate | Keys landed | Delay, request to key logged | Gap in the audio at the press |
   |---|---|---|---|
   | Tones sent as audio on `<Connect><Stream>` | 0 of 6 | – | – |
   | `<Play digits>` update, then a new `<Connect><Stream>` | 5 of 5 | 564–1,220 ms | 385–459 ms |
   | One-way `<Start><Stream>` plus `<Play digits>` updates | 5 of 5 | 522–1,225 ms | none |
-  | `SendDigits` on call creation | 5 of 5 | key 8.76–8.81 s after answer (7 s of pauses) | none, but we heard nothing until the digits had been sent |
+  | `SendDigits` on call creation | 5 of 5 | key 8.76–8.81 s after answer (7 s of pauses) | none, but nothing was heard until the digits had been sent |
 
-- **Speaking our own TTS clip:** worked on all 21 calls. It took 382–442 ms on a stream, and 803–1,607 ms by `<Play>` update.
+- **Speaking a recorded TTS clip:** worked on all 21 calls. It took 382–442 ms on a stream, and 803–1,607 ms by `<Play>` update.
 - **Spend:** $0.6793 for the 21 calls, from Twilio's usage records. This covers both legs and 47 stream minutes.
 - **Cost per held minute:** still not measured.
 - **Details:** [`spikes/2026-11-23-press-keys/RESULTS.md`](../spikes/2026-11-23-press-keys/RESULTS.md).
@@ -25,7 +25,7 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
 
 - **Target:** the test menu on the demo helpline's number, called from the assistant's line. Its "person" is an echo. The user was the test user's Indian mobile (rung from the US line), then Chrome on the laptop. No real helpline was called.
 - **Server:** a laptop in India behind a Cloudflare quick tunnel, not AWS.
-- **Calls:** 7. Two dry runs with our own lines and a headless browser. Three to the user's phone: one ended by a bug in my join timer, one joined, one declined. Two from the browser.
+- **Calls:** 7. Two dry runs with my own lines and a headless browser. Three to the user's phone: one ended by a bug in my join timer, one joined, one declined. Two from the browser.
 
   | | Phone (part A) | Browser (part B) |
   |---|---|---|
@@ -112,7 +112,7 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
 - **Digital Asset Links:** `/.well-known/assetlinks.json` lists both SHA-256 fingerprints for `site.hammerlimbo.onhold`, the upload key's (`3A:2A:…:05:07`) and Play's app-signing key (`24:CB:…:9B:70`). Google's Digital Asset Links API (`statements:list` for the site, `delegate_permission/common.handle_all_urls`) returns both statements. Opening the Play-installed app without a browser bar is not checked yet; that needs the phone.
 - **Still to check on the phone:** the map lines, the motion at 60 fps, the person-answered chime and tab title, Join, and the Play-installed app opening without a browser bar.
 ## 30 Nov 2026: demo helpline proof calls (`call-engine` task 3)
-- **Target:** the demo helpline (Cobweb Lane Power and Light, fictional), called from the assistant's line. Both are our own numbers. No real helpline was called.
+- **Target:** the demo helpline (Cobweb Lane Power and Light, fictional), called from the assistant's line. Both are my own numbers. No real helpline was called.
 - **Server:** the laptop in India behind a Cloudflare quick tunnel, the demo number's voice URL pointed at it for the run and restored afterwards (an exact-match lookup after the run found it no longer points at the tunnel).
 - **How:** the hand-run `apps/server/scripts/call-demo.ts`, one call at a time, `TimeLimit` 240, no retries, each placed only after the spend gate passed. The recording call pressed 2 then 1 and recorded the helpline over a one-way `<Start><Stream>`; ElevenLabs batch STT (`scribe_v3`) wrote the timestamped transcript.
 - **Calls:** 2 of the 3 allowed for this task. Both reached the simulated agent: 2 of 2.
@@ -306,3 +306,12 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
   said its opening line again word for word, then a shorter form of it once more, before asking for the advisor.
 - **Why:** the voice-assistant agent runs on a small, fast model with a long list of rules, and on this call it did not
   follow two of them.
+
+## 3 Dec 2026: Apple Support on the larger voice model
+
+- **What:** one call from a laptop test run (the owner's yes; $0.036 of Twilio; the run stands at $1.08 of its $3.00
+  cap), at 8 p.m. Central, inside Apple's advisor hours, after the voice-assistant agent moved to a larger model.
+- **Result:** reached the advisor queue in about two minutes. The agent stated the question once, did not repeat its
+  opening line, and asked for an advisor when Apple's assistant checked in. Apple's assistant said warranty questions
+  need an advisor and put the call in the queue ("Please hold for an Apple advisor"). The call was ended at the queue
+  as planned.

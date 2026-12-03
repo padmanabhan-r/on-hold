@@ -1,7 +1,7 @@
 # Measured results
 
-Every number here is written by `node scripts/measure.ts`, from two sources: replays of the recorded calls to our
-own demo helpline through the real call engine (`apps/server/test/fixtures/calls/`, the same replays the tests
+Every number here is written by `node scripts/measure.ts`, from two sources: replays of the recorded calls to the
+demo helpline through the real call engine (`apps/server/test/fixtures/calls/`, the same replays the tests
 run), and the log of real calls in [`runs.md`](runs.md). Each states its N. Run the script again after a new
 entry in `runs.md`.
 

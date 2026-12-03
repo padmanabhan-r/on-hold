@@ -66,13 +66,13 @@ and On Hold stops listening the moment you join. Both are rules in code, checked
 change.
 
 Measured on real calls: keys pressed mid-call landed 5 of 5 times, in 0.5 to 1.2 s, with no gap in listening, and
-listening stopped at the hand-over on 7 of 7 calls. On whole calls to our demo helpline, On Hold heard the menu,
+listening stopped at the hand-over on 7 of 7 calls. On whole calls to the demo helpline, On Hold heard the menu,
 pressed 2 for billing and 1 for refunds, waited out the hold and knew the agent for a person, 3 times out of 3. On
 the last call, it rang the phone that started it, and the phone was in the call a second later.
 
 **For the judges:** open [onhold.hammerlimbo.site](https://onhold.hammerlimbo.site) on a phone or laptop and tap
 **Try a sample call**, or the "See how it works" sticker on any page of the app. It runs a whole call to Cobweb Lane
-Power and Light, our fictional helpline with a spooky phone menu, with no sign-up and no phone number. When you tap
+Power and Light, a fictional helpline with a spooky phone menu, with no sign-up and no phone number. When you tap
 Join, Morgan from the refunds team says hello. For the same call placed live, open
 [call.hammerlimbo.site](https://call.hammerlimbo.site/app).
 
@@ -157,7 +157,7 @@ the record, and [`docs/kiro.md`](docs/kiro.md) counts it.
 
 ## Real runs
 
-Measured on real calls between our own two Twilio numbers, on the app itself, and on four calls to real helplines.
+Measured on real calls between two Twilio numbers of my own, on the app itself, and on four calls to real helplines.
 
 | Date | What was tested | Result | Measured in |
 |---|---|---|---|

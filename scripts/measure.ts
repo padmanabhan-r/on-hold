@@ -1,7 +1,7 @@
 // Measured results (call-engine task 25): `node scripts/measure.ts` writes
 // docs/results.md from two sources and nothing else, so no number in it is
 // typed by hand, and each one states its N:
-// - the replay fixtures: every recorded call to our own demo helpline, played
+// - the replay fixtures: every recorded call to the demo helpline, played
 //   through the real call engine with the outside services faked
 //   (apps/server/test/replay), as the test suite does;
 // - docs/runs.md: the log of real calls, read for the figures it records.
@@ -161,8 +161,8 @@ export async function measure(runsText: string): Promise<string> {
   return [
     '# Measured results',
     '',
-    'Every number here is written by `node scripts/measure.ts`, from two sources: replays of the recorded calls to our',
-    "own demo helpline through the real call engine (`apps/server/test/fixtures/calls/`, the same replays the tests",
+    'Every number here is written by `node scripts/measure.ts`, from two sources: replays of the recorded calls to the',
+    "demo helpline through the real call engine (`apps/server/test/fixtures/calls/`, the same replays the tests",
     'run), and the log of real calls in [`runs.md`](runs.md). Each states its N. Run the script again after a new',
     'entry in `runs.md`.',
     '',

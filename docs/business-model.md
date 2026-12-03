@@ -43,15 +43,15 @@ charge, a cancelled flight, a bill that doesn't add up. They want the problem fi
 hold music. They pay per call, and a monthly plan suits the few who call often.
 
 **People whose job runs through other companies' phone lines.** For them, waiting on hold isn't an annoyance; it's
-hours of paid time every week. These are the groups worth serving next, in the order we'd go after them.
+hours of paid time every week. These are the groups worth serving next, in the order I'd go after them.
 
-| Who | How many (US) | What they need from On Hold | What our rules mean for them |
+| Who | How many (US) | What they need from On Hold | What the safety rules mean for them |
 |---|---|---|---|
 | **Medical billing and clinic staff** calling health insurers about claims, eligibility and prior authorisations | About 1.2 million medical records specialists and medical secretaries ([US Bureau of Labor Statistics, 2025](https://www.bls.gov/emp/tables/occupational-projections-and-characteristics.htm)) | Several calls at once, team accounts, a saved route for each insurer, reference numbers and notes, export to the practice's records | Before medical use: health-data agreements with each practice and with our phone and speech providers, and a safe way to key the insurer's member and provider numbers. Government Medicare and Medicaid lines stay excluded |
 | **Patient and medical-bill advocates** | About 1,000 board-certified (2021), plus many more uncertified | They call insurers and hospital billing offices daily, so they fit today's product as it stands | Barely touched. Good first paying users |
 | **Travel advisors** | About 61,500 ([BLS](https://www.bls.gov/ooh/sales/travel-agents.htm)) | Long airline and hotel holds, sharpest during disruptions. Several calls at once and a saved route for each desk | Not affected |
 | **Small businesses and property managers** | Millions of office and administrative staff; about 460,000 property managers (BLS) | Team account and shared history across every utility, supplier and insurer | Bank lines are excluded, which rules out part of their calling |
-| **Family caregivers** | 63 million (AARP, 2025) | Calling on behalf of a parent or relative: a future Family plan | The calls they need most, to Social Security, Medicare, Medicaid and banks, are excluded by our safety rules. Insurers, pharmacies, hospital billing and utilities are allowed |
+| **Family caregivers** | 63 million (AARP, 2025) | Calling on behalf of a parent or relative: a future Family plan | The calls they need most, to Social Security, Medicare, Medicaid and banks, are excluded by On Hold's safety rules. Insurers, pharmacies, hospital billing and utilities are allowed |
 
 On Hold never calls emergency, premium-rate, tax, benefits or bank lines, and stays with customer-service lines in the
 US and Canada. Those rules come first, so they shape which professional groups it can serve.
@@ -62,7 +62,7 @@ Every price below is from the provider's own pricing page, read on 1 December 20
 
 | What | Price | Source |
 |---|---|---|
-| Our line to the company, US or Canada, local or toll-free | $0.0140 a minute, for the whole call | [Twilio US voice pricing](https://www.twilio.com/en-us/voice/pricing/us) |
+| On Hold's line to the company, US or Canada, local or toll-free | $0.0140 a minute, for the whole call | [Twilio US voice pricing](https://www.twilio.com/en-us/voice/pricing/us) |
 | The listening stream (menu and hold only; it stops when you join) | $0.0044 a minute | same |
 | Joining in the browser or the app | $0.0040 a minute | same |
 | Ringing your phone: US or Canada | $0.0140 a minute | same |
@@ -85,7 +85,7 @@ is about four-fifths of what a call costs, and the language model is under a ten
 | Longest allowed: 3 min menu, 60 min hold, 30 min talk | $2.10 | $2.67 | $3.78 |
 
 The voice assistant is only used when a company answers with a talking bot, for one to three minutes. The talk
-time counts because the call keeps running through our line after you join. A call that reaches the hold limit
+time counts because the call keeps running through On Hold's line after you join. A call that reaches the hold limit
 without a person costs about $1.55, and the free first call about $1.29. Across a likely mix of calls, a paid call
 costs about **$1.13**. Allowing for calls where no person answers and the credit comes back, it's about **$1.41**.
 
@@ -120,7 +120,7 @@ wait would bill the user for the company's delay.
 
 What each call leaves after a 15% app store fee, ringing a US phone with the voice assistant used:
 
-| Plan | We keep per call | Typical call | Long call | Across the mix |
+| Plan | Kept per call | Typical call | Long call | Across the mix |
 |---|---|---|---|---|
 | One call, $3.99 | $3.39 | +$2.21 | +$1.00 | **+$1.98** |
 | 3 calls, $9.99 | $2.83 | +$1.65 | +$0.44 | **+$1.42** |
@@ -155,7 +155,7 @@ For medical practices they wait on the health-data agreements described above.
 
 - **The held minute is the business.** Every half-cent on it moves a typical call by about 13¢ and a long one by
   about 32¢.
-- **The biggest saving under our control:** sending hold audio to speech-to-text only when someone is speaking, not
+- **The biggest saving under my control:** sending hold audio to speech-to-text only when someone is speaking, not
   during the music.
 - **If the outbound call rate rises,** raise the single call to $4.99 before touching the packs.
 - **If many users are in India,** encourage joining in the app or browser, which costs a tenth of ringing a mobile.

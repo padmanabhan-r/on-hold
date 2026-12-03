@@ -162,6 +162,13 @@ the record, and [`docs/kiro.md`](docs/kiro.md) counts it.
 | MCP server and power | [`tools/mcp-on-hold-calls/`](tools/mcp-on-hold-calls/), [`powers/phone-menu-maps/`](powers/phone-menu-maps/) | Read-only tools for the recorded calls and the menus they mapped |
 | Ledger | [`.kiro/ledger/`](.kiro/ledger/) | One line per hook run and safety review, counted by `pnpm kiro:counts` |
 
+**What the checks caught.** The call engine's safety properties found two real bugs. A 16-digit key press, the length
+of a card number, went out unmasked. Key presses are now capped at six keys
+([test](apps/server/test/regressions/property-6-long-key-press.test.ts)). A call that went back to a menu while on hold
+escaped the hold-time cap. The hold clock now runs through any menu until a person answers
+([test](apps/server/test/regressions/property-4-joined-call-is-off-hold.test.ts)). The safety reviewer found two places
+where transcripts outlived the 7-day limit, and both are now swept every hour.
+
 ## Real runs
 
 Measured on real calls between two Twilio numbers of my own, on the app itself, and on calls to five real helplines.

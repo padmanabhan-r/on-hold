@@ -15,7 +15,7 @@ import { useReducedMotion } from './use-reduced-motion.ts';
 export function KeyEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data }: EdgeProps<KeyFlowEdge>) {
   const reducedMotion = useReducedMotion();
   const first = useFirstDraw(`edge:${id}`);
-  const [path, labelX, labelY] = getSmoothStepPath({
+  const [path, , labelY] = getSmoothStepPath({
     sourceX,
     sourceY,
     targetX,
@@ -24,6 +24,10 @@ export function KeyEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition
     targetPosition,
     borderRadius: 10,
   });
+  // The key sits where the line turns down into its option, right above that option's box. At the path's
+  // midpoint (labelX), the keys of a wide menu bunched toward the parent and none sat over its own option.
+  const keyX = targetX;
+  const keyY = labelY;
   if (data === undefined) return null;
   const state = data.active ? 'active' : 'known';
   const length = approxLength(sourceX, sourceY, targetX, targetY);
@@ -70,7 +74,7 @@ export function KeyEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition
             data-state={state}
             data-tone={tone}
             data-edge-id={id}
-            style={{ transform: `translate(-50%, -50%) translate(${String(labelX)}px, ${String(labelY)}px)` }}
+            style={{ transform: `translate(-50%, -50%) translate(${String(keyX)}px, ${String(keyY)}px)` }}
           >
             {label}
           </div>

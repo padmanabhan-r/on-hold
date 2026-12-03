@@ -315,3 +315,12 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
   opening line, and asked for an advisor when Apple's assistant checked in. Apple's assistant said warranty questions
   need an advisor and put the call in the queue ("Please hold for an Apple advisor"). The call was ended at the queue
   as planned.
+
+## 3 Dec 2026: Air India, from the app page
+
+- **What:** one call from a laptop test run (the owner's yes; $0.054 of Twilio), started from the app's own New call
+  page in a browser on the laptop, with Listen in on, so the page and the call's sound could be checked together.
+- **Result:** reached a person in about 1 minute 45 seconds: 3 for international travel, 6 for any other queries, 5 for
+  general inquiries, the recording notice, then an agent. On Hold told her an automated assistant was calling for a
+  customer. No one joined, so when the join window closed it said the customer wasn't available, thanked her and ended
+  the call.

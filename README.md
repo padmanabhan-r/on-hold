@@ -12,7 +12,7 @@
 [![Kiroween 2026](https://img.shields.io/badge/Kiroween-2026-f5a524?style=flat-square&labelColor=1c1e21)](https://kiroween.devpost.com/)
 [![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#kiroween-2026)
 [![Live](https://img.shields.io/badge/live-onhold.hammerlimbo.site-2fd16a?style=flat-square&labelColor=1c1e21)](https://onhold.hammerlimbo.site)
-[![Status](https://img.shields.io/badge/status-in_development-eceeec?style=flat-square&labelColor=1c1e21)](#status-and-limits)
+[![Status](https://img.shields.io/badge/status-working_end_to_end-2fd16a?style=flat-square&labelColor=1c1e21)](#status-and-limits)
 [![Tests](https://img.shields.io/badge/tests-1034_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
 [![Licence](https://img.shields.io/badge/licence-Apache_2.0-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
 
@@ -149,7 +149,7 @@ the record, and [`docs/kiro.md`](docs/kiro.md) counts it.
 |---|---|---|
 | Steering | [`.kiro/steering/`](.kiro/steering/): product, tech, structure, safety, testing, UI design, workflow | The rules every session starts from: what the product is, the stack, the safety rules for calls, how to test |
 | Specs | [`.kiro/specs/`](.kiro/specs/): `menu-map`, `pwa`, `call-engine`, `android-app` | Requirements, then a design, then tasks, each task one commit |
-| Property-based tests | [`packages/menu-map/test/`](packages/menu-map/test/), [`apps/server/test/`](apps/server/test/) | 49 correctness properties of the menu map and the call engine's 9 safety properties, checked with fast-check |
+| Property-based tests | [`packages/menu-map/test/`](packages/menu-map/test/), [`apps/server/test/`](apps/server/test/) | The menu map's spec names 49 correctness properties; 14 of them, and the call engine's 9 safety properties, are checked with fast-check on every change |
 | Hooks | [`.kiro/hooks/`](.kiro/hooks/) | A commit guard that blocks keys, `.env` files and phone numbers; a gate that runs the call replays and safety properties when the agent stops; design checks on UI changes |
 | Agent | [`.kiro/agents/safety-reviewer.md`](.kiro/agents/safety-reviewer.md) | A read-only reviewer that checks a diff against every safety rule |
 | MCP server and power | [`tools/mcp-on-hold-calls/`](tools/mcp-on-hold-calls/), [`powers/phone-menu-maps/`](powers/phone-menu-maps/) | Read-only tools for the recorded calls and the menus they mapped |
@@ -157,7 +157,7 @@ the record, and [`docs/kiro.md`](docs/kiro.md) counts it.
 
 ## Real runs
 
-Measured on real calls between two Twilio numbers of my own, on the app itself, and on four calls to real helplines.
+Measured on real calls between two Twilio numbers of my own, on the app itself, and on calls to five real helplines.
 
 | Date | What was tested | Result | Measured in |
 |---|---|---|---|
@@ -171,6 +171,7 @@ Measured on real calls between two Twilio numbers of my own, on the app itself, 
 | 1 Dec 2026 | Joining when the person answers, from a browser and from a phone | 2 of 3 joined, 1.1 and 2.0 s after the ring; listening stopped 0.25 to 0.7 s after the join. The third, a phone's first visit, found a defect that is fixed and has its own test | same |
 | 1 Dec 2026 | The cost of a held minute, from Twilio's prices for those calls | $0.0184 a minute on a real helpline: $0.0140 for the outbound leg, from Twilio's prices, and $0.0044 for the audio stream, an estimate at list price. Measured over 107.5 s on hold | same |
 | 1 Dec 2026 | Four calls to real helplines (Apple Support twice, Marriott Reservations, Costco Member Services) | 4 of 4 connected and worked a voice assistant. 2 of 4 reached a person: at Marriott the engine missed him, a defect fixed since; at Costco On Hold's voice agent worked the assistant to a transfer, the engine found the person within a second of his greeting and gave the notice, and the join was missed because the page closed it 13 s early, also fixed. Each defect is fixed with a regression test built from its transcript | [`docs/runs.md`](docs/runs.md) |
+| 2 Dec 2026 | One test call each to WestJet, Marriott Reservations, Costco and Apple Support, with the voice agent on | WestJet, Marriott and Costco: the agent explained the question, turned down links and texts, asked for a person once and reached the queue. Apple's advisors were closed for the night; the two faults that call showed are fixed, with a test | [`docs/runs.md`](docs/runs.md) |
 | 2 Dec 2026 | Claude Sonnet 5.5 choosing the keys on the demo helpline's menus | 3 of 3 chose the right key, in 1.5 to 1.75 s, inside the 4 s limit | [`docs/runs.md`](docs/runs.md) |
 | 2 Dec 2026 | Eight test calls to Air India's US line, tuned call by call, with a baggage question and no ticket booked | The last call went 3, 6 for any other queries, 5 for general inquiries, and reached a person. Each call before it showed one thing to fix: a ticket-number dead end, a booking link that hangs up, a key pressed on a notice, hold music with no words, and a person who gave her name being taken for a voice assistant. Each fix has its own test. About 3 to 4 cents of Twilio a call | [`docs/runs.md`](docs/runs.md) |
 | 3 Dec 2026 | Apple Support again, then Air India started from the app's own page | Apple: the voice assistant was asked the question once, then for an advisor, and put the call in the advisor queue. Air India: 3, 6, 5, and a person in about 1 minute 45 seconds, with the map and the call's sound followed live on the page | [`docs/runs.md`](docs/runs.md) |
@@ -220,14 +221,23 @@ Live calls need these in `.env` (copy `.env.example`):
 | Variable | For |
 |---|---|
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Placing and controlling calls |
+| `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET` | The token that lets the page take the call in the browser |
 | `ASSISTANT_PHONE_NUMBER` | The assistant's own line, which places every call |
 | `DEMO_HELPLINE_PHONE_NUMBER` | The demo helpline's number |
 | `ELEVENLABS_API_KEY` | Speech-to-text, and the demo helpline's voice and music |
 | `ANTHROPIC_API_KEY` | Claude Sonnet 5.5's decisions during a call, the map's names and the summary |
 | `PUBLIC_BASE_URL` | The HTTPS address Twilio and browsers reach (a tunnel in development) |
-| `AWS_REGION` | Where the server and its tables run |
 | `TEST_USER_PHONE_NUMBER` | Optional: a phone rung during manual tests |
 | `ELEVENLABS_MENU_VOICE_ID`, `ELEVENLABS_ASSISTANT_VOICE_ID`, `ELEVENLABS_AGENT_VOICE_ID` | Optional: another voice for the phone menu, the assistant or Morgan. Unset uses the three chosen voices the clips are made in |
+| `ELEVENLABS_ASSISTANT_AGENT_ID`, `ELEVENLABS_DEMO_AGENT_ID` | Optional: the voice agents that talk with a company's phone bot and play Morgan. `off` uses spoken clips instead |
+| `SESSION_SECRET`, `TWILIO_VERIFY_SERVICE_SID` | Optional: sign-in with a texted code, which real helplines need |
+| `COMPANY_LIST`, `COMPANY_LIST_FILE` | Optional: the real companies On Hold may call |
+| `DAILY_TWILIO_LIMIT_USD`, `SERVICE_MINUTES_PER_DAY`, `ON_HOLD_OFF` | Optional: the day's spending limit, the service's call minutes a day, and a switch that refuses new calls |
+| `COUNTERS_TABLE`, `CALLS_TABLE`, `ACCOUNTS_TABLE`, `AWS_REGION` | Optional: the DynamoDB tables the deployed server keeps its counts, calls and accounts in, and their region |
+| `REVIEWER_PHONE_NUMBER`, `REVIEWER_CODE`, `OWNER_PHONE_NUMBER` | Optional: a sign-in for app-store reviewers, and the owner's own number |
+| `PORT`, `LISTEN_HOST`, `TRUSTED_PROXY`, `REAL_CALL_RUN` | Optional: where the server listens, the proxy it trusts, and the spend gate for test runs |
+
+[`SETUP.md`](SETUP.md) says where each key comes from and what each optional one changes.
 
 ### The server and a recorded demo call
 
@@ -269,8 +279,8 @@ whole live calls to the demo helpline, proven on real calls: it hears the menu, 
 the person, and rings the page that started the call, on a laptop or a phone. Listen in, sign-up and ringing your
 phone number are built too, with Take over and Hand back, and an optional account number keyed only when a menu
 asks for it and never kept. It has called five real helplines: Apple Support, Marriott Reservations, Costco Member
-Services, WestJet and Air India. It worked their voice assistants and keypad menus and reached a person, and every
-defect those calls showed is fixed with its own test ([`docs/runs.md`](docs/runs.md)). The engine runs on AWS at
+Services, WestJet and Air India. It worked their voice assistants and keypad menus, reached a person at Marriott,
+Costco and Air India and the queue at Apple and WestJet, and every defect those calls showed is fixed with its own test ([`docs/runs.md`](docs/runs.md)). The engine runs on AWS at
 [call.hammerlimbo.site](https://call.hammerlimbo.site).
 
 - On Hold calls customer-service lines in the US and Canada (+1), checked by the server at the moment it dials:

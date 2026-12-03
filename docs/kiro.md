@@ -15,20 +15,20 @@ pnpm kiro:counts
 Kiro on On Hold, counted from the repository
 
 Specs                 4 (feature 4)
-  android-app         feature: 10 requirements, 44 acceptance criteria, 6 correctness properties
-  call-engine         feature: 12 requirements, 137 acceptance criteria, 6 correctness properties
+  android-app         feature: 16 requirements, 69 acceptance criteria, 6 correctness properties
+  call-engine         feature: 12 requirements, 142 acceptance criteria, 9 correctness properties
   menu-map            feature: 17 requirements, 182 acceptance criteria, 49 correctness properties
-  pwa                 feature: 10 requirements, 77 acceptance criteria, 0 correctness properties
-Requirements          49 (440 acceptance criteria)
-Correctness props     61
-Tests                 803 tests defined (it, test, @Test) in 126 files (8 property test files, 2 replay test files)
+  pwa                 feature: 10 requirements, 81 acceptance criteria, 0 correctness properties
+Requirements          55 (474 acceptance criteria)
+Correctness props     64
+Tests                 1115 tests defined (it, test, @Test) in 182 files (8 property test files, 2 replay test files)
 Hooks                 8 (PostFileSave 2, PostToolUse 1, PreTaskExec 1, PreToolUse 1, Stop 2, UserPromptSubmit 1)
 Steering files        7
 Agents                1
 MCP servers           1 in .kiro/settings/mcp.json (on-hold-calls)
 MCP tools             4 (on-hold-calls)
 Powers                1 (phone-menu-maps)
-Commits               147
+Commits               267
 
 Kiro ledger (.kiro/ledger)
 Hook runs             9 (9 pass, 0 finding, 0 blocked)

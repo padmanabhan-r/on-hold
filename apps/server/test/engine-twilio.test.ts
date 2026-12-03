@@ -13,6 +13,7 @@ import type { CallControl } from '../src/providers/ports.ts';
 import type { CallApi } from '../src/providers/twilio.ts';
 import { gatedCallControl } from '../src/real-call-run/gated-control.ts';
 import { readLedger } from '../src/real-call-run/ledger.ts';
+import { RUN_CAP_USD, WORST_CASE_COST_USD } from '../src/real-call-run/spend-gate.ts';
 import { ASSISTANT, DEMO_NUMBER } from './support/engine-driver.ts';
 
 const urls = engineUrls('https://engine.example.test');
@@ -113,10 +114,11 @@ describe("the Real_Call_Run's spend gate on create-call", () => {
     const unpriced: CallApi = { createCall: async () => '', fetchCall: async (sid) => ({ sid, status: 'in-progress', priceUsd: null, durationSeconds: 0 }) };
     const logs: string[] = [];
     const gated = gatedCallControl(control, { api: unpriced, log: createLogger((l) => logs.push(l)), now: () => 1, files: f });
-    // Each unpriced call counts at its $0.57 worst case: five fit under $3.00, a sixth would pass it.
-    for (let i = 0; i < 5; i += 1) expect((await gated.createCall(request)).ok).toBe(true);
+    // Each unpriced call counts at its worst case: as many as fit under the cap go out, the next would pass it.
+    const fit = Math.floor(RUN_CAP_USD / WORST_CASE_COST_USD + 1e-9);
+    for (let i = 0; i < fit; i += 1) expect((await gated.createCall(request)).ok).toBe(true);
     expect(await gated.createCall(request)).toEqual({ ok: false, code: null });
-    expect(control.placed).toBe(5);
+    expect(control.placed).toBe(fit);
     expect(logs.some((l) => l.includes('no call placed'))).toBe(true);
   });
 });

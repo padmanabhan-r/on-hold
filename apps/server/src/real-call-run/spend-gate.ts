@@ -4,9 +4,10 @@
 // Worst_Case_Cost for the call about to be placed, must be at most the run's cap.
 // Pure: the caller fetches each leg from Twilio by its SID first.
 
-// $3.00 and 30 calls (owner, 2 Dec 2026, raised from $1.00 and 10 so test calls
-// to real helplines can go on; a call ended at the hold costs about 5 cents).
-export const RUN_CAP_USD = 3.0;
+// $4.00 and 30 calls (owner: $1.00 and 10 calls at first, $3.00 on 2 Dec 2026 so
+// test calls to real helplines can go on, $4.00 on 3 Dec 2026; a call ended at the
+// hold costs about 5 cents).
+export const RUN_CAP_USD = 4.0;
 export const RUN_MAX_CALLS = 30;
 // Worst_Case_Cost. design.md's Chosen values table gives $0.57 a call, while
 // its note and tasks.md say $0.40; the gate uses the higher figure.

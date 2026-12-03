@@ -765,6 +765,18 @@ describe("the live-call count for the deployed host's update script", () => {
     expect((await post(origin, `${TEST_CALL_PATH}/end`, { callId })).status).toBe(200);
   });
 
+  it("gives a laptop test call to the browser's Anonymous_Id it names, so that browser follows it as its own call", async () => {
+    const post = (origin: string, path: string, body: unknown) =>
+      fetch(`${origin}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const { origin } = await start({ companies: [LISTED], testCalls: true });
+    const anonId = 'ab'.repeat(16);
+    const first = await post(origin, TEST_CALL_PATH, { companyId: 'example-airline', reason: 'A refund', anonId });
+    expect(first.status).toBe(201);
+    // The same browser already has a live call; the laptop's own id does not.
+    expect((await post(origin, TEST_CALL_PATH, { companyId: 'example-airline', reason: 'A refund', anonId })).status).toBe(409);
+    expect((await post(origin, TEST_CALL_PATH, { companyId: 'example-airline', reason: 'A refund', anonId: 'not-an-id' })).status).toBe(201);
+  });
+
   it('takes only a loopback address with no proxy header as a request from inside', () => {
     const req = (remoteAddress: string, headers: Record<string, string> = {}) => ({ headers, socket: { remoteAddress } }) as never;
     expect(isLocalRequest(req('127.0.0.1'))).toBe(true);

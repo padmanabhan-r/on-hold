@@ -34,6 +34,13 @@ export const LIVE_CALLS_PATH = '/internal/live-calls';
 // tunnel, and every call goes through the run's spend gate.
 export const TEST_CALL_PATH = '/internal/test-call';
 export const TEST_CALL_ANON_ID = 'test-run';
+// A laptop test call may belong to a browser's Anonymous_Id instead, so the app
+// page on this laptop can follow it (and listen in) as the caller does.
+const TEST_CALL_OWNER = /^[0-9a-f]{32}$/;
+function testCallOwner(body: Record<string, unknown>): string {
+  const id = body['anonId'];
+  return typeof id === 'string' && TEST_CALL_OWNER.test(id) ? id : TEST_CALL_ANON_ID;
+}
 const MAX_BODY_BYTES = 64 * 1024;
 
 export interface AppDeps {
@@ -182,11 +189,11 @@ async function handle(deps: AppDeps, ctx: HelplineContext, req: IncomingMessage,
     }
     if (url.pathname.endsWith('/end')) {
       if (typeof body['callId'] !== 'string') return send(res, 400, 'callId needed');
-      deps.engine.runner.endByUser(body['callId'], TEST_CALL_ANON_ID);
+      deps.engine.runner.endByUser(body['callId'], testCallOwner(body));
       return send(res, 200, JSON.stringify({ ok: true }), 'application/json; charset=utf-8');
     }
     if (typeof body['companyId'] !== 'string' || typeof body['reason'] !== 'string') return send(res, 400, 'companyId and reason needed');
-    const outcome = deps.engine.runner.start({ callId: deps.engine.newCallId(), anonId: TEST_CALL_ANON_ID, companyId: body['companyId'], reason: body['reason'], joinBy: 'browser' });
+    const outcome = deps.engine.runner.start({ callId: deps.engine.newCallId(), anonId: testCallOwner(body), companyId: body['companyId'], reason: body['reason'], joinBy: 'browser' });
     return send(res, outcome.ok ? 201 : 409, JSON.stringify(outcome), 'application/json; charset=utf-8');
   }
   if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith(ONCE_CLIP_PATH)) {

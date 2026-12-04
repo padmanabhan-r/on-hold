@@ -14,7 +14,7 @@
 [![Category](https://img.shields.io/badge/category-Frankenstein-2fd16a?style=flat-square&labelColor=1c1e21)](#kiroween-2026)
 [![Live](https://img.shields.io/badge/live-onhold.hammerlimbo.site-2fd16a?style=flat-square&labelColor=1c1e21)](https://onhold.hammerlimbo.site)
 [![Status](https://img.shields.io/badge/status-working_end_to_end-2fd16a?style=flat-square&labelColor=1c1e21)](#status-and-limits)
-[![Release](https://img.shields.io/badge/release-v1.0.0-2fd16a?style=flat-square&labelColor=1c1e21)](https://github.com/padmanabhan-r/on-hold/releases/tag/v1.0.0)
+[![Release](https://img.shields.io/badge/release-v1.1.0-2fd16a?style=flat-square&labelColor=1c1e21)](https://github.com/padmanabhan-r/on-hold/releases/tag/v1.1.0)
 [![Tests](https://img.shields.io/badge/tests-1034_passing-2fd16a?style=flat-square&labelColor=1c1e21)](#real-runs)
 [![Licence](https://img.shields.io/badge/licence-Apache_2.0-eceeec?style=flat-square&labelColor=1c1e21)](LICENSE)
 

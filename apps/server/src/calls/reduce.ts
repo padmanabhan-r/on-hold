@@ -1631,8 +1631,11 @@ const AGENT_MAX_CONNECTS = 3;
 // Every Effect that replaces the call's TwiML, and so takes the line back.
 const TAKES_THE_LINE: readonly Effect['kind'][] = ['keyUpdate', 'accountKeys', 'clipUpdate', 'dialBrowser', 'dialPhone', 'listenAgain', 'waitAgain', 'hangUp'];
 
+// Never after the call has reached the queue: an assistant that speaks again
+// from the queue gets the engine's own answer, so the agent is never left
+// connected through the hold (Delta, 4 Dec 2026).
 function agentCanTake(c: CallState): boolean {
-  return c.agent.allowed && c.agent.mode === 'off' && c.agent.connects < AGENT_MAX_CONNECTS && c.phase === 'menu' && c.listening;
+  return c.agent.allowed && c.agent.mode === 'off' && c.agent.connects < AGENT_MAX_CONNECTS && c.phase === 'menu' && c.listening && c.holdStartedAtMs === null;
 }
 
 function handToAgent(c: CallState, phrase: string, botSaid: string, now: number, fx: Fx): CallState {

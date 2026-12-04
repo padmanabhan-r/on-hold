@@ -150,8 +150,8 @@ file), or in `COMPANY_LIST` as one line of JSON, or point `COMPANY_LIST_FILE` at
   It refuses numbers outside the US and Canada, emergency and three-digit service numbers, premium-rate and other
   special numbers, and tax, benefits and bank lines (by `category` or by name). It checks every number again at the
   moment it dials.
-- A real company needs a signed-in account; the demo helpline needs none. A number a user types is called only when
-  it is toll-free and on this list, and then the list's number is dialled, never the typed one.
+- A real company needs a signed-in account; the demo helpline needs none. A typed number that matches a company on
+  this list dials the list's number; any other toll-free US or Canada number is dialled once it passes the dial rules.
 - Restart the server after you change the list.
 
 ### Run it

@@ -65,7 +65,7 @@ Four specs in [`.kiro/specs/`](../.kiro/specs/), each a `requirements.md` in EAR
 - [`pwa`](../.kiro/specs/pwa/): the web app, its live map, hold timer and join moment.
 - [`call-engine`](../.kiro/specs/call-engine/): the server that places the call, works the menu, waits on hold,
   tells a recording from a person and hands over. Its safety properties are written straight from `safety.md`:
-  a number off the allow-list is never dialled; the notice always plays before the user is connected; nothing is
+  a number that breaks the dial rules is never dialled; the notice always plays before the user is connected; nothing is
   transcribed after the user joins; no call outlives its cap; a user never has two live calls; no full phone number
   reaches a log; the phone ring goes only to the caller's own verified number; and the call's audio reaches only the
   caller's own page, while nothing from a page reaches the call; and while the user has the line, On Hold leaves it

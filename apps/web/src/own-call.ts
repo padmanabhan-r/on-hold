@@ -1,8 +1,9 @@
 // What the "Your own call" field holds: a company on the list, a US or
 // Canadian number, or neither. A typed number is only checked for shape
 // here. The recorded demo sends it nowhere; a live build sends it to the
-// server, which checks it against the dial rules and its list and dials the
-// list's number, never the typed text (safety.md).
+// server, which checks it against the dial rules: a listed company's number
+// calls that company, and any other toll-free number is called as itself
+// (safety.md).
 import { knownCompanies, type Company } from './companies.ts';
 
 export type OwnTarget =

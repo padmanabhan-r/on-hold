@@ -55,9 +55,14 @@ export function findCompany(id: string): Company | null {
   return known.find((company) => company.id === id) ?? null;
 }
 
-// The name to show for a Company_Id; an id off the list shows as itself.
+// The name to show for a Company_Id. A typed toll-free number's id
+// ("number-18005551234") shows as the number; any other id off the list
+// shows as itself.
 export function companyName(id: string): string {
-  return findCompany(id)?.name ?? id;
+  const company = findCompany(id);
+  if (company !== null) return company.name;
+  const typed = /^number-1(\d{3})(\d{3})(\d{4})$/.exec(id);
+  return typed === null ? id : `+1 (${typed[1] ?? ''}) ${typed[2] ?? ''}-${typed[3] ?? ''}`;
 }
 
 export const REASON_MIN = 1;

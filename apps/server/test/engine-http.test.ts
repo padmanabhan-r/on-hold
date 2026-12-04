@@ -254,12 +254,24 @@ describe('numbers a user types, and the company list (task 12)', () => {
     ['a number outside +1', `+44 ${'2'.repeat(10)}`, 'outside_us_canada'],
     ['a premium number', `1-900-${'5'.repeat(3)}-${'0'.repeat(4)}`, 'premium'],
     ['a number that is not toll-free', `${'2'.repeat(3)} ${'5'.repeat(3)} ${'0'.repeat(4)}`, 'not_toll_free'],
-    ['a toll-free number that is not on the list', `${'8'.repeat(3)}-${'6'.repeat(3)}-${'7'.repeat(4)}`, 'not_on_list'],
   ])('refuses %s with 403 naming the rule, and places no call', async (_, number, rule) => {
     const { origin, twilioFake } = await start({ companies: [LISTED] });
     const res = await startCall(origin, { number, reason: 'refund' });
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ ok: false, dialRule: rule });
+    await settle();
+    expect(twilioFake.creates).toEqual([]);
+  });
+
+  it('takes a toll-free number off the list as its own company, which needs an account, and places no call', async () => {
+    const { origin, twilioFake } = await start({ companies: [LISTED] });
+    const res = await startCall(origin, { number: `${'8'.repeat(3)}-${'6'.repeat(3)}-${'7'.repeat(4)}`, reason: 'refund' });
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ ok: false, error: 'sign_in_required' });
+    const byId = await startCall(origin, { companyId: `number-1${'8'.repeat(3)}${'6'.repeat(3)}${'7'.repeat(4)}`, reason: 'refund' });
+    expect(byId.status).toBe(401);
+    const notTollFree = await startCall(origin, { companyId: `number-1${'2'.repeat(3)}${'5'.repeat(3)}${'0'.repeat(4)}`, reason: 'refund' });
+    expect(notTollFree.status).toBe(403);
     await settle();
     expect(twilioFake.creates).toEqual([]);
   });

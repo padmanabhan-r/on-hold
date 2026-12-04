@@ -129,7 +129,8 @@ verification plus the text message ($0.0083 to a US number), from Twilio's Verif
 
 In the app, **New call** then shows **Sign in for real calls**: type your mobile number, tap **Text me a code**, type
 the code, and choose **Ring my phone** or **Ring this page**. The company list there comes from the server, and a
-toll-free number typed in place of a company is looked up on the list; a number the rules refuse gets its reason.
+toll-free US or Canada number typed in place of a company is called after the dial rules pass; a number the rules
+refuse gets its reason.
 
 ### Add a company
 

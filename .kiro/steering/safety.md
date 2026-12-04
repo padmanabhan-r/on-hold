@@ -6,11 +6,11 @@ inclusion: always
 These rules outrank features, demos and deadlines. If a design can't meet one, stop and ask.
 
 ## Who can be called
-- Only business numbers on an allow-list kept on the server. The browser sends a company ID, or the number the user
-  typed so the server can find its company; the server dials its own list's number for that company, never the
-  text it was sent.
+- Business customer-service numbers only: a company on the server's list, or a toll-free US or Canada number the
+  user types. For a listed company the server dials its own list's number, never the text it was sent.
 - Never an emergency number, a premium-rate number or a private person.
-- A number typed by a user is never dialled unless it is on the list. Check the list at the moment of dialling, not only when the request arrives.
+- A number typed by a user is dialled only if it is toll-free (800, 833, 844, 855, 866, 877, 888) and passes every
+  dial rule. Check the rules at the moment of dialling, not only when the request arrives.
 - No numbers in India for now (see `tech.md`).
 - Never flood a helpline. A user has at most one live call at a time, and calls to the same company at the same time are capped at a small number (the `call-engine` spec sets it).
 

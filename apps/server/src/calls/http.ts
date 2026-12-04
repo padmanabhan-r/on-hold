@@ -6,6 +6,7 @@
 // the socket is closed) and nothing in it is acted on.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AnyStartCap, DialRule, ListedCompany } from '@on-hold/protocol';
+import { typedNumberOf } from './allow-list.ts';
 import { checkTypedNumber } from './dial-rules.ts';
 import { handleAccounts, type AccountsHttpDeps } from '../accounts/http.ts';
 import type { WebSocket } from 'ws';
@@ -184,14 +185,16 @@ async function startCall(deps: EngineHttpDeps, req: IncomingMessage, res: Server
   if (!check.ok) return json(res, 400, { error: 'invalid_request', field: check.field });
   let companyId: string;
   if (check.target.kind === 'number') {
-    // A typed number: the dial rules and toll-free only, then only a lookup on the list.
+    // A typed number: the dial rules and toll-free only. A listed company's
+    // number calls that company; any other toll-free number is called as itself.
     const typed = checkTypedNumber(check.target.text);
     if (!typed.ok) return refuseNumber(res, typed.rule);
-    const listed = deps.companies.byNumber(typed.number);
-    if (listed === null) return refuseNumber(res, 'not_on_list');
-    companyId = listed;
+    const found = deps.companies.byNumber(typed.number);
+    if (found === null) return refuseNumber(res, 'not_on_list');
+    companyId = found;
   } else companyId = check.target.companyId;
-  if (!deps.companies.listed().some((c) => c.id === companyId)) return json(res, 403, { ok: false, error: 'not_on_allow_list' });
+  if (!deps.companies.listed().some((c) => c.id === companyId) && typedNumberOf(companyId) === null)
+    return json(res, 403, { ok: false, error: 'not_on_allow_list' });
   const account = deps.accounts === null ? null : await deps.accounts.accounts.current(req);
   const demo = companyId === DEMO_COMPANY;
   // Real helplines need an account; the demo needs none (product.md). The

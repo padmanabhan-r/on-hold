@@ -299,8 +299,8 @@ Costco and Air India and the queue at Apple and WestJet, and every defect those 
 [call.hammerlimbo.site](https://call.hammerlimbo.site).
 
 - On Hold calls customer-service lines in the US and Canada (+1), checked by the server at the moment it dials:
-  never emergency, premium-rate, tax, benefits or bank lines. A typed number must be toll-free and on On Hold's
-  list of customer-service lines, so it can't be used to ring a private person.
+  never emergency or premium-rate lines, and the company list holds no tax, benefits or bank lines. A typed number can
+  be any toll-free customer-service number in the US or Canada, so it can't be used to ring a private person.
 - Free while it's judged, within caps: 3 demo calls a day per browser (6 per network), one free call to a real
   helpline per verified phone number with up to 30 minutes on hold, 300 minutes of calls a day for the whole service,
   and a daily spending limit that pauses new calls until midnight UTC.

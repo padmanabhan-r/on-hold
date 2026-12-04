@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.jpg" width="100%" alt="On Hold: it waits on hold, you talk to the person. Two phone screens show the live menu map, one on hold and one the moment a person answers.">
+<img src="assets/banner.jpg" width="100%" alt="On Hold: from dialing to a real person. Two phone screens show the live menu map, one on hold and one the moment a person answers.">
 
 # On Hold
 
@@ -93,7 +93,7 @@ than 10 minutes ([TCN consumer survey of 1,000 US adults, 2021](https://www.busi
 
 ## Watch it
 
-<a href="https://youtu.be/3QQrZcks7ww"><img src="assets/screens/demo-video.jpg" width="100%" alt="On Hold demo video, 2 minutes 58 seconds: it waits on hold, you talk to the person. Opens on YouTube."></a>
+<a href="https://youtu.be/3QQrZcks7ww"><img src="assets/screens/demo-video.jpg" width="100%" alt="On Hold demo video, 2 minutes 58 seconds: from dialing to a real person. Opens on YouTube."></a>
 
 A sample call on the fictional helpline, then a real call to Air India's US line, from the first key to the person.
 

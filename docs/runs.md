@@ -324,3 +324,30 @@ Real calls: date, target, attempts, result, measured numbers. No phone numbers.
   general inquiries, the recording notice, then an agent. On Hold told her an automated assistant was calling for a
   customer. No one joined, so when the join window closed it said the customer wasn't available, thanked her and ended
   the call.
+
+## 4 Dec 2026: Delta, placed as a typed toll-free number
+
+- **What:** one call from a laptop test run (the owner's yes) to Delta's toll-free reservations line, taken from
+  delta.com and placed as a typed number, not a listed company, so it ran under its own `number-1…` Company_Id. The
+  reason: a question about checked bag fees on domestic flights, with no booking or account number. Friday, 11 a.m.
+  Eastern. Ended at 5 minutes, in the queue, as planned.
+- **Result:** reached the queue in about 1 minute 25 seconds. Delta's AI voice assistant answered, the voice agent took
+  the line and gave the reason, turned down the text link without giving a number, and asked for someone. Delta
+  transferred the call. Its assistant then asked for the full name on the account, and the agent said honestly it was
+  an automated assistant calling for a customer. Delta put the call in the queue anyway: a survey notice, then SkyMiles
+  adverts until the call was ended. No person answered in the 3½ minutes on hold.
+- **Defects seen:**
+  - *Repeats answered with the topic:* after the name question, Delta asked three times "Sorry, can you please repeat
+    that?" and the agent answered "Checked bag fees.", "Baggage fees." and "Could I speak with someone, please?", then
+    Delta said "Sorry, I could not understand."
+  - *The agent stayed on through the queue:* the engine took the line back at the first transfer ("Transfer your call
+    now."), handed it to the agent again for the name question, and did not take it back when the queue began. The
+    survey notice and the adverts were each judged a wait, not the queue, so the agent's line stayed open for about
+    3½ minutes of hold, until the call ended.
+- **Cost:** Twilio hadn't priced the call within 7 minutes of its end. At list price, 288 s outbound is about $0.070
+  plus about $0.020 of streams, so about $0.09. The run's real Twilio spend is about $1.32 of its $4.00 cap, but the
+  spend gate counts four demo calls and this one at the $0.57 worst case until they are priced ($3.98 now, about $3.50
+  once this call is priced), so it will refuse the next test call.
+- **Since:** the agent is no longer handed the line once a call has reached the queue; an assistant that speaks
+  from the queue gets the engine's own answer (f8a5526, with a test built from this call). The repeated-topic replies
+  are still open.

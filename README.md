@@ -172,7 +172,7 @@ where transcripts outlived the 7-day limit, and both are now swept every hour.
 
 ## Real runs
 
-Measured on real calls between two Twilio numbers of my own, on the app itself, and on calls to five real helplines.
+Measured on real calls between two Twilio numbers of my own, on the app itself, and on calls to six real helplines.
 
 | Date | What was tested | Result | Measured in |
 |---|---|---|---|
@@ -190,7 +190,8 @@ Measured on real calls between two Twilio numbers of my own, on the app itself, 
 | 2 Dec 2026 | Claude Sonnet 5.5 choosing the keys on the demo helpline's menus | 3 of 3 chose the right key, in 1.5 to 1.75 s, inside the 4 s limit | [`docs/runs.md`](docs/runs.md) |
 | 2 Dec 2026 | Eight test calls to Air India's US line, tuned call by call, with a baggage question and no ticket booked | The last call went 3, 6 for any other queries, 5 for general inquiries, and reached a person. Each call before it showed one thing to fix: a ticket-number dead end, a booking link that hangs up, a key pressed on a notice, hold music with no words, and a person who gave her name being taken for a voice assistant. Each fix has its own test. About 3 to 4 cents of Twilio a call | [`docs/runs.md`](docs/runs.md) |
 | 3 Dec 2026 | Apple Support again, then Air India started from the app's own page | Apple: the voice assistant was asked the question once, then for an advisor, and put the call in the advisor queue. Air India: 3, 6, 5, and a person in about 1 minute 45 seconds, with the map and the call's sound followed live on the page | [`docs/runs.md`](docs/runs.md) |
-| 4 Dec 2026 | The test suite | 1,041 tests in 142 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| 4 Dec 2026 | Delta's toll-free line, typed as a number rather than picked from the list | Delta's voice assistant was asked the question once and put the call in the queue in about 1 minute 25 seconds. The call showed the voice agent being handed the line again from the queue; that is fixed, with a test. One reply is still open: asked to repeat a name, the agent repeated the topic | [`docs/runs.md`](docs/runs.md) |
+| 4 Dec 2026 | The test suite | 1,042 tests in 143 files pass | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
 The call engine's own figures, each with its N (keys pressed and how many were right, people detected and false
 alarms, time on hold, cost per call), are in [`docs/results.md`](docs/results.md),
@@ -293,9 +294,9 @@ timer, the person-answered alert and past calls; the menu-map library with its 1
 whole live calls to the demo helpline, proven on real calls: it hears the menu, presses the keys, waits on hold, knows
 the person, and rings the page that started the call, on a laptop or a phone. Listen in, sign-up and ringing your
 phone number are built too, with Take over and Hand back, and an optional account number keyed only when a menu
-asks for it and never kept. It has called five real helplines: Apple Support, Marriott Reservations, Costco Member
-Services, WestJet and Air India. It worked their voice assistants and keypad menus, reached a person at Marriott,
-Costco and Air India and the queue at Apple and WestJet, and every defect those calls showed is fixed with its own test ([`docs/runs.md`](docs/runs.md)). The engine runs on AWS at
+asks for it and never kept. It has called six real helplines: Apple Support, Marriott Reservations, Costco Member
+Services, WestJet, Air India and Delta. It worked their voice assistants and keypad menus, reached a person at Marriott,
+Costco and Air India and the queue at Apple, WestJet and Delta, and every defect those calls showed is fixed with its own test, apart from one Delta reply still open ([`docs/runs.md`](docs/runs.md)). The engine runs on AWS at
 [call.hammerlimbo.site](https://call.hammerlimbo.site).
 
 - On Hold calls customer-service lines in the US and Canada (+1), checked by the server at the moment it dials:
@@ -304,7 +305,7 @@ Costco and Air India and the queue at Apple and WestJet, and every defect those 
 - Free while it's judged, within caps: 3 demo calls a day per browser (6 per network), one free call to a real
   helpline per verified phone number with up to 30 minutes on hold, 300 minutes of calls a day for the whole service,
   and a daily spending limit that pauses new calls until midnight UTC.
-- **Tested on five helplines so far,** the ones above, and tuned call by call. Each new line has shown something to
+- **Tested on six helplines so far,** the ones above, and tuned call by call. Each new line has shown something to
   tune: a menu that gives only seconds to answer, a voice bot that wants shorter replies, a transfer that sounds like a
   person. Other companies' menus will show more, so On Hold lists only the lines it has been tested on.
 - English menus only.
@@ -351,7 +352,7 @@ the web. A native Android app is in development in its own folder to replace it 
 ```bash
 pnpm lint          # ESLint, no warnings allowed
 pnpm typecheck     # TypeScript, every package
-pnpm test          # Vitest, 1,041 tests
+pnpm test          # Vitest, 1,042 tests
 pnpm check:phones  # no phone numbers in tracked files
 pnpm build         # the web app
 ```
